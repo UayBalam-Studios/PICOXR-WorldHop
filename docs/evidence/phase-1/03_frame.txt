@@ -1,0 +1,6 @@
+10-25 14:08:32.770  3350  3350 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 14:08:32.774  3350  3350 I GlobeHop: EVT state from=- to=- active=- trip=- pax=- dep=- ret=- status=probe_build globe_open=true level=0 lat=32.540 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=- toolbar_mode=TOOLBAR suggest_mode=- frame_probe=false hover=false blend=false
+10-25 14:08:35.084  3350  3350 I GlobeHop: EVT debug_cmd cmd=frame_probe arg=on
+10-25 14:08:40.411  3350  3350 I GlobeHop: EVT debug_cmd cmd=frame_probe arg=off
+10-25 14:08:42.701  3350  3350 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 14:08:42.705  3350  3350 I GlobeHop: EVT state from=- to=- active=- trip=- pax=- dep=- ret=- status=probe_build globe_open=true level=0 lat=32.540 lon=-95.802 anim=false transitioning=false spin=false route=false candidates=- toolbar_mode=TOOLBAR suggest_mode=- frame_probe=false hover=false blend=false

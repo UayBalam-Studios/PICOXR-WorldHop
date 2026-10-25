@@ -1,0 +1,14 @@
+# DBG probe_dates (part A; the dialog path is unchanged in the final APK). The dialog opened (06_dates.png); a range is chosen on the headset.
+10-25 13:52:24.126 10525 10525 I GlobeHop: EVT debug_cmd cmd=probe_dates arg=-
+#
+# DBG probe_popup (part D, final APK). See 06_popup.png: the list extends below SearchWindow's bottom edge but stops at about 280 dp, so rows 4-6 are clipped.
+10-25 14:09:31.145  3350  3350 I GlobeHop: EVT debug_cmd cmd=probe_popup arg=-
+10-25 14:09:31.305  3350  3350 I GlobeHop: EVT probe_popup rows=6 width_dp=420.00
+#
+# DBG probe_blend twice (part D, final APK): on, then off. The quad sits in front of the globe's equator, below the emulator's view; the headset judges it.
+10-25 14:08:53.053  3350  3350 I GlobeHop: EVT debug_cmd cmd=focus arg="20 0"
+10-25 14:08:53.056  3350  3350 I GlobeHop: EVT globe_focus lat=20.000 lon=0.000 reason=debug
+10-25 14:08:53.314  3350  3350 I GlobeHop: EVT debug_cmd cmd=probe_blend arg=-
+10-25 14:08:53.382  3350  3350 I GlobeHop: EVT probe_blend state=on blending=TRANSPARENT z_m=0.30
+10-25 14:09:03.382  3350  3350 I GlobeHop: EVT debug_cmd cmd=probe_blend arg=-
+10-25 14:09:03.402  3350  3350 I GlobeHop: EVT probe_blend state=off

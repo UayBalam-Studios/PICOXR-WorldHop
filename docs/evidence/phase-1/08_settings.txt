@@ -1,0 +1,7 @@
+10-25 13:53:26.892 10525 10525 I GlobeHop: EVT debug_cmd cmd=open_settings arg=-
+10-25 13:53:27.045 10525 10525 I GlobeHop: EVT settings_opened
+10-25 13:53:27.046 10525 10525 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-25 13:53:27.063 10525 10525 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-25 13:53:41.743 10525 10525 I GlobeHop: EVT debug_cmd cmd=close_settings arg=-
+10-25 13:53:42.178 10525 10525 I GlobeHop: EVT lifecycle container=settings state=background
+10-25 13:53:42.187 10525 10525 I GlobeHop: EVT settings_closed

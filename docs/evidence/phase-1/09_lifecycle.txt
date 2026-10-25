@@ -1,0 +1,10 @@
+# Background/foreground (PRD Phase 1, 09). Part B, APK before the in-place transform change; the lifecycle path is unchanged.
+#
+# 1) pico-cli shell "input keyevent KEYCODE_HOME", wait 6 s, launch again: no lifecycle events (HOME has no effect on the PICO OS 6.1 emulator).
+(none)
+#
+# 2) pico-cli shell "input keyevent KEYCODE_SLEEP" (last step; the emulator can't be woken by key events afterwards and was restarted):
+10-25 13:58:17.548 12518 12518 I GlobeHop: EVT lifecycle container=globe state=background
+10-25 13:58:18.045 12518 12518 I GlobeHop: EVT lifecycle container=search state=background
+#
+# Foreground after background is a human step on the headset.

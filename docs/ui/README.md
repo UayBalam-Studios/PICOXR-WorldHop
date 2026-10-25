@@ -22,7 +22,13 @@ The mockups set the layout, the states and the copy. Where they differ, the PRD'
 
 ## Known differences from the PRD
 Each one is settled in the phase that builds it. Until the human decides otherwise, the PRD wins.
-- **Look.** The mockups use Inter, DM Mono and their own colors (a #7CB0FF outline on the active field, #2563EB/#3B74F0 for the primary button, glass panels). The app uses PicoTheme's type roles and colors. Phase 1 maps the roles; how closely to follow the mockups' look is flagged in docs/PROGRESS.md.
+- **Look (settled in Phase 1, D3).** The human chose to follow the mockups' look closely (2026-10-25).
+  - Every PicoTheme type role is set in Inter, and IATA codes use DM Mono. The fonts are bundled in `res/font` (SIL OFL 1.1).
+  - The mockups' accents are app-owned tokens in `ui/theme/GlobeHopColors`: `#7CB0FF` on the active field, `#2563EB` for a ready Search flights, and `#F5F5F7`/`#16181D` for the selected segment.
+  - Two things stay native, per the SpatialUI design-style rules:
+    - Text and neutral fills use PicoTheme's adaptive roles, so they stay readable on the system glass.
+    - Windows keep the system glass instead of the mockups' dark tint, because nothing may be painted over it.
+  - Icons are vector drawables transcribed from the mockups' SVGs (`res/drawable/ic_gh_*`).
 - **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value.
 - **Swap.** The swap button is disabled on the first-launch board (02). FR-03 lets Swap run at any time; Phase 6 tests a swap with one empty field.
 - **Suggestions.** The rows for "Can" (03) are only an example. FR-02's scoring sets the real rows and order.

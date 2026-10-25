@@ -1,0 +1,2 @@
+10-25 14:08:21.755  3350  3350 I GlobeHop: EVT debug_cmd cmd=focus arg="32.54 -116.97"
+10-25 14:08:21.759  3350  3350 I GlobeHop: EVT globe_focus lat=32.540 lon=-116.970 reason=debug

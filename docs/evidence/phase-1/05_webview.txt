@@ -1,0 +1,4 @@
+10-25 13:52:06.982 10525 10525 I GlobeHop: EVT debug_cmd cmd=probe_webview arg=-
+10-25 13:52:08.302 10525 10525 I GlobeHop: EVT lifecycle container=webprobe state=foreground
+10-25 13:52:08.361 10525 10525 I GlobeHop: EVT probe_container id=webprobe size=1024x768 unit=dp w_m=0.82 h_m=0.61
+10-25 13:52:12.241 10525 10525 I GlobeHop: EVT probe_webview ok=true load_ms=5048 host=www.google.com

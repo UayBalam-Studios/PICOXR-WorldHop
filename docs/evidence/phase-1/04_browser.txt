@@ -1,0 +1,5 @@
+10-25 13:51:52.091 10525 10525 I GlobeHop: EVT debug_cmd cmd=probe_browser arg=-
+10-25 13:51:52.160 10525 10525 I GlobeHop: EVT probe_browser ok=true handler=com.picoxr.browser reason=- activity_context=true
+      topResumedActivity=ActivityRecord{37859215 u0 com.picoxr.browser/.platform.BrowserActivity t17}
+      topResumedActivity=ActivityRecord{56360966 u0 com.uaybalam.globehop/com.pico.spatial.ui.platform.stub.SpatialStubActivity t15}
+      topResumedActivity=ActivityRecord{64486000 u0 com.uaybalam.globehop/.platform.LaunchActivity t13}

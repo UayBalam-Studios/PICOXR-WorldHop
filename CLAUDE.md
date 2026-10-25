@@ -54,10 +54,40 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - **Not supported:** body and object tracking, SpatialML, 8K/HEVC video, high-definition UI rendering and foveated rendering. The emulator renders at 2K, with a smaller FOV than the headset.
 - **Browser.** `cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://example.com` resolves to `com.picoxr.browser/com.google.android.apps.chrome.IntentDispatcher` (PICO Browser), with or without the BROWSABLE category. The system WebView (`com.android.webview`) is installed (2026-10-25).
 
-**Recorded in Phase 1.** Each of these is `<recorded in Phase 1>` for now:
-- Probe answers: VOLUME_M, FLIP_V, WINDING_CCW, TAP_SPACE, drag units, SUGGEST_MODE, TOOLBAR_MODE, GLOBE_HOVER, the date millis convention, intent flags and mesh threading.
-- The PicoTheme type-role mapping.
-- The memory baseline (TOTAL PSS).
+**PicoTheme type roles (Phase 1).** Every role is set in Inter (D3) and keeps PICO's size and weight.
+
+| PRD role | PicoTheme role | Used for |
+| --- | --- | --- |
+| headline | `headlineLarge` | Settings title |
+| title | `titleSmall` (`titleLarge` for dialog titles) | Globe level name in the toolbar; "Which airport?" from Phase 2 |
+| body | `bodyLarge` | Status line, Settings text |
+| label | `labelLarge` (the ButtonChip default) | Chips, "Pick", button labels |
+| caption | `bodySmall` | Field captions from Phase 2 |
+
+**Phase 1 probe answers** (emulator, 2026-10-25; headset answers replace them when the human records them).
+
+| Question | Answer | Evidence |
+| --- | --- | --- |
+| Container sizes | SearchWindow 1280×272 dp = 1.02 × 0.22 m. GlobeVolume 875 dp = 0.70 m: `windowConstraints` from `LocalPhysicalLengthConverter.lengthToDp(0.70, Meters)`, so 0.0008 m/dp on the emulator. SettingsWindow 720×760 dp. webprobe 1024×768 dp | `probe_container` in docs/evidence/phase-1/01_launch.txt, 05_webview.txt and 08_settings.txt |
+| Placement | `Placement.bottom(search)` puts GlobeVolume under the bar. On the first launch after the emulator boots the bar sits mid-view and the top of the globe shows at the bottom of the frame; later launches put the bar at the bottom edge and the globe out of view. Settings opens right of the bar | 01_search.png, 01_globe.png, 08_settings.png |
+| VOLUME_M | 0.70 m (default; the human may pick 0.50–1.00 on the headset) | — |
+| TOOLBAR_MODE | TOOLBAR (system `Toolbar`, as Conjure ran it under a volume). It sits under the volume, out of the emulator's view; the headset confirms it | — |
+| FLIP_V / WINDING_CCW | `false` / `true` (defaults). The emulator shows the outer surface, with the north pole's meridians converging at the top. Its labels are too small to read there; the headset checks they read correctly | 01_globe.png |
+| Globe orientation (D-24) | GlobeMath matches the rendered frame. At focus (32.54, −116.97), the (60°N, 135°E) marker, 108° west of center, shows on the left, and (45°N, 0°), 117° east, on the right. `frame_probe`'s eastward λ0 turn brings the east side toward the front. In-place `setQuaternion` updates render | 02_focus.png, 03_frame.png |
+| Transform updates | Every `Entity` is created with a `TransformComponent`. `components.set(TransformComponent(…))` replaces it, but the SDK's Scene Inspector logs each replacement at error level (8 per globe build), so GlobeHop changes it in place through `Entity.transform` | 99_errors.txt |
+| TAP_SPACE | `SpatialTapValue.position` is px in the view's local space (knowledge base). GlobeHop converts it with `content.convertPosition(p, ViewCoordinateSpace.Local, content.localSpatialCoordinateSpace)`, giving meters from the volume center. `probe_tap` logs raw and converted values plus the nearest marker's error. Not yet checked: computer use can't target the emulator's bare `qemu-system-aarch64` window | — |
+| Drag | `dragAmount` is a per-event delta in px, +y down (knowledge base). GlobeHop sums the deltas and converts with `dpToLength`, flipping y. The headset checks that a 10 cm drag logs `dx_m≈0.10` | — |
+| Scale | `scaleValue` is a per-event ratio; GlobeHop multiplies the ratios | — |
+| Intent flags | None. `ACTION_VIEW` + `CATEGORY_BROWSABLE` from SearchWindow's Activity context; NEW_TASK only from a non-Activity context. The handler is PICO Browser (`com.picoxr.browser`, BrowserActivity in its own window). Google Flights read TIJ→CUN, Dec 10–17, round trip, 1 passenger from the `q=` link | 04_browser.txt |
+| WebView | Works in a `webprobe` window: Google Flights loaded in 5.0 s with the same trip filled in | 05_webview.txt |
+| Mesh threading | `MeshResource.createWithMeshModel` and `TextureResource.create(Bitmap)` run on `Dispatchers.Default` without error. On the emulator, meshes took 0.10–0.44 s and textures 0.22–1.18 s; meshes took 9.7 s on the first launch after a cold boot. Entities, components and materials stay on Main: 8.5–48.6 ms with the final APK (above the 16 ms frame on a fresh launch; Phase 6 audits it). With everything on Main, the build took 1,986–2,402 ms there | `probe_mesh_thread` in 01_launch.txt, 07_close_reopen.txt and 10_process_death.txt |
+| Per-frame path | ECS System, `registerSystem<FrameDriver>()` while GlobeVolume is open. `frame_probe` turned λ0 21.2° in 5.33 s (3.97°/s) | 03_frame.txt, 03_frame.png |
+| Date millis | <recorded when the human confirms a range in the Dates probe: `probe_dates` logs the raw millis plus UTC and local readings> | — |
+| SUGGEST_MODE | <the human's popup answer>. Emulator: the `SpatialPopup` extends below SearchWindow's bottom edge, but it stops at about 280 dp tall (the window is 272 dp). Of the probe's 6 rows (≈450 dp), 3.7 show and the rest are clipped; the probe's Column doesn't scroll. The knowledge base documents only minimum sizes (`defaultMinWidth`/`defaultMinHeight`) | 06_popup.png |
+| GLOBE_HOVER | `false` until the human judges `probe_hover on` | — |
+| Default container | The knowledge base documents no way to reopen it, so there's no "Search bar" button (SP-09) | — |
+| Lifecycle | Closing the globe logs `lifecycle globe background`, then `globe_closed`, and SearchWindow shows "Show globe". KEYCODE_HOME has no effect on the emulator; KEYCODE_SLEEP backgrounds both containers. After a force-stop the system restores nothing: relaunching shows SearchWindow, which opens the globe once (`reason=launch`) | 07_close_reopen.txt, 07_show_globe.png, 09_lifecycle.txt, 10_process_death.txt |
+| Memory baseline (TOTAL PSS) | Emulator: 144,073 KB with SearchWindow only (after `close_globe`); 176,615 KB 10 s after `globe_ready`. The +32.5 MB is almost all ashmem (523 → 33,299 KB): one copy of the two 2048² RGBA hemisphere images (2 × 16 MiB). Graphics reads 0 on the emulator. Headset: <the human's values> | meminfo_search.txt, meminfo_globe.txt |
 
 Log tag: GlobeHop
 
@@ -70,16 +100,16 @@ Log tag: GlobeHop
     - `--sdk`: overrides the SDK version.
     - `--force`: overwrites an existing Gradle project.
 - **How this project was created.** `pico-cli project create --template planar --name GlobeHop --package com.uaybalam.globehop --sdk-type spatial --dir ../globehop-scaffold` (template 6.1, SDK 6.1.9). Its contents were moved into the repo root unchanged and the sibling folder removed.
-- **Entry chain** (renamed in Phase 1):
-  - `platform/SpatialApplication.kt` is the Application. It emits `app_started`, then calls `launch(::mainApp)`.
+- **Entry chain** (since Phase 1):
+  - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
-  - `Main.kt` holds `mainApp`, which declares `DefaultWindowContainer { PicoTheme { HomePage() } }`.
-  - `content/HomePage.kt` is empty.
-- **Launcher window meta-data** (template values until Phase 1):
-  - id `YourPlanarWindowContainer`
+  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings` and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
+  - The template's `content/HomePage.kt` and its `hello` string are gone.
+- **Launcher window meta-data:**
+  - id `search` (Phase 1; the template had `YourPlanarWindowContainer`)
   - style `1` (Planar)
-  - `1080x640` dp
-  - resizetype `1` (ContentMinSize)
+  - `1280x272` dp (Phase 1; the template had `1080x640`)
+  - resizetype `2` (Phase 1; the template had `1`, ContentMinSize)
   - resizerestriction `0`
   - worldscaletype `1` (Dynamic)
   - captionbar `0`
@@ -117,7 +147,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Events only: `pico-cli log -t GlobeHop -n 0`.
   - `-p` filters by the running app's PID, so after a crash use `pico-cli log -b crash -n 0`.
 - Crash watch: `pico-cli app watch-crash com.uaybalam.globehop --start --activity .platform.LaunchActivity`
-- Screenshot: `pico-cli capture screenshot -o docs/evidence/phase-N/<name>.png`. `--spatial --size <WIDTHxHEIGHT>` captures the native spatial view.
+- Screenshot: `pico-cli capture screenshot -o docs/evidence/phase-N/<name>.png`. `--spatial --size <WIDTHxHEIGHT>` (and `--layer-id`) capture the native spatial view on the headset only: the emulator's `screencap` rejects `--spatial`. The emulator has one display and a fixed camera, so a flat capture shows only what's in front of it.
 - Recording: `pico-cli capture record -o docs/evidence/phase-N/<name>.mp4 -t <seconds>`
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). Its dependencies aren't installed yet; `pico-cli perf doctor install --all` installs them (ask the human first).
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
@@ -135,7 +165,11 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Use Spatial UI components and PicoTheme tokens before writing custom composables.
   - No color or size literals outside the theme and config files.
   - All 2D UI is SpatialUI (`com.pico.spatial.ui.*`) inside `PicoTheme`; never Material or Material3.
+  - **The mockups' look (D3, the human's decision 2026-10-25).** `ui/theme/GlobeHopTheme` wraps PicoTheme with Inter on every type role (DM Mono for IATA codes). The native ColorScheme is never overridden. The mockups' accents are app-owned tokens in `ui/theme/GlobeHopColors` (each annotated `// design-style: fixed-figma-color`), used directly where they apply. Windows keep the system glass: nothing is painted over it.
+  - After any Compose change run the design-style verifier, passing the D3 tokens: `bash .claude/skills/spatial-ui-design-style/scripts/verify-design-style.sh app/src --design-color searchPrimary=#2563EB --design-color activeField=#7CB0FF --design-color segmentSelected=#F5F5F7 --design-color onSegmentSelected=#16181D`.
+  - `Modifier.windowConstraints` only exists inside a container's DSL scope (`WindowContainerScope`), so `MainApp` applies it and passes the modifier to each window's composable.
 - Asset loading, I/O and ML run off the main thread. SDK calls that must run on the main thread stay there.
+- Every `Entity` is created with a `TransformComponent`. Change it in place through `Entity.transform` (`ecs/Transforms.kt`), never with `components.set(TransformComponent(…))`: `set` replaces it, but the SDK's Scene Inspector logs every replacement at error level (knowledge base 6.1, "Mounting components to entities").
 - Every tunable number lives in a config object.
 - Every acceptance-relevant state change logs "GlobeHop EVT <event_name> key=value" through the Log wrapper: `log/GhLog.kt` over `:core`'s `EvtFormat`.
 - Never hand-edit PICO Spatial Editor scene files unless the PICO docs mark the format as text-editable.

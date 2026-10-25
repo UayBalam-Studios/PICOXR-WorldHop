@@ -1,0 +1,188 @@
+package com.uaybalam.globehop.ecs
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import com.pico.spatial.core.container.SpatialViewContent
+import com.pico.spatial.core.ecs.CollisionComponent
+import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.InteractableComponent
+import com.pico.spatial.core.ecs.ModelComponent
+import com.pico.spatial.core.ecs.resource.BlendingMode
+import com.pico.spatial.core.ecs.resource.MeshModel
+import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
+import com.pico.spatial.core.ecs.resource.Resource
+import com.pico.spatial.core.ecs.resource.ShapeResource
+import com.pico.spatial.core.ecs.resource.TextureResource
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.pico.spatial.core.math.Vector3
+import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.math.GlobeMath
+import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.mesh.Hemisphere
+import com.uaybalam.globehop.core.mesh.SphereMeshBuilder
+import com.uaybalam.globehop.data.basemap.BasemapSource
+import com.uaybalam.globehop.log.GhLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.pico.spatial.core.math.Quat as SdkQuat
+
+/** The built globe, as probes and later phases see it. Main thread. */
+interface GlobeHandle {
+    val geometry: GlobeGeometry
+
+    /** GlobeRoot: at the content center, never rotated (SP-06). */
+    val root: Entity
+
+    /** L0Group: rotation O(focus); holds the hemispheres and everything drawn in the globe frame (SP-06). */
+    val l0Group: Entity
+
+    /** The focus L0Group shows right now. It runs ahead of the session's focus while frame_probe turns it. */
+    val shownFocus: LatLon
+}
+
+/** What one build produced, for `globe_ready`. */
+class GlobeBuildStats(val triangles: Int, val textures: Int)
+
+/**
+ * Builds the Globe level (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, each an unlit
+ * mesh textured from [basemap] (D-14). L0Group carries the sphere collider and InteractableComponent, so taps,
+ * drags and scales target it. Bitmaps, mesh models, meshes and textures are made on Dispatchers.Default; entities
+ * and components are made on the main thread, and `probe_mesh_thread` reports the split (TECH-07).
+ */
+class GlobeAssembler(
+    override val geometry: GlobeGeometry,
+    private val basemap: BasemapSource,
+) : GlobeHandle {
+    private var rootEntity: Entity? = null
+    private var l0Entity: Entity? = null
+    private val resources = mutableListOf<Resource>()
+    private val bitmaps = mutableListOf<Bitmap>()
+
+    override val root: Entity get() = checkNotNull(rootEntity) { "globe not built" }
+    override val l0Group: Entity get() = checkNotNull(l0Entity) { "globe not built" }
+
+    override var shownFocus: LatLon = LatLon(0.0, 0.0)
+        private set
+
+    val isBuilt: Boolean get() = l0Entity != null
+
+    suspend fun build(content: SpatialViewContent, focus: LatLon): GlobeBuildStats {
+        val prepared = withContext(Dispatchers.Default) { prepare() }
+        bitmaps += prepared.bitmaps.values
+
+        // The knowledge base recommends coroutines for heavy texture work, so the meshes and textures are created
+        // off the main thread; if the SDK refuses, they're created on Main instead. probe_mesh_thread records which.
+        val offMain = withContext(Dispatchers.Default) { runCatching { createResources(prepared) } }
+        val created = offMain.getOrNull() ?: createResources(prepared)
+        resources += created.all
+
+        val mainStartNs = SystemClock.elapsedRealtimeNanos()
+        val l0 =
+            Entity().apply {
+                transform.setQuaternion(rotationFor(focus))
+                val sphere = ShapeResource.createSphere(geometry.r0M.toFloat())
+                resources += sphere
+                components.set(CollisionComponent(listOf(sphere), PhysicsMaterialResource()))
+                components.set(InteractableComponent())
+            }
+        var triangles = 0
+        for (hemisphere in Hemisphere.entries) {
+            val texture = created.textures.getValue(hemisphere)
+            val material = UnlitMaterial.create(BlendingMode.OPAQUE).apply { setBaseColorTexture(texture) }
+            l0.addChild(Entity().apply { components.set(ModelComponent(created.meshes.getValue(hemisphere), material)) })
+            triangles += prepared.models.getValue(hemisphere).triangleIndices.size / 3
+        }
+        val globeRoot = Entity().apply { transform.setPosition(Vector3(0f, geometry.contentCenterYM.toFloat(), 0f)) }
+        globeRoot.addChild(l0)
+        content.addEntity(globeRoot)
+        rootEntity = globeRoot
+        l0Entity = l0
+        shownFocus = focus
+        val mainMs = (SystemClock.elapsedRealtimeNanos() - mainStartNs) / NANOS_PER_MS
+        GhLog.evt(
+            "probe_mesh_thread",
+            "main_ms" to mainMs,
+            "mesh_ms" to created.meshMs,
+            "texture_ms" to created.textureMs,
+            "resources_thread" to if (offMain.isSuccess) "default" else "main",
+            "off_main_error" to offMain.exceptionOrNull()?.javaClass?.simpleName,
+        )
+        return GlobeBuildStats(triangles = triangles, textures = Hemisphere.entries.size)
+    }
+
+    /** The two hemisphere meshes and textures, timed per kind for `probe_mesh_thread`. */
+    private fun createResources(prepared: Prepared): CreatedResources {
+        val meshStart = SystemClock.elapsedRealtimeNanos()
+        val meshes =
+            Hemisphere.entries.associateWith {
+                MeshFactory.resource(prepared.models.getValue(it), "globe_${it.name.lowercase()}")
+            }
+        val textureStart = SystemClock.elapsedRealtimeNanos()
+        val textures = Hemisphere.entries.associateWith { TextureResource.create(prepared.bitmaps.getValue(it)) }
+        val end = SystemClock.elapsedRealtimeNanos()
+        return CreatedResources(
+            meshes = meshes,
+            textures = textures,
+            meshMs = (textureStart - meshStart) / NANOS_PER_MS,
+            textureMs = (end - textureStart) / NANOS_PER_MS,
+        )
+    }
+
+    /** Turns L0Group to O([focus]). One quaternion per call: the SDK's Quat is immutable (D4). Main thread. */
+    fun applyFocus(focus: LatLon) {
+        shownFocus = focus
+        l0Entity?.transform?.setQuaternion(rotationFor(focus))
+    }
+
+    /** True for L0Group and its descendants: the globe's gesture targets. */
+    fun contains(entity: Entity): Boolean {
+        val target = l0Entity ?: return false
+        var current: Entity? = entity
+        while (current != null) {
+            if (current === target) return true
+            current = current.getParent()
+        }
+        return false
+    }
+
+    /** Destroys the entity tree and releases the meshes, textures and bitmaps (SP-09). Main thread. */
+    fun dispose() {
+        rootEntity?.destroy()
+        rootEntity = null
+        l0Entity = null
+        resources.forEach { runCatching { it.close() } }
+        resources.clear()
+        bitmaps.forEach { it.recycle() }
+        bitmaps.clear()
+    }
+
+    private fun prepare(): Prepared {
+        val start = SystemClock.elapsedRealtime()
+        val bitmaps = Hemisphere.entries.associateWith { basemap.hemisphere(it) }
+        GhLog.evt("basemap_ready", "source" to basemap.sourceName, "ms" to SystemClock.elapsedRealtime() - start)
+        val models =
+            Hemisphere.entries.associateWith { MeshFactory.model(SphereMeshBuilder.hemisphere(it, geometry.r0M)) }
+        return Prepared(bitmaps, models)
+    }
+
+    private class Prepared(val bitmaps: Map<Hemisphere, Bitmap>, val models: Map<Hemisphere, MeshModel>)
+
+    private class CreatedResources(
+        val meshes: Map<Hemisphere, MeshResource>,
+        val textures: Map<Hemisphere, TextureResource>,
+        val meshMs: Double,
+        val textureMs: Double,
+    ) {
+        val all: List<Resource> get() = meshes.values + textures.values
+    }
+
+    private companion object {
+        const val NANOS_PER_MS = 1_000_000.0
+
+        fun rotationFor(focus: LatLon): SdkQuat {
+            val q = GlobeMath.orientation(focus)
+            return SdkQuat(q.x.toFloat(), q.y.toFloat(), q.z.toFloat(), q.w.toFloat())
+        }
+    }
+}

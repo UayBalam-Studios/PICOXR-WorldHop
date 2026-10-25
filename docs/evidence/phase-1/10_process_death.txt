@@ -1,0 +1,14 @@
+# pico-cli app stop (force-stop), then launch
+10-25 14:09:48.042  4232  4232 I GlobeHop: EVT app_started
+10-25 14:09:48.052  4232  4232 I GlobeHop: EVT debug_probe_results count=0
+10-25 14:09:48.353  4232  4232 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 14:09:48.373  4232  4232 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 14:09:48.401  4232  4232 I GlobeHop: EVT launch_window_shown elapsed_ms=459
+10-25 14:09:48.401  4232  4232 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 14:09:48.450  4232  4232 I GlobeHop: EVT globe_opened ms=48
+10-25 14:09:48.454  4232  4232 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 14:09:48.466  4232  4232 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 14:09:48.530  4232  4274 I GlobeHop: EVT basemap_ready source=placeholder ms=16
+10-25 14:09:48.889  4232  4232 I GlobeHop: EVT probe_mesh_thread main_ms=11.01 mesh_ms=102.15 texture_ms=222.05 resources_thread=default off_main_error=-
+10-25 14:09:48.889  4232  4232 I GlobeHop: EVT globe_ready level=0 ms=487 tris=16384 textures=2
+10-25 14:09:48.907  4232  4232 I GlobeHop: EVT probe_markers count=6

@@ -1,0 +1,15 @@
+<resources>
+    <!-- Debug builds only: Phase 1 probe controls (TECH-03). -->
+    <string name="probe_popup">Popup</string>
+    <string name="probe_dates">Dates</string>
+    <string name="probe_browser">Browser</string>
+    <string name="probe_webview">WebView</string>
+    <string name="probe_blend">Blend</string>
+    <string name="probe_hover">Hover</string>
+    <string name="probe_dates_title">Pick date range</string>
+    <string name="probe_ok">OK</string>
+    <string name="probe_cancel">Cancel</string>
+    <string name="probe_popup_row">Placeholder airport %1$d</string>
+    <string name="probe_popup_supporting">City, Country</string>
+    <string name="probe_blend_label">FROM · TIJ</string>
+</resources>
