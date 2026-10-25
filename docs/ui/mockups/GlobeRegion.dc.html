@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Globe, Region level over London</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7CB0FF}a:hover{color:#A9CBFF}
+</style>
+</helmet>
+<div style="position: relative; width: 1600px; height: 1160px; overflow: hidden; background: #1B1D22; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #F5F5F7">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" style="position: absolute; left: 0px; top: 0px; width: 1600px; height: 1160px; object-fit: cover; object-position: 60% 50%">
+</sc-if>
+<div style="position: absolute; left: 0px; top: 0px; width: 1280px; height: 928px; transform: scale(1.25); transform-origin: 0 0">
+
+<img src="assets/6e600ed49c263c13b6a509737870c487.webp" alt="Region level lens centred on London: large airports in gold and medium airports in white, with IATA code labels such as LHR, MAN, BCN and MAD" style="position: absolute; left: 40px; top: 32px; width: 700px; height: 700px">
+
+<div role="toolbar" aria-label="Globe controls" style="position: absolute; left: 50px; top: 752px; width: 680px; height: 72px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; border-radius: 36px; background: rgba(26,28,33,0.74); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 20px 60px rgba(0,0,0,0.30); color: #F5F5F7">
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="Zoom out" style="width: 56px; height: 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span style="width: 140px; text-align: center; font: 600 17px/24px Inter, system-ui, sans-serif">Region</span>
+<button type="button" aria-label="Zoom in" style="width: 56px; height: 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+</div>
+<div aria-hidden="true" style="width: 1px; height: 32px; background: rgba(255,255,255,0.16)"></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="font: 500 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Pick</span>
+<div role="group" aria-label="Pick airport for" style="display: flex; border-radius: 28px; background: rgba(255,255,255,0.08)">
+<button type="button" aria-pressed="false" style="width: 96px; height: 56px; border-radius: 28px; border: 0; background: transparent; color: #F5F5F7; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">From</button>
+<button type="button" aria-pressed="true" style="width: 96px; height: 56px; border-radius: 28px; border: 0; background: #F5F5F7; color: #16181D; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">To</button>
+</div>
+</div>
+<div aria-hidden="true" style="width: 1px; height: 32px; background: rgba(255,255,255,0.16)"></div>
+<button type="button" aria-label="Reset globe" style="width: 56px; height: 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 330px; top: 840px; width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.55)"></div>
+
+<div role="dialog" aria-label="Which airport?" style="position: absolute; left: 700px; top: 236px; width: 560px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; border-radius: 28px; background: rgba(34,36,42,0.92); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 30px 80px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08)">
+<h2 style="margin: 0; padding: 12px 18px 8px; font: 600 22px/28px Inter, system-ui, sans-serif; color: #F5F5F7">Which airport?</h2>
+<button type="button" style="width: 100%; height: 72px; box-sizing: border-box; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border-radius: 20px; border: 0; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer"><span style="max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 17px/22px Inter, system-ui, sans-serif"><span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-weight: 500">LHR</span> · London Heathrow Airport</span><span style="font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">London, United Kingdom</span></button>
+<button type="button" style="width: 100%; height: 72px; box-sizing: border-box; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border-radius: 20px; border: 0; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer"><span style="max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 17px/22px Inter, system-ui, sans-serif"><span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-weight: 500">LCY</span> · London City Airport</span><span style="font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">London, United Kingdom</span></button>
+<button type="button" style="width: 100%; height: 72px; box-sizing: border-box; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border-radius: 20px; border: 0; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer"><span style="max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 17px/22px Inter, system-ui, sans-serif"><span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-weight: 500">LGW</span> · London Gatwick Airport</span><span style="font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">London, United Kingdom</span></button>
+<button type="button" style="width: 100%; height: 72px; box-sizing: border-box; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border-radius: 20px; border: 0; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer"><span style="max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 17px/22px Inter, system-ui, sans-serif"><span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-weight: 500">LTN</span> · London Luton Airport</span><span style="font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Luton, Luton, United Kingdom</span></button>
+<button type="button" style="width: 100%; height: 72px; box-sizing: border-box; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; border-radius: 20px; border: 0; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer"><span style="max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 17px/22px Inter, system-ui, sans-serif"><span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace; font-weight: 500">STN</span> · London Stansted Airport</span><span style="font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">London, Essex, United Kingdom</span></button>
+<div style="margin-top: 8px; padding: 8px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(255,255,255,0.10)">
+<button type="button" style="height: 56px; padding: 0 20px 0 16px; display: flex; align-items: center; gap: 10px; border-radius: 28px; border: 0; background: rgba(255,255,255,0.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), 0 0 24px rgba(124,176,255,0.18); color: #F5F5F7; font: 600 17px/24px Inter, system-ui, sans-serif; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path><path d="M11 8v6"></path><path d="M8 11h6"></path></svg>Zoom in here</button>
+<button type="button" style="height: 56px; padding: 0 24px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; font: 600 17px/24px Inter, system-ui, sans-serif; cursor: pointer">Cancel</button>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":1600,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>

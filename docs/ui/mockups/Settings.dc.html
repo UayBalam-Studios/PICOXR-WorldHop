@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, top</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7CB0FF}a:hover{color:#A9CBFF}
+</style>
+</helmet>
+<div style="position: relative; width: 920px; height: 960px; overflow: hidden; background: #1B1D22; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #F5F5F7">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" style="position: absolute; left: 0px; top: 0px; width: 920px; height: 960px; object-fit: cover; object-position: 78% 50%">
+</sc-if>
+<div style="position: absolute; left: 100px; top: 70px; width: 720px; height: 760px; box-sizing: border-box; display: flex; flex-direction: column; border-radius: 32px; overflow: hidden; background: rgba(26,28,33,0.78); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 30px 80px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08)">
+<div style="flex: 0 0 auto; padding: 28px 32px 16px">
+<h1 style="margin: 0; font: 600 28px/36px Inter, system-ui, sans-serif; letter-spacing: -0.01em">Settings</h1>
+</div>
+<div style="position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden">
+<div style="padding: 0 32px 32px; display: flex; flex-direction: column; gap: 24px">
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font: 600 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Search flights with</h2>
+<div style="display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<label style="position: relative; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 14px; cursor: pointer"><input type="radio" name="provider" checked style="position: absolute; left: 0px; top: 0px; width: 1px; height: 1px; margin: 0; opacity: 0"><span aria-hidden="true" style="width: 22px; height: 22px; flex: 0 0 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid #7CB0FF; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; background: #7CB0FF"></span></span><span style="font: 500 17px/24px Inter, system-ui, sans-serif">Google Flights</span></label>
+<label style="position: relative; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 14px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); cursor: pointer"><input type="radio" name="provider" style="position: absolute; left: 0px; top: 0px; width: 1px; height: 1px; margin: 0; opacity: 0"><span aria-hidden="true" style="width: 22px; height: 22px; flex: 0 0 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid rgba(235,235,245,0.60)"></span><span style="font: 500 17px/24px Inter, system-ui, sans-serif">Kayak</span></label>
+<label style="position: relative; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 14px; border-top: 1px solid rgba(255,255,255,0.08); cursor: pointer"><input type="radio" name="provider" style="position: absolute; left: 0px; top: 0px; width: 1px; height: 1px; margin: 0; opacity: 0"><span aria-hidden="true" style="width: 22px; height: 22px; flex: 0 0 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid rgba(235,235,245,0.60)"></span><span style="font: 500 17px/24px Inter, system-ui, sans-serif">Skyscanner</span></label>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font: 600 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Globe</h2>
+<div style="display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<label style="position: relative; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer"><span style="font: 500 17px/24px Inter, system-ui, sans-serif">Auto-rotate</span><input type="checkbox" role="switch" checked style="position: absolute; left: 0px; top: 0px; width: 1px; height: 1px; margin: 0; opacity: 0"><span aria-hidden="true" style="width: 52px; height: 32px; flex: 0 0 52px; box-sizing: border-box; padding: 3px; border-radius: 16px; background: #2563EB; display: flex; justify-content: flex-end"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.30)"></span></span></label>
+<label style="position: relative; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid rgba(255,255,255,0.08); cursor: pointer"><span style="font: 500 17px/24px Inter, system-ui, sans-serif">Reduce motion</span><input type="checkbox" role="switch" style="position: absolute; left: 0px; top: 0px; width: 1px; height: 1px; margin: 0; opacity: 0"><span aria-hidden="true" style="width: 52px; height: 32px; flex: 0 0 52px; box-sizing: border-box; padding: 3px; border-radius: 16px; background: rgba(255,255,255,0.22); display: flex; justify-content: flex-start"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.30)"></span></span></label>
+<div style="height: 72px; box-sizing: border-box; padding: 0 8px 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid rgba(255,255,255,0.08)">
+<span style="font: 500 17px/24px Inter, system-ui, sans-serif">Label size</span>
+<div role="group" aria-label="Label size" style="display: flex; border-radius: 28px; background: rgba(255,255,255,0.08)">
+<button type="button" aria-pressed="true" style="width: 88px; height: 56px; border-radius: 28px; border: 0; background: #F5F5F7; color: #16181D; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">100%</button>
+<button type="button" aria-pressed="false" style="width: 88px; height: 56px; border-radius: 28px; border: 0; background: transparent; color: #F5F5F7; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">125%</button>
+<button type="button" aria-pressed="false" style="width: 88px; height: 56px; border-radius: 28px; border: 0; background: transparent; color: #F5F5F7; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">150%</button>
+</div>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font: 600 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Distance</h2>
+<div style="height: 72px; box-sizing: border-box; padding: 0 8px 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 20px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<span style="font: 500 17px/24px Inter, system-ui, sans-serif">Units</span>
+<div role="group" aria-label="Distance units" style="display: flex; border-radius: 28px; background: rgba(255,255,255,0.08)">
+<button type="button" aria-pressed="true" style="width: 88px; height: 56px; border-radius: 28px; border: 0; background: #F5F5F7; color: #16181D; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">km</button>
+<button type="button" aria-pressed="false" style="width: 88px; height: 56px; border-radius: 28px; border: 0; background: transparent; color: #F5F5F7; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">mi</button>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font: 600 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Recent searches</h2>
+<div style="border-radius: 20px; overflow: hidden; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<button type="button" style="width: 100%; height: 60px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 14px; border: 0; background: transparent; color: #F5F5F7; font: 500 17px/24px Inter, system-ui, sans-serif; text-align: left; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path><path d="M9 7V4h6v3"></path></svg>Clear recent searches</button>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; padding: 0 4px; font: 600 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">About</h2>
+<div style="box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 8px; border-radius: 20px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<p style="margin: 0 0 4px; font: 600 17px/24px Inter, system-ui, sans-serif">GlobeHop <span style="font-weight: 400; color: rgba(235,235,245,0.72)">· Version 1.0.0</span></p>
+<p style="margin: 0; font: 400 15px/22px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Airport data: OurAirports (public domain), snapshot Oct 22, 2026</p>
+<p style="margin: 0; font: 400 15px/22px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation</p>
+<p style="margin: 0; font: 400 15px/22px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Flight results open on third-party websites. GlobeHop doesn't see or store anything you do there.</p>
+<p style="margin: 0; font: 400 15px/22px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Google Flights, Kayak and Skyscanner are trademarks of their owners. GlobeHop isn't affiliated with them.</p>
+</div>
+</section>
+
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0px; right: 0px; bottom: 0px; height: 64px; background: linear-gradient(rgba(26,28,33,0), rgba(26,28,33,0.92))"></div>
+<div aria-hidden="true" style="position: absolute; right: 8px; top: 8px; width: 4px; height: 440px; border-radius: 2px; background: rgba(255,255,255,0.35)"></div>
+</div>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 400px; top: 848px; width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.55)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":920,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>

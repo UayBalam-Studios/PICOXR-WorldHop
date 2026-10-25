@@ -1,0 +1,132 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "GlobePick.dc.html": {
+      "h": 1160,
+      "title": "Globe — Which airport? at Globe level",
+      "w": 1600,
+      "x": 0,
+      "y": 2700
+    },
+    "GlobeRegion.dc.html": {
+      "h": 1160,
+      "title": "Globe — Region level over London",
+      "w": 1600,
+      "x": 1680,
+      "y": 2700
+    },
+    "GlobeRoute.dc.html": {
+      "h": 1160,
+      "title": "Globe — route TIJ → CUN",
+      "w": 1000,
+      "x": 3360,
+      "y": 2700
+    },
+    "Main.dc.html": {
+      "h": 1000,
+      "title": "In your space — ready to search",
+      "w": 1600,
+      "x": 0,
+      "y": 0
+    },
+    "SearchDates.dc.html": {
+      "h": 900,
+      "title": "Search bar — choosing dates",
+      "w": 1400,
+      "x": 2960,
+      "y": 1400
+    },
+    "SearchReady.dc.html": {
+      "h": 420,
+      "title": "Search bar — ready",
+      "w": 1400,
+      "x": 4440,
+      "y": 1400
+    },
+    "SearchRecent.dc.html": {
+      "h": 860,
+      "title": "Search bar — recent searches",
+      "w": 1400,
+      "x": 5920,
+      "y": 1400
+    },
+    "SearchStart.dc.html": {
+      "h": 420,
+      "title": "Search bar — first launch",
+      "w": 1400,
+      "x": 0,
+      "y": 1400
+    },
+    "SearchTyping.dc.html": {
+      "h": 860,
+      "title": "Search bar — typing a destination",
+      "w": 1400,
+      "x": 1480,
+      "y": 1400
+    },
+    "Settings.dc.html": {
+      "h": 960,
+      "title": "Settings — top",
+      "w": 920,
+      "x": 0,
+      "y": 4260
+    },
+    "SettingsEnd.dc.html": {
+      "h": 960,
+      "title": "Settings — end of scroll",
+      "w": 920,
+      "x": 1000,
+      "y": 4260
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-22T23:49:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t_globe": {
+      "kind": "title1",
+      "maxW": 4360,
+      "text": "Globe volume",
+      "w": 240,
+      "x": 0,
+      "y": 2460
+    },
+    "t_search": {
+      "kind": "title1",
+      "maxW": 7320,
+      "text": "Search bar",
+      "w": 240,
+      "x": 0,
+      "y": 1160
+    },
+    "t_settings": {
+      "kind": "title1",
+      "maxW": 1920,
+      "text": "Settings window",
+      "w": 240,
+      "x": 0,
+      "y": 4020
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "SearchStart.dc.html",
+    "SearchTyping.dc.html",
+    "SearchDates.dc.html",
+    "SearchReady.dc.html",
+    "SearchRecent.dc.html",
+    "GlobePick.dc.html",
+    "GlobeRegion.dc.html",
+    "GlobeRoute.dc.html",
+    "Settings.dc.html",
+    "SettingsEnd.dc.html"
+  ],
+  "pages": [],
+  "title": "GlobeHop Mockups"
+}

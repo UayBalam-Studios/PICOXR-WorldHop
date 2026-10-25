@@ -1,0 +1,51 @@
+# GlobeHop UI mockups
+
+Imported on 2026-10-25 from the claude.ai design canvas "GlobeHop Mockups" (https://claude.ai/artifact/DWhike76iSeJQDR3F7z9b9, version 1792955004-09b7, created 2026-10-22). The human chose to use them in place of `docs/ui/01_concept_sketch.png`. PRD §6.6 lists that sketch, but it was never supplied (docs/PROGRESS.md, D1). Wherever docs/PRD.md says to open the concept sketch, open `01_main.png` and the boards below.
+
+The PNGs render each board at its canvas size. Read the ones a phase touches before building SearchWindow, GlobeVolume, the toolbar or Settings. The pages in `mockups/` hold the exact sizes, colors and copy.
+
+| File | Board | Shows | PRD | Phases |
+| --- | --- | --- | --- | --- |
+| `01_main.png` | In your space — ready to search | The whole app in the room: the search bar ready for TIJ → CUN on Dec 10–17, the globe with pins, route, plane and distance label, its toolbar, and the browser window showing Google Flights. That window belongs to another app (D-27) | SP-01, SP-02, SP-04, UI-01, UI-07, FR-17, D-06 | 1, 2, 5 |
+| `02_search_start.png` | Search bar — first launch | Empty fields, From active (globe icon and outline), Search flights disabled, the NO_FROM status line | UI-01, UI-02, UI-05, F1 step 1 | 1, 2 |
+| `03_search_typing.png` | Search bar — typing a destination | From = Tijuana (TIJ). To is active with "Can" typed and its clear icon showing. The suggestion popup below the field has 6 rows, one with the hover state | UI-02, SP-07 (SUGGEST_MODE POPUP), FR-02 | 2 (popup probe in 1) |
+| `04_search_dates.png` | Search bar — choosing dates | The date dialog with a range picker: Dec 10–17 selected, Cancel and OK | FR-05, UI-04, SP-07 | 2 (date probe in 1) |
+| `05_search_ready.png` | Search bar — ready | Every field set. Search flights is enabled (primary, hover state) and the status reads "Ready. Search opens Google Flights in your browser." | UI-04, UI-05, UI-06 | 2 |
+| `06_search_recent.png` | Search bar — recent searches | The clock icon's menu with 4 recent searches | UI-10, F5, FR-19 | 3 |
+| `07_globe_pick.png` | Globe — Which airport? at Globe level | The globe facing Mexico (T1 dots), the toolbar with Pick From, and the list after a pinch on Tijuana: TIJ, SAN, PSP, SNA, SBD, then "Zoom in here" and Cancel | UI-07, UI-08, FR-10, F1 step 3, F2 | 2 ("Zoom in here" in 4) |
+| `08_globe_region.png` | Globe — Region level over London | The Region lens over London: T1 gold dots, T2 white dots and IATA labels. The toolbar shows "Region" with both zoom buttons on. A London list (LHR, LCY, LGW, LTN, STN) is open with "Zoom in here" | FR-09 (L1 cap), FR-13, FR-14, UI-07, UI-08 | 4 |
+| `09_globe_route.png` | Globe — route TIJ → CUN | The globe turned to the route's midpoint: FROM · TIJ (blue) and TO · CUN (coral) pins, the arc, the plane and "TIJ → CUN · 3,235 km" | FR-17, FR-15, FR-14, FR-22, UI-11 | 5 (pins and labels in 2) |
+| `10_settings.png` | Settings — top | SettingsWindow (720×760) at the top of its scroll: provider, Globe switches, Label size, Distance | UI-09, FR-20, SP-03 | 3 (placeholder in 1) |
+| `11_settings_end.png` | Settings — end of scroll | Clear recent searches armed ("Tap again to clear"), and About with the credits | UI-09, FR-20, PRIV-03 | 3 |
+
+The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
+
+## Known differences from the PRD
+Each one is settled in the phase that builds it. Until the human decides otherwise, the PRD wins.
+- **Look.** The mockups use Inter, DM Mono and their own colors (a #7CB0FF outline on the active field, #2563EB/#3B74F0 for the primary button, glass panels). The app uses PicoTheme's type roles and colors. Phase 1 maps the roles; how closely to follow the mockups' look is flagged in docs/PROGRESS.md.
+- **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value.
+- **Swap.** The swap button is disabled on the first-launch board (02). FR-03 lets Swap run at any time; Phase 6 tests a swap with one empty field.
+- **Suggestions.** The rows for "Can" (03) are only an example. FR-02's scoring sets the real rows and order.
+- **"Zoom in here".** 07 shows it at the Globe level. Phase 2 hides it (FR-10's Phase 2 subset); it arrives in Phase 4.
+- **Status line.** 01 leaves it blank. UI-05 shows the Ready line there, as 05 does.
+- **Settings.** The Distance group has a "Units" row label; UI-09 has only the km / mi segment.
+- **Labels.** Some icon-button labels differ from the strings in §6.5, which win. The toolbar's "Reset globe" is `reset_view` "Reset view"; "Swap From and To" is `swap` "Swap airports".
+- **Globe renders.** The globe images on 01 and 07–09 are concept renders. FR-09, FR-13 to FR-17 and UI-11 set the real geometry, sizes and colors.
+
+## `mockups/`
+- **`*.dc.html`.** The canvas's 11 pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
+- **`canvas.json`.** The canvas index: board titles, sizes and order.
+- **`assets/`.**
+  - `905ffa83…jpg` is the room photo behind every board (a mockup backdrop only).
+  - `3348d81e…webp` is the Globe level facing Mexico.
+  - `6e600ed4…webp` is the Region lens over London.
+  - `4e633d34…webp` is the TIJ → CUN route.
+  - None of these images ship in the app.
+
+The design runtime (`support.js`) isn't included. The pages render as static markup, and every board looks right that way: the only prop, `room` (show the photo), defaults to true. The browser logs a harmless 404 for `support.js`.
+
+To render a board again after the canvas changes, import its page again, then run this with the size listed in `canvas.json`:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --user-data-dir="$TMPDIR/globehop-chrome" --window-size=1600,1000 --virtual-time-budget=8000 --screenshot="$PWD/docs/ui/01_main.png" "file://$PWD/docs/ui/mockups/Main.dc.html"
+```

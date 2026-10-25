@@ -1,0 +1,351 @@
+--------- beginning of main
+10-25 12:56:47.109  3999  3999 W Zygote  : Unable to open libbeluga.so: dlopen failed: library "libbeluga.so" not found.
+10-25 12:56:47.131  3999  3999 I ybalam.globehop: Late-enabling -Xcheck:jni
+10-25 12:56:47.146  3999  3999 I ybalam.globehop: Using CollectorTypeCMC GC.
+--------- beginning of system
+10-25 12:56:47.155  3999  3999 I SysMonitorFwBridge: sISysMonitorFwFactory = android.app.SysMonitorFwFactoryImpl@4b8632f
+10-25 12:56:47.157  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.162  3999  4014 W ActivityThread: bindApplication AppSpatialConfig{mPackageName='com.uaybalam.globehop', mLaunchStyle='null', mEnable2dSpatial=true, mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}, android.app.IApplicationThread$Stub.onTransact:1140 android.app.ActivityThread$ApplicationThread.onTransact:2524 android.os.Binder.execTransactInternal:1435 android.os.Binder.execTransact:1374 <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> <bottom of call stack> 
+10-25 12:56:47.162  3999  4014 I ActivityThread: onBindApplication, appInfo: ApplicationInfo{e50ac5 com.uaybalam.globehop}, initDensityDpi: 320
+10-25 12:56:47.162  3999  4014 I Container: registerSpatialContainerStateListener, listener: android.app.SpaceActivityThreadImpl$1@42bcc1a, currentList: [Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {4f2034b}]
+10-25 12:56:47.162  3999  3999 I SysFwBridge: sInstance: = android.app.SysFwFactoryImpl@c908e41
+10-25 12:56:47.236  3999  3999 I ybalam.globehop: AssetManager2(0xb400007aff21a2b8) locale list changing from [] to [en-US]
+10-25 12:56:47.238  3999  3999 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+10-25 12:56:47.238  3999  3999 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+10-25 12:56:47.238  3999  3999 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+10-25 12:56:47.246  3999  3999 W ActivityThread: spatialEnabled true, com.uaybalam.globehop, java.lang.reflect.Constructor.newInstance0:-2 java.lang.reflect.Constructor.newInstance:343 android.os.ImplFactory.getImpl:108 android.content.pm.ApplicationInfo.<init>:3098 com.android.internal.pm.parsing.pkg.PackageImpl.toAppInfoWithoutStateWithoutFlags:2652 com.android.internal.pm.parsing.pkg.PackageImpl.toAppInfoWithoutState:3210 com.android.server.pm.parsing.pkg.AndroidPackageUtils.generateAppInfoWithoutState:301 com.android.server.pm.parsing.PackageInfoUtils.generateApplicationInfo:475 com.android.server.pm.parsing.PackageInfoUtils.generateActivityInfo:561 com.android.server.pm.parsing.PackageInfoUtils.generateActivityInfo:544 com.android.server.pm.ComputerEngine.getActivityInfoInternalBody:940 com.android.server.pm.ComputerEngine.getActivityInfoInternal:920 com.android.server.pm.ComputerEngine.getActivityInfo:882 com.android.server.pm.ComputerEngine.queryIntentActivitiesInternal:551 com.android.server.pm.ResolveIntentHelper.resolveIntentInternal:124 com.android.server.pm.PackageManagerInternalBase.resolveIntent:476 com.android.server.wm.ActivityTaskSupervisor.resolveIntent:866 com.android.server.wm.ActivityStarter$Request.resolveActivity:634 com.android.server.wm.ActivityStarter.execute:861 com.android.server.wm.ActivityTaskManagerService.startActivityAsUser:1367 com.android.server.wm.ActivityTaskManagerService.startActivityAsUser:1300 com.android.server.am.ActivityManagerService.startActivityAsUserWithFeature:3588 com.android.server.am.ActivityManagerShellCommand.runStartActivity:871 com.android.server.am.ActivityManagerShellCommand.onCommand:252 com.android.modules.utils.BasicShellCommandHandler.exec:97 
+10-25 12:56:47.246  3999  3999 W ActivityThread: data.appInfo pkg [com.uaybalam.globehop] forceEnable2dSpatialRender [0] appSpatialConfig AppSpatialConfig{mPackageName='com.uaybalam.globehop', mLaunchStyle='null', mEnable2dSpatial=true, mEnable2DMipmap=false, mHasAppLevelConfig=false, mEnableTapCompat=false, mSkipImeFrameFix=false, mTapCompatWindows=[], mConfigOrientation=1, mWidth=1080, mHeight=1920, mDensity=400, mTouchSlop=-1, mEnable2dSpatial=true, mDimBackground=false, mDisableShortcutRemap=false, mShortcutRemapFixed=false}
+10-25 12:56:47.247  3999  3999 I HWUI    : #hwui-debug# app: com.uaybalam.globehop sa
+10-25 12:56:47.247  3999  3999 I ActivityThread: sa: true
+10-25 12:56:47.247  3999  3999 I HWUI    : #hwui-debug# set sa
+10-25 12:56:47.247  3999  3999 I ActivityThread: setIsSpatialApp
+10-25 12:56:47.247  3999  3999 I GlobeHop: EVT app_started
+10-25 12:56:47.248  3999  3999 I SpatialPack: [main] Found PICO OS version: 0.11.24
+10-25 12:56:47.249  3999  3999 I SpatialPack: [main] SpatialSDK Version Name: [6.1.9]
+10-25 12:56:47.251  3999  3999 I SpatialPack: [main] SpatialFoundation Version Name: [6.1.0-alpha.1-mol] CommitID: [7253c5a]
+10-25 12:56:47.252  3999  3999 I SpatialPack: [main] Spatial App attachment V2 enabled: false
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->containerName:Ljava/lang/String; (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->tag:Ljava/lang/String; (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->containerId:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->styleForWindowGroup:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->width:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->height:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->depth:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->resizeType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->resizeRestriction:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->volumeAlignment:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->volumeBasePanelStyle:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->captionBarStyle:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.254  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->scaleType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.255  3999  3999 I SpatialPack_SpatialContainer: [main] registerSpatialContainers
+10-25 12:56:47.257  3999  3999 I SpatialPack_SpatialContainer: [main] default container name YourPlanarWindowContainer
+10-25 12:56:47.263  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->brightness:F (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.263  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->containerType:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->VOLUME_ALIGNMENT_TILTED:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->VOLUME_ALIGNMENT_GRAVITY:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_FIXED:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_DYNAMIC:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerParams;->SCALE_AUTOMATIC:I (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.264  3999  3999 I SpatialPack_SpatialContainer: [main] SpatialContainerManager registerWindowContainer: YourPlanarWindowContainer
+10-25 12:56:47.264  3999  3999 I SSessionController: [ec-ui]initSpatialSession: pkgName=com.uaybalam.globehop, context=com.uaybalam.globehop.platform.SpatialApplication@39f6fca
+10-25 12:56:47.266  3999  3999 I ybalam.globehop: AssetManager2(0xb400007aff21e138) locale list changing from [] to [en-US]
+10-25 12:56:47.272  3999  3999 I SpatialPackProvider: LoadLibrary.begin
+10-25 12:56:47.272  3999  3999 I SpatialPackProvider: LoadLibrary.before
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.308  3999  3999 E libc    : The property "ro.build.fingerprint" has a value with length 108 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.308  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.309  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.319  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.319  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.322  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W ybalam.globehop: type=1400 audit(0.0:2507): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=381 scontext=u:r:untrusted_app:s0:c92,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.globehop
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.323  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.325  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W ybalam.globehop: type=1400 audit(0.0:2508): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=381 scontext=u:r:untrusted_app:s0:c92,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.globehop
+10-25 12:56:47.325  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W ybalam.globehop: type=1400 audit(0.0:2509): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=381 scontext=u:r:untrusted_app:s0:c92,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.globehop
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.324  3999  3999 W ybalam.globehop: type=1400 audit(0.0:2510): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=381 scontext=u:r:untrusted_app:s0:c92,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.globehop
+10-25 12:56:47.324  3999  3999 W ybalam.globehop: type=1400 audit(0.0:2511): avc:  denied  { read } for  name="u:object_r:userdebug_or_eng_prop:s0" dev="tmpfs" ino=381 scontext=u:r:untrusted_app:s0:c92,c256,c512,c768 tcontext=u:object_r:userdebug_or_eng_prop:s0 tclass=file permissive=0 app=com.uaybalam.globehop
+10-25 12:56:47.326  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.327  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.328  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.329  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.330  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.330  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.330  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.330  3999  3999 I SpatialPackProvider: LoadLibrary.end 0x5a34a37f28316fa7
+10-25 12:56:47.330  3999  3999 E SimpleTimeTrace: loadLibraryContext:65.973000 ms
+10-25 12:56:47.331  3999  3999 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-25 12:56:47.333  3999  3999 E SimpleTimeTrace: Bindings:2.894000 ms
+10-25 12:56:47.333  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.334  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.334  3999  3999 W SPC-glob21-SpatialInstance: Init pkg:com.uaybalam.globehop-instance
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: jni information setting start...
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: JniHelper::initJavaVM(12970367453751216144), pthread_self() = 536890443256
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: Init class loader suc.
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: jni information setting suc.
+10-25 12:56:47.334  3999  3999 I SPC-glob21-AndroidHelper: Apk process name: 
+10-25 12:56:47.334  3999  3999 I SPC-glob21-AndroidHelper: Query android writable path suc, path:/data/user_de/0/com.uaybalam.globehop/files
+10-25 12:56:47.334  3999  3999 I SPC-glob21-AndroidHelper: Query android dpi scale suc, dpi scale:2
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: AndroidHelp init finish!
+10-25 12:56:47.334  3999  3999 I SPC-glob21-JniHelper: writable path:/data/user_de/0/com.uaybalam.globehop/files.
+10-25 12:56:47.334  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.335  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.335  3999  3999 W SPC-glob21-ConfigSystemModule: create config save dir failed or already exists, path:/data/user_de/0/com.uaybalam.globehop/files/saved/config
+10-25 12:56:47.335  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.335  3999  3999 I SPC-glob21-LogModule: Init StatisticsFileWriter suc, log file path:/data/user_de/0/com.uaybalam.globehop/files/statistics/spatial_engine_20261025_125647_2.log
+10-25 12:56:47.337  3999  4022 W RmClient: Rm::create() mRm 0xb400007aaf21df50 serial=1
+10-25 12:56:47.337  3999  4022 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.337  3999  4022 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4022
+10-25 12:56:47.337  3999  4023 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.337  3999  4025 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.337  3999  4023 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4023
+10-25 12:56:47.337  3999  4025 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4025
+10-25 12:56:47.337  3999  4024 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.337  3999  4024 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4024
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicVideoModule: DynlibCreateModule
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicVideoModule: preCreate
+10-25 12:56:47.339  3999  3999 I SPC-glob21-setDynamicVideoModule: Setting dynamic video module
+10-25 12:56:47.339  3999  3999 I SPC-glob21-setDynamicVideoModule: Setting dynamic video module
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicAudioModule: DynlibCreateModule
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicAudioModule: preCreate
+10-25 12:56:47.339  3999  3999 I SPC-glob21-setDynamicAudioModule: Setting dynamic audio module
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicVideoModule: initModule
+10-25 12:56:47.339  3999  3999 I SPC-glob21-DynamicAudioModule: initModule
+10-25 12:56:47.340  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.340  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.341  3999  3999 I SpatialClient: preload:false  Load lib:spatial_client
+10-25 12:56:47.341  3999  3999 I SpatialClient: Create
+10-25 12:56:47.341  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.341  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.342  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.342  3999  3999 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 3999
+10-25 12:56:47.342  3999  4037 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.343  3999  4037 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4037
+10-25 12:56:47.343  3999  4033 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.343  3999  4038 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.343  3999  4038 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4038
+10-25 12:56:47.343  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.343  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.343  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.343  3999  4022 I SpatialClient: Bind spatial runtime SUCCESS!
+10-25 12:56:47.343  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.343  3999  4039 I ybalam.globehop: Thread attached to JVM
+10-25 12:56:47.343  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.343  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.343  3999  4039 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4039
+10-25 12:56:47.343  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.343  3999  4040 I SpatialClient: onServiceConnected
+10-25 12:56:47.343  3999  4040 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.344  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.344  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.344  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.344  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.344  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.344  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.344  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 I Container: registerSpatialContainerStateListener, listener: com.pico.spatial.runtime.AppFormBridge$1@4db0fed, currentList: [Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {4f2034b}, Handler (com.spatial.app.SpatialContainerStateListenerDelegate) {e6e2e22}]
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-25 12:56:47.345  3999  3999 E SPC-glob21-SpatialContext: registerSession sess:12970367455361858880 ret:1
+10-25 12:56:47.345  3999  3999 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop-session
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 W SPC-glob21-SpatialSession: setExposedComponentTypes, exposedTypesCount = 118
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 E SPC-glob21-AsyncTaskHandlerRegister: set callback success
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.345  3999  3999 I ybalam.globehop: registerSpatialSessionCallback
+10-25 12:56:47.345  3999  3999 E SPC-glob21-MetricsManager: onSessionReady
+10-25 12:56:47.345  3999  3999 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.345  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.346  3999  3999 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-25 12:56:47.346  3999  3999 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 3999
+10-25 12:56:47.346  3999  3999 E SPC-glob21-Global: JobSystem::initInMainThread() can only call one time!
+10-25 12:56:47.346  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.346  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.346  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.346  3999  3999 E SPC-glob21-IPCClientService: send async, cb is null
+10-25 12:56:47.346  3999  3999 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.346  3999  3999 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-25 12:56:47.346  3999  3999 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-25 12:56:47.346  3999  4024 W libc    : Unable to set property "persist.pxr.log.com.uaybalam.globehop" to "5": connection failed: Permission denied
+10-25 12:56:47.346  3999  4024 E ybalam.globehop: [###][###:174]: set property persist.pxr.log.com.uaybalam.globehop failed.
+10-25 12:56:47.346  3999  4024 I ybalam.globehop: [###][###:96]: setPersistModuleLevel Totaltime:62us start:0us get level from memory:30us set level to property:31us 
+10-25 12:56:47.347  3999  3999 I SpatialPack: initializeEngine JNIEnv ptr: 0xb400007baf20f430
+10-25 12:56:47.347  3999  3999 I SpatialPack: Current Spatial Loader SDK version is 6.1.0, commit a2fa365520
+10-25 12:56:47.347  3999  4024 W ybalam.globehop: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+10-25 12:56:47.347  3999  3999 I SpatialPackProvider: LoadLibrary.begin
+10-25 12:56:47.347  3999  3999 E SimpleTimeTrace: loadLibraryContext:0.306000 ms
+10-25 12:56:47.348  3999  4024 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+10-25 12:56:47.348  3999  4024 I PxrNotificationClient: [###][###:96]: addPxrCallback Totaltime:1685us checkParma:0us checkCache:1us waiteBinder:1683us 
+10-25 12:56:47.349  3999  4024 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-25 12:56:47.349  3999  3999 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-25 12:56:47.354  3999  3999 E SimpleTimeTrace: Bindings:6.966001 ms
+10-25 12:56:47.354  3999  3999 I SpatialPack: SpatialPackLoader loaded success!
+10-25 12:56:47.354  3999  3999 I SpatialPack: SpatialApp retrieve session result 0
+10-25 12:56:47.371  3999  3999 I LifeCycle: handleContainerStateChanged id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, caller (0, pkg=null), local: 
+10-25 12:56:47.371  3999  3999 I SpatialPack_SpatialContainer: [main] onAppContainerCreate: com.spatial.app.BaseWindowContainer@adb032b
+10-25 12:56:47.373  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->hasFocus:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.373  3999  3999 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerCreate: com.spatial.app.BaseWindowContainer@adb032b
+10-25 12:56:47.373  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->isStaged:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.373  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Lcom/spatial/app/SpatialContainerInfo;->isSighted:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.375  3999  3999 I LifeCycle: dispatch container create, info: Info{id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, visible=true, focus=false, type=window_group, cat=none, life=create, size(2160, 1280, 1280), min size(640, 360, 1280), max size(5400, 3600, 1280), density=320, spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, wcStyle=1, rotatable=false, isSighted=true, isStaged=true, resizeType=1, scaleType=1, placementOffset=112, callerContainerId=0, callerPkg=null, createTime=341652, lastActiveTime=341656, baseIntent=Intent { cmp=com.uaybalam.globehop/.platform.LaunchActivity }, launchedFromPid=3995, launchedFromUid=2000, lastActionPid=3995}
+10-25 12:56:47.375  3999  3999 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-25 12:56:47.375  3999  3999 I Java.AppFormBridge: SpatialContainerStateListener onCreate id:4 name:YourPlanarWindowContainer type:1 size:2160,1280,1280
+10-25 12:56:47.375  3999  3999 W Container: space state changed, from [-1] to [0]
+10-25 12:56:47.375  3999  3999 W ActivityThread: notifyAppLaunchStatus com.uaybalam.globehop com.uaybalam.globehop.platform.LaunchActivity
+10-25 12:56:47.377  3999  4044 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+10-25 12:56:47.377  3999  4044 I HWUI    : hwui-debug, RenderThread::threadLoop!!!
+10-25 12:56:47.377  3999  3999 I ybalam.globehop: AssetManager2(0xb400007aff219318) locale list changing from [] to [en-US]
+10-25 12:56:47.378  3999  4046 W PXR-HWUI: [###][###:167]: #hwui-debug# sf fn missing.
+10-25 12:56:47.378  3999  4046 I PXR-HWUI: [###][###:127]: #hwui-debug# in initialized
+10-25 12:56:47.378  3999  4046 I PXR-HWUI: [###][###:50]: ss init success
+10-25 12:56:47.378  3999  4044 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.globehop, init size: 134217728.
+10-25 12:56:47.378  3999  4044 I ybalam.globehop: Allocator::initialize: mAddress: 0x78a1c00000, mSize: 134217728
+10-25 12:56:47.378  3999  4044 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.globehop, init size: 134217728.
+10-25 12:56:47.378  3999  4044 I ybalam.globehop: Allocator::initialize: mAddress: 0x7899c00000, mSize: 134217728
+10-25 12:56:47.383  3999  4044 W libc    : Access denied finding property "vendor.mesa.log"
+10-25 12:56:47.383  3999  4044 W libc    : Access denied finding property "vendor.mesa.log.file"
+10-25 12:56:47.383  3999  4044 E MESA    : Failed to open rendernode: No such file or directory
+10-25 12:56:47.391  3999  4044 W libc    : Access denied finding property "vendor.mesa.vk.trace.per.submit"
+10-25 12:56:47.391  3999  4044 W libc    : Access denied finding property "vendor.mesa.gallium.print.optio"
+10-25 12:56:47.391  3999  4044 W libc    : Access denied finding property "vendor.mesa.vk.trace.frame"
+10-25 12:56:47.393  3999  3999 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-25 12:56:47.395  3999  4044 I MESA    : host OS is mac.
+10-25 12:56:47.397  3999  3999 W Activity: onCreate com.uaybalam.globehop.platform.LaunchActivity@536e62c
+10-25 12:56:47.397  3999  4044 W libc    : Access denied finding property "vendor.mesa.vk.wsi.headless.swa"
+10-25 12:56:47.397  3999  3999 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-25 12:56:47.400  3999  3999 I Container: getContainerByContext containerId: 4
+10-25 12:56:47.401  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden field Landroid/os/PicoOSBuild;->IS_SPACE_OS:Z (runtime_flags=0, domain=platform, api=blocked) from /data/app/~~OUQYXMrpsSC--mSnXQU2zg==/com.uaybalam.globehop--AlnKDk-X0HyC9vEURlarg==/base.apk!classes9.dex (domain=app) using linking: allowed
+10-25 12:56:47.409  3999  3999 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerForeground: com.spatial.app.BaseWindowContainer@adb032b
+10-25 12:56:47.409  3999  3999 I LifeCycle: dispatch container foreground, info: Info{id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, visible=true, focus=false, type=window_group, cat=none, life=foreground, size(2160, 1280, 1280), min size(640, 360, 1280), max size(5400, 3600, 1280), density=320, spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, wcStyle=1, rotatable=false, isSighted=true, isStaged=true, resizeType=1, scaleType=1, placementOffset=112, callerContainerId=0, callerPkg=null, createTime=341652, lastActiveTime=341656, baseIntent=Intent { cmp=com.uaybalam.globehop/.platform.LaunchActivity }, launchedFromPid=3995, launchedFromUid=2000, lastActionPid=3995}
+10-25 12:56:47.409  3999  3999 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-25 12:56:47.409  3999  3999 I SpatialContainerImpl: Container(4) state changed to foreground
+10-25 12:56:47.410  3999  3999 W Activity: onResume com.uaybalam.globehop.platform.LaunchActivity@536e62c
+10-25 12:56:47.410  3999  3999 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-25 12:56:47.414  3999  3999 W HWUI    : Unknown dataspace 0
+10-25 12:56:47.415  3999  4044 I ybalam.globehop: Allocator::initialize: mAddress: 0x7892000000, mSize: 67108864
+10-25 12:56:47.426  3999  3999 I InputTransport: TouchBoost: 1
+10-25 12:56:47.427  3999  4048 E HostConnection: process name: 4048:com.uaybalam.globehop
+10-25 12:56:47.427  3999  4044 I PXR-HWUI: [###][###:262]: set wg = 1, st = -1, this = 0xb400007b2f21de58.
+10-25 12:56:47.428  3999  3999 I ViewRootImpl: updateMaterialBackground materialBackgroundType: 1
+10-25 12:56:47.428  3999  3999 I LifeCycle: handleContainerStateChanged id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, caller (0, pkg=null), local: id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, caller (0, pkg=null)
+10-25 12:56:47.468  3999  3999 I ybalam.globehop: hiddenapi: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/compose/ui/platform/AndroidComposeView$Companion; (domain=app) using reflection: allowed
+10-25 12:56:47.487  3999  3999 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+10-25 12:56:47.487  3999  3999 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+10-25 12:56:47.487  3999  4044 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-25 12:56:47.487  3999  4044 E SPC-glob21-SpatialContext: registerSession sess:12970367455361887296 ret:2
+10-25 12:56:47.488  3999  4044 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop
+10-25 12:56:47.488  3999  4044 W SPC-glob21-SpatialSession: setExposedComponentTypes, exposedTypesCount = 118
+10-25 12:56:47.488  3999  4044 I PXR-HWUI: [###][###:164]: #hwui-debug# sr=[6,1,0,a2fa365520,'',2026_08_26_15]
+10-25 12:56:47.488  3999  4044 E SPC-glob21-MetricsManager: onSessionReady
+10-25 12:56:47.488  3999  4044 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-25 12:56:47.488  3999  4044 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-25 12:56:47.488  3999  4044 I ybalam.globehop: reportCriticalThreads pid 3999 type 3 event 1 updateType 1 tids 4044
+10-25 12:56:47.488  3999  4044 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-25 12:56:47.488  3999  4044 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-25 12:56:47.488  3999  4044 I PXR-HWUI: [###][###:172]: #hwui-debug# start, ret = 0
+10-25 12:56:47.488  3999  4023 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.488  3999  4023 W SPC-glob21-NotificationService: configuration_changed_callback with configName=spruntime.input has already exist in callback map
+10-25 12:56:47.488  3999  4044 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.globehop, init size: 16777216.
+10-25 12:56:47.488  3999  4044 I ybalam.globehop: Allocator::initialize: mAddress: 0x788f400000, mSize: 16777216
+10-25 12:56:47.488  3999  4023 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-25 12:56:47.488  3999  4044 I PXR-HWUI: [###][###:909]: register nqr : 17589377135804428
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:36]: smm name: com.uaybalam.globehop, init size: 16777216.
+10-25 12:56:47.489  3999  4044 I ybalam.globehop: Allocator::initialize: mAddress: 0x788e400000, mSize: 16777216
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:933]: SceneReady: NCR=17589377135804430 QR=17589377135804428 FD=126
+10-25 12:56:47.489  3999  4044 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:616]: #hwui-debug# sc: 0xb400007bdf20b0d0, sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100, fh: 0.
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:552]: #hwui-debug# size: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100, w: 2160, h: 1280.
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:825]: #hwui-debug# sc: 0xb400007bdf20b0d0, sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100.
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:771]: sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100, weu: 17589377135804437.
+10-25 12:56:47.489  3999  4044 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 17589377135804437, linkConfigFlags: 1
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:783]: sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100, ngeu: 17589377135804437 enableWideColorSpace[0].
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:616]: #hwui-debug# sc: 0xb400007bdf20b0d0, sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100, fh: 0.
+10-25 12:56:47.489  3999  4044 I PXR-HWUI: [###][###:825]: #hwui-debug# sc: 0xb400007bdf20b0d0, sn: com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100.
+10-25 12:56:47.489  3999  4044 W PXR-HWUI: [###][###:759]: #hwui-debug# window already create.
+10-25 12:56:47.492  3999  4044 I PXR-HWUI: [###][###:309]: Resize com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100: w=2160 h=1280
+10-25 12:56:47.492  3999  4044 I HWUI    : FrameMetric final longest Phase: 11 dur: 89042 frameDur: 79300947
+10-25 12:56:47.492  3999  4044 I PXR-HWUI: [###][###:518]: FirstFramePush WN=com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100 NC=5 FD=131 SZ=765 FR=1
+10-25 12:56:47.492  3999  4044 W libc    : Access denied finding property "ro.debuggable"
+10-25 12:56:47.493  3999  3999 I LifeCycle: handleContainerStateChanged id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, v=true, f=true, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, caller (0, pkg=null), local: id=4, pkg=com.uaybalam.globehop, name=YourPlanarWindowContainer, v=true, f=false, t=window_group, c=none, life=foreground, size(2160, 1280, 1280), spatialApp=true, entityId=2408372846461036, contentId=2408372846461035, caller (0, pkg=null)
+10-25 12:56:47.493  3999  3999 I LifeCycle: dispatch container info changed, 4, com.uaybalam.globehop, Changed info: , focus true
+10-25 12:56:47.493  3999  3999 I SpatialPack_SpatialContainer: [main] WindowContainer-YourPlanarWindowContainer onContainerFocusChanged: com.spatial.app.BaseWindowContainer@adb032b hasFocus: true
+10-25 12:56:47.508  3999  4008 I ybalam.globehop: Compiler allocated 5450KB to compile void android.view.ViewRootImpl.performTraversals()
+10-25 12:56:47.518  3999  3999 I InsetsController: hide(ime(), fromIme=false)
+10-25 12:56:47.518  3999  3999 I ImeTracker: com.uaybalam.globehop:87052cac: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10-25 12:56:47.518  3999  3999 I InputMethodManager: handleMessage: MSG_SET_ACTIVE true, was false
+10-25 12:56:47.533  3999  4033 I PXR-HWUI: [###][###:894]: FirstFrameRelease(Displayed) WN=com.uaybalam.globehop/com.uaybalam.globehop.platform.LaunchActivity#100 NC=5 FD=131 SZ=765 FR=1
