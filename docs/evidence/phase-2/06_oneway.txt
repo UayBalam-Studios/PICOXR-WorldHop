@@ -1,0 +1,9 @@
+10-25 15:37:19.955  2884  2884 I GlobeHop: EVT debug_cmd cmd=trip arg=oneway
+10-25 15:37:19.956  2884  2884 I GlobeHop: EVT trip_type value=ONE_WAY
+10-25 15:37:20.522  2884  2884 I GlobeHop: EVT debug_cmd cmd=pax arg=2
+10-25 15:37:20.523  2884  2884 I GlobeHop: EVT passengers count=2
+10-25 15:37:21.090  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:37:21.091  2884  2884 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=JFK type=ONE_WAY pax=2 dep=2026-12-10 ret=-
+10-25 15:37:21.092  2884  2884 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=94
+10-25 15:37:21.092  2884  2884 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+JFK+on+2026-12-10+one+way+2+adults
+10-25 15:37:21.092  2884  2884 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-

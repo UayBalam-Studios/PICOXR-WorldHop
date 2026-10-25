@@ -6,7 +6,8 @@ enum class ToolbarMode { TOOLBAR, AUGMENT, PANEL }
 /**
  * Globe constants (FR-09 to FR-16, SP-04, SP-05). Meter values are for a 0.70 m volume; [GlobeGeometry] scales
  * them by VOLUME_M / 0.70 (D-25). The Phase 1 probe answers (VOLUME_M, TOOLBAR_MODE, FLIP_V, WINDING_CCW,
- * GLOBE_HOVER) are set here from CLAUDE.md.
+ * GLOBE_HOVER) are the emulator values, adopted for Phase 2 by the human's decision (2026-10-25) until the headset
+ * checks record their own (CLAUDE.md).
  */
 object GlobeConfig {
     const val REFERENCE_VOLUME_M = 0.70
@@ -28,6 +29,15 @@ object GlobeConfig {
     const val CAP_SEGMENTS = 64
 
     const val DOT_LIFT_M = 0.001
+
+    /** Dot radius per tier as a fraction of the level's dot radius (FR-13): T1, T2, T3. */
+    val DOT_TIER_FACTORS = doubleArrayOf(1.0, 0.8, 0.65)
+
+    /** From/To pins (FR-15): a stem cylinder along the airport's normal, then a head sphere on top. */
+    const val PIN_STEM_H_M = 0.014
+    const val PIN_STEM_R_M = 0.0012
+    const val PIN_HEAD_R_M = 0.0042
+
     const val PICK_RADIUS_M = 0.020
     const val LIST_MAX = 5
     const val PAN_MAX_FRAC = 0.9
@@ -41,14 +51,19 @@ object GlobeConfig {
     const val SCALE_ZOOM_IN = 1.30
     const val SCALE_ZOOM_OUT = 0.77
 
-    const val FLIP_V = false
+    /**
+     * True: the runtime samples `MeshModel.uv0` with a bottom-left origin. With false, the emulator showed every
+     * basemap label upside down at the opposite latitude, and the label quads sampled the atlas's empty rows
+     * (docs/evidence/phase-2, 09_labels_*). The knowledge base doesn't document the origin.
+     */
+    const val FLIP_V = true
     const val WINDING_CCW = true
     const val GLOBE_HOVER = false
 
     /** The L0 focus latitude limit (FR-09). */
     const val L0_LAT_LIMIT_DEG = 70.0
 
-    /** Phase 1 starts facing (20°, 0°); the locale default (D-19) arrives in Phase 2. */
+    /** The focus before the airports load, and DefaultFocus's fallback when the locale has no airports (FR-21). */
     const val INITIAL_FOCUS_LAT = 20.0
     const val INITIAL_FOCUS_LON = 0.0
 }

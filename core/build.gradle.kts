@@ -18,3 +18,10 @@ kotlin {
 dependencies {
     testImplementation(libs.junit)
 }
+
+tasks.test {
+    // The airport tests read the bundled asset (Phase 2 task 2); declaring it as an input reruns them when it changes.
+    val dataDir = rootProject.file("app/src/main/assets/data")
+    inputs.dir(dataDir)
+    systemProperty("dataDir", dataDir.absolutePath)
+}

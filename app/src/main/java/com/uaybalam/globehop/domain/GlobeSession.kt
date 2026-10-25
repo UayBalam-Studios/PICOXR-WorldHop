@@ -1,43 +1,131 @@
 package com.uaybalam.globehop.domain
 
-import com.uaybalam.globehop.core.config.GlobeConfig
-import com.uaybalam.globehop.core.config.LevelSpecs
-import com.uaybalam.globehop.core.log.LatLonValue
-import com.uaybalam.globehop.core.math.GlobeMath
+import com.uaybalam.globehop.core.airports.AirportIndex
+import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.airports.DefaultFocus
+import com.uaybalam.globehop.core.globe.FocusReason
+import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.GlobeEffect
+import com.uaybalam.globehop.core.globe.GlobeMessage
+import com.uaybalam.globehop.core.globe.GlobePicker
+import com.uaybalam.globehop.core.globe.GlobeReducer
+import com.uaybalam.globehop.core.globe.GlobeResult
+import com.uaybalam.globehop.core.globe.GlobeViewState
+import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.log.GhLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.util.Locale
 
-data class GlobeSessionState(
-    val open: Boolean = false,
-    val level: Int = 0,
-    val focus: LatLon = LatLon(GlobeConfig.INITIAL_FOCUS_LAT, GlobeConfig.INITIAL_FOCUS_LON),
-    /** DBG `frame_probe`: FrameDriver turns λ0 at SPIN_DEG_PER_S (Phase 1 per-frame path probe). */
-    val frameProbe: Boolean = false,
-)
+/** Runs fly-tos while GlobeVolume is open: GlobeViewModel, through FrameDriver (FR-11, TECH-08). Main thread. */
+interface FlightRunner {
+    val isFlying: Boolean
+
+    /** Starts [animator]; when it lands, the runner dispatches [GlobeAction.AnimationDone]. */
+    fun start(animator: OrientationAnimator)
+
+    /** Stops the flight where it is and returns the focus it shows. */
+    fun stop(): LatLon
+}
 
 /**
- * App-scoped globe state: the level and focus survive GlobeVolume being closed and reopened (F7, SP-09).
- * Phase 2 puts GlobeReducer behind it. Main thread.
+ * The app-scoped globe (§5.3, SP-09) behind GlobeReducer: the level and focus survive GlobeVolume closing and
+ * reopening. Selections go to [trip]; one-line messages go to SearchWindow through [messages]. Main thread.
+ *
+ * A fly-to runs in [runner] while the volume is open; with no volume, the focus jumps to the target at once. Before
+ * any interaction that stops a flight, the session settles the focus where the globe is drawn, so a pinch or a new
+ * fly-to starts from what the user sees.
  */
-class GlobeSession {
-    private val _state = MutableStateFlow(GlobeSessionState())
-    val state: StateFlow<GlobeSessionState> = _state.asStateFlow()
+class GlobeSession(
+    private val trip: TripRepository,
+    airports: StateFlow<AirportsState>,
+    scope: CoroutineScope,
+) {
+    private val _view = MutableStateFlow(GlobeViewState())
+    val view: StateFlow<GlobeViewState> = _view.asStateFlow()
 
-    fun setOpen(open: Boolean) = _state.update { it.copy(open = open) }
+    private val _open = MutableStateFlow(false)
+    val open: StateFlow<Boolean> = _open.asStateFlow()
 
-    /** Sets the focus at once, clamped to the level's latitude limit, and logs `globe_focus`. */
-    fun setFocus(focus: LatLon, reason: String) {
-        val clamped = GlobeMath.clampFocus(focus, LevelSpecs[_state.value.level].focusLatLimitDeg)
-        _state.update { it.copy(focus = clamped) }
-        GhLog.evt("globe_focus", "lat" to LatLonValue(clamped.lat), "lon" to LatLonValue(clamped.lon), "reason" to reason)
+    /** DBG `frame_probe`: FrameDriver turns λ0 at SPIN_DEG_PER_S (the Phase 1 per-frame path probe). */
+    private val _frameProbe = MutableStateFlow(false)
+    val frameProbe: StateFlow<Boolean> = _frameProbe.asStateFlow()
+
+    private val _messages = MutableSharedFlow<GlobeMessage>(extraBufferCapacity = MESSAGE_BUFFER)
+    val messages: SharedFlow<GlobeMessage> = _messages
+
+    private var reducer = GlobeReducer(picker = null)
+
+    /** Picking for the loaded airports; null until they're ready. */
+    var picker: GlobePicker? = null
+        private set
+
+    var runner: FlightRunner? = null
+
+    init {
+        scope.launch {
+            val ready = airports.first { it !is AirportsState.Loading }
+            if (ready is AirportsState.Ready) onAirportsReady(ready.index)
+        }
     }
 
-    /** Records where a per-frame motion ended, without an EVT. */
-    fun settleFocus(focus: LatLon) = _state.update { it.copy(focus = focus) }
+    fun dispatch(action: GlobeAction) {
+        val running = runner
+        if (running != null && running.isFlying && action.interruptsFlight()) {
+            apply(reducer.reduce(_view.value, GlobeAction.Settle(running.stop())))
+        }
+        apply(reducer.reduce(_view.value, action))
+    }
 
-    fun setFrameProbe(on: Boolean) = _state.update { it.copy(frameProbe = on) }
+    fun setOpen(open: Boolean) {
+        _open.value = open
+    }
+
+    fun setFrameProbe(on: Boolean) {
+        _frameProbe.value = on
+    }
+
+    /** Records where a per-frame motion that bypasses the reducer (the frame probe) ended, without an EVT. */
+    fun settleFocus(focus: LatLon) = dispatch(GlobeAction.Settle(focus))
+
+    /** FR-21: the globe starts facing the locale country, unless the user has already moved it. */
+    private fun onAirportsReady(index: AirportIndex) {
+        val loaded = GlobePicker(index)
+        picker = loaded
+        reducer = GlobeReducer(loaded)
+        if (_view.value.lastInteractionMs == 0L) {
+            dispatch(GlobeAction.SetFocus(DefaultFocus.forCountry(index, Locale.getDefault().country), FocusReason.DEFAULT))
+        }
+    }
+
+    private fun apply(result: GlobeResult) {
+        _view.value = result.state
+        for (effect in result.effects) {
+            when (effect) {
+                is GlobeEffect.Emit -> GhLog.evt(effect.evt)
+                is GlobeEffect.SelectAirport -> trip.dispatch(TripAction.SelectAirport(effect.iata, null, effect.source))
+                is GlobeEffect.Animate -> {
+                    val running = runner
+                    if (running != null) running.start(OrientationAnimator(effect.from, effect.to)) else dispatch(GlobeAction.AnimationDone)
+                }
+                GlobeEffect.StopAnimation -> runner?.takeIf { it.isFlying }?.stop()
+                is GlobeEffect.ShowMessage -> _messages.tryEmit(effect.message)
+            }
+        }
+    }
+
+    private fun GlobeAction.interruptsFlight(): Boolean =
+        this !is GlobeAction.AnimationDone && this !is GlobeAction.Settle && this !is GlobeAction.DragUpdate
+
+    private companion object {
+        const val MESSAGE_BUFFER = 4
+    }
 }

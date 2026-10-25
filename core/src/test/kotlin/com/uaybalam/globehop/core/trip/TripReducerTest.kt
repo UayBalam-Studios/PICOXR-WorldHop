@@ -1,0 +1,74 @@
+package com.uaybalam.globehop.core.trip
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+
+class TripReducerTest {
+    private fun TripDraft.then(action: TripAction) = TripReducer.reduce(this, action)
+
+    private fun select(iata: String, field: Field? = null) = TripAction.SelectAirport(iata, field, SelectSource.GLOBE)
+
+    @Test
+    fun fromThenToAdvancesTheActiveField() {
+        val first = TripDraft().then(select("TIJ"))
+        assertEquals("TIJ", first.draft.from)
+        assertEquals(Field.TO, first.draft.active)
+        assertEquals(listOf("airport_selected", "field_active"), first.events.map { it.name })
+        assertEquals("auto", first.events[1]["reason"])
+
+        val second = first.draft.then(select("CUN"))
+        assertEquals("CUN", second.draft.to)
+        assertEquals(Field.TO, second.draft.active)
+        assertEquals(listOf("airport_selected"), second.events.map { it.name })
+        assertEquals(Field.TO, second.events[0]["field"])
+        assertEquals("globe", second.events[0]["source"])
+    }
+
+    @Test
+    fun selectingFromWhileToIsSetKeepsTheActiveField() {
+        val result = TripDraft(to = "CUN", active = Field.FROM).then(select("TIJ"))
+        assertEquals(TripDraft(from = "TIJ", to = "CUN", active = Field.FROM), result.draft)
+        assertEquals(listOf("airport_selected"), result.events.map { it.name })
+    }
+
+    @Test
+    fun selectingToWhileFromIsEmptyMovesToFrom() {
+        val result = TripDraft(active = Field.TO).then(select("CUN"))
+        assertEquals(Field.FROM, result.draft.active)
+    }
+
+    @Test
+    fun swapExchangesTheAirportsAndKeepsTheActiveField() {
+        val result = TripDraft(from = "TIJ", to = "CUN", active = Field.TO).then(TripAction.Swap)
+        assertEquals(TripDraft(from = "CUN", to = "TIJ", active = Field.TO), result.draft)
+        assertEquals("swapped", result.events.single().name)
+    }
+
+    @Test
+    fun clearEmptiesTheFieldAndMakesItActive() {
+        val result = TripDraft(from = "TIJ", to = "CUN", active = Field.TO).then(TripAction.Clear(Field.FROM))
+        assertNull(result.draft.from)
+        assertEquals(Field.FROM, result.draft.active)
+        assertEquals(listOf("field_cleared", "field_active"), result.events.map { it.name })
+    }
+
+    @Test
+    fun oneWayClearsTheReturn() {
+        val dates = TripDraft(departure = LocalDate.of(2026, 12, 10), returnDate = LocalDate.of(2026, 12, 17))
+        val oneWay = dates.then(TripAction.SetTripType(TripType.ONE_WAY)).draft
+        assertNull(oneWay.returnDate)
+        // One way ignores a return date.
+        val set = oneWay.then(TripAction.SetDates(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 18))).draft
+        assertEquals(LocalDate.of(2026, 12, 11), set.departure)
+        assertNull(set.returnDate)
+    }
+
+    @Test
+    fun passengersClampToOneAndNine() {
+        assertEquals(1, TripDraft().then(TripAction.SetPassengers(0)).draft.passengers)
+        assertEquals(9, TripDraft().then(TripAction.SetPassengers(12)).draft.passengers)
+        assertEquals(3, TripDraft().then(TripAction.SetPassengers(3)).draft.passengers)
+    }
+}

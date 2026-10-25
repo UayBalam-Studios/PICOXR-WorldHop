@@ -1,0 +1,14 @@
+10-25 15:37:23.369  2884  2884 I GlobeHop: EVT debug_cmd cmd=dates arg=2026-10-20
+10-25 15:37:23.370  2884  2884 I GlobeHop: EVT dates_set dep=2026-10-20 ret=-
+10-25 15:37:23.934  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:37:23.934  2884  2884 I GlobeHop: EVT search_blocked reason=DEPARTURE_PAST
+10-25 15:37:24.547  2884  2884 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 15:37:24.547  2884  2884 I GlobeHop: EVT field_active field=TO reason=user
+10-25 15:37:25.114  2884  2884 I GlobeHop: EVT debug_cmd cmd=type arg=tij
+10-25 15:37:25.258  2884  2884 I GlobeHop: EVT suggestions field=TO query=tij count=2 first=TIJ ms=22.18
+10-25 15:37:25.775  2884  2884 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 15:37:25.776  2884  2884 I GlobeHop: EVT airport_selected field=TO iata=TIJ source=search
+10-25 15:37:26.018  2884  2884 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 15:37:26.178  2884  2884 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=search
+10-25 15:37:26.803  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:37:26.804  2884  2884 I GlobeHop: EVT search_blocked reason=SAME_AIRPORT

@@ -1,0 +1,34 @@
+package com.uaybalam.globehop.core.trip
+
+import java.time.LocalDate
+
+/** Where a selection came from (`airport_selected source=…`). */
+enum class SelectSource(val code: String) {
+    SEARCH("search"),
+    GLOBE("globe"),
+    LIST("list"),
+    RECENT("recent"),
+    RESTORE("restore"),
+}
+
+/** Changes to the trip draft (FR-03). */
+sealed interface TripAction {
+    /** Sets [field], or the active field when it's null. */
+    data class SelectAirport(val iata: String, val field: Field?, val source: SelectSource) : TripAction
+
+    data class SetActive(val field: Field) : TripAction
+
+    data object Swap : TripAction
+
+    data class Clear(val field: Field) : TripAction
+
+    data class SetTripType(val tripType: TripType) : TripAction
+
+    data class SetPassengers(val count: Int) : TripAction
+
+    /** [returnDate] is ignored for a one-way trip. */
+    data class SetDates(val departure: LocalDate, val returnDate: LocalDate?) : TripAction
+
+    /** Phase 3: replaces the draft after [TripRules.sanitize]. */
+    data class Restore(val draft: TripDraft) : TripAction
+}

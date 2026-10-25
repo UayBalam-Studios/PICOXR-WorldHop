@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,31 +37,53 @@ import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
 import com.pico.spatial.ui.design.Link
 import com.pico.spatial.ui.design.PicoTheme
-import com.pico.spatial.ui.design.SearchField
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.menu.Menu
+import com.pico.spatial.ui.design.menu.MenuItem
+import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
+import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.TripConfig
+import com.uaybalam.globehop.core.globe.GlobeMessage
+import com.uaybalam.globehop.core.trip.Field
+import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import kotlinx.coroutines.launch
 
 /**
- * SearchWindow (SP-01, UI-01), laid out as in docs/ui/02_search_start.png. Phase 1 is the probe build: every
- * search control is disabled and the status line reads "Probe build". The gear opens SettingsWindow and
- * "Show globe" reopens GlobeVolume. Debug builds add the 2D probe buttons in row 1 and the popup probe on the
- * From field. The window keeps the system glass (no root background).
+ * SearchWindow (SP-01, UI-01–UI-06), laid out as in docs/ui/02–05: the trip-type and passenger menus, the airport
+ * fields with their suggestions, swap, the dates, Search flights, the status line and "Show globe". It reads the
+ * app-scoped trip, so a globe pick shows here at once. One-line messages, the globe's included, show as snacks
+ * here (SP-07). The window keeps the system glass (no root background). Debug builds add the Phase 1 probe chips
+ * in row 1.
  */
 @Composable
 fun SearchWindow(modifier: Modifier = Modifier) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val viewModel = remember { SearchViewModel(app) }
-    val globeOpen by viewModel.globeOpen.collectAsStateWithLifecycle(initialValue = app.globeSession.state.value.open)
+    DisposableEffect(viewModel) {
+        viewModel.start()
+        onDispose { viewModel.dispose() }
+    }
+    val trip by viewModel.trip.collectAsStateWithLifecycle()
+    val airports by viewModel.airports.collectAsStateWithLifecycle()
+    val typing by viewModel.typing.collectAsStateWithLifecycle()
+    val globeOpen by viewModel.globeOpen.collectAsStateWithLifecycle()
+    val failedUrl by viewModel.failedUrl.collectAsStateWithLifecycle()
+    val status = viewModel.status(trip, airports)
+    val loaded = airports is AirportsState.Ready
 
     ContainerLifecycle(container = ContainerIds.SEARCH)
     LaunchedEffect(Unit) { viewModel.onFirstComposition(context) }
+    GlobeMessages(viewModel)
 
     Column(
         modifier =
@@ -71,8 +98,8 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP),
         ) {
-            TripTypeChip()
-            PassengersChip()
+            TripTypeChip(trip.tripType, viewModel::onTripType)
+            PassengersChip(trip.passengers, viewModel::onPassengers)
             Spacer(modifier = Modifier.weight(1f))
             app.debugHooks.SearchProbes()
             ToolIcon(icon = R.drawable.ic_gh_clock, label = R.string.recent, enabled = false) {}
@@ -85,67 +112,149 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP),
         ) {
-            Box {
-                AirportField(hint = R.string.from_hint, active = true)
-                app.debugHooks.FromFieldProbe()
+            for (field in Field.entries) {
+                if (field == Field.TO) {
+                    ToolIcon(icon = R.drawable.ic_gh_swap, label = R.string.swap, enabled = loaded, onClick = viewModel::onSwap)
+                }
+                val airport = viewModel.airport(trip.airport(field))
+                val editing = typing?.takeIf { it.field == field }
+                val text =
+                    editing?.query
+                        ?: airport?.let { stringResource(R.string.airport_display, it.displayCity, it.iata) }
+                        ?: ""
+                AirportField(
+                    text = text,
+                    hint =
+                        stringResource(
+                            when {
+                                !loaded && airports is AirportsState.Loading -> R.string.loading_airports
+                                field == Field.FROM -> R.string.from_hint
+                                else -> R.string.to_hint
+                            },
+                        ),
+                    active = trip.active == field,
+                    enabled = loaded,
+                    showClear = text.isNotEmpty() || airport != null,
+                    onFocusChange = { viewModel.onFieldFocus(field, it) },
+                    onTextChange = { viewModel.onQueryChange(field, it) },
+                    onClear = { viewModel.onClear(field) },
+                    onImeSearch = { viewModel.onImeSearch(field) },
+                ) {
+                    val suggestions = editing?.suggestions
+                    if (editing != null && suggestions != null && editing.query.isNotBlank()) {
+                        SuggestionList(editing.query, suggestions, viewModel::onSuggestionChosen, viewModel::onDismissSuggestions)
+                    }
+                    if (field == Field.FROM) app.debugHooks.FromFieldProbe()
+                }
             }
-            ToolIcon(icon = R.drawable.ic_gh_swap, label = R.string.swap, enabled = false) {}
-            AirportField(hint = R.string.to_hint, active = false)
             GroupGap()
-            DateButton(label = R.string.departure)
-            DateButton(label = R.string.return_label)
+            DatesButtonRow(trip, app.clock.today(), viewModel::onDates)
             GroupGap()
-            SearchFlightsButton()
+            SearchFlightsButton(ready = status == SearchStatus.Ready) { viewModel.onSearch(context) }
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(UiConfig.ROW3_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.status_probe_build),
-                modifier = Modifier.weight(1f),
-                style = PicoTheme.typography.bodyLarge,
-                color = PicoTheme.colorScheme.labelSecondary,
-            )
+            StatusLine(status, modifier = Modifier.weight(1f))
             if (!globeOpen) {
                 Link(onClick = { viewModel.onShowGlobe(context) }) { Text(text = stringResource(R.string.show_globe)) }
             }
         }
     }
+
+    if (failedUrl != null) {
+        val snack = LocalSnackbarHostState.current
+        val scope = rememberCoroutineScope()
+        val copied = stringResource(R.string.link_copied)
+        BrowserFailureDialog(
+            onCopyLink = {
+                viewModel.onCopyLink(context)
+                scope.launch { snack.show(message = copied) }
+            },
+            onClose = viewModel::onDismissFailure,
+        )
+    }
 }
 
-/** Trip type (UI-03); the menu arrives in Phase 2. */
+/** The globe's one-line messages, as snacks in this window (FR-10's "No airports here", 4 s). */
 @Composable
-private fun TripTypeChip() {
-    ButtonChip(
-        label = { Text(text = stringResource(R.string.round_trip)) },
-        onClick = {},
-        modifier = Modifier.width(UiConfig.TRIP_TYPE_WIDTH),
-        trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
-        enabled = false,
-        chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
-    )
+private fun GlobeMessages(viewModel: SearchViewModel) {
+    val snack = LocalSnackbarHostState.current
+    val noAirports = stringResource(R.string.no_airports_here)
+    LaunchedEffect(viewModel) {
+        viewModel.globeMessages.collect { message ->
+            when (message) {
+                GlobeMessage.NO_AIRPORTS_HERE ->
+                    snack.show(message = noAirports, duration = SnackbarDuration.custom(UiConfig.NO_AIRPORTS_SNACK_MS))
+            }
+        }
+    }
 }
 
-/** Passengers (UI-03): a person icon and the count; the menu arrives in Phase 2. */
+/** Trip type (UI-03): a Menu anchored to its chip. */
 @Composable
-private fun PassengersChip() {
-    val count = 1
-    ButtonChip(
-        label = { Text(text = count.toString()) },
-        onClick = {},
-        modifier = Modifier.width(UiConfig.PASSENGERS_WIDTH),
-        leadingIcon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_gh_person),
-                contentDescription = pluralStringResource(R.plurals.passengers_n, count, count),
-                modifier = Modifier.size(UiConfig.SMALL_ICON),
-            )
-        },
-        trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
-        enabled = false,
-        chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
-    )
+private fun TripTypeChip(tripType: TripType, onSelect: (TripType) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box {
+        ButtonChip(
+            label = { Text(text = stringResource(tripLabel(tripType))) },
+            onClick = { open = true },
+            modifier = Modifier.width(UiConfig.TRIP_TYPE_WIDTH),
+            trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
+            chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
+        )
+        if (open) {
+            Menu(onDismissRequest = { open = false }) {
+                for (type in TripType.entries) {
+                    MenuItem(
+                        title = { Text(text = stringResource(tripLabel(type))) },
+                        onClick = {
+                            open = false
+                            onSelect(type)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun tripLabel(tripType: TripType) = if (tripType == TripType.ROUND_TRIP) R.string.round_trip else R.string.one_way
+
+/** Passengers (UI-03): a person icon and the count; the Menu lists 1–9 passengers. */
+@Composable
+private fun PassengersChip(count: Int, onSelect: (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box {
+        ButtonChip(
+            label = { Text(text = count.toString()) },
+            onClick = { open = true },
+            modifier = Modifier.width(UiConfig.PASSENGERS_WIDTH),
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_gh_person),
+                    contentDescription = pluralStringResource(R.plurals.passengers_n, count, count),
+                    modifier = Modifier.size(UiConfig.SMALL_ICON),
+                )
+            },
+            trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
+            chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
+        )
+        if (open) {
+            Menu(onDismissRequest = { open = false }) {
+                for (n in TripConfig.MIN_PASSENGERS..TripConfig.MAX_PASSENGERS) {
+                    MenuItem(
+                        title = { Text(text = pluralStringResource(R.plurals.passengers_n, n, n)) },
+                        onClick = {
+                            open = false
+                            onSelect(n)
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -170,59 +279,11 @@ private fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Uni
     }
 }
 
-/**
- * An airport field (UI-02). The active field carries the "on globe" icon in the mockup's accent; the other one
- * the pin. Typing arrives in Phase 2.
- */
+/** Search flights (UI-06): the mockups' primary blue once the trip is Ready; neutral while disabled. */
 @Composable
-private fun AirportField(hint: Int, active: Boolean) {
-    SearchField(
-        value = "",
-        onValueChange = {},
-        onSearch = {},
-        modifier = Modifier.width(UiConfig.FIELD_WIDTH).height(UiConfig.ROW2_HEIGHT),
-        placeholder = { Text(text = stringResource(hint)) },
-        leadingContent = {
-            if (active) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_gh_globe),
-                    contentDescription = null,
-                    tint = GlobeHopColors.activeField,
-                )
-            } else {
-                Icon(painter = painterResource(R.drawable.ic_gh_pin), contentDescription = null)
-            }
-        },
-        enabled = false,
-        cornerRadius = UiConfig.FIELD_CORNER,
-    )
-}
-
-/** Departure / Return (UI-04); the date dialog arrives in Phase 2. */
-@Composable
-private fun DateButton(label: Int) {
+private fun SearchFlightsButton(ready: Boolean, onClick: () -> Unit) {
     Button(
-        onClick = {},
-        enabled = false,
-        size = ButtonDefaults.buttonSize(width = UiConfig.DATE_BUTTON_WIDTH, height = UiConfig.ROW2_HEIGHT),
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = PicoTheme.colorScheme.fillSecondary,
-                contentColor = PicoTheme.colorScheme.labelPrimary,
-            ),
-        leadingIcon = {
-            Icon(painter = painterResource(R.drawable.ic_gh_calendar), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON))
-        },
-    ) {
-        Text(text = stringResource(label))
-    }
-}
-
-/** Search flights (UI-06): the mockup's primary blue once the trip is ready (Phase 2); neutral while disabled. */
-@Composable
-private fun SearchFlightsButton(ready: Boolean = false) {
-    Button(
-        onClick = {},
+        onClick = onClick,
         enabled = ready,
         size = ButtonDefaults.buttonSize(width = UiConfig.SEARCH_BUTTON_WIDTH, height = UiConfig.ROW2_HEIGHT),
         colors =

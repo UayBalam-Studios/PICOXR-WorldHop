@@ -34,7 +34,7 @@ class ContainerController(
     }
 
     fun closeGlobe(reason: String) {
-        if (!session.state.value.open) return
+        if (!session.open.value) return
         globeCloseReason = reason
         context().closeWindowContainer(ContainerIds.GLOBE, ContainerIds.GLOBE)
     }

@@ -1,5 +1,7 @@
 package com.uaybalam.globehop.core.mesh
 
+import com.uaybalam.globehop.core.TestData
+import com.uaybalam.globehop.core.airports.Tier
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.ToolbarMode
 import com.uaybalam.globehop.core.math.GlobeMath
@@ -39,4 +41,30 @@ class BoundsTest {
 
     @Test
     fun l0SphereInsideInPanelGeometry() = assertL0SphereInside(GlobeGeometry(0.70, ToolbarMode.PANEL))
+
+    private fun assertInsideForEveryFocus(mesh: MeshData, geometry: GlobeGeometry, what: String) {
+        val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
+        for (focus in foci) {
+            assertTrue("$what at $focus for $geometry", BoundsCheck.isInside(mesh, geometry, GlobeMath.orientation(focus), offset))
+        }
+    }
+
+    @Test
+    fun l0DotsInside() {
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            assertInsideForEveryFocus(DotMeshBuilder.l0(TestData.index, Tier.T1, emptySet(), geometry), geometry, "T1 dots")
+        }
+    }
+
+    @Test
+    fun l0PinLabelsInside() {
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            // A long label (12 em) at a high latitude, the worst case for the label's reach.
+            val from = LabelRequest("from", LabelKind.FROM, 12.0, TestData.airport("ANC").latLon)
+            val to = LabelRequest("to", LabelKind.TO, 12.0, TestData.airport("HNL").latLon)
+            val labels = LabelPlanner.planL0(from, to, geometry, labelScale = 1.5)
+            val mesh = LabelQuadBuilder.build(labels, mapOf("from" to AtlasCell(0f, 0f, 1f, 1f), "to" to AtlasCell(0f, 0f, 1f, 1f)))
+            assertInsideForEveryFocus(mesh, geometry, "From/To labels")
+        }
+    }
 }

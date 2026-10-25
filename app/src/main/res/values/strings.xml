@@ -29,6 +29,41 @@
     <string name="to">To</string>
     <string name="reset_view">Reset view</string>
 
-    <!-- Phase 1 only: the status line of the probe build (Phase 1 task 5). -->
-    <string name="status_probe_build">Probe build</string>
+    <!-- Phase 2: airport fields and suggestions (UI-02, F6). -->
+    <string name="airport_display">%1$s (%2$s)</string>
+    <string name="loading_airports">Loading airports…</string>
+    <string name="data_failed">Airport data couldn\'t be loaded. Reinstall GlobeHop.</string>
+    <string name="no_matches">No airports match \"%1$s\". Try a city, airport name or 3-letter code.</string>
+    <string name="suggestion_headline">%1$s · %2$s</string>
+    <string name="suggestion_supporting">%1$s, %2$s</string>
+    <!-- Not in §6.5: the clear icon's description, and the date dialog's title and OK (04_search_dates). -->
+    <string name="clear_field">Clear</string>
+    <string name="select_dates">Select dates</string>
+    <string name="ok">OK</string>
+
+    <!-- Phase 2: the status line (UI-05), one per FR-04 reason. -->
+    <string name="status_no_from">Pick your departure airport on the globe, or type a city or code.</string>
+    <string name="status_no_to">Now pick where you\'re going.</string>
+    <string name="status_same_airport">From and To are the same airport. Pick a different one.</string>
+    <string name="status_no_departure">Choose your dates.</string>
+    <string name="status_departure_past">That departure date has passed. Choose new dates.</string>
+    <string name="status_too_far_ahead">Dates must be within 330 days.</string>
+    <string name="status_no_return">Choose a return date, or switch to One way.</string>
+    <string name="status_return_before_departure">Return must be on or after departure.</string>
+    <string name="status_ready">Ready. Search opens %1$s in your browser.</string>
+    <string name="provider_google">Google Flights</string>
+
+    <!-- Phase 2: the browser hand-off (UI-06). -->
+    <string name="browser_failed_title">Couldn\'t open your browser</string>
+    <string name="browser_failed_body">Copy the link and open it in PICO Browser.</string>
+    <string name="copy_link">Copy link</string>
+    <string name="close">Close</string>
+    <string name="link_copied">Link copied</string>
+
+    <!-- Phase 2: the globe (UI-08, FR-10, FR-14). -->
+    <string name="which_airport">Which airport?</string>
+    <string name="cancel">Cancel</string>
+    <string name="no_airports_here">No airports here. Zoom out or type a city.</string>
+    <string name="label_from">FROM · %1$s</string>
+    <string name="label_to">TO · %1$s</string>
 </resources>

@@ -29,7 +29,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
     - Text and neutral fills use PicoTheme's adaptive roles, so they stay readable on the system glass.
     - Windows keep the system glass instead of the mockups' dark tint, because nothing may be painted over it.
   - Icons are vector drawables transcribed from the mockups' SVGs (`res/drawable/ic_gh_*`).
-- **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value.
+- **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value. Phase 2 follows the PRD (no captions). 6.1.9's SearchField has no caption slot, and the leading pin and globe icons tell the fields apart.
 - **Swap.** The swap button is disabled on the first-launch board (02). FR-03 lets Swap run at any time; Phase 6 tests a swap with one empty field.
 - **Suggestions.** The rows for "Can" (03) are only an example. FR-02's scoring sets the real rows and order.
 - **"Zoom in here".** 07 shows it at the Globe level. Phase 2 hides it (FR-10's Phase 2 subset); it arrives in Phase 4.

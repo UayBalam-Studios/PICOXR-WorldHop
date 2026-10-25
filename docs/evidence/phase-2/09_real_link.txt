@@ -1,0 +1,21 @@
+10-25 15:37:46.242  2884  2884 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 15:37:46.243  2884  2884 I GlobeHop: EVT field_active field=TO reason=user
+10-25 15:37:46.866  2884  2884 I GlobeHop: EVT debug_cmd cmd=type arg=cun
+10-25 15:37:47.009  2884  2884 I GlobeHop: EVT suggestions field=TO query=cun count=6 first=CUN ms=21.71
+10-25 15:37:47.535  2884  2884 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 15:37:47.536  2884  2884 I GlobeHop: EVT airport_selected field=TO iata=CUN source=search
+10-25 15:37:47.802  2884  2884 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 15:37:47.947  2884  2884 I GlobeHop: EVT globe_focus lat=21.041 lon=-86.873 reason=search
+10-25 15:37:48.338  2884  2884 I GlobeHop: EVT debug_cmd cmd=dates arg=2026-12-10
+10-25 15:37:48.339  2884  2884 I GlobeHop: EVT dates_set dep=2026-12-10 ret=-
+10-25 15:37:48.966  2884  2884 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 15:37:48.967  2884  2884 I GlobeHop: EVT state from=TIJ to=CUN active=TO trip=ONE_WAY pax=2 dep=2026-12-10 ret=- status=READY globe_open=true level=0 lat=21.041 lon=-86.873 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 15:37:57.352  2884  2884 I GlobeHop: EVT debug_cmd cmd=focus arg="-20 -105"
+10-25 15:37:57.353  2884  2884 I GlobeHop: EVT globe_focus lat=-20.000 lon=-105.000 reason=debug
+10-25 15:38:06.339  2884  2884 I GlobeHop: EVT debug_cmd cmd=focus arg="-35 -100"
+10-25 15:38:06.340  2884  2884 I GlobeHop: EVT globe_focus lat=-35.000 lon=-100.000 reason=debug
+10-25 15:38:14.809  2884  2884 I GlobeHop: EVT debug_cmd cmd=link_opener arg=real
+10-25 15:38:17.106  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:38:17.106  2884  2884 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ONE_WAY pax=2 dep=2026-12-10 ret=-
+10-25 15:38:17.106  2884  2884 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=94
+10-25 15:38:17.166  2884  2884 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=com.picoxr.browser reason=-

@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.ui.volumes.globe
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -22,69 +23,78 @@ import com.pico.spatial.ui.design.VerticalDivider
 import com.pico.spatial.ui.design.windows.Toolbar
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.globe.CandidateList
+import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 
 /**
  * GlobeToolbar (UI-07), a system Toolbar under the volume (SP-04 TOOLBAR mode), laid out as in 07_globe_pick:
- * zoom out, the level name, zoom in | Pick From/To | Reset. Phase 1 shows it static: zoom arrives in Phase 4,
- * Pick and Reset in Phase 2. Debug builds append the 3D probe buttons.
+ * zoom out, the level name, zoom in | Pick From/To | Reset. The Pick segment shows and sets the active field
+ * (D-13); Reset flies to From or the default focus. Zoom stays disabled until Phase 4. The candidate list opens
+ * above the Pick segment (SP-07). Debug builds append the Phase 1 3D probe buttons.
  */
 @Composable
-fun GlobeToolbar(level: Int) {
+fun GlobeToolbar(
+    level: Int,
+    active: Field,
+    candidates: CandidateList?,
+    onPick: (Field) -> Unit,
+    onReset: () -> Unit,
+    onChoose: (Int) -> Unit,
+    onCancel: () -> Unit,
+) {
     val app = LocalAppContainer.current
     Toolbar {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
-            ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out)
+            ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out, enabled = false) {}
             Text(
                 text = stringResource(levelNames[level]),
                 modifier = Modifier.width(UiConfig.LEVEL_NAME_WIDTH),
                 textAlign = TextAlign.Center,
                 style = PicoTheme.typography.titleSmall,
             )
-            ToolbarIcon(icon = R.drawable.ic_gh_plus, label = R.string.zoom_in)
+            ToolbarIcon(icon = R.drawable.ic_gh_plus, label = R.string.zoom_in, enabled = false) {}
         }
         VerticalDivider(modifier = Modifier.height(UiConfig.TOOLBAR_DIVIDER_HEIGHT))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.TOOLBAR_GAP)) {
-            Text(
-                text = stringResource(R.string.pick),
-                style = PicoTheme.typography.labelLarge,
-                color = PicoTheme.colorScheme.labelSecondary,
-            )
-            val segmentColors =
-                SegmentControlDefaults.colors(
-                    selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
-                    selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+        Box {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.TOOLBAR_GAP)) {
+                Text(
+                    text = stringResource(R.string.pick),
+                    style = PicoTheme.typography.labelLarge,
+                    color = PicoTheme.colorScheme.labelSecondary,
                 )
-            SegmentControl {
-                SegmentItem(
-                    selected = true,
-                    onClick = {},
-                    modifier = Modifier.width(UiConfig.SEGMENT_ITEM_WIDTH),
-                    colors = segmentColors,
-                    title = { Text(text = stringResource(R.string.from)) },
-                )
-                SegmentItem(
-                    selected = false,
-                    onClick = {},
-                    modifier = Modifier.width(UiConfig.SEGMENT_ITEM_WIDTH),
-                    colors = segmentColors,
-                    title = { Text(text = stringResource(R.string.to)) },
-                )
+                val segmentColors =
+                    SegmentControlDefaults.colors(
+                        selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
+                        selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+                    )
+                SegmentControl {
+                    for (field in Field.entries) {
+                        SegmentItem(
+                            selected = active == field,
+                            onClick = { onPick(field) },
+                            modifier = Modifier.width(UiConfig.SEGMENT_ITEM_WIDTH),
+                            colors = segmentColors,
+                            title = { Text(text = stringResource(if (field == Field.FROM) R.string.from else R.string.to)) },
+                        )
+                    }
+                }
             }
+            if (candidates != null) CandidateListPopup(candidates, onChoose, onCancel)
         }
         VerticalDivider(modifier = Modifier.height(UiConfig.TOOLBAR_DIVIDER_HEIGHT))
-        ToolbarIcon(icon = R.drawable.ic_gh_reset, label = R.string.reset_view)
+        ToolbarIcon(icon = R.drawable.ic_gh_reset, label = R.string.reset_view, enabled = true, onClick = onReset)
         app.debugHooks.ToolbarProbes()
     }
 }
 
-/** A 56 dp toolbar icon button with the mockups' neutral fill; disabled until its phase (UI-07). */
+/** A 56 dp toolbar icon button with the mockups' neutral fill (UI-07). */
 @Composable
-private fun ToolbarIcon(icon: Int, label: Int) {
+private fun ToolbarIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
     IconButton(
-        onClick = {},
-        enabled = false,
+        onClick = onClick,
+        enabled = enabled,
         size = IconButtonDefaults.iconButtonSize(UiConfig.MIN_TARGET),
         colors =
             IconButtonDefaults.iconButtonColors(

@@ -5,6 +5,8 @@ import com.pico.spatial.core.ecs.resource.MeshResource
 import com.pico.spatial.core.math.Vector2
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.globehop.core.mesh.MeshData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Turns `:core` [MeshData] into SDK meshes (TECH-07). */
 object MeshFactory {
@@ -22,7 +24,14 @@ object MeshFactory {
         return MeshModel(positions = positions, triangleIndices = mesh.indices.asList(), normals = normals, uv0 = uvs)
     }
 
-    /** The renderable mesh. Main thread, like every SDK resource call in this app (TECH-07). */
+    /** The renderable mesh. Phase 1 found it can be created off the main thread (CLAUDE.md, mesh threading). */
     fun resource(model: MeshModel, name: String): MeshResource =
         MeshResource.createWithMeshModel(model = model, bounds = null, name = name)
+
+    /**
+     * Runs [block] (mesh and texture creation) on Dispatchers.Default, or on the calling thread when the SDK refuses
+     * it there, the pattern Phase 1's `probe_mesh_thread` measured (TECH-07).
+     */
+    suspend fun <T> offMain(block: () -> T): T =
+        withContext(Dispatchers.Default) { runCatching(block) }.getOrElse { block() }
 }

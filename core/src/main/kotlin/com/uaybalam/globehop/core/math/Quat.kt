@@ -1,7 +1,9 @@
 package com.uaybalam.globehop.core.math
 
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * A unit rotation quaternion (x, y, z, w), Hamilton convention: `a * b` applies `b` first, then `a`, and
@@ -34,5 +36,23 @@ data class Quat(val x: Double, val y: Double, val z: Double, val w: Double) {
 
         /** Rotation by [radians] about +y (right-handed). */
         fun aboutY(radians: Double) = Quat(0.0, sin(radians / 2), 0.0, cos(radians / 2))
+
+        /** The shortest rotation taking unit vector [from] to unit vector [to]. */
+        fun fromTo(from: Vec3, to: Vec3): Quat {
+            val d = from dot to
+            if (d < OPPOSITE) {
+                // Half a turn about any axis perpendicular to [from].
+                val helper = if (abs(from.x) < HELPER_X_LIMIT) Vec3(1.0, 0.0, 0.0) else Vec3(0.0, 1.0, 0.0)
+                val axis = (helper cross from).normalized()
+                return Quat(axis.x, axis.y, axis.z, 0.0)
+            }
+            val c = from cross to
+            val w = 1 + d
+            val n = sqrt(c.x * c.x + c.y * c.y + c.z * c.z + w * w)
+            return Quat(c.x / n, c.y / n, c.z / n, w / n)
+        }
+
+        private const val OPPOSITE = -1 + 1e-9
+        private const val HELPER_X_LIMIT = 0.9
     }
 }

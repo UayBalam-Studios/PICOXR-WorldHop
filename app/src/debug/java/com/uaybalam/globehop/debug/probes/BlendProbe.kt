@@ -14,6 +14,7 @@ import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.globehop.config.GlobeVisualConfig
+import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.mesh.MeshData
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.ecs.MeshFactory
@@ -91,14 +92,19 @@ class BlendProbe(private val label: String) {
         return bmp
     }
 
-    /** An XY quad facing +z, centered on its origin; uv (0, 0) is the bitmap's top-left. CCW from the front. */
+    /**
+     * An XY quad facing +z, centered on its origin, with the bitmap's top-left at its top-left corner (v flipped per
+     * GlobeConfig.FLIP_V, as the globe's meshes are). CCW from the front.
+     */
     private fun quad(width: Float, height: Float): MeshData {
         val x = width / 2
         val y = height / 2
+        val top = if (GlobeConfig.FLIP_V) 1f else 0f
+        val bottom = 1f - top
         return MeshData(
             positions = floatArrayOf(-x, y, 0f, x, y, 0f, -x, -y, 0f, x, -y, 0f),
             normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
-            uvs = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f),
+            uvs = floatArrayOf(0f, top, 1f, top, 0f, bottom, 1f, bottom),
             indices = intArrayOf(0, 2, 3, 0, 3, 1),
         )
     }

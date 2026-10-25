@@ -12,16 +12,19 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.SearchConfig
+import com.uaybalam.globehop.core.globe.FocusReason
+import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeButtons
-import com.uaybalam.globehop.debug.probes.TapProbe
 import com.uaybalam.globehop.debug.probes.ToolbarProbeButtons
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
-import com.uaybalam.globehop.ecs.GestureSink
+import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
@@ -30,27 +33,34 @@ import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.DebugCommand
 import com.uaybalam.globehop.platform.DebugHooks
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /**
- * Debug builds: StrictMode (TECH-09), the DBG command handler (§5.7 Phase 1 rows) and the Phase 1 probes
- * (TapProbe, the 2D probes, BlendProbe, hover, the WebView window).
+ * Debug builds: StrictMode (TECH-09), the DBG commands that aren't UI intents (§5.7), the fakes (FakeLinkOpener,
+ * the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). Phase 2's search
+ * and globe commands go to the ViewModels, which treat them like UI intents (TECH-03). TapProbe and its markers
+ * are no longer installed; the code stays in `probes/`.
  */
 class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val settings = DebugSettings(app)
     private val probes = ProbeState()
-    private val tapProbe = TapProbe()
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
+    private val fakeLinks = FakeLinkOpener()
     private lateinit var container: AppContainer
+    private lateinit var realLinks: LinkOpener
     private var globe: GlobeHandle? = null
     private var hoverOn = false
 
-    override val gestureSink: GestureSink get() = tapProbe
-
     override fun install(container: AppContainer) {
         this.container = container
+        realLinks = container.linkOpener
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build())
         StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
         GhLog.evt("debug_probe_results", "count" to settings.probeResults().size)
+        if (settings.fakeLinks) container.linkOpener = fakeLinks
+        container.clock.fixedToday = settings.today
+        GhLog.evt("debug_settings", "link_opener" to if (settings.fakeLinks) FAKE else REAL, "today" to container.clock.fixedToday)
         container.mainScope.launch { container.debugCommands.collect(::handle) }
     }
 
@@ -78,13 +88,11 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     override fun onGlobeAssembled(globe: GlobeHandle) {
         this.globe = globe
-        tapProbe.attach(globe)
         if (hoverOn) setHover(true)
     }
 
     override fun onGlobeDisposed() {
         blendProbe.remove()
-        tapProbe.detach()
         globe = null
     }
 
@@ -92,7 +100,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     override fun SearchProbes() {
         SearchProbeButtons(
             state = probes,
-            onBrowser = { context -> runBrowserProbe(context, container.linkOpener) },
+            onBrowser = { context -> runBrowserProbe(context, realLinks) },
             onWebView = container.containers::openWebProbe,
         )
     }
@@ -113,9 +121,13 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "close_globe" -> c.containers.closeGlobe(reason = "debug")
             "open_settings" -> c.containers.openSettings()
             "close_settings" -> c.containers.closeSettings()
-            "focus" -> parseLatLon(arg)?.let { c.globeSession.setFocus(it, reason = "debug") } ?: ignored(command)
+            "focus" ->
+                parseLatLon(arg)?.let { c.globeSession.dispatch(GlobeAction.SetFocus(it, FocusReason.DEBUG)) } ?: ignored(command)
             "frame_probe" -> c.globeSession.setFrameProbe(arg == ON)
-            "probe_browser" -> runBrowserProbe(c.containers.context(), c.linkOpener)
+            "today" -> setToday(arg) ?: ignored(command)
+            "link_opener" -> setLinkOpener(arg) ?: ignored(command)
+            in VIEW_MODEL_COMMANDS -> Unit
+            "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
             "probe_dates" -> probes.dates.value = true
             "probe_popup" -> probes.popup.value = true
@@ -146,31 +158,65 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         return Unit
     }
 
-    /** `state …` (§5.7); fields that arrive in later phases read `-`. */
+    /** `today "YYYY-MM-DD"` fixes the debug clock's date; `today off` returns to the device's (persisted). */
+    private fun setToday(arg: String?): Unit? {
+        val date =
+            when (arg) {
+                null, "" -> return null
+                OFF -> null
+                else ->
+                    try {
+                        LocalDate.parse(arg)
+                    } catch (e: DateTimeParseException) {
+                        return null
+                    }
+            }
+        container.clock.fixedToday = date
+        settings.today = date
+        return Unit
+    }
+
+    /** `link_opener fake|real` swaps the browser hand-off for FakeLinkOpener and back (persisted). */
+    private fun setLinkOpener(arg: String?): Unit? {
+        val fake =
+            when (arg) {
+                FAKE -> true
+                REAL -> false
+                else -> return null
+            }
+        container.linkOpener = if (fake) fakeLinks else realLinks
+        settings.fakeLinks = fake
+        return Unit
+    }
+
+    /** `state …` (§5.7): the trip, the status reason, the globe, and the Phase 1 probe switches. */
     private fun dumpState() {
-        val s = container.globeSession.state.value
+        val c = container
+        val trip = c.tripRepository.state.value
+        val view = c.globeSession.view.value
         GhLog.evt(
             "state",
-            "from" to null,
-            "to" to null,
-            "active" to null,
-            "trip" to null,
-            "pax" to null,
-            "dep" to null,
-            "ret" to null,
-            "status" to "probe_build",
-            "globe_open" to s.open,
-            "level" to s.level,
-            "lat" to LatLonValue(s.focus.lat),
-            "lon" to LatLonValue(s.focus.lon),
-            "anim" to false,
-            "transitioning" to false,
+            "from" to trip.from,
+            "to" to trip.to,
+            "active" to trip.active,
+            "trip" to trip.tripType,
+            "pax" to trip.passengers,
+            "dep" to trip.departure,
+            "ret" to trip.returnDate,
+            "status" to SearchStatus.of(c.airports.state.value, c.searchCoordinator.check()).code,
+            "globe_open" to c.globeSession.open.value,
+            "level" to view.level,
+            "lat" to LatLonValue(view.focus.lat),
+            "lon" to LatLonValue(view.focus.lon),
+            "anim" to view.animating,
+            "transitioning" to view.transitioning,
             "spin" to false,
             "route" to false,
-            "candidates" to null,
+            "candidates" to (view.candidates?.airports?.size ?: 0),
             "toolbar_mode" to GlobeConfig.TOOLBAR_MODE,
-            "suggest_mode" to null,
-            "frame_probe" to s.frameProbe,
+            "suggest_mode" to SearchConfig.SUGGEST_MODE,
+            "today" to c.clock.today(),
+            "frame_probe" to c.globeSession.frameProbe.value,
             "hover" to hoverOn,
             "blend" to blendProbe.isOn,
         )
@@ -187,5 +233,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     private companion object {
         const val ON = "on"
+        const val OFF = "off"
+        const val FAKE = "fake"
+        const val REAL = "real"
+
+        /** §5.7's Phase 2 rows that SearchViewModel and GlobeViewModel handle as UI intents. */
+        val VIEW_MODEL_COMMANDS =
+            setOf(
+                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search",
+                "tap", "pick_list", "cancel_list", "drag", "reset_view",
+            )
     }
 }

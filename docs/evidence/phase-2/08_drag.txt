@@ -1,0 +1,8 @@
+10-25 15:37:34.981  2884  2884 I GlobeHop: EVT debug_cmd cmd=swap arg=-
+10-25 15:37:34.981  2884  2884 I GlobeHop: EVT swapped from=TIJ to=TIJ
+10-25 15:37:35.549  2884  2884 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 15:37:35.550  2884  2884 I GlobeHop: EVT state from=TIJ to=TIJ active=TO trip=ONE_WAY pax=2 dep=2026-10-20 ret=- status=SAME_AIRPORT globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 15:37:36.823  2884  2884 I GlobeHop: EVT debug_cmd cmd=drag arg="0.05 0"
+10-25 15:37:36.825  2884  2884 I GlobeHop: EVT globe_focus lat=32.541 lon=-127.201 reason=drag
+10-25 15:37:37.449  2884  2884 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 15:37:37.450  2884  2884 I GlobeHop: EVT state from=TIJ to=TIJ active=TO trip=ONE_WAY pax=2 dep=2026-10-20 ret=- status=SAME_AIRPORT globe_open=true level=0 lat=32.541 lon=-127.201 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP today=2026-10-22 frame_probe=false hover=false blend=false

@@ -35,7 +35,7 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val converter = LocalPhysicalLengthConverter.current
     val viewModel = remember { GlobeViewModel(app) }
-    val session by app.globeSession.state.collectAsStateWithLifecycle()
+    val view by viewModel.view.collectAsStateWithLifecycle()
 
     ContainerLifecycle(
         container = ContainerIds.GLOBE,
@@ -88,5 +88,14 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
         )
     }
 
-    GlobeToolbar(level = session.level)
+    val active by viewModel.active.collectAsStateWithLifecycle(initialValue = app.tripRepository.state.value.active)
+    GlobeToolbar(
+        level = view.level,
+        active = active,
+        candidates = view.candidates,
+        onPick = viewModel::onPick,
+        onReset = viewModel::onReset,
+        onChoose = viewModel::onChooseCandidate,
+        onCancel = viewModel::onCancelCandidates,
+    )
 }

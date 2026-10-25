@@ -1,19 +1,78 @@
 package com.uaybalam.globehop.ui.windows.search
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.os.Process
+import com.uaybalam.globehop.core.airports.Airport
+import com.uaybalam.globehop.core.airports.AirportSearch
+import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.airports.Suggestion
+import com.uaybalam.globehop.core.config.SearchConfig
+import com.uaybalam.globehop.core.globe.FocusReason
+import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.GlobeMessage
+import com.uaybalam.globehop.core.trip.Field
+import com.uaybalam.globehop.core.trip.SelectSource
+import com.uaybalam.globehop.core.trip.TripAction
+import com.uaybalam.globehop.core.trip.TripDraft
+import com.uaybalam.globehop.core.trip.TripRules
+import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import com.uaybalam.globehop.platform.DebugCommand
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+/** The field being typed in and its text. [suggestions] is null until the debounced search has run. */
+data class Typing(val field: Field, val query: String, val suggestions: List<Suggestion>?)
 
 /**
- * SearchWindow's state holder. Phase 1 is the static probe build: it only tracks whether GlobeVolume is open (for
- * "Show globe") and opens containers. The trip, suggestions and dates arrive in Phase 2.
+ * SearchWindow's state holder (UI-01–UI-06). The trip lives in the app-scoped TripRepository, so a globe pick shows
+ * in the fields; this holds what only the window needs: the field being typed in and its suggestions. Choosing an
+ * airport by text also flies the globe to it. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`,
+ * `dates` and `search` arrive here like UI intents (TECH-03). Main thread.
  */
 class SearchViewModel(private val app: AppContainer) {
-    val globeOpen: Flow<Boolean> = app.globeSession.state.map { it.open }.distinctUntilChanged()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val trip: StateFlow<TripDraft> = app.tripRepository.state
+    val airports: StateFlow<AirportsState> = app.airports.state
+    val globeOpen: StateFlow<Boolean> = app.globeSession.open
+    val failedUrl: StateFlow<String?> = app.searchCoordinator.failedUrl
+    val globeMessages: SharedFlow<GlobeMessage> = app.globeSession.messages
+
+    private val _typing = MutableStateFlow<Typing?>(null)
+    val typing: StateFlow<Typing?> = _typing.asStateFlow()
+    private var searchJob: Job? = null
+
+    fun start() {
+        scope.launch { app.debugCommands.collect(::onDebugCommand) }
+        // A selection from anywhere else (a globe pick, Swap, Clear) ends the query in that field.
+        scope.launch {
+            var previous = trip.value
+            trip.collect { draft ->
+                val typing = _typing.value
+                if (typing != null && draft.airport(typing.field) != previous.airport(typing.field)) onDismissSuggestions()
+                previous = draft
+            }
+        }
+    }
+
+    fun dispose() = scope.cancel()
 
     /** Once per process start: `launch_window_shown` (PERF-01), then GlobeVolume opens (SP-02). */
     fun onFirstComposition(context: Context) {
@@ -26,7 +85,157 @@ class SearchViewModel(private val app: AppContainer) {
         app.containers.openGlobe(reason = "launch", context = context)
     }
 
+    /** The status line (UI-05), checked against today's date (debug builds may fix it). */
+    fun status(trip: TripDraft, airports: AirportsState): SearchStatus =
+        SearchStatus.of(airports, TripRules.check(trip, app.clock.today()))
+
+    fun airport(iata: String?): Airport? = iata?.let { (airports.value as? AirportsState.Ready)?.index?.get(it) }
+
+    /** Tapping a field makes it active (FR-03), which logs `field_active reason=user` even when it already was. */
+    fun onFieldTapped(field: Field) = app.tripRepository.dispatch(TripAction.SetActive(field))
+
+    /**
+     * The field got or lost focus. Getting it makes the field active and starts a fresh query; losing it with nothing
+     * typed shows the airport again.
+     */
+    fun onFieldFocus(field: Field, focused: Boolean) {
+        val typing = _typing.value
+        if (focused) {
+            onFieldTapped(field)
+            if (typing?.field != field) {
+                searchJob?.cancel()
+                _typing.value = Typing(field, query = "", suggestions = null)
+            }
+        } else if (typing?.field == field && typing.query.isBlank()) {
+            onDismissSuggestions()
+        }
+    }
+
+    /** Typing debounces DEBOUNCE_MS, then searches off the main thread and logs `suggestions` (UI-02, PERF-04). */
+    fun onQueryChange(field: Field, text: String) {
+        searchJob?.cancel()
+        _typing.value = Typing(field, text, suggestions = null)
+        if (text.isBlank()) return
+        val search = app.airports.search ?: return
+        searchJob =
+            scope.launch {
+                delay(SearchConfig.DEBOUNCE_MS)
+                val (found, ms) = withContext(Dispatchers.Default) { timed(search, text) }
+                _typing.value = Typing(field, text, found)
+                GhLog.evt(
+                    "suggestions",
+                    "field" to field,
+                    "query" to text,
+                    "count" to found.size,
+                    "first" to found.firstOrNull()?.airport?.iata,
+                    "ms" to ms,
+                )
+            }
+    }
+
+    /** A suggestion row; [index] is 0-based. */
+    fun onSuggestionChosen(index: Int) {
+        val typing = _typing.value ?: return
+        val suggestion = typing.suggestions?.getOrNull(index) ?: return
+        choose(typing.field, suggestion.airport)
+    }
+
+    /** The keyboard's search action picks the top suggestion when it scored 0 or is the only one (UI-02). */
+    fun onImeSearch(field: Field) {
+        val typing = _typing.value?.takeIf { it.field == field } ?: return
+        val suggestions = typing.suggestions ?: app.airports.search?.search(typing.query) ?: return
+        val top = suggestions.firstOrNull() ?: return
+        if (top.score == AirportSearch.SCORE_IATA || suggestions.size == 1) choose(field, top.airport)
+    }
+
+    /** The popup closed without a choice: the field shows its airport again. */
+    fun onDismissSuggestions() {
+        searchJob?.cancel()
+        _typing.value = null
+    }
+
+    fun onClear(field: Field) {
+        if (_typing.value?.field == field) onDismissSuggestions()
+        app.tripRepository.dispatch(TripAction.Clear(field))
+    }
+
+    fun onSwap() = app.tripRepository.dispatch(TripAction.Swap)
+
+    fun onTripType(tripType: TripType) = app.tripRepository.dispatch(TripAction.SetTripType(tripType))
+
+    fun onPassengers(count: Int) = app.tripRepository.dispatch(TripAction.SetPassengers(count))
+
+    fun onDates(departure: LocalDate, returnDate: LocalDate?) =
+        app.tripRepository.dispatch(TripAction.SetDates(departure, returnDate))
+
+    fun onSearch(context: Context) = app.searchCoordinator.search(context)
+
+    /** UI-06's Copy link: the URL goes on the clipboard as plain text (`link_copied`). */
+    fun onCopyLink(context: Context) {
+        val url = failedUrl.value ?: return
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, url))
+        GhLog.evt("link_copied")
+        app.searchCoordinator.dismissFailure()
+    }
+
+    fun onDismissFailure() = app.searchCoordinator.dismissFailure()
+
     fun onShowGlobe(context: Context) = app.containers.openGlobe(reason = "button", context = context)
 
     fun onSettings(context: Context) = app.containers.toggleSettings(context)
+
+    private fun choose(field: Field, airport: Airport) {
+        onDismissSuggestions()
+        app.tripRepository.dispatch(TripAction.SelectAirport(airport.iata, field, SelectSource.SEARCH))
+        app.globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.SEARCH))
+    }
+
+    private fun timed(search: AirportSearch, text: String): Pair<List<Suggestion>, Double> {
+        val start = System.nanoTime()
+        val found = search.search(text)
+        return found to (System.nanoTime() - start) / NANOS_PER_MS
+    }
+
+    private fun onDebugCommand(command: DebugCommand) {
+        val arg = command.arg?.trim()
+        when (command.cmd) {
+            "field" -> field(arg)?.let(::onFieldTapped)
+            "type" -> if (arg != null) onQueryChange(trip.value.active, arg)
+            "suggest" -> arg?.toIntOrNull()?.let { onSuggestionChosen(it - 1) }
+            "clear" -> field(arg)?.let(::onClear)
+            "swap" -> onSwap()
+            "trip" ->
+                when (arg) {
+                    "round" -> onTripType(TripType.ROUND_TRIP)
+                    "oneway" -> onTripType(TripType.ONE_WAY)
+                }
+            "pax" -> arg?.toIntOrNull()?.let(::onPassengers)
+            "dates" -> dates(arg)?.let { (departure, returnDate) -> onDates(departure, returnDate) }
+            "search" -> onSearch(app.containers.context())
+        }
+    }
+
+    private fun field(arg: String?): Field? =
+        when (arg) {
+            "from" -> Field.FROM
+            "to" -> Field.TO
+            else -> null
+        }
+
+    /** `dates "YYYY-MM-DD[ YYYY-MM-DD]"`. */
+    private fun dates(arg: String?): Pair<LocalDate, LocalDate?>? {
+        val parts = arg?.split(' ')?.filter { it.isNotBlank() } ?: return null
+        return try {
+            LocalDate.parse(parts[0]) to parts.getOrNull(1)?.let(LocalDate::parse)
+        } catch (e: DateTimeParseException) {
+            null
+        } catch (e: IndexOutOfBoundsException) {
+            null
+        }
+    }
+
+    private companion object {
+        const val CLIP_LABEL = "GlobeHop"
+        const val NANOS_PER_MS = 1_000_000.0
+    }
 }

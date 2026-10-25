@@ -6,7 +6,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | --- | --- |
 | 0 — Environment & scaffold | Done on the emulator (2026-10-25). Part A set up the PICO tooling at local scope. Part B added the planar scaffold, `:core`, EVT logging and the launch evidence. The human device steps are pending |
 | 1 — Spatial shell & probes | Done on the emulator (2026-10-25). The tap/drag/scale, label orientation, popup, date, blend, hover, lifecycle and perf answers wait for the human's headset steps |
-| 2 — Core vertical slice | Not started |
+| 2 — Core vertical slice | Done on the emulator (2026-10-25). Typing, globe picks, the candidate list, trip rules and Google Flights links pass every DBG check; the headset checks feel, readability and the perf gate |
 | 3 — Trip memory, settings & providers | Not started |
 | 4 — Zoom levels, all airports & labels | Not started |
 | 5 — Earth imagery & route | Not started |
@@ -361,3 +361,150 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above, with Claude Code reading the logs. Then say "Continue with the next phase" to start Phase 2 (core vertical slice). Phase 2 starts from the recorded VOLUME_M, TAP_SPACE, SUGGEST_MODE, date convention and GLOBE_HOVER.
+
+## Phase 2 — Core vertical slice (2026-10-25)
+
+#### Done
+- **Start.** Phase 1 was committed as `fd5df28`. The Phase 1 headset answers weren't recorded yet, so the human decided (task 1):
+  - **The emulator values** for VOLUME_M (0.70), FLIP_V (false), WINDING_CCW (true), TOOLBAR_MODE (TOOLBAR), GLOBE_HOVER (false) and TAP_SPACE (`convertPosition` to volume meters). Each stays one config value the headset results can change.
+  - **SUGGEST_MODE = POPUP**, with a scrolling list. SearchWindow stays 1280×272 dp.
+- **Task 2, airport data.** `tools/build_airports.py` (stdlib only, §6.3) downloaded the pinned OurAirports snapshot into the git-ignored `tools/input/ourairports/b529623d…/` (airports.csv 12.7 MB, countries.csv 24.6 KB), then wrote `app/src/main/assets/data/airports.tsv` (360 KB) and `airports_meta.json`.
+  - The output has 4,133 airports in tiers 1,151 / 2,093 / 889, with T3 = 764 small, 71 seaplane and 54 heliport. No duplicate IATA codes were dropped.
+  - `--self-test` passes, including the TIJ row.
+  - `core/build.gradle.kts` passes `dataDir` to the tests and declares the data as a test input.
+- **Task 3, `:core` airports.**
+  - `Airport`, `AirportKind`, `Tier`, `AirportCodec` (FR-01's validation; invalid rows are skipped and counted), `AirportIndex` (sorted, by IATA, per tier, unit-vector floats), `AirportsState`, `AirportSearch` (FR-02's scores and order), `TextNorm` and `DefaultFocus` (FR-21).
+  - `math/Geo` (FR-22, with `DistanceUnit` per D-22), and `config/{AirportConfig, SearchConfig}`.
+- **Task 4, `:core` trip and links.** `Field`, `TripType`, `TripDraft`, `TripAction` (with `SelectSource`), `TripReducer` (FR-03, which returns its EVTs as data), `TripRules` (FR-04, plus `sanitize` for Phase 3) with `BlockReason`, `SearchThrottle` (FR-07), `FlightProvider`, `LinkQuery` and `FlightLinkBuilder` (Google Flights only), and `config/{TripConfig, LinkConfig}`.
+- **Task 5, `:core` globe and mesh.**
+  - `GlobeViewState`, `GlobeAction`, `GlobeEffect`, `GlobeReducer` (FR-08 at L0), `GlobePicker` (FR-10 by chord distance on the unit vectors), `PickResolver` (the Phase 2 subset), `CandidateList`, `VisibleSet`, `GlobeEvents` and `OrientationAnimator` (FR-11).
+  - `DotMeshBuilder` (FR-13), `LabelPlanner` and `LabelQuadBuilder` (FR-14's From/To rules), and `config/LabelConfig`.
+  - `GlobeMath.orientationInto` writes O(focus) without allocating, and `Quat.fromTo` stands the pins on their normals.
+- **Task 6, domain.**
+  - `data/airports/AssetAirportRepository` loads on Dispatchers.IO at startup, builds the search's normalized strings in the same pass, and logs `airports_loaded`.
+  - `domain/TripRepository` and `domain/GlobeSession` hold the app-scoped state behind the reducers. GlobeSession runs fly-tos through a `FlightRunner` (GlobeViewModel) and settles the drawn focus before any interaction.
+  - `domain/SearchCoordinator` and `domain/SearchStatus` (UI-05's priority).
+  - `AppClock` has DBG `today`. The link opener is swappable, with the debug `FakeLinkOpener` logging `link_captured`.
+- **Task 7, ECS.**
+  - `DotsAssembler`: one T1 mesh, rebuilt off Main without From/To.
+  - `PinAssembler`: SDK cylinder and sphere primitives on the airport's normal.
+  - `LabelAtlas` (Inter Bold at 40 px, shelf-packed into 1024²) and `LabelAssembler` (one TRANSPARENT mesh).
+  - All three hang off L0Group. Meshes swap through `ModelComponent.mesh` and pins hide with `Entity.enabled`, so no component is replaced.
+  - `GlobeViewModel` is the gesture sink (taps → `GlobePicker.latLonAt` → `TapAt`; L0 drags rotate live) and runs fly-tos through FrameDriver. TapProbe and its markers are no longer installed.
+- **Task 8, SearchWindow.**
+  - `AirportField` (D7) with `SuggestionList`: a 120 ms debounce, the search on Default, and a scrolling popup.
+  - The trip-type and passenger `Menu`s, swap, and `DatesButtonRow` with `DatePickerDialog` (a range or a single date; UTC-midnight conversions in `DateMillis`).
+  - `StatusLine`, Search flights in the primary accent when Ready, `BrowserFailureDialog` (Copy link → clipboard, a "Link copied" snack, `link_copied`), and the globe's "No airports here" snack (4 s).
+  - Choosing an airport by text flies the globe to it.
+- **Task 9, GlobeToolbar.** The Pick segment is bound to the active field, and Reset flies to From or the default focus. The zoom buttons stay disabled. `CandidateListPopup` is a SpatialPopup above the Pick segment: "Which airport?", up to 5 rows, and Cancel.
+- **Task 10, debug commands.** §5.7's Phase 2 rows: `today` and `link_opener` (persisted in `globehop_debug`) in DebugHooksImpl, and the search and globe commands in the ViewModels (TECH-03). `dump_state` adds the trip, the status reason, the candidate count, SUGGEST_MODE and today.
+- **Strings.** §6.5's Phase 2 entries, plus three it doesn't list: `clear_field`, `select_dates` and `ok`. The Phase 1 `status_probe_build` is gone.
+- **Build and tests.** `./gradlew :app:assembleDebug :app:compileReleaseKotlin :app:testDebugUnitTest :core:test` reports BUILD SUCCESSFUL. The debug APK is 34.6 MB. All 106 tests in 23 classes pass:
+  - the PRD's 14 new classes;
+  - GlobeReducerTest (7);
+  - two new BoundsTest cases for the dots and the labels;
+  - GlobeMathTest's `fromTo` and `orientationInto`;
+  - `:app`'s DateMillisTest (2).
+- **Checks.**
+  - The design-style verifier, with the four D3 tokens: 0 errors, 0 warnings.
+  - No Material or Material3.
+  - The release build's merged manifest declares only androidx's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (Phase 0), with no INTERNET.
+
+#### Emulator verification
+`emulator-5554` (`Pico_Emulator_6_1`, bundle 6.1.0), freshly booted, so the search bar sits mid-view with the globe's top cap in frame. A script drives each DBG step and waits for the EVT line that confirms it. Every line below comes from the final APK (FLIP_V true); an earlier run with FLIP_V false logged the same EVT lines.
+
+| PRD check | Result | Evidence (docs/evidence/phase-2/) |
+| --- | --- | --- |
+| Launch | `airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0`; `globe_focus lat=38.113 lon=-95.946 reason=default` (the US mean, D-19); `globe_ready level=0 tris=23290` (16,384 + the 6,906 dot triangles) | 01_load.txt, 01_search.png, 01_globe.png (the cap: amber T1 dots) |
+| From by typing | `today`, `link_opener fake`, `type tij` → `suggestions field=FROM query=tij count=2 first=TIJ`; `suggest 1` → `airport_selected field=FROM iata=TIJ source=search`, `field_active field=TO reason=auto`, then `globe_focus lat=32.541 lon=-116.970 reason=search` once the fly-to lands | 02_from.txt, 02_from.png |
+| Globe pick | `tap "61.179 -149.993"` → `globe_pick … candidates=1 result=select`, `airport_selected field=TO iata=ANC source=globe` | 03_globe_pick.txt, 03_globe.png |
+| Candidate list | `field to`, `tap "40.639 -73.779"` → `globe_pick … candidates=14 result=list`, `candidate_list_shown count=5`; `pick_list 1` → `candidate_chosen index=1 iata=JFK`, `airport_selected field=TO iata=JFK source=list`. The list opens above the toolbar, out of the emulator's view | 04_list.txt, 04_list.png |
+| Search | `search_blocked reason=NO_DEPARTURE`; `dates_set dep=2026-12-10 ret=2026-12-17`; `search_started provider=GOOGLE_FLIGHTS from=TIJ to=JFK type=ROUND_TRIP pax=1 dep=2026-12-10 ret=2026-12-17`; `link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+JFK+on+2026-12-10+returning+2026-12-17` | 05_search.txt, 05_ready.png |
+| One way | `trip oneway`, `pax 2`, `search` → `link_captured url=…+on+2026-12-10+one+way+2+adults` | 06_oneway.txt |
+| Blocked | `dates "2026-10-20"` → `search_blocked reason=DEPARTURE_PAST`; TIJ typed into To → `search_blocked reason=SAME_AIRPORT` | 07_blocked.txt, 07_status.png |
+| Drag | `swapped from=TIJ to=TIJ`; `drag "0.05 0"` → `globe_focus lat=32.541 lon=-127.201 reason=drag`: λ0 −10.231°, inside 10.2° ± 0.1 | 08_drag.txt, 08_globe.png |
+| Real hand-off | To = CUN, `dates "2026-12-10"` → `state … status=READY` (one way TIJ → CUN, 2 passengers); `link_opener real`, `search` → `search_started … to=CUN type=ONE_WAY pax=2`, `link_opened ok=true handler=com.picoxr.browser`. The emulator has PICO Browser, so no failure dialog | 09_real_link.txt, 09_ready.png, 09_dialog.png |
+| Pins and labels | DBG `focus "-20 -105"` and `"-35 -100"` turn TIJ and CUN high onto the visible cap. The blue and coral pin heads show, with "FROM · TIJ" and "TO · CUN" on their plates just north of them, and the basemap's labels read "30N 120W" upright beside Tijuana. With FLIP_V false the same view showed upside-down labels at the opposite latitude and no pin labels (D9) | 09_labels_20_105.png, 09_labels_35_100.png |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. The app's error-level lines are SDK and system noise | 99_errors.txt |
+
+all_events.txt has every EVT line of the run. Screenshots are at half resolution (1080 px); the globe crops are full resolution.
+
+#### Recorded values
+- **CLAUDE.md** has:
+  - the adopted probe values and FLIP_V true;
+  - SUGGEST_MODE POPUP;
+  - the UTC rule for picker millis;
+  - the SpatialUI notes from this phase (SearchField and TextField, pickers, snacks, menus, dialogs, ListItem, popup placement, in-place mesh swaps);
+  - the EVT additions;
+  - the airport-data command.
+- **Emulator timings.** The perf gate is measured on the headset.
+
+  | Measure | Emulator |
+  | --- | --- |
+  | `airports_loaded` | 484–929 ms |
+  | `launch_window_shown` | 659–1,925 ms |
+  | `globe_ready` after the request | 1,950 ms on the final run; 11,288 ms on the first launch after a cold boot (mesh creation took 7.7 s off Main) |
+  | Main-thread part of a build (`probe_mesh_thread`) | 13.4–50.8 ms |
+  | `suggestions` | 12–63 ms |
+  | Fly-tos | land on schedule: 0.4–0.6 s for the short hops in the run |
+
+#### Deviations
+- **D7. The airport fields are SearchFields with an overlaid clear icon.**
+  - 6.1.9's SearchField has no trailing slot. TextField has one, but it top-aligns its text in the 88 dp field (seen in the first run). So the clear icon is an IconButton over the field's end.
+  - SearchField takes a String, so focusing a field starts a fresh query; leaving it with nothing typed shows the airport again.
+  - The active field is marked by the accent globe icon, because no outline API exists for a field that isn't focused.
+- **D8. The date pickers can't bound their selectable dates.** 6.1.9 has no selectable-dates or year-range option, so out-of-range picks are blocked by TripRules, with the UI-05 messages.
+- **D9. FLIP_V is true.**
+  - The human adopted the emulator values, which included the FLIP_V false default. The emulator then showed the runtime sampling `uv0` from the bottom-left, which the knowledge base doesn't document: the basemap labels were upside down at the opposite latitude, and the pin labels sampled the atlas's empty rows.
+  - Phase 2 set FLIP_V true, as Phase 1's human step prescribes. BlendProbe follows it too.
+- **D10. Fly-to slerps the focus along the great circle.** FR-11 says "slerps from the current to the target orientation".
+  - Each frame's orientation is O(focus(t)), so north stays up the whole flight and an interrupted flight rests exactly where it's drawn.
+  - The duration uses the great-circle angle: 1,200 ms for 180° and 400 ms for 30° (OrientationAnimatorTest).
+- **Smaller notes.**
+  - **Pins and labels at any tier.** At L0, pins and labels show for From and To whatever the tier. FR-15's "when the airport is shown at the level" is read as visibility, so a T2/T3 airport chosen by text still gets its pin.
+  - **§6.5 additions:** `clear_field`, `select_dates` and `ok`.
+  - **EVT additions:** `globe_focus reason=default`, `airports_failed reason ms`, and the debug-only `debug_settings`.
+  - **`field_active`.** `SetActive` logs `field_active reason=user` even when that field was already active (FR-03), and DBG `field` relies on it.
+  - **Debug builds** keep the Phase 1 probe chips, because the Phase 1 headset checklist needs them. TapProbe isn't installed.
+  - **Field captions.** The mockups' captions ("From"/"To" above the value, "Departure"/"Return" above the dates) aren't drawn: UI-02 and UI-04 show only the value (the PRD wins, docs/ui/README.md), and SearchField has no caption slot.
+
+#### Known issues
+- **Long names under the clear icon.** A long "{city} ({IATA})" can run under the overlaid clear icon (D7).
+- **The suggestion popup is height-capped** on the emulator (about 280 dp, Phase 1). The list scrolls; the headset may show all six rows.
+- **Out of the emulator's view:** the candidate list and the toolbar, which open below the bar. `candidate_list_shown count=5` is the emulator evidence; the headset checks the popup above the toolbar.
+- **The pins' stems** assume `createCylinder` lies along +y (undocumented). The emulator shows only the heads from above; the headset checks the pins stand on the globe.
+- **Cold-start timings on the emulator** exceed the headset gates (`airports_loaded` up to 929 ms against 300; `globe_ready` 11.3 s against 1.5). The fast run shows 484 ms and 1.95 s, and the headset decides.
+- **perf.doctor still warns.** The headset perf gate needs `pico-cli perf doctor install --all` first; ask the human.
+- **State after the run.** The final run leaves the debug clock on the device's date (`today off`) and the real link opener on. PICO Browser keeps the tabs the runs opened.
+
+#### Human device steps (PICO Space Pro, debug build)
+Install and launch the debug APK on the headset:
+```bash
+pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace -d <headset id>
+pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d <headset id>
+```
+- [ ] **Search by typing.** Type "cancun", "sao paulo" and "new york". The suggestions are the right airports, and choosing one turns the globe to it with a labeled pin.
+- [ ] **Picking on the globe.** Pinch an isolated dot (Anchorage, Auckland or Papeete): it's selected directly. Pinch on Tijuana or in Western Europe: the "Which airport?" list appears above the toolbar with the nearest airports first, and choosing a row selects it.
+- [ ] **Drag.** Dragging spins the globe smoothly in the direction of the hand, and north stays up.
+- [ ] **Active field.** The toolbar's From | To segment and tapping a field both move the "on globe" icon, and the next pick fills that field.
+- [ ] **Dates.** In the dialog, pick a range; the buttons show the dates. One way disables Return.
+- [ ] **Search flights** opens the browser on Google Flights with the right airports, dates and passengers, for both a round trip with 1 passenger and a one-way trip with 2 passengers. Record anything Google Flights ignores (R-03, OQ-01).
+- [ ] **Readability.** The FROM / TO labels and pins are readable at the default distance; the pins stand straight out of the globe.
+- [ ] **Perf gate.** Run `pico-cli perf doctor install --all` first, with the human's OK. Then check:
+  - `airports_loaded ms` ≤ 300;
+  - `suggestions ms` ≤ 50 at p95 over 20 queries;
+  - no dropped frames while dragging the globe.
+- [ ] **Still open from Phase 1.**
+  - Layout and size (VOLUME_M).
+  - The globe looks like a ball, and the graticule labels read upright with north up (FLIP_V is now true).
+  - Whether the suggestion popup shows all six rows.
+  - The WebView probe.
+  - The blend and hover probes (GLOBE_HOVER).
+  - Closing the globe, and closing SearchWindow while the globe is open.
+  - Background and foreground.
+  - The memory baseline.
+  - The Phase 1 perf gate.
+  - From Phase 0: the OS build, the refresh rate, and whether controllers are available.
+
+#### Next
+Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 3 (trip memory, settings and providers).

@@ -135,6 +135,14 @@ class GlobeAssembler(
         l0Entity?.transform?.setQuaternion(rotationFor(focus))
     }
 
+    /**
+     * Turns L0Group to the orientation in [q] (x, y, z, w): FrameDriver's fly-to path, which allocates only the SDK
+     * quaternion (D4). [shownFocus] catches up when the flight lands or stops. Main thread.
+     */
+    fun applyOrientation(q: DoubleArray) {
+        l0Entity?.transform?.setQuaternion(SdkQuat(q[0].toFloat(), q[1].toFloat(), q[2].toFloat(), q[3].toFloat()))
+    }
+
     /** True for L0Group and its descendants: the globe's gesture targets. */
     fun contains(entity: Entity): Boolean {
         val target = l0Entity ?: return false

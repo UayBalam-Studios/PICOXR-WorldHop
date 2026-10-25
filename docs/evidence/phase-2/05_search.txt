@@ -1,0 +1,9 @@
+10-25 15:37:08.653  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:37:08.654  2884  2884 I GlobeHop: EVT search_blocked reason=NO_DEPARTURE
+10-25 15:37:09.200  2884  2884 I GlobeHop: EVT debug_cmd cmd=dates arg="2026-12-10 2026-12-17"
+10-25 15:37:09.201  2884  2884 I GlobeHop: EVT dates_set dep=2026-12-10 ret=2026-12-17
+10-25 15:37:09.751  2884  2884 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 15:37:09.751  2884  2884 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=JFK type=ROUND_TRIP pax=1 dep=2026-12-10 ret=2026-12-17
+10-25 15:37:09.753  2884  2884 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=98
+10-25 15:37:09.753  2884  2884 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+JFK+on+2026-12-10+returning+2026-12-17
+10-25 15:37:09.753  2884  2884 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-

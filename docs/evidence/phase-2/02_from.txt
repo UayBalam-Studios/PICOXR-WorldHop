@@ -1,0 +1,11 @@
+10-25 15:36:33.500  2884  2884 I GlobeHop: EVT debug_cmd cmd=today arg=2026-10-22
+10-25 15:36:33.740  2884  2884 I GlobeHop: EVT debug_cmd cmd=link_opener arg=fake
+10-25 15:36:34.004  2884  2884 I GlobeHop: EVT debug_cmd cmd=type arg=tij
+10-25 15:36:34.139  2884  2884 I GlobeHop: EVT suggestions field=FROM query=tij count=2 first=TIJ ms=12.21
+10-25 15:36:34.556  2884  2884 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 15:36:34.556  2884  2884 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=search
+10-25 15:36:34.556  2884  2884 I GlobeHop: EVT field_active field=TO reason=auto
+10-25 15:36:34.666  2884  2884 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 15:36:34.960  2884  2884 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=search
+10-25 15:36:36.288  2884  2884 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 15:36:36.289  2884  2884 I GlobeHop: EVT state from=TIJ to=- active=TO trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_TO globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP today=2026-10-22 frame_probe=false hover=false blend=false

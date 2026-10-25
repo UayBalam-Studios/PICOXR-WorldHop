@@ -2,12 +2,12 @@ package com.uaybalam.globehop.platform
 
 import java.time.LocalDate
 
-/** Time sources (TECH-05). The debug `today` override arrives with the trip rules in Phase 2. */
+/** Time sources (TECH-05). */
 interface Clock {
     /** Milliseconds since boot, including deep sleep. */
     fun elapsedRealtimeMs(): Long
 
-    /** The device's local date. */
+    /** The device's local date (D-20). */
     fun today(): LocalDate
 }
 
@@ -15,4 +15,16 @@ object SystemClock : Clock {
     override fun elapsedRealtimeMs(): Long = android.os.SystemClock.elapsedRealtime()
 
     override fun today(): LocalDate = LocalDate.now()
+}
+
+/**
+ * The app's clock: the system's, except that debug builds can fix today's date (DBG `today`, persisted in
+ * `globehop_debug`). Release builds never set [fixedToday].
+ */
+class AppClock(private val system: Clock = SystemClock) : Clock {
+    @Volatile var fixedToday: LocalDate? = null
+
+    override fun elapsedRealtimeMs(): Long = system.elapsedRealtimeMs()
+
+    override fun today(): LocalDate = fixedToday ?: system.today()
 }

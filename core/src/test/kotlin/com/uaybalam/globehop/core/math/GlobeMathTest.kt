@@ -37,6 +37,26 @@ class GlobeMathTest {
     }
 
     @Test
+    fun fromToTurnsOneDirectionOntoAnother() {
+        for (to in listOf(GlobeMath.unit(32.54, -116.97), GlobeMath.unit(-45.0, 150.0), Vec3(0.0, -1.0, 0.0), Vec3.UP)) {
+            assertVec(to, Quat.fromTo(Vec3.UP, to).rotate(Vec3.UP))
+        }
+    }
+
+    @Test
+    fun orientationIntoMatchesOrientation() {
+        val out = DoubleArray(4)
+        for (focus in listOf(LatLon(32.54, -116.97), LatLon(-70.0, 179.9), LatLon(0.0, 0.0))) {
+            GlobeMath.orientationInto(focus.lat, focus.lon, out)
+            val q = GlobeMath.orientation(focus)
+            assertEquals(q.x, out[0], 1e-12)
+            assertEquals(q.y, out[1], 1e-12)
+            assertEquals(q.z, out[2], 1e-12)
+            assertEquals(q.w, out[3], 1e-12)
+        }
+    }
+
+    @Test
     fun northStaysUp() {
         val up = GlobeMath.toView(LatLon(40.0, -100.0), Vec3.UP)
         assertEquals(0.0, up.x, 1e-6)

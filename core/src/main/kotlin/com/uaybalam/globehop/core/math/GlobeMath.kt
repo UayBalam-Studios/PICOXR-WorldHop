@@ -34,6 +34,24 @@ object GlobeMath {
     fun orientation(focus: LatLon): Quat =
         Quat.aboutX(Math.toRadians(focus.lat)) * Quat.aboutY(-Math.toRadians(focus.lon))
 
+    /**
+     * [orientation] for (lat, lon) in degrees, written as x, y, z, w into [out] without allocating (FrameDriver's
+     * path, TECH-08). aboutX(φ) · aboutY(−λ) multiplies out to (sin(φ/2)·cos(−λ/2), cos(φ/2)·sin(−λ/2),
+     * sin(φ/2)·sin(−λ/2), cos(φ/2)·cos(−λ/2)).
+     */
+    fun orientationInto(lat: Double, lon: Double, out: DoubleArray) {
+        val halfPhi = Math.toRadians(lat) / 2
+        val halfBeta = -Math.toRadians(lon) / 2
+        val sx = sin(halfPhi)
+        val cx = cos(halfPhi)
+        val sy = sin(halfBeta)
+        val cy = cos(halfBeta)
+        out[0] = sx * cy
+        out[1] = cx * sy
+        out[2] = sx * sy
+        out[3] = cx * cy
+    }
+
     /** u = O · n: a globe-frame direction in the view frame. */
     fun toView(focus: LatLon, n: Vec3): Vec3 = orientation(focus).rotate(n)
 

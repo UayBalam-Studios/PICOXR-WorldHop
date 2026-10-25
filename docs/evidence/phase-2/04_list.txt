@@ -1,0 +1,9 @@
+10-25 15:36:57.624  2884  2884 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 15:36:57.625  2884  2884 I GlobeHop: EVT field_active field=TO reason=user
+10-25 15:36:58.146  2884  2884 I GlobeHop: EVT debug_cmd cmd=tap arg="40.639 -73.779"
+10-25 15:36:58.157  2884  2884 I GlobeHop: EVT globe_pick lat=40.639 lon=-73.779 level=0 candidates=14 result=list
+10-25 15:36:58.158  2884  2884 I GlobeHop: EVT candidate_list_shown count=5
+10-25 15:37:06.508  2884  2884 I GlobeHop: EVT debug_cmd cmd=pick_list arg=1
+10-25 15:37:06.508  2884  2884 I GlobeHop: EVT candidate_chosen index=1 iata=JFK
+10-25 15:37:06.509  2884  2884 I GlobeHop: EVT airport_selected field=TO iata=JFK source=list
+10-25 15:37:06.600  2884  2884 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0

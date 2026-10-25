@@ -21,6 +21,14 @@ object UiConfig {
     val GROUP_GAP = 24.dp
     val ITEM_GAP = 8.dp
 
+    // Suggestions (UI-02, SP-07) and the candidate list (UI-08)
+    val POPUP_OFFSET = 8.dp
+    val SUGGESTIONS_WIDTH = 520.dp
+    val CANDIDATES_WIDTH = 560.dp
+
+    /** FR-10's "No airports here" snack (4 s). */
+    const val NO_AIRPORTS_SNACK_MS = 4000L
+
     // SP-11: every 2D target is at least this big.
     val MIN_TARGET = 56.dp
     val ICON = 24.dp
