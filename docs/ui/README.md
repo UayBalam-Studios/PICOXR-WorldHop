@@ -29,7 +29,13 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
     - Text and neutral fills use PicoTheme's adaptive roles, so they stay readable on the system glass.
     - Windows keep the system glass instead of the mockups' dark tint, because nothing may be painted over it.
   - Icons are vector drawables transcribed from the mockups' SVGs (`res/drawable/ic_gh_*`).
-- **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value. Phase 2 follows the PRD (no captions). 6.1.9's SearchField has no caption slot, and the leading pin and globe icons tell the fields apart.
+- **Field captions.** Filled airport fields show a small "From"/"To" caption above the value, and the date buttons show "Departure"/"Return" above the date. UI-02 and UI-04 show only the value. Phase 2 follows the PRD (no captions). 6.1.9's SearchField has no caption slot, and the leading pin and globe icons tell the fields apart. The human kept them out again in the search bar pass (2026-10-26).
+- **Dates (settled 2026-10-26).** The date picker follows 04: a panel floating in front of the search bar and hanging below it.
+  - It shows "Select dates" over the range being picked, the month grid with month arrows only, then Cancel and OK. The picked days use `searchPrimary`, and the days between use it at 30%.
+  - It's an Augment, not SpatialUI's `DatePickerDialog`. PICO caps a dialog at its window's height minus 64 dp, which left the dialog 208 dp in the 272 dp bar and cut off its grid and OK (docs/PROGRESS.md, search bar pass).
+  - 04's Cancel is a plain text button; GlobeHop's uses SpatialUI's default Button fill, like the other dialogs.
+- **Corners.** Since the search bar pass, the date buttons, Search flights and Show globe use the mockups' 22 dp corner, like the fields.
+- **Debug builds.** They no longer show the Phase 1 probe chips (Popup, Dates, Browser, WebView, Blend, Hover), which no board has. Their DBG commands run the probes.
 - **Swap.** The swap button is disabled on the first-launch board (02). FR-03 lets Swap run at any time; Phase 6 tests a swap with one empty field.
 - **Suggestions.** The rows for "Can" (03) are only an example. FR-02's scoring sets the real rows and order.
 - **"Zoom in here".** 07 and 08 show it on the candidate list. Phase 2 hid it (FR-10's Phase 2 subset); since Phase 4 it shows below Close-up, with the mockups' magnifier-plus icon (`ic_gh_zoom_in_here`) on the left and Cancel on the right, over a divider. It uses SpatialUI's default Button fill, like Cancel, without the mockups' brighter fill and glow.

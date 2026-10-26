@@ -26,7 +26,6 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.globe.CandidateList
 import com.uaybalam.globehop.core.trip.Field
-import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 
 /**
@@ -50,7 +49,6 @@ fun GlobeToolbar(
     onZoomInHere: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val app = LocalAppContainer.current
     Toolbar {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
             ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out, enabled = !transitioning && level > 0, onClick = onZoomOut)
@@ -96,7 +94,6 @@ fun GlobeToolbar(
         }
         VerticalDivider(modifier = Modifier.height(UiConfig.TOOLBAR_DIVIDER_HEIGHT))
         ToolbarIcon(icon = R.drawable.ic_gh_reset, label = R.string.reset_view, enabled = true, onClick = onReset)
-        app.debugHooks.ToolbarProbes()
     }
 }
 

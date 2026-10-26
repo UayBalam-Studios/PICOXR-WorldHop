@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,9 +60,10 @@ import kotlinx.coroutines.launch
 /**
  * SearchWindow (SP-01, UI-01–UI-06, UI-10), laid out as in docs/ui/02–06: the trip-type and passenger menus, the
  * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and,
- * while GlobeVolume is closed, the "Show globe" button. It reads the app-scoped trip, so a globe pick shows here at
- * once. One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no
- * root background). Debug builds add the Phase 1 probe chips in row 1.
+ * while GlobeVolume is closed, the "Show globe" button. The date buttons open the date panel (DatesPanel), and the
+ * rest of the bar is disabled while it's open. It reads the app-scoped trip, so a globe pick shows here at once.
+ * One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no root
+ * background).
  */
 @Composable
 fun SearchWindow(modifier: Modifier = Modifier) {
@@ -81,8 +83,10 @@ fun SearchWindow(modifier: Modifier = Modifier) {
     val recentsOpen by viewModel.recentsOpen.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val datesPassed by viewModel.datesPassed.collectAsStateWithLifecycle()
+    val datesOpen by viewModel.datesOpen.collectAsStateWithLifecycle()
     val status = viewModel.status(trip, airports, datesPassed)
     val loaded = airports is AirportsState.Ready
+    val idle = !datesOpen
 
     ContainerLifecycle(container = ContainerIds.SEARCH)
     LaunchedEffect(Unit) { viewModel.onFirstComposition(context) }
@@ -101,19 +105,19 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP),
         ) {
-            TripTypeChip(trip.tripType, viewModel::onTripType)
-            PassengersChip(trip.passengers, viewModel::onPassengers)
+            TripTypeChip(trip.tripType, enabled = idle, onSelect = viewModel::onTripType)
+            PassengersChip(trip.passengers, enabled = idle, onSelect = viewModel::onPassengers)
             Spacer(modifier = Modifier.weight(1f))
             app.debugHooks.SearchProbes()
             RecentMenu(
                 recents = recents,
                 open = recentsOpen,
-                enabled = loaded,
+                enabled = loaded && idle,
                 onOpen = viewModel::onRecentsOpen,
                 onDismiss = viewModel::onRecentsDismiss,
                 onChoose = viewModel::onRecentChosen,
             )
-            ToolIcon(icon = R.drawable.ic_gh_settings, label = R.string.settings, enabled = true) {
+            ToolIcon(icon = R.drawable.ic_gh_settings, label = R.string.settings, enabled = idle) {
                 viewModel.onSettings(context)
             }
         }
@@ -124,7 +128,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
         ) {
             for (field in Field.entries) {
                 if (field == Field.TO) {
-                    ToolIcon(icon = R.drawable.ic_gh_swap, label = R.string.swap, enabled = loaded, onClick = viewModel::onSwap)
+                    ToolIcon(icon = R.drawable.ic_gh_swap, label = R.string.swap, enabled = loaded && idle, onClick = viewModel::onSwap)
                 }
                 val airport = viewModel.airport(trip.airport(field))
                 val editing = typing?.takeIf { it.field == field }
@@ -143,7 +147,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
                             },
                         ),
                     active = trip.active == field,
-                    enabled = loaded,
+                    enabled = loaded && idle,
                     showClear = text.isNotEmpty() || airport != null,
                     onFocusChange = { viewModel.onFieldFocus(field, it) },
                     onTextChange = { viewModel.onQueryChange(field, it) },
@@ -158,16 +162,25 @@ fun SearchWindow(modifier: Modifier = Modifier) {
                 }
             }
             GroupGap()
-            DatesButtonRow(trip, app.clock.today(), viewModel::onDates)
+            DatesButtonRow(
+                trip = trip,
+                today = app.clock.today(),
+                enabled = idle,
+                open = datesOpen,
+                commands = viewModel.datesPanelCommands,
+                onOpen = viewModel::onOpenDates,
+                onCancel = { viewModel.onCloseDates(reason = "cancel") },
+                onDates = viewModel::onConfirmDates,
+            )
             GroupGap()
-            SearchFlightsButton(ready = status == SearchStatus.Ready) { viewModel.onSearch(context) }
+            SearchFlightsButton(ready = status == SearchStatus.Ready, enabled = idle) { viewModel.onSearch(context) }
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(UiConfig.ROW3_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatusLine(status, settings.effectiveProvider(), modifier = Modifier.weight(1f))
-            if (!globeOpen) ShowGlobeButton { viewModel.onShowGlobe(context) }
+            if (!globeOpen) ShowGlobeButton(enabled = idle) { viewModel.onShowGlobe(context) }
         }
     }
 
@@ -202,12 +215,13 @@ private fun GlobeMessages(viewModel: SearchViewModel) {
 
 /** Trip type (UI-03): a Menu anchored to its chip. */
 @Composable
-private fun TripTypeChip(tripType: TripType, onSelect: (TripType) -> Unit) {
+private fun TripTypeChip(tripType: TripType, enabled: Boolean, onSelect: (TripType) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         ButtonChip(
             label = { Text(text = stringResource(tripLabel(tripType))) },
             onClick = { open = true },
+            enabled = enabled,
             modifier = Modifier.width(UiConfig.TRIP_TYPE_WIDTH),
             trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
             chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
@@ -232,12 +246,13 @@ private fun tripLabel(tripType: TripType) = if (tripType == TripType.ROUND_TRIP)
 
 /** Passengers (UI-03): a person icon and the count; the Menu lists 1–9 passengers. */
 @Composable
-private fun PassengersChip(count: Int, onSelect: (Int) -> Unit) {
+private fun PassengersChip(count: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         ButtonChip(
             label = { Text(text = count.toString()) },
             onClick = { open = true },
+            enabled = enabled,
             modifier = Modifier.width(UiConfig.PASSENGERS_WIDTH),
             leadingIcon = {
                 Icon(
@@ -289,11 +304,12 @@ internal fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Un
 
 /** Search flights (UI-06): the mockups' primary blue once the trip is Ready; neutral while disabled. */
 @Composable
-private fun SearchFlightsButton(ready: Boolean, onClick: () -> Unit) {
+private fun SearchFlightsButton(ready: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        enabled = ready,
+        enabled = ready && enabled,
         size = ButtonDefaults.buttonSize(width = UiConfig.SEARCH_BUTTON_WIDTH, height = UiConfig.ROW2_HEIGHT),
+        shape = RoundedCornerShape(UiConfig.FIELD_CORNER),
         colors =
             if (ready) {
                 ButtonDefaults.buttonColors(
@@ -319,10 +335,12 @@ private fun SearchFlightsButton(ready: Boolean, onClick: () -> Unit) {
  * the way back to the globe is easy to spot.
  */
 @Composable
-private fun ShowGlobeButton(onClick: () -> Unit) {
+private fun ShowGlobeButton(enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         size = ButtonDefaults.buttonSize(height = UiConfig.ROW3_HEIGHT),
+        shape = RoundedCornerShape(UiConfig.FIELD_CORNER),
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = PicoTheme.colorScheme.fillSecondary,

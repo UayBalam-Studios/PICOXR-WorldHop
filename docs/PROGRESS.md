@@ -10,7 +10,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
 | 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
 | 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
-| Zoom-3D prototype (branch `zoom-3d`) | Iteration 2 checked on the emulator (2026-10-26): every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live. The human decides on the headset whether it replaces the lenses |
+| Zoom-3D prototype (branch `zoom-3d`) | Merged into `main` by the human (PR #1, 2026-10-26). Iteration 2: every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live |
+| Search bar fidelity pass (branch `search-ui-fidelity`) | Checked on the emulator (2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1229,3 +1230,82 @@ The route and plane were turned on at every level before the clipping was fixed.
 
 #### Next
 Try the prototype on the headset, then say "merge zoom-3d" or "drop zoom-3d". Phase 6 follows.
+
+## Search bar fidelity pass (branch `search-ui-fidelity`, 2026-10-26)
+
+#### Why
+After merging `zoom-3d`, the human compared the search bar with the mockups and found three problems:
+1. the date buttons and Search flights had square corners;
+2. the date dialog was cut off, so its OK couldn't be reached;
+3. debug builds showed Phase 1's probe chips (Popup, Dates, Browser, WebView) at the top right.
+
+The human's decisions (2026-10-26):
+- dates open in a floating panel like mockup 04;
+- the probe chips go, and their DBG commands stay;
+- captions stay out for now.
+
+#### Causes
+- **Corners.** The buttons set a custom `ButtonDefaults.buttonSize` and no `shape`, so they took the size-derived default, which is square. Only the airport fields set `cornerRadius`.
+- **Dates.**
+  - PICO caps a dialog at the main window's height minus 64 dp (knowledge base, `spatial-design_foundation_component_presentation_dialog-alert.md`). SearchWindow is 272 dp tall, so `DatePickerDialog` had 208 dp.
+  - Phase 1's `docs/evidence/phase-1/06_dates.png` already showed the cut.
+  - A Subwindow is no way out: it's 360 dp wide and as tall as its window.
+
+#### Done
+- **Corners.** The date buttons, Search flights and Show globe pass `shape = RoundedCornerShape(UiConfig.FIELD_CORNER)`: the mockups' 22 dp, as on the fields.
+- **The date panel** (`ui/windows/search/DatesPanel.kt`) replaces the dialog.
+  - **What it is.** An `Augment` (`com.pico.spatial.ui.foundation.window`): its own system window, sized to its content, on the system glass, with 32 dp corners.
+  - **Placement.** Anchor `NormalizedPoint3D.TopFront`, alignment `TopCenter`, and an offset of 80 dp down and 16 dp forward (UiConfig `DATES_PANEL_*`).
+  - **Content:**
+    - "Select dates" ("Departure" on a one-way trip) over the live range, e.g. "Thu, Dec 10 – Thu, Dec 17" (`rangeLabel`);
+    - a divider;
+    - `DateRangePicker` or `DatePicker`, with `HeaderStyle.Navigation(yearSwitchable = false)`;
+    - Cancel and OK.
+  - **Colors.** `DatePickerDefaults.datePikerColors(selectedDateBackgroundColor = searchPrimary, rangeBackgroundColor = dateRange)`. The new `GlobeHopColors.dateRange` is `searchPrimary` at 30%: mockup 04's `rgba(37,99,235,0.30)`.
+  - **State.** `SearchViewModel` owns `datesOpen`.
+    - While the panel is open, every control in the bar is disabled and dimmed.
+    - The panel logs `dates_panel state=open|closed reason=ok|cancel`, and OK goes on to `dates_set` as before.
+  - **Debug.** DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"`. `pick` goes through `DateRangePickerState.setSelection`.
+- **Probe chips removed** from the search bar and the globe toolbar.
+  - The toolbar's `ToolbarProbes` slot went with them, and `SearchProbes` now hosts only the date probe's dialog. The six chip-label strings are deleted.
+  - The probes run by DBG command: `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
+- **Tests.** DatesPanelTest (3 tests, for `rangeLabel`).
+- **Build and checks.**
+  - BUILD SUCCESSFUL, and all 261 tests in 44 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 62.3 MB.
+
+#### Emulator verification
+`emulator-5554`, at 2–4 FPS because the emulator's window was hidden, so there are no timings.
+
+| Check | Result | Evidence (docs/evidence/search-ui/) |
+| --- | --- | --- |
+| The bar | Rounded date buttons and Search flights; only the clock and the gear at the top right | 02_bar_ready.png |
+| Round trip | DBG `dates_panel open` → `state=open`. The whole panel shows (header, range, full month grid, Cancel and OK), with the bar dimmed behind it. `pick "2026-12-10 2026-12-17"` highlights the range: blue ends with white numbers, and a 30% band between. `ok` → `dates_set dep=2026-12-10 ret=2026-12-17` → `state=closed reason=ok` | 01_dates_panel.txt, 03_panel_round_trip.png |
+| Cancel | `open`, then `cancel` → `state=closed reason=cancel`, and no `dates_set` | 01_dates_panel.txt |
+| One way | `trip oneway`: one month grid under "Departure / Thu, Dec 10", and Return reads "One way". `pick "2026-12-12"`, then `ok` → `dates_set dep=2026-12-12 ret=-` | 01_dates_panel.txt, 04_panel_one_way.png |
+| Probes | DBG `probe_popup` → `probe_popup rows=6 width_dp=420.00` | 01_dates_panel.txt |
+| Errors | Empty crash buffer; no GlobeHop and no Scene Inspector lines. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+Afterwards the human's trip (TIJ → MAD, Dec 10, no return) was restored exactly.
+
+#### Deviations
+- **UI-02/UI-04:** captions are still left out, by the human's decision.
+- **FR-05/UI-04:** the PRD's date dialog is now a panel, for the dialog height cap above.
+  - It isn't a system modal: the bar's controls are disabled while it's open, but nothing dims the rest of the space, and only Cancel or OK closes it.
+  - Cancel uses SpatialUI's default Button fill; 04's is plain text.
+
+#### Known issues
+- **Depth.** The panel sits 16 dp in front of the bar. On the emulator it clears the globe below, but the system places the globe differently from launch to launch. If the globe's front covers the panel's lower part on the headset, raise `DATES_PANEL_LIFT`.
+- **Phase 1's device steps** that say "chip" now run the matching DBG command (§ Commands in CLAUDE.md).
+
+#### Human device steps (PICO Space Pro, debug build from `search-ui-fidelity`)
+- [ ] **Corners.** The fields, date buttons and Search flights look like mockup 05.
+- [ ] **Round trip.** Open the dates from either button: the panel looks like 04 and sits in front of the bar. Pick a range by hand, then OK: the bar shows both dates. Open it again, then Cancel: nothing changes.
+- [ ] **One way.** Return reads "One way", and the panel picks one date.
+- [ ] **Placement.** The panel stays clear of the globe and is easy to reach. Say if it should sit higher or nearer.
+- [ ] **Probes.** The Phase 1 probes run by DBG command, e.g. `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd probe_dates"`.
+
+#### Next
+Say "commit" to commit this on `search-ui-fidelity`. Phase 6 follows.

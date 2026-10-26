@@ -19,6 +19,9 @@ object GlobeHopColors {
     /** The armed "Clear recent searches" row: [activeField] at 16% (11_settings_end). */
     val armedFill = activeField.copy(alpha = ARMED_FILL_ALPHA)
 
+    /** The days between the chosen departure and return in the date panel: [searchPrimary] at 30% (04_search_dates). */
+    val dateRange = searchPrimary.copy(alpha = DATE_RANGE_ALPHA)
+
     /** The selected segment in the globe toolbar's Pick control (07_globe_pick). */
     val segmentSelected = Color(0xFFF5F5F7) // design-style: fixed-figma-color mockup selected segment
 
@@ -26,4 +29,5 @@ object GlobeHopColors {
     val onSegmentSelected = Color(0xFF16181D) // design-style: fixed-figma-color mockup selected segment text
 
     private const val ARMED_FILL_ALPHA = 0.16f
+    private const val DATE_RANGE_ALPHA = 0.30f
 }

@@ -3,19 +3,15 @@ package com.uaybalam.globehop.debug.probes
 import android.app.Activity
 import android.content.Context
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonChip
-import com.pico.spatial.ui.design.ChipsDefaults
 import com.pico.spatial.ui.design.DateRangePicker
 import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.Text
@@ -26,7 +22,6 @@ import com.pico.spatial.ui.design.windows.popup.HorizontalPlacement
 import com.pico.spatial.ui.design.windows.popup.VerticalPlacement
 import com.pico.spatial.ui.design.windows.rememberSpatialPopupPositionProvider
 import com.uaybalam.globehop.R
-import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +33,7 @@ import java.time.ZoneOffset
 const val PROBE_URL =
     "https://www.google.com/travel/flights?q=Flights+from+TIJ+to+CUN+on+2026-12-10+returning+2026-12-17"
 
-/** Which 2D probes are showing; DBG commands and the probe buttons both set it. Main thread. */
+/** Which 2D probes are showing; DBG `probe_popup` and `probe_dates` set it. Main thread. */
 class ProbeState {
     val popup = MutableStateFlow(false)
     val dates = MutableStateFlow(false)
@@ -61,23 +56,9 @@ fun runBrowserProbe(context: Context, opener: LinkOpener) {
     )
 }
 
-/** SearchWindow's probe buttons (row 1) and the date dialog they open. */
+/** SearchWindow's probe host: the date probe dialog that DBG `probe_dates` opens. */
 @Composable
-fun SearchProbeButtons(state: ProbeState, onBrowser: (Context) -> Unit, onWebView: () -> Unit) {
-    val context = LocalContext.current
-    ProbeChip(R.string.probe_popup) { state.popup.value = !state.popup.value }
-    ProbeChip(R.string.probe_dates) { state.dates.value = true }
-    ProbeChip(R.string.probe_browser) { onBrowser(context) }
-    ProbeChip(R.string.probe_webview, onWebView)
-    DatesProbeDialog(state)
-}
-
-/** GlobeToolbar's probe buttons. */
-@Composable
-fun ToolbarProbeButtons(onBlend: () -> Unit, onHover: () -> Unit) {
-    ProbeChip(R.string.probe_blend, onBlend)
-    ProbeChip(R.string.probe_hover, onHover)
-}
+fun SearchProbeHosts(state: ProbeState) = DatesProbeDialog(state)
 
 /** The popup probe, anchored under the From field (SP-07). */
 @Composable
@@ -145,15 +126,5 @@ private fun logDates(start: Long?, end: Long?) {
         "start_local" to local(start),
         "end_local" to local(end),
         "tz" to zone.id,
-    )
-}
-
-@Composable
-private fun ProbeChip(label: Int, onClick: () -> Unit) {
-    ButtonChip(
-        label = { Text(text = stringResource(label)) },
-        onClick = onClick,
-        modifier = Modifier.height(UiConfig.MIN_TARGET),
-        chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
     )
 }

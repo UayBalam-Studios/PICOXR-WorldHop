@@ -42,15 +42,14 @@ interface DebugHooks {
     /** The globe is about to be torn down. Main thread. */
     fun onGlobeDisposed()
 
-    /** SearchWindow's debug slot, in row 1 before the Recent button (UI-01). */
+    /**
+     * SearchWindow's debug slot (row 1): it hosts the probe UI that DBG commands open (`probe_dates`). It shows nothing
+     * otherwise; the Phase 1 probe chips are gone (2026-10-26).
+     */
     @Composable
     fun SearchProbes()
 
     /** Drawn inside the From field's box: the popup probe anchors to it (SP-07). */
     @Composable
     fun FromFieldProbe()
-
-    /** GlobeToolbar's debug slot, after the Reset button (UI-07). */
-    @Composable
-    fun ToolbarProbes()
 }
