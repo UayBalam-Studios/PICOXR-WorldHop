@@ -43,7 +43,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -72,15 +74,18 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private val session = app.globeSession
     private val geometry = GlobeGeometry()
     private val assembler = GlobeAssembler(geometry, app.basemapSource)
+    private val zoom = ZoomGeometry(geometry)
     private val director =
         LevelDirector(
             scope = scope,
             globe = assembler,
-            zoom = ZoomGeometry(geometry),
+            zoom = zoom,
             clock = ::now,
             buildCap = ::buildCap,
             l0Counts = ::l0Counts,
             onAnimationChanged = ::updateTicker,
+            onGrowing = { routeChanged.tryEmit(Unit) },
+            onVolume = ::setVolume,
             onCapShown = ::onCapShown,
             onDone = { level, focus -> session.dispatch(GlobeAction.TransitionDone(level, focus)) },
         )
@@ -103,6 +108,9 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var l0Markers: LevelMarkers? = null
     private var hemisphereTriangles = 0
     private val routes = RouteAssembler(geometry)
+
+    /** Asks for the route to follow the session and the globe's scale; [syncRoute] runs one request at a time. */
+    private val routeChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private var dragX = 0.0
     private var dragY = 0.0
@@ -158,16 +166,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             }
             launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
             launch { idleTimer() }
+            launch { routeChanged.collect { syncRoute() } }
             launch {
-                // The route (FR-17): grown at the Globe level, hidden at caps, removed with a cleared field.
                 session.view.map { Triple(it.route, it.routeShown, it.reduceMotion) }.distinctUntilChanged().collect {
-                    (route, shown, reduceMotion) ->
-                    when {
-                        route == null -> routes.clear()
-                        shown -> routes.show(assembler, route, reduceMotion, ::now)
-                        else -> routes.hide()
-                    }
-                    updateTicker()
+                    routeChanged.tryEmit(Unit)
                 }
             }
             launch {
@@ -297,7 +299,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         settle()
         val nowMs = now()
         val shown = session.view.value
-        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, AutoSpin.focusAt(shown, nowMs), shown.level), nowMs))
+        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, AutoSpin.focusAt(shown, nowMs)), nowMs))
     }
 
     /** A running flight stops where it's drawn, so the next interaction starts from what the user sees. */
@@ -329,6 +331,21 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
+    /**
+     * The route (FR-17) at every level of the growing globe (zoom-3d), sized for the globe's scale: it steps aside
+     * while the globe grows and comes back, grown again, when it lands. A cleared field removes it.
+     */
+    private suspend fun syncRoute() {
+        val shown = session.view.value
+        val route = shown.route
+        when {
+            route == null -> routes.clear()
+            director.growing || !shown.routeShown -> routes.hide()
+            else -> routes.show(assembler, route, shown.reduceMotion, ::now, assembler.shownPose.scale)
+        }
+        updateTicker()
+    }
+
     /** The route's label (FR-17, FR-22): "TIJ → CUN · 3,235 km" in [unit], over the arc's midpoint. */
     private fun routeMarker(route: Route, unit: DistanceUnit): RouteMarker {
         val number = Geo.formatNumber(route.km, unit, Locale.getDefault())
@@ -338,6 +355,14 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     }
 
     private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)
+
+    /** GlobeVolume's side during level changes (zoom-3d); AppContainer.globeVolumeAtOpen sets it as the volume opens. */
+    private fun setVolume(sideM: Double) {
+        val side = sideM.toFloat()
+        if (app.globeVolumeM.value == side) return
+        app.globeVolumeM.value = side
+        GhLog.evt("globe_volume", "m" to sideM)
+    }
 
     private fun l0Counts(): LevelCounts {
         val markers = l0Markers

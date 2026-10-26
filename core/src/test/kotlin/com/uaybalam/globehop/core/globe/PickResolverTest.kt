@@ -42,23 +42,26 @@ class PickResolverTest {
 
     @Test
     fun newYorkAtRegion() {
+        // zoom-3d: Region's 0.45 m sphere makes the 2 cm pick radius 283 km of ground.
         val list = (onJfk(1) as PickResult.ShowList).list
-        assertEquals(16, list.total)
+        assertEquals(26, list.total)
         assertEquals("JFK", list.airports.first().iata)
         assertTrue(list.zoomable)
     }
 
     @Test
     fun newYorkAtArea() {
+        // Area's 0.70 m sphere: 182 km.
         val list = (onJfk(2) as PickResult.ShowList).list
-        assertEquals(9, list.total)
+        assertEquals(18, list.total)
         assertTrue(list.zoomable)
     }
 
     @Test
     fun newYorkAtCloseUpHasNoZoomInHere() {
+        // Close-up's 1.00 m sphere: 127 km, so New York's cluster lists from the candidate list (the zoom-3d trade-off).
         val list = (onJfk(3) as PickResult.ShowList).list
-        assertEquals(5, list.total)
+        assertEquals(12, list.total)
         assertEquals(listOf("JFK", "LGA", "NYS", "TSS", "JRA"), list.airports.map { it.iata })
         assertFalse(list.zoomable)
     }

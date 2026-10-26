@@ -1,0 +1,73 @@
+EVT debug_cmd cmd=clear arg=to
+EVT field_cleared field=TO
+EVT route_hidden reason=cleared
+EVT trip_saved
+EVT debug_cmd cmd=field arg=to
+EVT field_active field=TO reason=user
+EVT labels_planned level=0 count=2 dropped=0
+EVT debug_cmd cmd=type arg=cun
+EVT suggestions field=TO query=cun count=6 first=CUN ms=10.91
+EVT debug_cmd cmd=suggest arg=1
+EVT airport_selected field=TO iata=CUN source=search
+EVT route_shown from=TIJ to=CUN km=3234.77
+EVT labels_planned level=0 count=1 dropped=0
+EVT trip_saved
+EVT globe_focus lat=27.601 lon=-101.139 reason=route
+EVT plane_loaded ms=982 thread=io
+EVT debug_cmd cmd=focus arg="27.601 -101.139"
+EVT globe_focus lat=27.601 lon=-101.139 reason=debug
+EVT plane_started
+EVT labels_planned level=0 count=3 dropped=0
+EVT debug_cmd cmd=zoom arg=in
+EVT globe_level from=0 to=1 lat=27.601 lon=-101.139 reason=button
+EVT globe_volume m=1.02
+EVT region_texture_composed level=1 tiles=9 w=1614 h=1389 ms=20
+EVT globe_volume_size w_m=1.02 h_m=1.02
+EVT plane_started
+EVT globe_volume_size w_m=1.02 h_m=1.02
+EVT labels_planned level=1 count=42 dropped=117
+EVT cap_build level=1 prep_ms=26.01 resources_ms=1360.86 markers_ms=3005.02
+EVT globe_level_ready level=1 ms=4397 tris=6956 dots=644 labels=42 main_ms=3.41 collider=sphere
+EVT globe_volume_size w_m=1.02 h_m=1.02
+EVT debug_cmd cmd=zoom arg=in
+EVT globe_level from=1 to=2 lat=27.601 lon=-101.139 reason=button
+EVT globe_volume m=1.52
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=49
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT plane_started
+EVT labels_planned level=2 count=42 dropped=315
+EVT cap_build level=2 prep_ms=54.84 resources_ms=1206.21 markers_ms=3978.62
+EVT globe_level_ready level=2 ms=5247 tris=5294 dots=367 labels=42 main_ms=5.06 collider=sphere
+EVT debug_cmd cmd=zoom arg=in
+EVT globe_level from=2 to=3 lat=27.601 lon=-101.139 reason=button
+EVT globe_volume m=2.12
+EVT region_texture_composed level=3 tiles=9 w=2030 h=1740 ms=30
+EVT globe_volume_size w_m=2.12 h_m=2.12
+EVT plane_started
+EVT labels_planned level=3 count=40 dropped=132
+EVT cap_build level=3 prep_ms=35.70 resources_ms=1931.10 markers_ms=3005.08
+EVT globe_level_ready level=3 ms=4975 tris=4120 dots=172 labels=40 main_ms=0.72 collider=sphere
+EVT debug_cmd cmd=zoom arg=out
+EVT globe_level from=3 to=2 lat=27.601 lon=-101.139 reason=button
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=50
+EVT globe_volume m=1.52
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT plane_started
+EVT labels_planned level=2 count=42 dropped=315
+EVT cap_build level=2 prep_ms=56.35 resources_ms=1996.48 markers_ms=2987.07
+EVT globe_level_ready level=2 ms=5043 tris=5294 dots=367 labels=42 main_ms=0.85 collider=sphere
+EVT debug_cmd cmd=zoom arg=out
+EVT globe_level from=2 to=1 lat=27.601 lon=-101.139 reason=button
+EVT region_texture_composed level=1 tiles=9 w=1614 h=1389 ms=20
+EVT globe_volume m=1.02
+EVT globe_volume_size w_m=1.02 h_m=1.02
+EVT plane_started
+EVT labels_planned level=1 count=42 dropped=117
+EVT cap_build level=1 prep_ms=24.42 resources_ms=1201.10 markers_ms=2025.36
+EVT globe_level_ready level=1 ms=3255 tris=6956 dots=644 labels=42 main_ms=2.50 collider=sphere
+EVT debug_cmd cmd=zoom arg=out
+EVT globe_level from=1 to=0 lat=27.601 lon=-101.139 reason=button
+EVT globe_volume m=0.70
+EVT globe_level_ready level=0 ms=718 tris=23284 dots=1149 labels=3 main_ms=0.00 collider=sphere
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT plane_started

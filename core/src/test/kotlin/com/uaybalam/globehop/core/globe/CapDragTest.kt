@@ -22,11 +22,11 @@ class CapDragTest {
 
     @Test
     fun aCapTurnsLiveUnderTheHand() {
-        // Region's sphere is 0.60 m: 0.10 m of hand turns it 0.10 / 0.60 rad = 9.549°, west for a rightward drag.
+        // Region's sphere is 0.45 m: 0.10 m of hand turns it 0.10 / 0.45 rad = 12.732°, west for a rightward drag.
         val dragging = reducer.reduce(region, GlobeAction.DragStart(nowMs = 1)).state
         val moved = reducer.reduce(dragging, GlobeAction.DragUpdate(0.10, 0.0))
         assertEquals(0.0, moved.state.focus.lat, 1e-9)
-        assertEquals(-9.549, moved.state.focus.lon, 5e-4)
+        assertEquals(-12.732, moved.state.focus.lon, 5e-4)
         assertTrue(moved.effects.isEmpty())
     }
 
@@ -37,7 +37,7 @@ class CapDragTest {
         assertFalse(ended.state.transitioning)
         assertNull(ended.state.dragStart)
         assertEquals(
-            listOf("EVT globe_focus lat=0.000 lon=-9.549 reason=drag"),
+            listOf("EVT globe_focus lat=0.000 lon=-12.732 reason=drag"),
             ended.effects.filterIsInstance<GlobeEffect.Emit>().map { it.evt.format() },
         )
         assertEquals(GlobeEffect.RefreshDetail(1, focus), ended.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
@@ -47,32 +47,32 @@ class CapDragTest {
     @Test
     fun anUpwardDragTurnsTheSouthToTheCenter() {
         val focus = drag(0.0, 0.10).state.focus
-        assertEquals(-9.549, focus.lat, 5e-4)
+        assertEquals(-12.732, focus.lat, 5e-4)
         assertEquals(0.0, focus.lon, 1e-9)
     }
 
     @Test
     fun longDragsKeepTurning() {
-        // There's no pan limit any more: 0.50 m turns 0.50 / 0.60 rad = 47.746°.
-        assertEquals(-47.746, drag(0.50, 0.0).state.focus.lon, 5e-4)
+        // There's no pan limit any more: 0.50 m turns 0.50 / 0.45 rad = 63.662°.
+        assertEquals(-63.662, drag(0.50, 0.0).state.focus.lon, 5e-4)
     }
 
     @Test
     fun dragsClampTheLatitudePerLevel() {
-        // Dragging down at 58° N would bring about 83.8° N to the center; Region stops at 59°.
-        assertEquals(59.0, drag(0.0, -0.27, region.copy(focus = LatLon(58.0, 0.0))).state.focus.lat, 1e-9)
+        // Dragging down 0.10 m at 58° N would bring 70.732° N to the center; Region stops at 59°.
+        assertEquals(59.0, drag(0.0, -0.10, region.copy(focus = LatLon(58.0, 0.0))).state.focus.lat, 1e-9)
     }
 
     @Test
     fun dragsCrossTheDateLine() {
-        // A leftward drag turns the east to the center: 175° + 9.549° wraps to −175.451°.
-        assertEquals(-175.451, drag(-0.10, 0.0, region.copy(focus = LatLon(0.0, 175.0))).state.focus.lon, 5e-4)
+        // A leftward drag turns the east to the center: 175° + 12.732° wraps to −172.268°.
+        assertEquals(-172.268, drag(-0.10, 0.0, region.copy(focus = LatLon(0.0, 175.0))).state.focus.lon, 5e-4)
     }
 
     @Test
     fun theSameDragTurnsLessAtCloseUp() {
-        // Close-up's sphere is 4.914 m: 0.10 / 4.914 rad = 1.166°.
-        assertEquals(-1.166, drag(0.10, 0.0, GlobeViewState(level = 3, focus = LatLon(0.0, 0.0))).state.focus.lon, 5e-4)
+        // Close-up's sphere is 1.00 m: 0.10 / 1.00 rad = 5.730°.
+        assertEquals(-5.730, drag(0.10, 0.0, GlobeViewState(level = 3, focus = LatLon(0.0, 0.0))).state.focus.lon, 5e-4)
     }
 
     @Test

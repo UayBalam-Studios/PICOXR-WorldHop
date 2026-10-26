@@ -1,12 +1,16 @@
 package com.uaybalam.globehop.core.mesh
 
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
 import kotlin.math.abs
 import kotlin.math.max
 
-/** SP-05: generated meshes stay inside the volume, |x|, |y|, |z| ≤ VOLUME_M / 2 − BOUNDS_MARGIN_M. */
+/**
+ * SP-05: generated meshes stay inside the volume, |x|, |y|, |z| ≤ its side / 2 − BOUNDS_MARGIN_M. zoom-3d: GlobeVolume
+ * grows with the level, so each level has its own bound (`LevelSpec.boundsHalfM`).
+ */
 object BoundsCheck {
     private const val EPSILON = 1e-6
 
@@ -28,5 +32,6 @@ object BoundsCheck {
         geometry: GlobeGeometry,
         rotation: Quat = Quat.IDENTITY,
         offset: Vec3 = Vec3.ZERO,
-    ): Boolean = maxAbsCoordinate(mesh, rotation, offset) <= geometry.boundsHalfM + EPSILON
+        level: Int = 0,
+    ): Boolean = maxAbsCoordinate(mesh, rotation, offset) <= LevelSpecs[level].boundsHalfM(geometry) + EPSILON
 }

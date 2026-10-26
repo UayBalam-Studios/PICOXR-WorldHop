@@ -14,7 +14,7 @@ import com.uaybalam.globehop.core.trip.SelectSource
  * the app refreshes the level's detail patch there ([GlobeEffect.RefreshDetail]), which blocks nothing. Zooms start a
  * transition (a [GlobeEffect.Rebuild]): the level and focus become the target at once, and until the app sends
  * TransitionDone, taps, zooms, scales and drags are ignored (busy). Every user interaction stops the idle spin where
- * it's drawn and restarts the idle timer. A From/To pair is a route, shown at the Globe level only.
+ * it's drawn and restarts the idle timer. A From/To pair is a route, shown at every level.
  * [picker] is null until the airports load, and taps then find nothing. The picking field lives in the TripDraft: a
  * selection goes out as an effect, and TripRepository fills the active field.
  */
@@ -100,7 +100,11 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         }
         if (route.sameAirports(current)) return state
         val still = stopSpin(state, action.nowMs, SpinReason.ROUTE, effects).copy(route = route, lastInteractionMs = action.nowMs)
-        if (still.level > 0) return changeLevel(still, 0, route.flyTarget, LevelReason.ROUTE, effects, FocusReason.ROUTE)
+        if (still.level > 0) {
+            val zoomedOut = changeLevel(still, 0, route.flyTarget, LevelReason.ROUTE, effects, FocusReason.ROUTE)
+            effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
+            return zoomedOut
+        }
         effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
         return fly(still, route.flyTarget, FocusReason.ROUTE, effects)
     }
@@ -252,8 +256,8 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
 
     /**
      * A level change (FR-12), centered on [target] clamped to the new level's latitude limit. It dismisses an open
-     * list and logs `globe_level`; with a [focusReason] it also logs `globe_focus` once it lands. A route hides when
-     * the view leaves the Globe level and shows again when it returns (FR-17).
+     * list and logs `globe_level`; with a [focusReason] it also logs `globe_focus` once it lands. A route stays shown
+     * at every level (zoom-3d).
      */
     private fun changeLevel(
         state: GlobeViewState,
@@ -266,9 +270,6 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         val focus = clamp(target, level)
         val closed = dismiss(state, "level", effects)
         effects += GlobeEffect.Emit(GlobeEvents.level(state.level, level, focus, reason))
-        val route = state.route
-        if (route != null && state.level == 0 && level > 0) effects += GlobeEffect.Emit(GlobeEvents.routeHidden(HIDDEN_LEVEL))
-        if (route != null && state.level > 0 && level == 0) effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
         return transition(closed, level, focus, focusReason, effects)
     }
 
@@ -337,7 +338,6 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
     private fun dismissed(reason: String) = GlobeEffect.Emit(evt("candidate_list_dismissed", "reason" to reason))
 
     private companion object {
-        const val HIDDEN_LEVEL = "level"
         const val HIDDEN_CLEARED = "cleared"
     }
 }

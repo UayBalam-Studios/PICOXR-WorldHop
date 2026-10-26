@@ -43,7 +43,7 @@ object DotMeshBuilder {
 
     /**
      * The dots for [tier] on cap [level] centered on [focus], in view coordinates relative to the content center
-     * (CapGroup isn't rotated): airports drawn on the lens (VisibleSet) except [exclude], turned by O(focus) onto
+     * (CapGroup isn't rotated): airports drawn on the patch (VisibleSet) except [exclude], turned by O(focus) onto
      * the cap's sphere, c_k + (R_k + DOT_LIFT_M) · u.
      */
     fun cap(
@@ -63,7 +63,7 @@ object DotMeshBuilder {
             }
         val centerRadius = spec.surfaceRadiusM(geometry) + GlobeConfig.DOT_LIFT_M * geometry.scale
         val dotRadius = spec.dotRadiusM(geometry) * GlobeConfig.DOT_TIER_FACTORS[tier.number - 1]
-        return discs(airports, orientation, CapMeshBuilder.center(level, geometry), centerRadius, dotRadius, windingCcw)
+        return discs(airports, orientation, Vec3.ZERO, centerRadius, dotRadius, windingCcw)
     }
 
     /** One disc per airport: its normal, east and north turned by [rotation], centered at [origin] + normal × [centerRadius]. */

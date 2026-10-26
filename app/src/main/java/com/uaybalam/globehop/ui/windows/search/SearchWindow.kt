@@ -35,7 +35,6 @@ import com.pico.spatial.ui.design.ChipsDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
-import com.pico.spatial.ui.design.Link
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.menu.Menu
@@ -59,10 +58,10 @@ import kotlinx.coroutines.launch
 
 /**
  * SearchWindow (SP-01, UI-01–UI-06, UI-10), laid out as in docs/ui/02–06: the trip-type and passenger menus, the
- * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and
- * "Show globe". It reads the app-scoped trip, so a globe pick shows here at once. One-line messages, the globe's
- * included, show as snacks here (SP-07). The window keeps the system glass (no root background). Debug builds add
- * the Phase 1 probe chips in row 1.
+ * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and,
+ * while GlobeVolume is closed, the "Show globe" button. It reads the app-scoped trip, so a globe pick shows here at
+ * once. One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no
+ * root background). Debug builds add the Phase 1 probe chips in row 1.
  */
 @Composable
 fun SearchWindow(modifier: Modifier = Modifier) {
@@ -168,9 +167,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatusLine(status, settings.effectiveProvider(), modifier = Modifier.weight(1f))
-            if (!globeOpen) {
-                Link(onClick = { viewModel.onShowGlobe(context) }) { Text(text = stringResource(R.string.show_globe)) }
-            }
+            if (!globeOpen) ShowGlobeButton { viewModel.onShowGlobe(context) }
         }
     }
 
@@ -314,6 +311,28 @@ private fun SearchFlightsButton(ready: Boolean, onClick: () -> Unit) {
         },
     ) {
         Text(text = stringResource(R.string.search_flights))
+    }
+}
+
+/**
+ * "Show globe" (SP-09, UI-01 row 3): reopens GlobeVolume after it was closed. A neutral button with the globe icon, so
+ * the way back to the globe is easy to spot.
+ */
+@Composable
+private fun ShowGlobeButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        size = ButtonDefaults.buttonSize(height = UiConfig.ROW3_HEIGHT),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = PicoTheme.colorScheme.fillSecondary,
+                contentColor = PicoTheme.colorScheme.labelPrimary,
+            ),
+        leadingIcon = {
+            Icon(painter = painterResource(R.drawable.ic_gh_globe), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON))
+        },
+    ) {
+        Text(text = stringResource(R.string.show_globe))
     }
 }
 

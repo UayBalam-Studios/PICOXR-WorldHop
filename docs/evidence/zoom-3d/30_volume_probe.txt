@@ -1,0 +1,63 @@
+10-26 00:22:45.098 12190 12190 I GlobeHop: EVT app_started
+10-26 00:22:45.119 12190 12190 I GlobeHop: EVT debug_probe_results count=0
+10-26 00:22:45.119 12190 12190 I GlobeHop: EVT debug_settings link_opener=real today=-
+10-26 00:22:45.124 12190 12190 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+10-26 00:22:45.124 12190 12190 I GlobeHop: EVT airport_selected field=TO iata=CSW source=restore
+10-26 00:22:45.125 12190 12190 I GlobeHop: EVT trip_restored from=TIJ to=CSW dep=2026-12-10 ret=- cleared=false
+10-26 00:22:45.471 12190 12208 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=364
+10-26 00:22:45.622 12190 12190 I GlobeHop: EVT lifecycle container=search state=foreground
+10-26 00:22:45.649 12190 12190 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-26 00:22:45.695 12190 12190 I GlobeHop: EVT launch_window_shown elapsed_ms=716
+10-26 00:22:45.695 12190 12190 I GlobeHop: EVT globe_open_requested reason=launch
+10-26 00:22:45.726 12190 12190 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+10-26 00:22:45.726 12190 12190 I GlobeHop: EVT route_shown from=TIJ to=CSW km=1270.47
+10-26 00:22:45.727 12190 12190 I GlobeHop: EVT globe_focus lat=27.789 lon=-113.299 reason=route
+10-26 00:22:45.827 12190 12190 I GlobeHop: EVT globe_opened ms=131
+10-26 00:22:45.835 12190 12190 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-26 00:22:45.856 12190 12190 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-26 00:22:46.020 12190 12214 I GlobeHop: EVT basemap_ready source=tiles ms=78
+10-26 00:22:46.072 12190 12190 I GlobeHop: EVT globe_volume_size w_m=0.70 h_m=0.70
+10-26 00:22:46.464 12190 12190 I GlobeHop: EVT probe_mesh_thread main_ms=54.77 mesh_ms=113.29 texture_ms=247.24 resources_thread=default off_main_error=-
+10-26 00:22:46.624 12190 12190 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-26 00:22:46.625 12190 12190 I GlobeHop: EVT globe_ready level=0 ms=930 tris=23290 textures=1
+10-26 00:22:46.675 12190 12190 I GlobeHop: EVT plane_loaded ms=15 thread=io
+10-26 00:22:47.282 12190 12190 I GlobeHop: EVT plane_started
+10-26 00:22:47.912 12190 12190 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=off
+10-26 00:22:47.915 12190 12190 I GlobeHop: EVT settings_changed key=auto_rotate value=false
+10-26 00:22:48.970 12190 12190 I GlobeHop: EVT debug_cmd cmd=porthole arg=off
+10-26 00:22:48.970 12190 12190 I GlobeHop: EVT debug_porthole allowed=false
+10-26 00:22:50.026 12190 12190 I GlobeHop: EVT debug_cmd cmd=focus arg="27.601 -101.139"
+10-26 00:22:50.027 12190 12190 I GlobeHop: EVT globe_focus lat=27.601 lon=-101.139 reason=debug
+10-26 00:22:51.018 12190 12190 I GlobeHop: EVT debug_cmd cmd=level arg=1
+10-26 00:22:51.019 12190 12190 I GlobeHop: EVT globe_level from=0 to=1 lat=27.601 lon=-101.139 reason=debug
+10-26 00:22:51.048 12190 12214 I GlobeHop: EVT region_texture_composed level=1 tiles=9 w=1614 h=1389 ms=28
+10-26 00:22:51.325 12190 12190 I GlobeHop: EVT labels_planned level=1 count=42 dropped=118
+10-26 00:22:51.326 12190 12190 I GlobeHop: EVT cap_build level=1 prep_ms=41.17 resources_ms=105.53 markers_ms=158.00
+10-26 00:22:51.658 12190 12190 I GlobeHop: EVT globe_level_ready level=1 ms=640 tris=6956 dots=644 labels=42 main_ms=1.25 collider=sphere
+10-26 00:22:52.318 12190 12190 I GlobeHop: EVT plane_started
+10-26 00:22:58.423 12190 12190 I GlobeHop: EVT debug_cmd cmd=volume arg=1.4
+10-26 00:22:58.423 12190 12190 I GlobeHop: EVT debug_volume m=1.40
+10-26 00:22:58.491 12190 12190 I GlobeHop: EVT globe_volume_size w_m=1.40 h_m=1.40
+10-26 00:23:05.616 12190 12190 I GlobeHop: EVT debug_cmd cmd=volume arg=2.2
+10-26 00:23:05.617 12190 12190 I GlobeHop: EVT debug_volume m=2.20
+10-26 00:23:05.701 12190 12190 I GlobeHop: EVT globe_volume_size w_m=2.16 h_m=2.16
+10-26 00:23:07.009 12190 12190 I GlobeHop: EVT debug_cmd cmd=level arg=2
+10-26 00:23:07.009 12190 12190 I GlobeHop: EVT globe_level from=1 to=2 lat=27.601 lon=-101.139 reason=debug
+10-26 00:23:07.035 12190 12214 I GlobeHop: EVT region_texture_composed level=2 tiles=6 w=1485 h=1260 ms=24
+10-26 00:23:07.284 12190 12190 I GlobeHop: EVT labels_planned level=2 count=41 dropped=50
+10-26 00:23:07.286 12190 12190 I GlobeHop: EVT cap_build level=2 prep_ms=32.03 resources_ms=124.20 markers_ms=118.42
+10-26 00:23:07.613 12190 12190 I GlobeHop: EVT globe_level_ready level=2 ms=603 tris=3630 dots=90 labels=41 main_ms=1.66 collider=sphere
+10-26 00:23:08.241 12190 12190 I GlobeHop: EVT plane_started
+10-26 00:23:15.552 12190 12190 I GlobeHop: EVT debug_cmd cmd=volume arg=4.0
+10-26 00:23:15.552 12190 12190 I GlobeHop: EVT debug_volume m=4.00
+10-26 00:23:42.527 12190 12190 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-26 00:23:42.528 12190 12190 I GlobeHop: EVT globe_level from=2 to=0 lat=27.601 lon=-101.139 reason=debug
+10-26 00:23:43.156 12190 12190 I GlobeHop: EVT globe_level_ready level=0 ms=627 tris=23290 dots=1150 labels=3 main_ms=0.00 collider=sphere
+10-26 00:23:43.818 12190 12190 I GlobeHop: EVT plane_started
+10-26 00:23:44.880 12190 12190 I GlobeHop: EVT debug_cmd cmd=volume arg=0.7
+10-26 00:23:44.880 12190 12190 I GlobeHop: EVT debug_volume m=0.70
+10-26 00:23:44.910 12190 12190 I GlobeHop: EVT globe_volume_size w_m=0.70 h_m=0.70
+10-26 00:23:52.755 12190 12190 I GlobeHop: EVT debug_cmd cmd=porthole arg=on
+10-26 00:23:52.755 12190 12190 I GlobeHop: EVT debug_porthole allowed=true
+10-26 00:23:53.790 12190 12190 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-26 00:23:53.791 12190 12190 I GlobeHop: EVT settings_changed key=auto_rotate value=true

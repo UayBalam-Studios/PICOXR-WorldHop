@@ -81,3 +81,23 @@ fun Modifier.probeContainerSize(id: String): Modifier =
             )
         }
     }
+
+/** Logs `globe_volume_size w_m h_m` each time the volume's content changes size after the first (zoom-3d). */
+fun Modifier.logVolumeResizes(): Modifier =
+    composed {
+        val density = LocalDensity.current
+        val converter = LocalPhysicalLengthConverter.current
+        var first by remember { mutableStateOf(true) }
+        onSizeChanged { size ->
+            if (size.width <= 0 || size.height <= 0) return@onSizeChanged
+            if (first) {
+                first = false
+                return@onSizeChanged
+            }
+            GhLog.evt(
+                "globe_volume_size",
+                "w_m" to converter.dpToLength(with(density) { size.width.toDp() }, LengthUnit.Meters),
+                "h_m" to converter.dpToLength(with(density) { size.height.toDp() }, LengthUnit.Meters),
+            )
+        }
+    }

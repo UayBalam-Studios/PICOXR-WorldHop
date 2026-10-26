@@ -37,8 +37,8 @@ interface GlobeHandle {
     val root: Entity
 
     /**
-     * L0Group: rotation O(focus), and at caps the grown globe's scale and center (zoom-3d); holds the hemispheres
-     * and everything drawn in the globe frame (SP-06).
+     * L0Group: rotation O(focus), and at caps the grown globe's scale (zoom-3d); holds the hemispheres and everything
+     * drawn in the globe frame (SP-06).
      */
     val l0Group: Entity
 
@@ -53,10 +53,11 @@ class GlobeBuildStats(val triangles: Int, val textures: Int)
  * Builds the globe (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit meshes
  * (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture edge
  * falls on 0° and the wrap at ±180° lands on the same meridian (D26). The same globe shows every level (zoom-3d):
- * [applyZoom] grows it to the level's sphere, and L0's markers sit in [l0Markers] so they can step aside at caps.
- * Taps, drags and scales target the hit sphere, an unscaled entity under GlobeRoot with the level's sphere collider
- * and InteractableComponent. Bitmaps, mesh models, meshes and the texture are made on Dispatchers.Default; entities
- * and components are made on the main thread, and `probe_mesh_thread` reports the split (TECH-07).
+ * [applyZoom] grows it to the level's sphere, whole and centered in a volume grown to fit, and L0's markers sit in
+ * [l0Markers] so they can step aside at caps. Taps, drags and scales target the hit sphere, an unscaled entity under
+ * GlobeRoot with the level's sphere collider and InteractableComponent. Bitmaps, mesh models, meshes and the texture
+ * are made on Dispatchers.Default; entities and components are made on the main thread, and `probe_mesh_thread`
+ * reports the split (TECH-07).
  */
 class GlobeAssembler(
     override val geometry: GlobeGeometry,
@@ -79,8 +80,8 @@ class GlobeAssembler(
     override var shownFocus: LatLon = LatLon(0.0, 0.0)
         private set
 
-    /** L0Group's scale and center now (zoom-3d). */
-    var shownPose: ZoomGeometry.Pose = ZoomGeometry.Pose(scale = 1.0, centerZM = 0.0)
+    /** L0Group's scale now (zoom-3d). */
+    var shownPose: ZoomGeometry.Pose = ZoomGeometry.Pose(scale = 1.0)
         private set
 
     val isBuilt: Boolean get() = l0Entity != null
@@ -111,7 +112,7 @@ class GlobeAssembler(
         l0Entity = l0
         l0MarkersEntity = markers
         shownFocus = focus
-        setHitSphere(geometry.r0M, centerZM = 0.0)
+        setHitSphere(geometry.r0M)
         val mainMs = (SystemClock.elapsedRealtimeNanos() - mainStartNs) / NANOS_PER_MS
         GhLog.evt(
             "probe_mesh_thread",
@@ -156,21 +157,19 @@ class GlobeAssembler(
         l0Entity?.transform?.setQuaternion(SdkQuat(q[0].toFloat(), q[1].toFloat(), q[2].toFloat(), q[3].toFloat()))
     }
 
-    /** Grows L0Group to [pose] (zoom-3d), in place (ecs/Transforms.kt). Two SDK vectors per call (D4). Main thread. */
+    /** Grows L0Group to [pose] (zoom-3d), in place (ecs/Transforms.kt). One SDK vector per call (D4). Main thread. */
     fun applyZoom(pose: ZoomGeometry.Pose) {
         shownPose = pose
         val scale = pose.scale.toFloat()
-        l0Entity?.transform
-            ?.setScaleVector(Vector3(scale, scale, scale))
-            ?.setPosition(Vector3(0f, 0f, pose.centerZM.toFloat()))
+        l0Entity?.transform?.setScaleVector(Vector3(scale, scale, scale))
     }
 
     /**
-     * The gesture target for a level (zoom-3d): a sphere collider of [radiusM] at [centerZM] on an unscaled entity,
+     * The gesture target for a level (zoom-3d): a sphere collider of [radiusM] on an unscaled entity at GlobeRoot,
      * so taps land on the grown globe however the SDK scales colliders, which the knowledge base doesn't say. The
      * previous one is destroyed and its shape closed. Main thread.
      */
-    fun setHitSphere(radiusM: Double, centerZM: Double) {
+    fun setHitSphere(radiusM: Double) {
         val parent = rootEntity ?: return
         hitEntity?.destroy()
         hitShape?.close()
@@ -178,7 +177,6 @@ class GlobeAssembler(
         hitShape = shape
         hitEntity =
             Entity().apply {
-                transform.setPosition(Vector3(0f, 0f, centerZM.toFloat()))
                 components.set(CollisionComponent(listOf(shape), PhysicsMaterialResource()))
                 components.set(InteractableComponent())
             }.also { parent.addChild(it) }

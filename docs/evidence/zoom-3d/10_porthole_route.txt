@@ -1,0 +1,35 @@
+10-25 23:58:50.766  8233  8233 I GlobeHop: EVT debug_cmd cmd=focus arg="27.601 -101.139"
+10-25 23:58:50.766  8233  8233 I GlobeHop: EVT globe_focus lat=27.601 lon=-101.139 reason=debug
+10-25 23:58:51.534  8233  8233 I GlobeHop: EVT debug_cmd cmd=level arg=1
+10-25 23:58:51.534  8233  8233 I GlobeHop: EVT globe_level from=0 to=1 lat=27.601 lon=-101.139 reason=debug
+10-25 23:58:51.560  8233  8289 I GlobeHop: EVT region_texture_composed level=1 tiles=9 w=1614 h=1389 ms=25
+10-25 23:58:51.792  8233  8233 I GlobeHop: EVT labels_planned level=1 count=42 dropped=118
+10-25 23:58:51.793  8233  8233 I GlobeHop: EVT cap_build level=1 prep_ms=34.31 resources_ms=88.39 markers_ms=134.04
+10-25 23:58:51.853  8233  8233 I GlobeHop: EVT globe_porthole state=on
+10-25 23:58:52.199  8233  8233 I GlobeHop: EVT globe_level_ready level=1 ms=665 tris=6956 dots=644 labels=42 main_ms=1.17 collider=sphere
+10-25 23:58:52.893  8233  8233 I GlobeHop: EVT plane_started
+10-25 23:58:58.273  8233  8233 I GlobeHop: EVT debug_cmd cmd=porthole arg=off
+10-25 23:58:58.274  8233  8233 I GlobeHop: EVT globe_porthole state=off
+10-25 23:58:58.274  8233  8233 I GlobeHop: EVT debug_porthole allowed=false
+10-25 23:59:02.463  8233  8233 I GlobeHop: EVT debug_cmd cmd=porthole arg=on
+10-25 23:59:02.463  8233  8233 I GlobeHop: EVT globe_porthole state=on
+10-25 23:59:02.463  8233  8233 I GlobeHop: EVT debug_porthole allowed=true
+10-25 23:59:04.241  8233  8233 I GlobeHop: EVT debug_cmd cmd=level arg=2
+10-25 23:59:04.241  8233  8233 I GlobeHop: EVT globe_level from=1 to=2 lat=27.601 lon=-101.139 reason=debug
+10-25 23:59:04.261  8233  8289 I GlobeHop: EVT region_texture_composed level=2 tiles=6 w=1485 h=1260 ms=19
+10-25 23:59:04.443  8233  8233 I GlobeHop: EVT labels_planned level=2 count=41 dropped=50
+10-25 23:59:04.446  8233  8233 I GlobeHop: EVT cap_build level=2 prep_ms=24.07 resources_ms=74.33 markers_ms=104.45
+10-25 23:59:04.854  8233  8233 I GlobeHop: EVT globe_level_ready level=2 ms=612 tris=3630 dots=90 labels=41 main_ms=0.96 collider=sphere
+10-25 23:59:05.481  8233  8233 I GlobeHop: EVT plane_started
+10-25 23:59:19.885  8233  8233 I GlobeHop: EVT debug_cmd cmd=level arg=3
+10-25 23:59:19.886  8233  8233 I GlobeHop: EVT globe_level from=2 to=3 lat=27.601 lon=-101.139 reason=debug
+10-25 23:59:19.898  8233  8289 I GlobeHop: EVT region_texture_composed level=3 tiles=4 w=602 h=480 ms=11
+10-25 23:59:19.997  8233  8233 I GlobeHop: EVT labels_planned level=3 count=7 dropped=2
+10-25 23:59:19.998  8233  8233 I GlobeHop: EVT cap_build level=3 prep_ms=19.05 resources_ms=36.78 markers_ms=54.15
+10-25 23:59:20.523  8233  8233 I GlobeHop: EVT globe_level_ready level=3 ms=638 tris=3076 dots=9 labels=7 main_ms=1.16 collider=sphere
+10-25 23:59:21.148  8233  8233 I GlobeHop: EVT plane_started
+10-25 23:59:26.434  8233  8233 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 23:59:26.434  8233  8233 I GlobeHop: EVT globe_level from=3 to=0 lat=27.601 lon=-101.139 reason=debug
+10-25 23:59:26.851  8233  8233 I GlobeHop: EVT globe_porthole state=off
+10-25 23:59:27.062  8233  8233 I GlobeHop: EVT globe_level_ready level=0 ms=627 tris=23290 dots=1150 labels=3 main_ms=0.00 collider=sphere
+10-25 23:59:27.691  8233  8233 I GlobeHop: EVT plane_started

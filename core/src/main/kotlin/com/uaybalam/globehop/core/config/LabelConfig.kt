@@ -24,7 +24,7 @@ object LabelConfig {
     const val LABEL_LIFT_M = 0.002
     const val MAX_LABELS = 40
 
-    /** Labels stay within |x|, |y| ≤ DISPLAY_HALF_W_M + this (0.32 m in a 0.70 m volume). */
+    /** A cap's labels stay within |x|, |y| ≤ its detail patch's half width + this (zoom-3d). */
     const val LABEL_BOX_MARGIN_M = 0.02
 
     /** Beyond this latitude a label's axes are the view's +x and +y projected onto the tangent plane (FR-14). */

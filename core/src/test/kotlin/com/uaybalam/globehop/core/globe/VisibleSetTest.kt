@@ -54,8 +54,9 @@ class VisibleSetTest {
     }
 
     @Test
-    fun closeUpOnJfkShowsAbout48Airports() {
-        assertEquals(48.0, VisibleSet.shownOnCap(TestData.index, 3, jfk).size.toDouble(), 2.0)
+    fun closeUpOnJfkShowsAbout250Airports() {
+        // zoom-3d: Close-up's patch reaches 14° from the focus (it was 3.5°, about 48 airports).
+        assertEquals(248.0, VisibleSet.shownOnCap(TestData.index, 3, jfk).size.toDouble(), 5.0)
     }
 
     @Test
@@ -66,9 +67,12 @@ class VisibleSetTest {
         assertTrue(VisibleSet.pickable(0, orientation, lga))
         assertFalse(VisibleSet.pickable(0, orientation, syd))
         assertTrue(VisibleSet.pickable(3, orientation, lga))
-        // MIA is about 15° from JFK: on Region's 30° lens, off Area's 10°.
+        // DEN is about 23.5° from JFK: on Region's 30° patch, off Area's 20°. MIA, about 15.8°, is off Close-up's 14°.
+        val den = GlobeMath.unit(TestData.airport("DEN").latLon)
+        assertTrue(VisibleSet.pickable(1, orientation, den))
+        assertFalse(VisibleSet.pickable(2, orientation, den))
         val mia = GlobeMath.unit(TestData.airport("MIA").latLon)
-        assertTrue(VisibleSet.pickable(1, orientation, mia))
-        assertFalse(VisibleSet.pickable(2, orientation, mia))
+        assertTrue(VisibleSet.pickable(2, orientation, mia))
+        assertFalse(VisibleSet.pickable(3, orientation, mia))
     }
 }

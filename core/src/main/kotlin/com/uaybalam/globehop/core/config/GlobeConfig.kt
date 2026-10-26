@@ -15,12 +15,9 @@ object GlobeConfig {
     val TOOLBAR_MODE = ToolbarMode.TOOLBAR
 
     const val R0_M = 0.28
-    const val DISPLAY_HALF_W_M = 0.30
     const val CONTENT_CENTER_Y_M = 0.0
     const val PANEL_R0_M = 0.26
-    const val PANEL_DISPLAY_HALF_W_M = 0.27
     const val PANEL_CONTENT_CENTER_Y_M = 0.03
-    const val CAP_APEX_Z_M = 0.20
     const val BOUNDS_MARGIN_M = 0.02
 
     const val SPHERE_LAT_SEGMENTS = 64
@@ -41,7 +38,7 @@ object GlobeConfig {
     const val PICK_RADIUS_M = 0.020
     const val LIST_MAX = 5
 
-    /** At caps, dots and labels show for airports within θ_k − this of the focus (FR-13), clear of the lens edge. */
+    /** At caps, dots and labels show for airports within θ_k − this of the focus (FR-13), clear of its edge. */
     const val CAP_VISIBLE_MARGIN_DEG = 0.3
 
     /**
@@ -61,6 +58,7 @@ object GlobeConfig {
 
     /** zoom-3d: at caps the base sphere sits this far under the detail patch and its markers, built at R_k. */
     const val BASE_SINK_M = 0.003
+
     const val IDLE_BEFORE_SPIN_MS = 8000L
     const val SPIN_DEG_PER_S = 4.0
     const val SCALE_ZOOM_IN = 1.30
@@ -94,17 +92,13 @@ data class GlobeGeometry(
     /** L0 sphere radius. */
     val r0M: Double = (if (panel) GlobeConfig.PANEL_R0_M else GlobeConfig.R0_M) * scale
 
-    /** Half width of the magnified caps' footprint (FR-09). */
-    val displayHalfWM: Double = (if (panel) GlobeConfig.PANEL_DISPLAY_HALF_W_M else GlobeConfig.DISPLAY_HALF_W_M) * scale
-
     /** Height of the content center above the volume center (PANEL mode lifts it, SP-04). */
     val contentCenterYM: Double =
         (if (panel) GlobeConfig.PANEL_CONTENT_CENTER_Y_M else GlobeConfig.CONTENT_CENTER_Y_M) * scale
 
-    val capApexZM: Double = GlobeConfig.CAP_APEX_Z_M * scale
     val pickRadiusM: Double = GlobeConfig.PICK_RADIUS_M * scale
 
-    /** SP-05: every generated vertex keeps |x|, |y|, |z| within this half extent. */
+    /** SP-05: every generated vertex keeps |x|, |y|, |z| within this half extent at L0 (`LevelSpec.boundsHalfM`). */
     val boundsHalfM: Double = volumeM / 2 - GlobeConfig.BOUNDS_MARGIN_M * scale
 
     companion object {

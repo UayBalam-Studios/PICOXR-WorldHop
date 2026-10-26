@@ -27,17 +27,20 @@ class LevelCounts(val triangles: Int, val dots: Int, val labels: Int)
 /**
  * GlobeVolume's levels on the growing globe (FR-08, FR-12, SP-06, zoom-3d). The session's Rebuilds arrive in
  * [request] and the latest one wins.
- * - **A level change** hides the outgoing markers, then grows (or shrinks) the globe from its pose to the new level's
- *   over ZOOM_GROW_MS and turns it to the new focus, while the level's detail patch builds: a CapGroup with the region
- *   texture, the lens and the markers (none at L0); the old patch's imagery rides the growth. The patch then hangs under L0Group through ZoomGeometry.patchTransform, so it rides the
- *   globe; the hit sphere takes the level's size; and the patch crossfades in over the outgoing markers (L0's or
- *   the old patch) over LEVEL_FADE_MS, at once when the Rebuild is instant or FADE_IN_PLACE is false.
+ * - **A level change** hides the outgoing markers, then grows (or shrinks) the whole globe from its pose to the new
+ *   level's over ZOOM_GROW_MS and turns it to the new focus, while the level's detail patch builds: a CapGroup with
+ *   the region texture, the patch mesh and the markers (none at L0); the old patch's imagery rides the growth.
+ * - **The volume** fits the larger globe throughout: [onVolume] asks for the new level's size before a growth and
+ *   after a shrink, so the sphere never meets the volume's walls.
+ * - **Then** the patch hangs under L0Group through ZoomGeometry.patchTransform, so it rides the globe; the hit sphere
+ *   takes the level's size; and the patch crossfades in over the outgoing markers (L0's or the old patch) over
+ *   LEVEL_FADE_MS, at once when the Rebuild is instant or FADE_IN_PLACE is false.
  *   `globe_level_ready level ms tris dots labels main_ms collider` logs at the attach (ms from the request, PERF-03),
  *   and [onDone] sends TransitionDone after the fade. A target replaced while it builds is dropped unshown.
  * - **[refresh]** rebuilds the shown cap's patch where a drag or a fly-to left the focus. It builds alongside and
  *   swaps in at once, only while no level change runs, so it never delays one (`globe_detail_ready level lat lon ms`).
  *
- * Main thread.
+ * [onGrowing] brackets each growth, so the route can step aside and come back sized for the new scale. Main thread.
  */
 class LevelDirector(
     private val scope: CoroutineScope,
@@ -47,6 +50,8 @@ class LevelDirector(
     private val buildCap: suspend (level: Int, focus: LatLon) -> CapGroup,
     private val l0Counts: () -> LevelCounts,
     private val onAnimationChanged: () -> Unit,
+    private val onGrowing: (Boolean) -> Unit,
+    private val onVolume: (sideM: Double) -> Unit,
     private val onCapShown: (CapGroup) -> Unit,
     private val onDone: (level: Int, focus: LatLon) -> Unit,
 ) {
@@ -147,7 +152,7 @@ class LevelDirector(
             built?.dispose()
             return
         }
-        globe.setHitSphere(zoom.radiusM(level), zoom.centerZM(level))
+        globe.setHitSphere(zoom.radiusM(level))
         if (built == null) {
             val counts = l0Counts()
             ready(target, counts.triangles, counts.dots, counts.labels, mainMs = 0.0)
@@ -190,13 +195,18 @@ class LevelDirector(
         onCapShown(built)
     }
 
-    /** Starts growing from [fromLevel]'s pose to [toLevel]'s, turning to [focus]; at once when [instant]. */
+    /**
+     * Starts growing from [fromLevel]'s pose to [toLevel]'s, turning to [focus]; at once when [instant]. A larger
+     * level's volume comes first; a smaller one waits for the growth's end ([step]).
+     */
     private fun startGrowth(fromLevel: Int, toLevel: Int, focus: LatLon, instant: Boolean): CompletableDeferred<Unit> {
+        if (zoom.volumeM(toLevel) > zoom.volumeM(fromLevel)) onVolume(zoom.volumeM(toLevel))
         val done = CompletableDeferred<Unit>()
         val running = Growth(fromLevel, toLevel, OrientationAnimator(globe.shownFocus, focus), clock(), if (instant) 0L else GlobeConfig.ZOOM_GROW_MS)
         growth = running
         grown = done
         onAnimationChanged()
+        onGrowing(true)
         if (instant) step(running, clock())
         return done
     }
@@ -209,9 +219,11 @@ class LevelDirector(
         globe.applyOrientation(orientation)
         if (t >= 1.0) {
             globe.applyFocus(running.turn.to)
+            onVolume(zoom.volumeM(running.toLevel))
             posedLevel = running.toLevel
             growth = null
             onAnimationChanged()
+            onGrowing(false)
             grown?.complete(Unit)
         }
     }
@@ -222,7 +234,6 @@ class LevelDirector(
         val shrink = local.scale.toFloat()
         val q = local.rotation
         patch.root.transform
-            .setPosition(Vector3(local.translation.x.toFloat(), local.translation.y.toFloat(), local.translation.z.toFloat()))
             .setQuaternion(SdkQuat(q.x.toFloat(), q.y.toFloat(), q.z.toFloat(), q.w.toFloat()))
             .setScaleVector(Vector3(shrink, shrink, shrink))
         globe.l0Group.addChild(patch.root)

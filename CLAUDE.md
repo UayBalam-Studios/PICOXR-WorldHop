@@ -194,22 +194,32 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `globe_ready textures=1`: the one 4096×2048 globe texture (D26).
 - Debug builds: DBG `basemap placeholder|tiles` (`basemap_selected source`), which applies from the next build (reopen the globe or change level), and `state … route`.
 
-**Zoom-3D prototype** (branch `zoom-3d`, 2026-10-25; the human decides on the headset whether it replaces the lenses).
-- **The globe grows.** Every level shows the whole sphere its lens used to be cut from:
-  - the radii are R_k = 0.60, 1.73 and 4.92 m (2.1×, 6.2× and 17.5×), centered at the caps' apex − R_k;
-  - `core/globe/ZoomGeometry` gives L0Group's scale and center per level and through the growth (ZOOM_GROW_MS; the radius moves in log space, eased);
-  - the volume clips what lies outside it. The knowledge base warns that steady clipping at a volume's edge costs GPU time, so measure it on the headset.
-- **Detail patch.** The level's CapGroup (region texture, lens, dots, pins and labels, built in view coordinates as before) hangs under L0Group through `ZoomGeometry.patchTransform`, the local transform that cancels L0Group's own, so it rides the globe. At caps the base sphere sits BASE_SINK_M (3 mm) under it, so they don't z-fight.
+**Zoom-3D prototype** (branch `zoom-3d`, 2026-10-25/26; the human decides on the headset whether it replaces the lenses). Iteration 2, the human's "Re-tune zoom to fit" (2026-10-26), replaced iteration 1's globe grown past a clipping volume.
+- **The whole globe at every level, in a volume grown to fit.**
+  - Spheres of 0.28, 0.45, 0.70 and 1.00 m (`LevelSpec.radiusM`) sit centered in volumes of 0.70, 1.02, 1.52 and 2.12 m (`LevelSpec.volumeM`). Each volume fits its sphere, the tallest route arc and the plane with SP-05's 2 cm margin (BoundsTest).
+  - Each cap's sharp patch reaches θ_k = 30°, 20° and 14° from the focus (about 0.48 m across), so the focus latitude limits are 59°, 69° and 75°.
+  - The trade-off: Close-up magnifies 3.6× instead of 17.5×, so the 2 cm pick radius covers 283, 182 and 127 km at L1–L3, and dense clusters pick from the candidate list.
+- **Volume size.**
+  - `AppContainer.globeVolumeM` drives `Modifier.windowConstraints` (min = max on all three axes, `ContainerResizeType.ContentSize`), and the volume resizes live, about its center.
+  - LevelDirector asks for the larger level's size before a growth and the smaller one after a shrink (`onVolume`), so the sphere never meets the walls.
+  - The globe container uses the `WindowContainer(id, form, properties = { … })` overload, which the SDK reads at each open. `AppContainer.globeVolumeAtOpen()` sizes it for the session's level, which can change while it's closed (route framing, DBG `level`).
+  - **Emulator limits.** The maximum is 2,700 dp = 2.16 m on every axis: the system's `LifeCycle` log prints each container's `size`, `min size` and `max size` in px at density 320. A volume reopened at a cap is placed with its top under SearchWindow (`Placement.bottom`), so it sits lower than one grown in place. Close-up's globe dips below the emulator room's floor (PROGRESS, zoom-3d known issues).
+- **Geometry.** `core/globe/ZoomGeometry` gives L0Group's scale per level and through the growth (ZOOM_GROW_MS; the radius moves in log space, eased); the center never moves. The level's CapGroup (region texture, patch mesh, dots, pins and labels, built in view coordinates on the R_k sphere centered at the content center) hangs under L0Group through `ZoomGeometry.patchTransform` (rotation Oᵀ, scale 1/s), so it rides the globe. At caps the base sphere sits BASE_SINK_M (3 mm) under the patch, so they don't z-fight.
 - **Drags and fly-tos** turn the globe live at every level. When a cap's focus moves that way, the reducer emits the non-blocking `GlobeEffect.RefreshDetail`. LevelDirector builds that patch alongside and swaps it in at once, only while no level change runs.
 - **Level changes:**
   - the outgoing markers hide at once (they'd balloon with the globe);
-  - the globe grows while the new patch builds; at 60 FPS the build takes 130–270 ms, so `globe_level_ready` ≈ ZOOM_GROW_MS;
+  - the globe grows while the new patch builds; at 60 FPS the build takes 225–350 ms, so `globe_level_ready` ≈ ZOOM_GROW_MS;
   - then the new patch crossfades in.
-- **Taps** land on an unscaled hit-sphere entity sized per level (`GlobeAssembler.setHitSphere`): the knowledge base doesn't say whether colliders scale with their entity. GlobePicker's math is unchanged; patches carry no collider.
+- **The route at every level.** `RouteArcBuilder.arc` and `tube` take `shrink` = 1 / the globe's scale, so the arc, tube and plane keep their world size on a grown globe. RouteAssembler rebuilds them when the scale changes, and they step aside during a growth.
+- **Taps** land on an unscaled hit-sphere entity at the content center, radius R_k (`GlobeAssembler.setHitSphere`): the knowledge base doesn't say whether colliders scale with their entity. Patches carry no collider.
+- **A porthole was tried and rejected** ("I need to see the entire globe"): a `PortalComponent` disc showing a `PortalWorldComponent` world. Plane meshes come from `MeshResource.createPlane(width, height, cornerRadius)`; the portal page's `createPanel` is outdated. An undocumented quirk: adding, then removing `PortalWorldComponent` makes the volume stop clipping that subtree. Never rely on it.
 - **EVT:**
-  - `globe_detail_ready level lat lon ms` (new);
-  - `globe_level_ready … collider=sphere` at every level;
-  - cap drags log `globe_focus reason=drag`; `reason=pan` is gone with FR-11's pan-on-release.
+  - `globe_detail_ready level lat lon ms`, `globe_volume m` (a size request) and `globe_volume_size w_m h_m` (each resize after the first) are new;
+  - `globe_level_ready … collider=sphere` logs at every level;
+  - cap drags log `globe_focus reason=drag`; `reason=pan` is gone with FR-11's pan-on-release;
+  - `route_hidden` now only means cleared;
+  - debug builds: DBG `volume <m>` (`debug_volume m`) and DBG `base_panel none|default` (`debug_base_panel type`, read at the next open).
+- **"Show globe" is a `Button`** with the globe icon in SearchWindow's row 3 while GlobeVolume is closed; it was a small text `Link`. DBG `show_globe` runs its handler (`globe_open_requested reason=button`).
 - **Fixed on the branch, still needed on main:** since Phase 5, choosing one airport didn't fly the globe to it. The trip's SetRoute stopped the fly-to that the choice had just started. Now SetRoute interrupts a flight only when it brings a new route (`GlobeSession.interruptsFlight`).
 
 Log tag: GlobeHop

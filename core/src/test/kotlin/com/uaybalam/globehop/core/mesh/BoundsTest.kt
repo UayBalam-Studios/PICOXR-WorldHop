@@ -7,6 +7,7 @@ import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.config.ToolbarMode
 import com.uaybalam.globehop.core.globe.VisibleSet
+import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Quat
@@ -73,7 +74,8 @@ class BoundsTest {
         }
     }
 
-    // Caps (Phase 4): built in view coordinates, so only the content center offsets them.
+    // Caps (Phase 4): built in view coordinates, so only the content center offsets them. zoom-3d: each level has its
+    // own volume, grown to fit the level's sphere.
     private val geometries = listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR), GlobeGeometry(0.70, ToolbarMode.PANEL))
 
     /** A cap level's foci: both latitude limits, both sides of the date line, and a busy spot. */
@@ -82,15 +84,39 @@ class BoundsTest {
         return listOf(LatLon(limit, 0.0), LatLon(-limit, 90.0), LatLon(0.0, 179.9), LatLon(0.0, -179.9), TestData.airport("JFK").latLon)
     }
 
-    private fun assertCapInside(mesh: MeshData, geometry: GlobeGeometry, what: String) {
-        assertTrue("$what for $geometry", BoundsCheck.isInside(mesh, geometry, offset = Vec3(0.0, geometry.contentCenterYM, 0.0)))
+    private fun assertCapInside(mesh: MeshData, geometry: GlobeGeometry, level: Int, what: String) {
+        val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
+        assertTrue("$what for $geometry", BoundsCheck.isInside(mesh, geometry, offset = offset, level = level))
+    }
+
+    /** The largest |x|, |y| or |z| of [mesh] in L0Group's frame, turned to [focus] and grown by [scale], in the volume. */
+    private fun grownReach(mesh: MeshData, geometry: GlobeGeometry, focus: LatLon, scale: Double): Double =
+        scale * BoundsCheck.maxAbsCoordinate(mesh, GlobeMath.orientation(focus), Vec3(0.0, geometry.contentCenterYM / scale, 0.0))
+
+    @Test
+    fun theGrownGlobeInsideEachLevelsVolume() {
+        for (geometry in geometries) {
+            val zoom = ZoomGeometry(geometry)
+            for (level in 1..3) {
+                val scale = zoom.pose(level).scale
+                for (hemisphere in Hemisphere.entries) {
+                    val mesh = SphereMeshBuilder.hemisphere(hemisphere, geometry.r0M)
+                    for (focus in foci) {
+                        val reach = grownReach(mesh, geometry, focus, scale)
+                        assertTrue("L$level $hemisphere at $focus for $geometry: $reach", reach <= LevelSpecs[level].boundsHalfM(geometry))
+                    }
+                }
+            }
+        }
     }
 
     @Test
     fun capsInside() {
         for (geometry in geometries) {
             for (level in 1..3) {
-                for (focus in capFoci(level)) assertCapInside(CapMeshBuilder.build(level, focus, geometry = geometry), geometry, "L$level cap at $focus")
+                for (focus in capFoci(level)) {
+                    assertCapInside(CapMeshBuilder.build(level, focus, geometry = geometry), geometry, level, "L$level cap at $focus")
+                }
             }
         }
     }
@@ -102,7 +128,7 @@ class BoundsTest {
                 for (focus in capFoci(level)) {
                     for (tier in Tier.entries.filter { VisibleSet.shows(level, it) }) {
                         val mesh = DotMeshBuilder.cap(TestData.index, tier, level, focus, emptySet(), geometry)
-                        assertCapInside(mesh, geometry, "L$level $tier dots at $focus")
+                        assertCapInside(mesh, geometry, level, "L$level $tier dots at $focus")
                     }
                 }
             }
@@ -114,7 +140,7 @@ class BoundsTest {
         for (geometry in geometries) {
             for (level in 1..3) {
                 for (focus in capFoci(level)) {
-                    // From and To at the two airports nearest the lens edge, with long text: the worst case.
+                    // From and To at the two airports nearest the patch edge, with long text: the worst case.
                     val orientation = GlobeMath.orientation(focus)
                     val edge = VisibleSet.shownOnCap(TestData.index, level, focus).sortedBy { orientation.rotate(GlobeMath.unit(it.latLon)).z }
                     val from = edge.getOrNull(0)?.let { LabelRequest("from", LabelKind.FROM, 12.0, it.latLon) }
@@ -122,7 +148,7 @@ class BoundsTest {
                     val iata = LabelPlanner.iataRequests(TestData.index, level, focus, emptySet()) { 3.0 }
                     val plan = LabelPlanner.planCap(level, focus, from, to, iata, geometry, labelScale = 1.5)
                     val cells = plan.labels.associate { it.request.key to AtlasCell(0f, 0f, 1f, 1f) }
-                    assertCapInside(LabelQuadBuilder.build(plan.labels, cells), geometry, "L$level labels at $focus")
+                    assertCapInside(LabelQuadBuilder.build(plan.labels, cells), geometry, level, "L$level labels at $focus")
                 }
             }
         }
@@ -159,6 +185,38 @@ class BoundsTest {
                     farthest = maxOf(farthest, v.length())
                 }
                 assertTrue("plane $from → $to for $geometry: $farthest", farthest + abs(geometry.contentCenterYM) <= geometry.boundsHalfM)
+            }
+        }
+    }
+
+    @Test
+    fun theRouteOnAGrownGlobeInsideEachLevelsVolume() {
+        // zoom-3d: the route keeps its world size on a grown globe (shrink = 1 / scale), so it tops out its height
+        // above the base sphere. PANEL mode's raised center isn't covered: TOOLBAR is the adopted mode (CLAUDE.md).
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR))) {
+            val zoom = ZoomGeometry(geometry)
+            for (level in 1..3) {
+                val scale = zoom.pose(level).scale
+                val bound = LevelSpecs[level].boundsHalfM(geometry)
+                for ((from, to) in longest) {
+                    val arc = RouteArcBuilder.arc(from, to, geometry, shrink = 1.0 / scale)
+                    val tube = RouteArcBuilder.tube(arc, geometry = geometry, shrink = 1.0 / scale)
+                    for (focus in foci) {
+                        val reach = grownReach(tube, geometry, focus, scale)
+                        assertTrue("L$level route $from → $to at $focus for $geometry: $reach", reach <= bound)
+                    }
+                    val pose = DoubleArray(PlaneTrack.POSE_SIZE)
+                    PlaneTrack(arc).poseInto(0.5, pose)
+                    val rotation = Quat(pose[3], pose[4], pose[5], pose[6])
+                    val center = Vec3(pose[0], pose[1], pose[2])
+                    val length = RouteConfig.PLANE_LEN_M * geometry.scale / scale
+                    var farthest = 0.0
+                    for (corner in 0 until 8) {
+                        val c = DoubleArray(3) { axis -> if (corner shr axis and 1 == 0) RouteConfig.PLANE_MODEL_MIN[axis] else RouteConfig.PLANE_MODEL_MAX[axis] }
+                        farthest = maxOf(farthest, (center + rotation.rotate(Vec3(c[0], c[1], c[2]) * length)).length())
+                    }
+                    assertTrue("L$level plane $from → $to for $geometry", scale * farthest + abs(geometry.contentCenterYM) <= bound)
+                }
             }
         }
     }

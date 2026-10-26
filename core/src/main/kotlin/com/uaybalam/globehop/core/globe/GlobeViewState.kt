@@ -40,6 +40,6 @@ data class GlobeViewState(
 
     val spinning: Boolean get() = spinStartMs != null
 
-    /** FR-17: the route shows at the Globe level and hides at L1–L3. */
-    val routeShown: Boolean get() = route != null && level == 0
+    /** FR-17's route shows at every level on the growing globe (zoom-3d). */
+    val routeShown: Boolean get() = route != null
 }

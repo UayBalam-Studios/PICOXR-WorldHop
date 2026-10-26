@@ -11,17 +11,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * A cap level's lens (FR-09, pure). It's the part of a sphere of radius R_k, centered at c_k = (0, 0, apex − R_k),
- * within θ_k of the +z axis: an apex vertex, then CAP_RINGS rings of CAP_SEGMENTS vertices. Ring i lies at angle
- * α = i / CAP_RINGS · θ_k and segment j at β = j / CAP_SEGMENTS · 2π, so u = (sin α cos β, sin α sin β, cos α) and
- * the vertex is c_k + R_k · u, in view coordinates relative to the content center (CapGroup isn't rotated, SP-06).
- * Normals are u. Each vertex's UV is its lat/lon (Oᵀ · u) in the region texture's [RegionBox].
+ * A cap level's detail patch (FR-09, pure; zoom-3d). It's the part of the level's sphere, radius R_k centered at the
+ * content center, within θ_k of the +z axis: an apex vertex, then CAP_RINGS rings of CAP_SEGMENTS vertices. Ring i
+ * lies at angle α = i / CAP_RINGS · θ_k and segment j at β = j / CAP_SEGMENTS · 2π, so u = (sin α cos β, sin α sin β,
+ * cos α) and the vertex is R_k · u, in view coordinates relative to the content center (CapGroup isn't rotated,
+ * SP-06). Normals are u. Each vertex's UV is its lat/lon (Oᵀ · u) in the region texture's [RegionBox].
  */
 object CapMeshBuilder {
-    /** c_k, the center of the cap's sphere, relative to the content center. */
-    fun center(level: Int, geometry: GlobeGeometry = GlobeGeometry()): Vec3 =
-        Vec3(0.0, 0.0, geometry.capApexZM - LevelSpecs[level].surfaceRadiusM(geometry))
-
     fun build(
         level: Int,
         focus: LatLon,
@@ -33,7 +29,6 @@ object CapMeshBuilder {
         val spec = LevelSpecs[level]
         val theta = Math.toRadians(checkNotNull(spec.thetaDeg) { "level $level is the sphere, not a cap" })
         val radius = spec.surfaceRadiusM(geometry)
-        val center = center(level, geometry)
         val toGlobe = GlobeMath.orientation(focus).conjugate()
         val rings = GlobeConfig.CAP_RINGS
         val segments = GlobeConfig.CAP_SEGMENTS
@@ -43,7 +38,7 @@ object CapMeshBuilder {
         val uvs = FloatArray(vertexCount * 2)
 
         fun put(vertex: Int, u: Vec3) {
-            val p = center + u * radius
+            val p = u * radius
             val at = GlobeMath.latLonOf(toGlobe.rotate(u))
             positions[vertex * AXES] = p.x.toFloat()
             positions[vertex * AXES + 1] = p.y.toFloat()

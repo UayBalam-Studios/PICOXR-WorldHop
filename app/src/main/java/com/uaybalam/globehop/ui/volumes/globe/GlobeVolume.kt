@@ -22,6 +22,7 @@ import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.logVolumeResizes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
@@ -57,7 +58,7 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
     }
     val target = remember { TargetEntity.any { viewModel.isGlobeEntity(it) } }
 
-    Box(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.GLOBE)) {
+    Box(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.GLOBE).logVolumeResizes()) {
         SpatialView(
             modifier =
                 Modifier.fillMaxSize()
