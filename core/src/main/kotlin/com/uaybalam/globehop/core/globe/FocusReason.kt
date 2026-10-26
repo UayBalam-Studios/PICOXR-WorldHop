@@ -6,7 +6,6 @@ package com.uaybalam.globehop.core.globe
  */
 enum class FocusReason(val code: String) {
     DRAG("drag"),
-    PAN("pan"),
     FLY("fly"),
     RESET("reset"),
     ROUTE("route"),

@@ -10,6 +10,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
 | 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
 | 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
+| Zoom-3D prototype (branch `zoom-3d`) | Built and checked on the emulator (2026-10-25): the globe grows at every level, turns live under drags and fly-tos, and carries a sharp detail patch. The human decides on the headset whether it replaces the lenses |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1013,3 +1014,105 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 6 (Polish, performance & accessibility).
+
+## Zoom-3D prototype — the globe grows when you zoom (branch `zoom-3d`, 2026-10-25)
+
+#### Why
+Before Phase 6 the human asked for a globe that stays 3D at every zoom level and grows as you zoom. Today a zoom swaps the sphere for a flat-looking lens (a 30°, 10° or 3.5° slice of a bigger sphere). A drag at a lens doesn't move anything until release, when the lens is rebuilt.
+
+The human's decisions (2026-10-25):
+- the globe grows past the 0.70 m volume, which clips it;
+- the change is a branch prototype, so main keeps the lenses;
+- the imagery is sharp from the start.
+
+The plan is in CLAUDE.md ("Zoom-3D prototype").
+
+#### Done
+- **Branch** `zoom-3d`, from main at `d9199aa`.
+- **`:core`.**
+  - `globe/ZoomGeometry`: each level's sphere is the one its lens was cut from: R_k = 0.60, 1.73 and 4.92 m, centered at the 0.20 m apex − R_k. It also gives the eased growth between levels and `patchTransform`, the transform that hangs a view-built patch on the turning globe. Config adds `ZOOM_GROW_MS` (600) and `BASE_SINK_M` (0.003).
+  - **GlobeReducer.**
+    - Drags turn the globe live at every level, on the level's sphere.
+    - Fly-tos animate at caps too.
+    - When a cap's focus moves without a transition (a drag end, a landed fly-to, DBG `focus`), the reducer emits the non-blocking `GlobeEffect.RefreshDetail`.
+    - The pan-on-release, `PAN_MAX_FRAC` and `FocusReason.PAN` are gone.
+  - `GlobeEvents.detailReady`.
+  - **Tests:**
+    - ZoomGeometryTest (6, new);
+    - CapDragTest (8, replacing PanTest's 7);
+    - three cap tests in GlobeReducerZoomTest rewritten.
+- **`:app`.**
+  - **GlobeAssembler:** `applyZoom` sets L0Group's scale and center in place. Taps land on an unscaled hit sphere rebuilt per level. L0's markers sit in their own group.
+  - **LevelDirector.**
+    - A level change hides the outgoing markers, then grows the globe while the new patch builds.
+    - Then it crossfades the patch in.
+    - Refreshes build alongside and swap in at once, only while no level change runs.
+  - **CapGroup:** the patch carries no collider, and its markers sit in a group that hides during a growth.
+  - **GlobeViewModel and GlobeSession:**
+    - the focus is applied live at every level;
+    - RefreshDetail is routed to the director;
+    - the fly-to fix (below).
+- **Fly-to fix (a Phase 5 bug, on main too).**
+  - Choosing one airport sends its fly-to; then the trip's SetRoute stopped that flight at its start, so the globe never flew to a single airport (FR-11).
+  - Phase 5's checks always completed a pair, so they never caught it.
+  - `GlobeSession.interruptsFlight` now lets only a new route interrupt a flight.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, and all 252 tests in 43 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 65.0 MB.
+
+#### Emulator verification
+`emulator-5554`, with the final APK. The Mac's screen locked during the runs, so part of the final run went at 2–4 FPS and the rest at 60 FPS. Partway through, the emulator's camera was moved (the human's own use), so later frames are cropped around the globe's new place and enlarged 2×.
+
+| Check | Result | Evidence (docs/evidence/zoom-3d/) |
+| --- | --- | --- |
+| Levels | `zoom in` ×3 and `zoom out` ×3, then DBG `level 1–3`, at LHR: each `globe_level` is followed by `globe_level_ready … collider=sphere`. Each crop shows the grown globe clipped to the volume with the level's sharp patch: Europe at Region, the British Isles at Area, southern England at Close-up | 01_levels.txt, 01_L0*.png, 01_L1.png–01_L3.png, 01_zoom.mp4 |
+| Drags at Area | DBG `drag "0.10 0"` → `globe_focus lat=51.470 lon=-3.776 reason=drag` → `globe_detail_ready level=2 … ms=194`; `drag "0 0.08"` → `lat=48.817` → `ms=199`. No `globe_level` for either | 02_drag.txt, 02_before.png, 02_turned.png, 02_refreshed.png |
+| Fly-to at Area | Both fields cleared, From = JFK → `globe_focus lat=40.639 lon=-73.779 reason=search` → `globe_detail_ready level=2 lat=40.639 lon=-73.779 ms=209`; the crop shows the US Northeast with its dots and labels | 03_fly.txt, 03_jfk.png |
+| Tap at Area | DBG `tap "40.64 -73.78"` → `globe_pick … level=2 candidates=9 result=list` | 04_tap.txt |
+| One airport at L0 | From = NRT alone → `globe_focus lat=35.769 lon=140.389 reason=search` (the fly-to fix) | 05_fly_L0.txt |
+| Route | TIJ, then CUN → `route_shown from=TIJ to=CUN km=3234.77`, `globe_focus … reason=route`, `plane_started`; the crop shows the L0 globe with the arc | 06_route.txt, 06_L0_route.png |
+| Memory (PERF-08) | 220,330 KB at L0 with the route, 221,352 KB at L2, 217,510 KB at L3: at most baseline + 75 MiB | meminfo_L0.txt, meminfo_L2.txt, meminfo_L3.txt |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+all_events.txt holds every EVT line of the final run. The first run's 60 FPS timings are in 00_first_run_60fps.txt. Afterwards the trip was TIJ → CUN at the Globe level again, with Auto-rotate on.
+
+#### Recorded values (60 FPS)
+- **Growth.** `globe_level_ready` is 602–614 ms: the 600 ms growth, with the patch attaching as it ends.
+- **Patch build.** It finishes inside the growth: `prep_ms` 19–43, `resources_ms` 45–116, `markers_ms` 65–106, so 130–270 ms in all. That's well under Phase 4's lens builds on this emulator.
+- **Refreshes** after a drag or a fly-to take 189–211 ms. The globe turns at once; only the patch's sharpness and markers wait.
+- **Launch:** `globe_ready` 739 ms; meshes 110 ms, the texture 183 ms.
+
+#### Departures from the PRD, if it's merged
+- **FR-08/FR-09:** caps become the grown sphere plus a detail patch.
+- **FR-11:**
+  - cap drags turn live, with no pan-on-release and no 0.27 m clamp, and log `globe_focus reason=drag`;
+  - cap fly-tos animate;
+  - DBG `focus` at a cap turns at once.
+- **FR-12:** the growth replaces the crossfade between groups.
+- **PERF-03:** it measures `globe_level_ready`, which now includes the 600 ms growth by design. If it's merged, PERF-03 should measure the build, or ZOOM_GROW_MS should shrink.
+- **SP-05:** the grown base sphere crosses the volume at L1–L3, and the volume clips it.
+- **SP-06:** the hit sphere replaces the cap's static-mesh collider.
+- **§5.7:** `globe_detail_ready` is new, and `globe_level_ready … collider=sphere` shows at every level.
+
+#### Known issues
+- **Clipping.** The knowledge base warns that objects straddling a volume's edge in steady state trigger costly clipping. The grown globe always does at caps; the headset's perf capture decides. The fallback is a section of the sphere instead of the whole one.
+- **The window's corners** beyond the patch show the coarser base imagery.
+- **Markers.** They're hidden during the 600 ms growth, and a refreshed patch pops in rather than fading.
+- **Per-frame allocations.** The growth allocates a `Pose` and two SDK vectors per frame (Phase 6's audit).
+- **The emulator** can't send real pinches or live drags: DBG `drag` is one step, so smoothness and feel are headset checks.
+
+#### Human device steps (PICO Space Pro, debug build from `zoom-3d`)
+- [ ] **Zoom** with + / −, a pinch and a two-hand scale at LHR and at JFK. The globe grows smoothly and turns to the target, and the sharp patch with its labels appears as the growth ends.
+- [ ] **Drag at each level.** The globe follows your hand live, and the patch refreshes within about a quarter second of letting go.
+- [ ] **Search or choose a recent at a cap:** the globe turns to the airport. At the Globe level, choosing one airport flies there.
+- [ ] **The clipped edges.** Judge how the volume's straight cut looks at Region, Area and Close-up, and whether the window's corners look too soft.
+- [ ] **Taps** at each level pick the airport under your finger (the hit sphere).
+- [ ] **Perf.** Run `pico-cli perf doctor install --all` first, with your OK. Then:
+  - capture `pico-cli perf` at L0 and at L2 to see the clipping cost;
+  - check for dropped frames during a growth and a drag.
+- [ ] **Decide:** merge `zoom-3d` into main (the departures above become D27+), or drop it. The fly-to fix belongs on main either way.
+
+#### Next
+Try the prototype on the headset, then say "merge zoom-3d" or "drop zoom-3d". Phase 6 follows.

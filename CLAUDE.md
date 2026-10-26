@@ -194,6 +194,24 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `globe_ready textures=1`: the one 4096×2048 globe texture (D26).
 - Debug builds: DBG `basemap placeholder|tiles` (`basemap_selected source`), which applies from the next build (reopen the globe or change level), and `state … route`.
 
+**Zoom-3D prototype** (branch `zoom-3d`, 2026-10-25; the human decides on the headset whether it replaces the lenses).
+- **The globe grows.** Every level shows the whole sphere its lens used to be cut from:
+  - the radii are R_k = 0.60, 1.73 and 4.92 m (2.1×, 6.2× and 17.5×), centered at the caps' apex − R_k;
+  - `core/globe/ZoomGeometry` gives L0Group's scale and center per level and through the growth (ZOOM_GROW_MS; the radius moves in log space, eased);
+  - the volume clips what lies outside it. The knowledge base warns that steady clipping at a volume's edge costs GPU time, so measure it on the headset.
+- **Detail patch.** The level's CapGroup (region texture, lens, dots, pins and labels, built in view coordinates as before) hangs under L0Group through `ZoomGeometry.patchTransform`, the local transform that cancels L0Group's own, so it rides the globe. At caps the base sphere sits BASE_SINK_M (3 mm) under it, so they don't z-fight.
+- **Drags and fly-tos** turn the globe live at every level. When a cap's focus moves that way, the reducer emits the non-blocking `GlobeEffect.RefreshDetail`. LevelDirector builds that patch alongside and swaps it in at once, only while no level change runs.
+- **Level changes:**
+  - the outgoing markers hide at once (they'd balloon with the globe);
+  - the globe grows while the new patch builds; at 60 FPS the build takes 130–270 ms, so `globe_level_ready` ≈ ZOOM_GROW_MS;
+  - then the new patch crossfades in.
+- **Taps** land on an unscaled hit-sphere entity sized per level (`GlobeAssembler.setHitSphere`): the knowledge base doesn't say whether colliders scale with their entity. GlobePicker's math is unchanged; patches carry no collider.
+- **EVT:**
+  - `globe_detail_ready level lat lon ms` (new);
+  - `globe_level_ready … collider=sphere` at every level;
+  - cap drags log `globe_focus reason=drag`; `reason=pan` is gone with FR-11's pan-on-release.
+- **Fixed on the branch, still needed on main:** since Phase 5, choosing one airport didn't fly the globe to it. The trip's SetRoute stopped the fly-to that the choice had just started. Now SetRoute interrupts a flight only when it brings a new route (`GlobeSession.interruptsFlight`).
+
 Log tag: GlobeHop
 
 ## Scaffold

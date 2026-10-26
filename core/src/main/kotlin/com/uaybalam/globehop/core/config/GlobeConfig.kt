@@ -40,7 +40,6 @@ object GlobeConfig {
 
     const val PICK_RADIUS_M = 0.020
     const val LIST_MAX = 5
-    const val PAN_MAX_FRAC = 0.9
 
     /** At caps, dots and labels show for airports within θ_k − this of the focus (FR-13), clear of the lens edge. */
     const val CAP_VISIBLE_MARGIN_DEG = 0.3
@@ -56,6 +55,12 @@ object GlobeConfig {
     const val FLY_MIN_MS = 400L
     const val FLY_MAX_MS = 1200L
     const val LEVEL_FADE_MS = 200L
+
+    /** zoom-3d: a level change grows or shrinks the globe over this (with reduce motion, at once). */
+    const val ZOOM_GROW_MS = 600L
+
+    /** zoom-3d: at caps the base sphere sits this far under the detail patch and its markers, built at R_k. */
+    const val BASE_SINK_M = 0.003
     const val IDLE_BEFORE_SPIN_MS = 8000L
     const val SPIN_DEG_PER_S = 4.0
     const val SCALE_ZOOM_IN = 1.30

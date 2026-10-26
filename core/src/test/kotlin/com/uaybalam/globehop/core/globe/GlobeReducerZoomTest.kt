@@ -7,6 +7,7 @@ import com.uaybalam.globehop.core.log.Evt
 import com.uaybalam.globehop.core.math.LatLon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -193,25 +194,30 @@ class GlobeReducerZoomTest {
     }
 
     @Test
-    fun capRecentersLogTheirFocusWhenTheyLand() {
+    fun capFlyTosAnimateThenRefreshTheDetail() {
         val cun = TestData.airport("CUN").latLon
         val flown = reducer.reduce(GlobeViewState(level = 1, focus = jfk), GlobeAction.FlyTo(cun, FocusReason.SEARCH, nowMs = 1))
-        assertEquals(GlobeEffect.Rebuild(1, cun, instant = false), flown.rebuild())
+        assertNull(flown.rebuild())
+        assertFalse(flown.state.transitioning)
+        assertEquals(cun, flown.effects.filterIsInstance<GlobeEffect.Animate>().single().to)
         assertTrue(flown.events().isEmpty())
-        assertTrue(flown.effects.none { it is GlobeEffect.Animate })
 
-        val landed = reducer.reduce(flown.state, GlobeAction.TransitionDone(1, cun))
+        val landed = reducer.reduce(flown.state, GlobeAction.AnimationDone)
         assertEquals("globe_focus", landed.events().single().name)
         assertEquals("search", landed.events().single()["reason"])
+        assertEquals(GlobeEffect.RefreshDetail(1, cun), landed.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
     }
 
     @Test
-    fun aDebugFocusRecentersACap() {
+    fun aDebugFocusTurnsACapAtOnce() {
         val set = reducer.reduce(GlobeViewState(level = 2, focus = jfk), GlobeAction.SetFocus(tij, FocusReason.DEBUG))
-        assertEquals(GlobeEffect.Rebuild(2, tij, instant = false), set.rebuild())
-        // The view is already there: nothing to build.
+        assertNull(set.rebuild())
+        assertEquals(tij, set.state.focus)
+        assertEquals("debug", set.events().single()["reason"])
+        assertEquals(GlobeEffect.RefreshDetail(2, tij), set.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
+        // The view is already there: nothing to refresh.
         val again = reducer.reduce(GlobeViewState(level = 2, focus = tij), GlobeAction.SetFocus(tij, FocusReason.DEBUG))
-        assertNull(again.rebuild())
+        assertTrue(again.effects.none { it is GlobeEffect.RefreshDetail })
         assertEquals("debug", again.events().single()["reason"])
     }
 
@@ -233,8 +239,8 @@ class GlobeReducerZoomTest {
     }
 
     @Test
-    fun capDragsWaitForTheRelease() {
+    fun capDragsTurnLive() {
         val dragging = reducer.reduce(GlobeViewState(level = 1, focus = jfk), GlobeAction.DragStart(nowMs = 1)).state
-        assertEquals(jfk, reducer.reduce(dragging, GlobeAction.DragUpdate(0.1, 0.0)).state.focus)
+        assertNotEquals(jfk, reducer.reduce(dragging, GlobeAction.DragUpdate(0.1, 0.0)).state.focus)
     }
 }
