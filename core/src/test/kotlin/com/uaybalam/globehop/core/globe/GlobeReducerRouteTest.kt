@@ -48,16 +48,16 @@ class GlobeReducerRouteTest {
     }
 
     @Test
-    fun zoomingInHidesTheRouteAndZoomingOutShowsItAgain() {
+    fun theRouteStaysShownAtEveryLevel() {
+        // zoom-3d: the plane flies at every level, so zooming neither hides nor shows the route.
         val shown = reducer.reduce(routed().state, GlobeAction.AnimationDone).state
         val zoomedIn = reducer.reduce(shown, GlobeAction.ZoomIn(nowMs = 2))
-        assertEquals(listOf("globe_level", "route_hidden"), zoomedIn.events().map { it.name })
-        assertEquals("level", zoomedIn.events().last()["reason"])
-        assertFalse(zoomedIn.state.routeShown)
+        assertEquals(listOf("globe_level"), zoomedIn.events().map { it.name })
+        assertTrue(zoomedIn.state.routeShown)
 
         val landed = reducer.reduce(zoomedIn.state, GlobeAction.TransitionDone(1, zoomedIn.state.focus)).state
         val zoomedOut = reducer.reduce(landed, GlobeAction.ZoomOut(nowMs = 3))
-        assertEquals(listOf("globe_level", "route_shown"), zoomedOut.events().map { it.name })
+        assertEquals(listOf("globe_level"), zoomedOut.events().map { it.name })
         assertTrue(zoomedOut.state.routeShown)
     }
 
@@ -68,11 +68,11 @@ class GlobeReducerRouteTest {
         assertEquals(listOf("EVT route_hidden reason=cleared"), cleared.lines())
         assertNull(cleared.state.route)
 
-        // At a cap the route was already hidden, so clearing it logs nothing.
+        // The route shows at caps too (zoom-3d), so clearing it there logs the same.
         val atCap = shown.copy(level = 1)
-        val quiet = reducer.reduce(atCap, GlobeAction.SetRoute(null, cun, nowMs = 2))
-        assertTrue(quiet.effects.isEmpty())
-        assertNull(quiet.state.route)
+        val clearedAtCap = reducer.reduce(atCap, GlobeAction.SetRoute(null, cun, nowMs = 2))
+        assertEquals(listOf("EVT route_hidden reason=cleared"), clearedAtCap.lines())
+        assertNull(clearedAtCap.state.route)
     }
 
     @Test

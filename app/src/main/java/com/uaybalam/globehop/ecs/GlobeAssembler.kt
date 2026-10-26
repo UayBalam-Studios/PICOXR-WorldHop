@@ -18,6 +18,7 @@ import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.mesh.Hemisphere
@@ -35,7 +36,10 @@ interface GlobeHandle {
     /** GlobeRoot: at the content center, never rotated (SP-06). */
     val root: Entity
 
-    /** L0Group: rotation O(focus); holds the hemispheres and everything drawn in the globe frame (SP-06). */
+    /**
+     * L0Group: rotation O(focus), and at caps the grown globe's scale (zoom-3d); holds the hemispheres and everything
+     * drawn in the globe frame (SP-06).
+     */
     val l0Group: Entity
 
     /** The focus L0Group shows right now. It runs ahead of the session's focus while frame_probe turns it. */
@@ -46,12 +50,14 @@ interface GlobeHandle {
 class GlobeBuildStats(val triangles: Int, val textures: Int)
 
 /**
- * Builds the Globe level (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit
- * meshes (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture
- * edge falls on 0° and the wrap at ±180° lands on the same meridian (D26). L0Group carries the sphere collider and
- * InteractableComponent, so taps, drags and scales target it. Bitmaps, mesh models, meshes and the texture are made
- * on Dispatchers.Default; entities and components are made on the main thread, and `probe_mesh_thread` reports the
- * split (TECH-07).
+ * Builds the globe (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit meshes
+ * (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture edge
+ * falls on 0° and the wrap at ±180° lands on the same meridian (D26). The same globe shows every level (zoom-3d):
+ * [applyZoom] grows it to the level's sphere, whole and centered in a volume grown to fit, and L0's markers sit in
+ * [l0Markers] so they can step aside at caps. Taps, drags and scales target the hit sphere, an unscaled entity under
+ * GlobeRoot with the level's sphere collider and InteractableComponent. Bitmaps, mesh models, meshes and the texture
+ * are made on Dispatchers.Default; entities and components are made on the main thread, and `probe_mesh_thread`
+ * reports the split (TECH-07).
  */
 class GlobeAssembler(
     override val geometry: GlobeGeometry,
@@ -59,13 +65,23 @@ class GlobeAssembler(
 ) : GlobeHandle {
     private var rootEntity: Entity? = null
     private var l0Entity: Entity? = null
+    private var l0MarkersEntity: Entity? = null
+    private var hitEntity: Entity? = null
+    private var hitShape: ShapeResource? = null
     private val resources = mutableListOf<Resource>()
     private val bitmaps = mutableListOf<Bitmap>()
 
     override val root: Entity get() = checkNotNull(rootEntity) { "globe not built" }
     override val l0Group: Entity get() = checkNotNull(l0Entity) { "globe not built" }
 
+    /** L0's dots, pins and labels, in the globe frame under L0Group (zoom-3d). */
+    val l0Markers: Entity get() = checkNotNull(l0MarkersEntity) { "globe not built" }
+
     override var shownFocus: LatLon = LatLon(0.0, 0.0)
+        private set
+
+    /** L0Group's scale now (zoom-3d). */
+    var shownPose: ZoomGeometry.Pose = ZoomGeometry.Pose(scale = 1.0)
         private set
 
     val isBuilt: Boolean get() = l0Entity != null
@@ -81,26 +97,22 @@ class GlobeAssembler(
         resources += created.all
 
         val mainStartNs = SystemClock.elapsedRealtimeNanos()
-        val l0 =
-            Entity().apply {
-                transform.setQuaternion(rotationFor(focus))
-                val sphere = ShapeResource.createSphere(geometry.r0M.toFloat())
-                resources += sphere
-                components.set(CollisionComponent(listOf(sphere), PhysicsMaterialResource()))
-                components.set(InteractableComponent())
-            }
+        val l0 = Entity().apply { transform.setQuaternion(rotationFor(focus)) }
         var triangles = 0
         val material = UnlitMaterial.create(BlendingMode.OPAQUE).apply { setBaseColorTexture(created.texture) }
         for (hemisphere in Hemisphere.entries) {
             l0.addChild(Entity().apply { components.set(ModelComponent(created.meshes.getValue(hemisphere), material)) })
             triangles += prepared.models.getValue(hemisphere).triangleIndices.size / 3
         }
+        val markers = Entity().also { l0.addChild(it) }
         val globeRoot = Entity().apply { transform.setPosition(Vector3(0f, geometry.contentCenterYM.toFloat(), 0f)) }
         globeRoot.addChild(l0)
         content.addEntity(globeRoot)
         rootEntity = globeRoot
         l0Entity = l0
+        l0MarkersEntity = markers
         shownFocus = focus
+        setHitSphere(geometry.r0M)
         val mainMs = (SystemClock.elapsedRealtimeNanos() - mainStartNs) / NANOS_PER_MS
         GhLog.evt(
             "probe_mesh_thread",
@@ -145,8 +157,34 @@ class GlobeAssembler(
         l0Entity?.transform?.setQuaternion(SdkQuat(q[0].toFloat(), q[1].toFloat(), q[2].toFloat(), q[3].toFloat()))
     }
 
-    /** True for L0Group and its descendants: the globe's gesture targets. */
+    /** Grows L0Group to [pose] (zoom-3d), in place (ecs/Transforms.kt). One SDK vector per call (D4). Main thread. */
+    fun applyZoom(pose: ZoomGeometry.Pose) {
+        shownPose = pose
+        val scale = pose.scale.toFloat()
+        l0Entity?.transform?.setScaleVector(Vector3(scale, scale, scale))
+    }
+
+    /**
+     * The gesture target for a level (zoom-3d): a sphere collider of [radiusM] on an unscaled entity at GlobeRoot,
+     * so taps land on the grown globe however the SDK scales colliders, which the knowledge base doesn't say. The
+     * previous one is destroyed and its shape closed. Main thread.
+     */
+    fun setHitSphere(radiusM: Double) {
+        val parent = rootEntity ?: return
+        hitEntity?.destroy()
+        hitShape?.close()
+        val shape = ShapeResource.createSphere(radiusM.toFloat())
+        hitShape = shape
+        hitEntity =
+            Entity().apply {
+                components.set(CollisionComponent(listOf(shape), PhysicsMaterialResource()))
+                components.set(InteractableComponent())
+            }.also { parent.addChild(it) }
+    }
+
+    /** True for the hit sphere, L0Group and L0Group's descendants: the globe's gesture targets. */
     fun contains(entity: Entity): Boolean {
+        if (entity === hitEntity) return true
         val target = l0Entity ?: return false
         var current: Entity? = entity
         while (current != null) {
@@ -156,11 +194,15 @@ class GlobeAssembler(
         return false
     }
 
-    /** Destroys the entity tree and releases the meshes, the texture and its bitmap (SP-09). Main thread. */
+    /** Destroys the entity tree and releases the meshes, the texture, its bitmap and the hit shape (SP-09). Main thread. */
     fun dispose() {
         rootEntity?.destroy()
         rootEntity = null
         l0Entity = null
+        l0MarkersEntity = null
+        hitEntity = null
+        hitShape?.let { runCatching { it.close() } }
+        hitShape = null
         resources.forEach { runCatching { it.close() } }
         resources.clear()
         bitmaps.forEach { it.recycle() }

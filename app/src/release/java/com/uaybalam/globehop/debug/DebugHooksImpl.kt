@@ -3,6 +3,7 @@ package com.uaybalam.globehop.debug
 import android.app.Application
 import androidx.compose.runtime.Composable
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.DebugHooks
@@ -14,6 +15,8 @@ class DebugHooksImpl(app: Application) : DebugHooks {
     override fun install(container: AppContainer) = Unit
 
     override val settingsSpot: SettingsSpot = SettingsSpot.RIGHT
+
+    override val globeBasePanel: VolumeBasePanelType? = null
 
     override fun declareContainers(scope: SpatialAppScope) = Unit
 

@@ -15,6 +15,7 @@ import com.uaybalam.globehop.core.globe.GlobeEvents
 import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.globe.Route
+import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
@@ -42,7 +43,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,12 +59,13 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * GlobeVolume's state holder (one per open volume). It builds the Globe level with its markers, runs the session's
- * level transitions through [LevelDirector] (a CapGroup per level and focus), shows the route at the Globe level
- * through [RouteAssembler] (FR-17), and keeps every level's markers in step with the trip and the Settings label size
- * and units. It's the sink for the globe's gestures (taps pick, L0 drags rotate live, cap drags pan on release,
- * two-hand scales zoom) and the session's [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16),
- * crossfades, the arc's growth and the plane. An idle timer sends Tick while the volume is in the foreground.
+ * GlobeVolume's state holder (one per open volume). It builds the globe with L0's markers, runs the session's level
+ * transitions and detail refreshes through [LevelDirector] (the globe grows to each level's sphere and carries a
+ * CapGroup patch per level and focus, zoom-3d), shows the route at the Globe level through [RouteAssembler] (FR-17),
+ * and keeps every level's markers in step with the trip and the Settings label size and units. It's the sink for the
+ * globe's gestures (taps pick, drags turn the globe live at every level, two-hand scales zoom) and the session's
+ * [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16), the growth, crossfades, the arc's growth and the
+ * plane. An idle timer sends Tick while the volume is in the foreground.
  * DBG `tap`, `pick_list`, `cancel_list`, `drag`, `reset_view`, `zoom`, `zoom_here` and `scale` arrive here like UI
  * intents (TECH-03). Main thread.
  */
@@ -70,18 +74,27 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private val session = app.globeSession
     private val geometry = GlobeGeometry()
     private val assembler = GlobeAssembler(geometry, app.basemapSource)
+    private val zoom = ZoomGeometry(geometry)
     private val director =
         LevelDirector(
             scope = scope,
             globe = assembler,
+            zoom = zoom,
             clock = ::now,
             buildCap = ::buildCap,
             l0Counts = ::l0Counts,
-            onFadeChanged = ::updateTicker,
+            onAnimationChanged = ::updateTicker,
+            onGrowing = { routeChanged.tryEmit(Unit) },
+            onVolume = ::setVolume,
             onCapShown = ::onCapShown,
             onDone = { level, focus -> session.dispatch(GlobeAction.TransitionDone(level, focus)) },
         )
-    private val levelRunner = LevelRunner { director.request(it) }
+    private val levelRunner =
+        object : LevelRunner {
+            override fun rebuild(rebuild: GlobeEffect.Rebuild) = director.request(rebuild)
+
+            override fun refresh(refresh: GlobeEffect.RefreshDetail) = director.refresh(refresh)
+        }
     val gestures = GlobeGestures { this }
 
     val view: StateFlow<GlobeViewState> = session.view
@@ -95,6 +108,9 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var l0Markers: LevelMarkers? = null
     private var hemisphereTriangles = 0
     private val routes = RouteAssembler(geometry)
+
+    /** Asks for the route to follow the session and the globe's scale; [syncRoute] runs one request at a time. */
+    private val routeChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private var dragX = 0.0
     private var dragY = 0.0
@@ -122,7 +138,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             var triangles = stats.triangles
             if (airports is AirportsState.Ready) {
                 index = airports.index
-                val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Group, 0, start.focus), airports.index)
+                val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Markers, 0, start.focus), airports.index)
                 l0Markers = markers
                 val trip = app.tripRepository.state.value
                 val route = session.view.value.route?.let { routeMarker(it, units()) }
@@ -138,29 +154,22 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             session.runner = this@GlobeViewModel
             session.attachLevels(levelRunner)
             app.debugHooks.onGlobeAssembled(assembler)
-            // The level survives the volume closing (SP-09): a cap level is built again at once.
+            // The level survives the volume closing (SP-09): a cap level is grown again at once.
             val shown = session.view.value
-            if (shown.level > 0) {
-                assembler.l0Group.enabled = false
-                director.request(GlobeEffect.Rebuild(shown.level, shown.focus, instant = true))
-            }
+            if (shown.level > 0) director.request(GlobeEffect.Rebuild(shown.level, shown.focus, instant = true))
             launch {
-                session.view.map { it.level to it.focus }.distinctUntilChanged().collect { (level, focus) ->
-                    if (level == 0 && flight == null && frameProbeFrom == null) assembler.applyFocus(focus)
+                // Drags turn the globe live at every level (zoom-3d). A transition's growth turns it itself.
+                session.view.map { it.focus }.distinctUntilChanged().collect { focus ->
+                    val idle = flight == null && frameProbeFrom == null && !director.growing && !session.view.value.transitioning
+                    if (idle) assembler.applyFocus(focus)
                 }
             }
             launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
             launch { idleTimer() }
+            launch { routeChanged.collect { syncRoute() } }
             launch {
-                // The route (FR-17): grown at the Globe level, hidden at caps, removed with a cleared field.
                 session.view.map { Triple(it.route, it.routeShown, it.reduceMotion) }.distinctUntilChanged().collect {
-                    (route, shown, reduceMotion) ->
-                    when {
-                        route == null -> routes.clear()
-                        shown -> routes.show(assembler, route, reduceMotion, ::now)
-                        else -> routes.hide()
-                    }
-                    updateTicker()
+                    routeChanged.tryEmit(Unit)
                 }
             }
             launch {
@@ -290,7 +299,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         settle()
         val nowMs = now()
         val shown = session.view.value
-        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, AutoSpin.focusAt(shown, nowMs), shown.level), nowMs))
+        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, AutoSpin.focusAt(shown, nowMs)), nowMs))
     }
 
     /** A running flight stops where it's drawn, so the next interaction starts from what the user sees. */
@@ -322,6 +331,21 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
+    /**
+     * The route (FR-17) at every level of the growing globe (zoom-3d), sized for the globe's scale: it steps aside
+     * while the globe grows and comes back, grown again, when it lands. A cleared field removes it.
+     */
+    private suspend fun syncRoute() {
+        val shown = session.view.value
+        val route = shown.route
+        when {
+            route == null -> routes.clear()
+            director.growing || !shown.routeShown -> routes.hide()
+            else -> routes.show(assembler, route, shown.reduceMotion, ::now, assembler.shownPose.scale)
+        }
+        updateTicker()
+    }
+
     /** The route's label (FR-17, FR-22): "TIJ → CUN · 3,235 km" in [unit], over the arc's midpoint. */
     private fun routeMarker(route: Route, unit: DistanceUnit): RouteMarker {
         val number = Geo.formatNumber(route.km, unit, Locale.getDefault())
@@ -331,6 +355,14 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     }
 
     private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)
+
+    /** GlobeVolume's side during level changes (zoom-3d); AppContainer.globeVolumeAtOpen sets it as the volume opens. */
+    private fun setVolume(sideM: Double) {
+        val side = sideM.toFloat()
+        if (app.globeVolumeM.value == side) return
+        app.globeVolumeM.value = side
+        GhLog.evt("globe_volume", "m" to sideM)
+    }
 
     private fun l0Counts(): LevelCounts {
         val markers = l0Markers
@@ -375,7 +407,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     }
 
     private fun updateTicker() {
-        val moving = flight != null || frameProbeFrom != null || session.view.value.spinning || director.fading || routes.animating
+        val moving = flight != null || frameProbeFrom != null || session.view.value.spinning || director.animating || routes.animating
         val wanted = if (moving) ticker else null
         if (FrameDriver.ticker !== wanted) FrameDriver.ticker = wanted
     }

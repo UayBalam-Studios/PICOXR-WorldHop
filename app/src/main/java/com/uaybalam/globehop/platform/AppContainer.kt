@@ -3,6 +3,9 @@ package com.uaybalam.globehop.platform
 import android.app.Application
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
@@ -21,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -43,6 +47,19 @@ class AppContainer(val app: Application) {
 
     /** NASA's tiles when bundled, else the placeholder (FR-18); debug builds can switch it (DBG `basemap`). */
     val basemapSource = SelectedBasemap(app.assets)
+
+    /** GlobeVolume's side in meters (zoom-3d): each zoom level's (GlobeViewModel), or DBG `volume`'s. */
+    val globeVolumeM = MutableStateFlow(GlobeConfig.VOLUME_M.toFloat())
+
+    /**
+     * GlobeVolume's side as it opens (zoom-3d): its session level's, which can change while it's closed (a route
+     * framed from SearchWindow, DBG `level`). Main thread.
+     */
+    fun globeVolumeAtOpen(): Float {
+        val side = LevelSpecs[globeSession.view.value.level].volumeM(GlobeGeometry()).toFloat()
+        globeVolumeM.value = side
+        return side
+    }
 
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()

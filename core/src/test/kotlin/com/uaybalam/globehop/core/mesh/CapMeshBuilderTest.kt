@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.core.mesh
 
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
 import org.junit.Assert.assertEquals
@@ -9,7 +10,6 @@ import org.junit.Test
 
 class CapMeshBuilderTest {
     private val geometry = GlobeGeometry.REFERENCE
-    private val edgeZ = mapOf(1 to 0.1196, 2 to 0.1738, 3 to 0.1908)
 
     private fun build(level: Int, focus: LatLon = LatLon(0.0, 0.0), flipV: Boolean = false) =
         CapMeshBuilder.build(level, focus, geometry = geometry, flipV = flipV, windingCcw = true)
@@ -27,30 +27,33 @@ class CapMeshBuilderTest {
     }
 
     @Test
-    fun theApexSitsAt20Centimeters() {
-        for (level in 1..3) {
+    fun theApexSitsOnTheLevelsSphere() {
+        // zoom-3d: the patch lies on the whole sphere of radius R_k, centered at the content center: 0.45, 0.70, 1.00 m.
+        for ((level, radius) in mapOf(1 to 0.45, 2 to 0.70, 3 to 1.00)) {
             val apex = vertex(build(level, LatLon(10.0, 20.0)), 0)
             assertEquals(0.0, apex.x, 1e-6)
             assertEquals(0.0, apex.y, 1e-6)
-            assertEquals(0.20, apex.z, 1e-6)
+            assertEquals(radius, apex.z, 1e-6)
         }
     }
 
     @Test
-    fun theEdgeRingIsThe30CentimeterCircle() {
-        for ((level, z) in edgeZ) {
+    fun theEdgeRingIsThePatchRim() {
+        // θ_k from the apex: about 0.48 m across at every level (R_k · sin θ_k), at z = R_k · cos θ_k.
+        for ((level, z) in mapOf(1 to 0.3897, 2 to 0.6578, 3 to 0.9703)) {
             val mesh = build(level)
+            val halfWidth = LevelSpecs[level].patchHalfWidthM(geometry)
             for (j in 0 until 64) {
                 val edge = vertex(mesh, 1 + 23 * 64 + j)
-                assertEquals("L$level", 0.30 * 0.30, edge.x * edge.x + edge.y * edge.y, 1e-5)
+                assertEquals("L$level", halfWidth * halfWidth, edge.x * edge.x + edge.y * edge.y, 1e-5)
                 assertEquals("L$level", z, edge.z, 1e-4)
             }
         }
     }
 
     @Test
-    fun capsStayInsideTheVolume() {
-        for (level in 1..3) assertTrue("L$level", BoundsCheck.isInside(build(level, LatLon(40.0, -73.0)), geometry))
+    fun capsStayInsideTheirVolume() {
+        for (level in 1..3) assertTrue("L$level", BoundsCheck.isInside(build(level, LatLon(40.0, -73.0)), geometry, level = level))
     }
 
     @Test

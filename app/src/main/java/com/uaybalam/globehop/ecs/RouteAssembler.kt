@@ -18,8 +18,9 @@ import com.uaybalam.globehop.log.GhLog
 import com.pico.spatial.core.math.Quat as SdkQuat
 
 /**
- * The route under L0Group (FR-17, SP-06), built in the globe frame: L0Group's rotation turns it, and hiding L0Group
- * at a cap hides it.
+ * The route under L0Group (FR-17, SP-06), built in the globe frame: L0Group's rotation turns it. It flies at every
+ * level of the growing globe (zoom-3d): L0Group's scale would grow it too, so it's built for the globe's scale, with
+ * its arc height, tube and plane the same size in the world, and built again when the scale changes.
  * - **The arc** is a white tube at 85% (UI-11). It grows From → To over ARC_GROW_MS: its one mesh takes each of
  *   ARC_GROW_STEPS partial tubes in turn through `replaceWithMeshModel`, the knowledge base's in-place update, from
  *   models built off the main thread.
@@ -40,6 +41,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
     private var planeLoaded = false
     private var track: PlaneTrack? = null
     private var built: Route? = null
+    private var builtScale = 1.0
     private var growStartMs = NOT_RUNNING
     private var flyStartMs = NOT_RUNNING
     private val pose = DoubleArray(PlaneTrack.POSE_SIZE)
@@ -48,11 +50,11 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
     val animating: Boolean get() = growStartMs != NOT_RUNNING || flyStartMs != NOT_RUNNING
 
     /**
-     * Shows [route] on [globe]'s L0Group, built anew when its airports changed. The arc grows from [now] unless
-     * [reduceMotion] parks the plane; it grows again on each return to the Globe level.
+     * Shows [route] on [globe]'s L0Group at the globe's [scale], built anew when its airports or the scale changed.
+     * The arc grows from [now] unless [reduceMotion] parks the plane; it grows again each time it's shown.
      */
-    suspend fun show(globe: GlobeHandle, route: Route, reduceMotion: Boolean, now: () -> Long) {
-        if (!route.sameAirports(built)) build(globe, route)
+    suspend fun show(globe: GlobeHandle, route: Route, reduceMotion: Boolean, now: () -> Long, scale: Double = 1.0) {
+        if (!route.sameAirports(built) || scale != builtScale) build(globe, route, scale)
         root?.enabled = true
         if (reduceMotion) park() else grow(now())
     }
@@ -93,6 +95,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
         material = null
         track = null
         built = null
+        builtScale = 1.0
         growStartMs = NOT_RUNNING
         flyStartMs = NOT_RUNNING
     }
@@ -142,17 +145,18 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
     }
 
     /**
-     * The arc's partial tubes (4, 8, … 96 segments) as models, and one mesh from the full tube, off the main thread;
-     * then its entities, and the plane once.
+     * The arc's partial tubes (4, 8, … 96 segments) as models, and one mesh from the full tube, off the main thread,
+     * for the globe's [scale]; then its entities, and the plane once, sized for the scale.
      */
-    private suspend fun build(globe: GlobeHandle, route: Route) {
-        val routeArc = RouteArcBuilder.arc(route.from.latLon, route.to.latLon, geometry)
+    private suspend fun build(globe: GlobeHandle, route: Route, scale: Double) {
+        val shrink = 1.0 / scale
+        val routeArc = RouteArcBuilder.arc(route.from.latLon, route.to.latLon, geometry, shrink)
         val (models, full) =
             MeshFactory.offMain {
                 val models =
                     (1..RouteConfig.ARC_GROW_STEPS).map { step ->
                         val segments = RouteConfig.ARC_SEGMENTS * step / RouteConfig.ARC_GROW_STEPS
-                        MeshFactory.model(RouteArcBuilder.tube(routeArc, segments, geometry))
+                        MeshFactory.model(RouteArcBuilder.tube(routeArc, segments, geometry, shrink = shrink))
                     }
                 models to MeshFactory.resource(models.last(), MESH_NAME)
             }
@@ -175,16 +179,17 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
         shownStep = models.lastIndex
         track = PlaneTrack(routeArc)
         built = route
+        builtScale = scale
         if (!planeLoaded) {
             planeLoaded = true
-            val length = (RouteConfig.PLANE_LEN_M * geometry.scale).toFloat()
             plane =
                 PlaneLoader.load()?.also {
-                    it.transform.setScaleVector(Vector3(length, length, length))
                     it.enabled = false
                     group.addChild(it)
                 }
         }
+        val length = (RouteConfig.PLANE_LEN_M * geometry.scale * shrink).toFloat()
+        plane?.transform?.setScaleVector(Vector3(length, length, length))
     }
 
     private companion object {

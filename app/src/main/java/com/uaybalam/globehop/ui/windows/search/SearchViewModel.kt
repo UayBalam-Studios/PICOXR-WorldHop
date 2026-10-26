@@ -248,6 +248,7 @@ class SearchViewModel(private val app: AppContainer) {
             "pax" -> arg?.toIntOrNull()?.let(::onPassengers)
             "dates" -> dates(arg)?.let { (departure, returnDate) -> onDates(departure, returnDate) }
             "search" -> onSearch(app.containers.context())
+            "show_globe" -> onShowGlobe(app.containers.context())
             // `recent N` chooses row N; `recent menu` (a debug addition) opens the menu for screenshots.
             "recent" -> if (arg == RECENT_MENU) onRecentsOpen() else arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
         }

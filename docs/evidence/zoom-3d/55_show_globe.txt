@@ -1,0 +1,12 @@
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=show_globe arg=-
+EVT globe_open_requested reason=button
+EVT globe_opened ms=438
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=45
+EVT probe_mesh_thread main_ms=2.08 mesh_ms=1927.33 texture_ms=178.41 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=1 dropped=0
+EVT globe_ready level=0 ms=2730 tris=23286 textures=1

@@ -2,7 +2,9 @@ package com.uaybalam.globehop.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.Placement
@@ -14,7 +16,6 @@ import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.config.UiConfig
-import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
 import com.uaybalam.globehop.ui.volumes.globe.GlobeVolume
 import com.uaybalam.globehop.ui.windows.search.SearchWindow
@@ -41,28 +42,30 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // GlobeVolume (SP-02): a fixed 0.70 m cube below SearchWindow, opened at launch and by "Show globe".
+        // GlobeVolume (SP-02): a cube below SearchWindow, opened at launch and by "Show globe". zoom-3d: its side
+        // follows the zoom level (AppContainer.globeVolumeM). The properties are read each time it opens, so a volume
+        // reopened at a cap opens at that level's size.
         WindowContainer(
             id = ContainerIds.GLOBE,
             form = Form.Volumetric,
-            defaultSize =
-                WindowContainerSize(
-                    width = GlobeConfig.VOLUME_M.toFloat(),
-                    height = GlobeConfig.VOLUME_M.toFloat(),
-                    depth = GlobeConfig.VOLUME_M.toFloat(),
-                    unit = LengthUnit.Meters,
-                ),
-            resizeType = ContainerResizeType.ContentSize,
-            enableMaterialBackground = false,
-            volumeAlignment = VolumeAlignment.Gravity,
-            placement = {
-                containers.firstOrNull { it.id == ContainerIds.SEARCH }?.let { Placement.bottom(it) }
-                    ?: Placement.none()
+            properties = {
+                val side = container.globeVolumeAtOpen()
+                defaultSize = WindowContainerSize(width = side, height = side, depth = side, unit = LengthUnit.Meters)
+                resizeType = ContainerResizeType.ContentSize
+                enableMaterialBackground = false
+                volumeAlignment = VolumeAlignment.Gravity
+                defaultVolumeBasePanelType = container.debugHooks.globeBasePanel
+                placement = {
+                    containers.firstOrNull { it.id == ContainerIds.SEARCH }?.let { Placement.bottom(it) }
+                        ?: Placement.none()
+                }
             },
         ) {
             AppRoot(container) {
-                // Fixed size: the side in dp from the SDK's own meter converter (no fixed dp-per-meter ratio).
-                val side = LocalPhysicalLengthConverter.current.lengthToDp(GlobeConfig.VOLUME_M.toFloat(), LengthUnit.Meters)
+                // The side in dp from the SDK's own meter converter (no fixed dp-per-meter ratio). zoom-3d: it follows
+                // the container's globeVolumeM, so the volume can grow with the globe.
+                val volumeM by container.globeVolumeM.collectAsStateWithLifecycle()
+                val side = LocalPhysicalLengthConverter.current.lengthToDp(volumeM, LengthUnit.Meters)
                 GlobeVolume(
                     modifier =
                         Modifier.windowConstraints(

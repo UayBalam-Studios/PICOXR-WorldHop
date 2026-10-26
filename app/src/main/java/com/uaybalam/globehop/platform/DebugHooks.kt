@@ -2,6 +2,7 @@ package com.uaybalam.globehop.platform
 
 import androidx.compose.runtime.Composable
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.ecs.GlobeHandle
 
 /** A debug broadcast command (`DBG <cmd> [arg]`), handled exactly like a UI intent (TECH-03). */
@@ -25,6 +26,12 @@ interface DebugHooks {
      * emulator's fixed camera can't see it, for the Phase 3 screenshots. Always RIGHT in release builds.
      */
     val settingsSpot: SettingsSpot
+
+    /**
+     * GlobeVolume's base panel when it next opens (zoom-3d): DBG `base_panel none|default` tells the system's panel
+     * apart from the globe on the emulator. Null, the system's default, in release builds.
+     */
+    val globeBasePanel: VolumeBasePanelType?
 
     /** Declares debug-only containers (Phase 1: `webprobe`). */
     fun declareContainers(scope: SpatialAppScope)

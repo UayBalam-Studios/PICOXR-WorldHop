@@ -29,11 +29,11 @@ class TileMathTest {
     }
 
     @Test
-    fun areaAtHeathrowUsesTwelveAreaTiles() {
+    fun areaAtHeathrowUsesEighteenAreaTiles() {
         val box = RegionBox.of(TestData.airport("LHR").latLon, 2)
         val placed = TileMath.tiles(box, t2)
-        assertEquals((1..3).flatMap { row -> (10..13).map { row to it } }, cells(placed))
-        // Together they cover lat 40.97–61.97 and Δλ ± 17.511.
+        assertEquals((1..3).flatMap { row -> (9..14).map { row to it } }, cells(placed))
+        // Together they cover lat 30.97–71.97 and Δλ ± 34.709 (zoom-3d's 20° patch).
         assertTrue(placed.minOf { it.south } <= box.latMin && placed.maxOf { it.north } >= box.latMax)
         assertTrue(placed.minOf { it.west } <= box.focus.lon - box.lonHalfDeg && placed.maxOf { it.east } >= box.focus.lon + box.lonHalfDeg)
     }

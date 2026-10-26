@@ -1,0 +1,105 @@
+EVT debug_cmd cmd=level arg=2
+EVT globe_level from=3 to=2 lat=27.601 lon=-101.139 reason=debug
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=49
+EVT globe_volume m=1.52
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT plane_started
+EVT labels_planned level=2 count=42 dropped=315
+EVT cap_build level=2 prep_ms=52.93 resources_ms=1565.50 markers_ms=3990.47
+EVT globe_level_ready level=2 ms=5616 tris=5294 dots=367 labels=42 main_ms=3.82 collider=sphere
+EVT debug_cmd cmd=drag arg="0.10 0"
+EVT globe_focus lat=27.601 lon=-109.324 reason=drag
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=43
+EVT labels_planned level=2 count=41 dropped=205
+EVT cap_build level=2 prep_ms=46.33 resources_ms=1779.16 markers_ms=2994.49
+EVT globe_detail_ready level=2 lat=27.601 lon=-109.324 ms=4825
+EVT debug_cmd cmd=clear arg=from
+EVT field_cleared field=FROM
+EVT field_active field=FROM reason=user
+EVT route_hidden reason=cleared
+EVT trip_saved
+EVT debug_cmd cmd=field arg=from
+EVT field_active field=FROM reason=user
+EVT labels_planned level=0 count=2 dropped=0
+EVT debug_cmd cmd=type arg=jfk
+EVT suggestions field=FROM query=jfk count=1 first=JFK ms=5.83
+EVT debug_cmd cmd=suggest arg=1
+EVT airport_selected field=FROM iata=JFK source=search
+EVT globe_level from=2 to=0 lat=31.004 lon=-81.004 reason=route
+EVT route_shown from=JFK to=CUN km=2505.69
+EVT trip_saved
+EVT globe_volume m=0.70
+EVT globe_level_ready level=0 ms=993 tris=23288 dots=1150 labels=2 main_ms=0.00 collider=sphere
+EVT labels_planned level=2 count=40 dropped=206
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT globe_focus lat=31.004 lon=-81.004 reason=route
+EVT labels_planned level=0 count=3 dropped=0
+EVT plane_loaded ms=1008 thread=io
+EVT plane_started
+EVT debug_cmd cmd=tap arg="40.640 -73.779"
+EVT globe_pick lat=40.640 lon=-73.779 level=0 candidates=14 result=list
+EVT candidate_list_shown count=5
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT debug_cmd cmd=cancel_list arg=-
+EVT candidate_list_dismissed reason=cancel
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=open_globe arg=-
+EVT globe_open_requested reason=debug
+EVT globe_opened ms=603
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=41
+EVT probe_mesh_thread main_ms=1.72 mesh_ms=1939.97 texture_ms=1005.17 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=6605 tris=23284 textures=1
+EVT plane_loaded ms=978 thread=io
+EVT plane_started
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=level arg=3
+EVT globe_level from=0 to=3 lat=31.004 lon=-81.004 reason=debug
+EVT debug_cmd cmd=open_globe arg=-
+EVT globe_open_requested reason=debug
+EVT globe_opened ms=652
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT globe_volume m=2.12
+EVT basemap_ready source=tiles ms=37
+EVT globe_volume_size w_m=2.12 h_m=2.12
+EVT probe_mesh_thread main_ms=2.02 mesh_ms=1938.17 texture_ms=995.15 resources_thread=default off_main_error=-
+EVT globe_volume_size w_m=2.12 h_m=2.12
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=3 ms=6652 tris=23284 textures=1
+EVT region_texture_composed level=3 tiles=9 w=2048 h=1740 ms=29
+EVT plane_loaded ms=990 thread=io
+EVT plane_started
+EVT labels_planned level=3 count=42 dropped=227
+EVT cap_build level=3 prep_ms=32.28 resources_ms=1967.23 markers_ms=3012.94
+EVT globe_level_ready level=3 ms=5018 tris=4694 dots=267 labels=42 main_ms=4.49 collider=sphere
+EVT debug_cmd cmd=clear arg=from
+EVT field_cleared field=FROM
+EVT route_hidden reason=cleared
+EVT trip_saved
+EVT debug_cmd cmd=field arg=from
+EVT field_active field=FROM reason=user
+EVT labels_planned level=0 count=2 dropped=0
+EVT debug_cmd cmd=type arg=tij
+EVT suggestions field=FROM query=tij count=2 first=TIJ ms=4.24
+EVT labels_planned level=3 count=41 dropped=228
+EVT debug_cmd cmd=suggest arg=1
+EVT airport_selected field=FROM iata=TIJ source=search
+EVT globe_level from=3 to=0 lat=27.601 lon=-101.139 reason=route
+EVT route_shown from=TIJ to=CUN km=3234.77
+EVT labels_planned level=0 count=1 dropped=0
+EVT trip_saved
+EVT globe_volume m=0.70
+EVT globe_level_ready level=0 ms=1003 tris=23286 dots=1150 labels=1 main_ms=0.00 collider=sphere
+EVT debug_cmd cmd=level arg=0
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT globe_focus lat=27.601 lon=-101.139 reason=route
+EVT labels_planned level=0 count=3 dropped=0
+EVT plane_loaded ms=998 thread=io
+EVT plane_started

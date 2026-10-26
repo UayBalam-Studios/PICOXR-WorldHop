@@ -15,7 +15,6 @@ import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
-import com.uaybalam.globehop.core.mesh.CapMeshBuilder
 import com.uaybalam.globehop.core.trip.Field
 import com.pico.spatial.core.math.Quat as SdkQuat
 
@@ -59,7 +58,7 @@ class PinAssembler(private val geometry: GlobeGeometry) {
         if (!frame.isCap) return n * geometry.r0M to n
         val u = GlobeMath.toView(frame.focus, n)
         if (!VisibleSet.drawnOnCap(frame.level, u)) return null
-        return CapMeshBuilder.center(frame.level, geometry) + u * LevelSpecs[frame.level].surfaceRadiusM(geometry) to u
+        return u * LevelSpecs[frame.level].surfaceRadiusM(geometry) to u
     }
 
     private fun create(frame: MarkerFrame, color: Int): Pin {

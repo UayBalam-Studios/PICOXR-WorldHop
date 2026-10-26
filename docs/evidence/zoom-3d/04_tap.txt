@@ -1,0 +1,5 @@
+10-25 23:37:43.182  4202  4202 I GlobeHop: EVT debug_cmd cmd=tap arg="40.64 -73.78"
+10-25 23:37:43.185  4202  4202 I GlobeHop: EVT globe_pick lat=40.640 lon=-73.780 level=2 candidates=9 result=list
+10-25 23:37:43.185  4202  4202 I GlobeHop: EVT candidate_list_shown count=5
+10-25 23:37:44.764  4202  4202 I GlobeHop: EVT debug_cmd cmd=cancel_list arg=-
+10-25 23:37:44.765  4202  4202 I GlobeHop: EVT candidate_list_dismissed reason=cancel

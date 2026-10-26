@@ -1,0 +1,27 @@
+10-25 23:37:27.583  4202  4202 I GlobeHop: EVT debug_cmd cmd=clear arg=to
+10-25 23:37:27.583  4202  4202 I GlobeHop: EVT field_cleared field=TO
+10-25 23:37:27.674  4202  4202 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 23:37:27.759  4202  4202 I GlobeHop: EVT labels_planned level=2 count=40 dropped=115
+10-25 23:37:27.792  4202  4202 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 23:37:28.092  4202  4202 I GlobeHop: EVT trip_saved
+10-25 23:37:28.462  4202  4202 I GlobeHop: EVT debug_cmd cmd=clear arg=from
+10-25 23:37:28.462  4202  4202 I GlobeHop: EVT field_cleared field=FROM
+10-25 23:37:28.462  4202  4202 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 23:37:28.514  4202  4202 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 23:37:28.591  4202  4202 I GlobeHop: EVT labels_planned level=2 count=40 dropped=115
+10-25 23:37:28.964  4202  4202 I GlobeHop: EVT trip_saved
+10-25 23:37:29.028  4202  4202 I GlobeHop: EVT debug_cmd cmd=field arg=from
+10-25 23:37:29.028  4202  4202 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 23:37:30.581  4202  4202 I GlobeHop: EVT debug_cmd cmd=type arg=jfk
+10-25 23:37:30.711  4202  4202 I GlobeHop: EVT suggestions field=FROM query=jfk count=1 first=JFK ms=9.68
+10-25 23:37:31.471  4202  4202 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 23:37:31.471  4202  4202 I GlobeHop: EVT airport_selected field=FROM iata=JFK source=search
+10-25 23:37:31.472  4202  4202 I GlobeHop: EVT field_active field=TO reason=auto
+10-25 23:37:31.575  4202  4202 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 23:37:31.658  4202  4202 I GlobeHop: EVT labels_planned level=2 count=40 dropped=115
+10-25 23:37:31.885  4202  4202 I GlobeHop: EVT globe_focus lat=40.639 lon=-73.779 reason=search
+10-25 23:37:31.902  4202  4270 I GlobeHop: EVT region_texture_composed level=2 tiles=6 w=1728 h=1260 ms=17
+10-25 23:37:31.977  4202  4202 I GlobeHop: EVT trip_saved
+10-25 23:37:32.090  4202  4202 I GlobeHop: EVT labels_planned level=2 count=41 dropped=115
+10-25 23:37:32.091  4202  4202 I GlobeHop: EVT cap_build level=2 prep_ms=20.79 resources_ms=67.77 markers_ms=116.28
+10-25 23:37:32.094  4202  4202 I GlobeHop: EVT globe_detail_ready level=2 lat=40.639 lon=-73.779 ms=209

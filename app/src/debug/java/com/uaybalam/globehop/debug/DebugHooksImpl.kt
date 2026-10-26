@@ -12,6 +12,7 @@ import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
+import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
@@ -64,6 +65,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /** DBG `settings_spot right|above|default` (a debug addition, not persisted); read when SettingsWindow next opens. */
     override var settingsSpot = SettingsSpot.RIGHT
+        private set
+
+    /** DBG `base_panel none|default` (zoom-3d, not persisted); read when GlobeVolume next opens. */
+    override var globeBasePanel: VolumeBasePanelType? = null
         private set
 
     override fun install(container: AppContainer) {
@@ -152,6 +157,11 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "clear_recents" -> c.recents.clear()
             "kill_now" -> Process.killProcess(Process.myPid())
             "settings_spot" -> SettingsSpot.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { settingsSpot = it } ?: ignored(command)
+            "base_panel" ->
+                VolumeBasePanelType.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { type ->
+                    globeBasePanel = type
+                    GhLog.evt("debug_base_panel", "type" to type.name)
+                } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
@@ -160,6 +170,11 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_blend" -> blendProbe.toggle(globe)
             "probe_hover" -> setHover(arg == ON)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
+            "volume" ->
+                arg?.toFloatOrNull()?.takeIf { it > 0f }?.let { meters ->
+                    c.globeVolumeM.value = meters
+                    GhLog.evt("debug_volume", "m" to meters)
+                } ?: ignored(command)
             "basemap" -> arg?.takeIf(c.basemapSource::use)?.let { GhLog.evt("basemap_selected", "source" to it) } ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
@@ -316,7 +331,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
-                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search", "recent",
+                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear",
             )

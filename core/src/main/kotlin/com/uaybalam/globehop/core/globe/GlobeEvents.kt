@@ -32,10 +32,20 @@ object GlobeEvents {
             "reason" to reason.code,
         )
 
+    /** `globe_detail_ready level lat lon ms` (zoom-3d): a cap's detail patch refreshed where the focus went. */
+    fun detailReady(level: Int, focus: LatLon, ms: Long): Evt =
+        evt(
+            "globe_detail_ready",
+            "level" to level,
+            "lat" to LatLonValue(focus.lat),
+            "lon" to LatLonValue(focus.lon),
+            "ms" to ms,
+        )
+
     /** `route_shown from to km` (FR-17), the distance with 2 decimals. */
     fun routeShown(route: Route): Evt = evt("route_shown", "from" to route.from.iata, "to" to route.to.iata, "km" to route.km)
 
-    /** `route_hidden reason=level|cleared` (FR-17). */
+    /** `route_hidden reason=cleared` (FR-17); the route no longer hides by level (zoom-3d). */
     fun routeHidden(reason: String): Evt = evt("route_hidden", "reason" to reason)
 
     /** `spin state=on|off reason` (FR-16). */

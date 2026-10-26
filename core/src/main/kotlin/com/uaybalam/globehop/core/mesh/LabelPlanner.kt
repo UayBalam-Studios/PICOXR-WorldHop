@@ -89,7 +89,7 @@ object LabelPlanner {
     /**
      * The labels of cap [level] centered on [focus], in view coordinates relative to the content center. From and To
      * come first, placed as at L0 on the cap's sphere and never dropped; one that would cross the label box
-     * (|x|, |y| ≤ DISPLAY_HALF_W_M + LABEL_BOX_MARGIN_M) is shifted back inside it. Then the IATA labels, by tier,
+     * (|x|, |y| ≤ the detail patch's half width + LABEL_BOX_MARGIN_M) is shifted back inside it. Then the IATA labels, by tier,
      * then by angle from the focus: each sits LABEL_OFFSET_M right of its dot, LABEL_LIFT_M above the surface. One is
      * kept when its rectangle in the view's x/y plane keeps LABEL_GAP_M from every kept label and pin head, stays
      * inside the label box, and fewer than MAX_LABELS IATA labels are kept; otherwise it's dropped.
@@ -104,8 +104,8 @@ object LabelPlanner {
         labelScale: Double = 1.0,
     ): LabelPlan {
         val orientation = GlobeMath.orientation(focus)
-        val frame = Frame(orientation, CapMeshBuilder.center(level, geometry), LevelSpecs[level].surfaceRadiusM(geometry), viewFrame = true)
-        val limit = geometry.displayHalfWM + LabelConfig.LABEL_BOX_MARGIN_M * geometry.scale
+        val frame = Frame(orientation, Vec3.ZERO, LevelSpecs[level].surfaceRadiusM(geometry), viewFrame = true)
+        val limit = LevelSpecs[level].patchHalfWidthM(geometry) + LabelConfig.LABEL_BOX_MARGIN_M * geometry.scale
         val gap = LabelConfig.LABEL_GAP_M * geometry.scale
         val kept = pinLabels(from, to, frame, geometry, labelScale).map { keepInside(it, limit) }.toMutableList()
         val obstacles = kept.map(::rect).toMutableList()

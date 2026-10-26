@@ -1,0 +1,18 @@
+10-25 23:38:00.010  4202  4202 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 23:38:00.010  4202  4202 I GlobeHop: EVT globe_level from=2 to=0 lat=40.639 lon=-73.779 reason=debug
+10-25 23:38:00.619  4202  4202 I GlobeHop: EVT globe_level_ready level=0 ms=609 tris=23286 dots=1150 labels=1 main_ms=0.00 collider=sphere
+10-25 23:38:02.293  4202  4202 I GlobeHop: EVT debug_cmd cmd=clear arg=from
+10-25 23:38:02.293  4202  4202 I GlobeHop: EVT field_cleared field=FROM
+10-25 23:38:02.293  4202  4202 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 23:38:02.358  4202  4202 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 23:38:02.800  4202  4202 I GlobeHop: EVT trip_saved
+10-25 23:38:02.868  4202  4202 I GlobeHop: EVT debug_cmd cmd=field arg=from
+10-25 23:38:02.868  4202  4202 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 23:38:04.452  4202  4202 I GlobeHop: EVT debug_cmd cmd=type arg=nrt
+10-25 23:38:04.579  4202  4202 I GlobeHop: EVT suggestions field=FROM query=nrt count=1 first=NRT ms=5.25
+10-25 23:38:05.488  4202  4202 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 23:38:05.488  4202  4202 I GlobeHop: EVT airport_selected field=FROM iata=NRT source=search
+10-25 23:38:05.488  4202  4202 I GlobeHop: EVT field_active field=TO reason=auto
+10-25 23:38:05.591  4202  4202 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 23:38:05.991  4202  4202 I GlobeHop: EVT trip_saved
+10-25 23:38:06.151  4202  4202 I GlobeHop: EVT globe_focus lat=35.769 lon=140.389 reason=search

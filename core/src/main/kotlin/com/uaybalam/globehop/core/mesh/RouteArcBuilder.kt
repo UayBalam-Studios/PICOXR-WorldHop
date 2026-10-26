@@ -35,17 +35,21 @@ class RouteArc(
     }
 }
 
-/** The route's arc and its tube (FR-17, pure), in the globe frame: L0Group's rotation turns them. */
+/**
+ * The route's arc and its tube (FR-17, pure), in the globe frame: L0Group's rotation turns them. On the grown globe
+ * (zoom-3d) L0Group also scales them, so [arc] and [tube] take a `shrink` (1 / the globe's scale) that keeps the arc's
+ * height and the tube's radius the same size in the world at every level.
+ */
 object RouteArcBuilder {
     /** h for a route of [km]: ARC_H_MIN_M + 0.030 · d / 20015.1 km, at most ARC_H_MAX_M, scaled with the volume. */
     fun heightM(km: Double, geometry: GlobeGeometry = GlobeGeometry()): Double =
         min(RouteConfig.ARC_H_MAX_M, RouteConfig.ARC_H_MIN_M + RouteConfig.ARC_H_SLOPE_M * km / RouteConfig.HALF_EARTH_KM) * geometry.scale
 
-    fun arc(from: LatLon, to: LatLon, geometry: GlobeGeometry = GlobeGeometry()): RouteArc {
+    fun arc(from: LatLon, to: LatLon, geometry: GlobeGeometry = GlobeGeometry(), shrink: Double = 1.0): RouteArc {
         val a = GlobeMath.unit(from)
         val b = GlobeMath.unit(to)
         val km = Geo.distanceKm(from, to)
-        val height = heightM(km, geometry)
+        val height = heightM(km, geometry) * shrink
         val segments = RouteConfig.ARC_SEGMENTS
         val points = DoubleArray((segments + 1) * AXES)
         for (i in 0..segments) {
@@ -68,9 +72,10 @@ object RouteArcBuilder {
         segments: Int = RouteConfig.ARC_SEGMENTS,
         geometry: GlobeGeometry = GlobeGeometry(),
         windingCcw: Boolean = GlobeConfig.WINDING_CCW,
+        shrink: Double = 1.0,
     ): MeshData {
         val sides = RouteConfig.ARC_TUBE_SIDES
-        val radius = RouteConfig.ARC_TUBE_R_M * geometry.scale
+        val radius = RouteConfig.ARC_TUBE_R_M * geometry.scale * shrink
         val rings = segments + 1
         val positions = FloatArray(rings * sides * AXES)
         val normals = FloatArray(positions.size)

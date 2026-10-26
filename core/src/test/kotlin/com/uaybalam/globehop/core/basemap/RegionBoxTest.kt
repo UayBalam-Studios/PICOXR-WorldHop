@@ -28,15 +28,19 @@ class RegionBoxTest {
 
     @Test
     fun areaAtHeathrow() {
+        // zoom-3d: Area's patch reaches 20° from the focus.
         val box = RegionBox.of(TestData.airport("LHR").latLon, level = 2)
-        assertEquals(40.97, box.latMin, 5e-3)
-        assertEquals(61.97, box.latMax, 5e-3)
-        assertEquals(17.511, box.lonHalfDeg, 5e-4)
+        assertEquals(30.97, box.latMin, 5e-3)
+        assertEquals(71.97, box.latMax, 5e-3)
+        assertEquals(34.709, box.lonHalfDeg, 5e-4)
+        // 69.4° × 41° at 60 px per degree is capped at REGION_MAX_PX both ways.
+        assertEquals(2048 to 2048, box.bitmapSize(2))
     }
 
     @Test
     fun closeUpAtJfk() {
-        assertEquals(693 to 480, RegionBox.of(TestData.airport("JFK").latLon, level = 3).bitmapSize(3))
+        // zoom-3d: Close-up's 14° patch: 39.5° × 29° at 60 px per degree, the width capped at REGION_MAX_PX.
+        assertEquals(2048 to 1740, RegionBox.of(TestData.airport("JFK").latLon, level = 3).bitmapSize(3))
     }
 
     @Test
@@ -53,9 +57,10 @@ class RegionBoxTest {
     @Test
     fun theGraticuleGetsFinerAsTheBoxShrinks() {
         val equator = LatLon(0.0, 0.0)
-        // Spans of 61°, 21° and 8°.
+        // Spans of 61°, 41° and 29° (zoom-3d's patches), then a 10° box.
         assertEquals(10, BasemapConfig.gridStepDeg(RegionBox.of(equator, 1).latSpan))
-        assertEquals(5, BasemapConfig.gridStepDeg(RegionBox.of(equator, 2).latSpan))
-        assertEquals(1, BasemapConfig.gridStepDeg(RegionBox.of(equator, 3).latSpan))
+        assertEquals(10, BasemapConfig.gridStepDeg(RegionBox.of(equator, 2).latSpan))
+        assertEquals(5, BasemapConfig.gridStepDeg(RegionBox.of(equator, 3).latSpan))
+        assertEquals(1, BasemapConfig.gridStepDeg(RegionBox(equator, latHalfDeg = 5.0, lonHalfDeg = 5.0).latSpan))
     }
 }

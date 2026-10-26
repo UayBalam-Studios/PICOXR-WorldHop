@@ -10,6 +10,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
 | 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
 | 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
+| Zoom-3D prototype (branch `zoom-3d`) | Iteration 2 checked on the emulator (2026-10-26): every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live. The human decides on the headset whether it replaces the lenses |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1013,3 +1014,218 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 6 (Polish, performance & accessibility).
+
+## Zoom-3D prototype — the globe grows when you zoom (branch `zoom-3d`, 2026-10-25)
+
+Iteration 1 grew the globe past the 0.70 m volume, which clipped it. Iteration 2 (2026-10-26, below it) replaced that with the whole globe in a volume that grows with each level; its device steps replace iteration 1's.
+
+### Iteration 1 — the globe grows past the volume (2026-10-25)
+
+#### Why
+Before Phase 6 the human asked for a globe that stays 3D at every zoom level and grows as you zoom. Today a zoom swaps the sphere for a flat-looking lens (a 30°, 10° or 3.5° slice of a bigger sphere). A drag at a lens doesn't move anything until release, when the lens is rebuilt.
+
+The human's decisions (2026-10-25):
+- the globe grows past the 0.70 m volume, which clips it;
+- the change is a branch prototype, so main keeps the lenses;
+- the imagery is sharp from the start.
+
+The plan is in CLAUDE.md ("Zoom-3D prototype").
+
+#### Done
+- **Branch** `zoom-3d`, from main at `d9199aa`.
+- **`:core`.**
+  - `globe/ZoomGeometry`: each level's sphere is the one its lens was cut from: R_k = 0.60, 1.73 and 4.92 m, centered at the 0.20 m apex − R_k. It also gives the eased growth between levels and `patchTransform`, the transform that hangs a view-built patch on the turning globe. Config adds `ZOOM_GROW_MS` (600) and `BASE_SINK_M` (0.003).
+  - **GlobeReducer.**
+    - Drags turn the globe live at every level, on the level's sphere.
+    - Fly-tos animate at caps too.
+    - When a cap's focus moves without a transition (a drag end, a landed fly-to, DBG `focus`), the reducer emits the non-blocking `GlobeEffect.RefreshDetail`.
+    - The pan-on-release, `PAN_MAX_FRAC` and `FocusReason.PAN` are gone.
+  - `GlobeEvents.detailReady`.
+  - **Tests:**
+    - ZoomGeometryTest (6, new);
+    - CapDragTest (8, replacing PanTest's 7);
+    - three cap tests in GlobeReducerZoomTest rewritten.
+- **`:app`.**
+  - **GlobeAssembler:** `applyZoom` sets L0Group's scale and center in place. Taps land on an unscaled hit sphere rebuilt per level. L0's markers sit in their own group.
+  - **LevelDirector.**
+    - A level change hides the outgoing markers, then grows the globe while the new patch builds.
+    - Then it crossfades the patch in.
+    - Refreshes build alongside and swap in at once, only while no level change runs.
+  - **CapGroup:** the patch carries no collider, and its markers sit in a group that hides during a growth.
+  - **GlobeViewModel and GlobeSession:**
+    - the focus is applied live at every level;
+    - RefreshDetail is routed to the director;
+    - the fly-to fix (below).
+- **Fly-to fix (a Phase 5 bug, on main too).**
+  - Choosing one airport sends its fly-to; then the trip's SetRoute stopped that flight at its start, so the globe never flew to a single airport (FR-11).
+  - Phase 5's checks always completed a pair, so they never caught it.
+  - `GlobeSession.interruptsFlight` now lets only a new route interrupt a flight.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, and all 252 tests in 43 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 65.0 MB.
+
+#### Emulator verification
+`emulator-5554`, with the final APK. The Mac's screen locked during the runs, so part of the final run went at 2–4 FPS and the rest at 60 FPS. Partway through, the emulator's camera was moved (the human's own use), so later frames are cropped around the globe's new place and enlarged 2×.
+
+| Check | Result | Evidence (docs/evidence/zoom-3d/) |
+| --- | --- | --- |
+| Levels | `zoom in` ×3 and `zoom out` ×3, then DBG `level 1–3`, at LHR: each `globe_level` is followed by `globe_level_ready … collider=sphere`. Each crop shows the grown globe clipped to the volume with the level's sharp patch: Europe at Region, the British Isles at Area, southern England at Close-up | 01_levels.txt, 01_L0*.png, 01_L1.png–01_L3.png, 01_zoom.mp4 |
+| Drags at Area | DBG `drag "0.10 0"` → `globe_focus lat=51.470 lon=-3.776 reason=drag` → `globe_detail_ready level=2 … ms=194`; `drag "0 0.08"` → `lat=48.817` → `ms=199`. No `globe_level` for either | 02_drag.txt, 02_before.png, 02_turned.png, 02_refreshed.png |
+| Fly-to at Area | Both fields cleared, From = JFK → `globe_focus lat=40.639 lon=-73.779 reason=search` → `globe_detail_ready level=2 lat=40.639 lon=-73.779 ms=209`; the crop shows the US Northeast with its dots and labels | 03_fly.txt, 03_jfk.png |
+| Tap at Area | DBG `tap "40.64 -73.78"` → `globe_pick … level=2 candidates=9 result=list` | 04_tap.txt |
+| One airport at L0 | From = NRT alone → `globe_focus lat=35.769 lon=140.389 reason=search` (the fly-to fix) | 05_fly_L0.txt |
+| Route | TIJ, then CUN → `route_shown from=TIJ to=CUN km=3234.77`, `globe_focus … reason=route`, `plane_started`; the crop shows the L0 globe with the arc | 06_route.txt, 06_L0_route.png |
+| Memory (PERF-08) | 220,330 KB at L0 with the route, 221,352 KB at L2, 217,510 KB at L3: at most baseline + 75 MiB | meminfo_L0.txt, meminfo_L2.txt, meminfo_L3.txt |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+all_events.txt holds every EVT line of the final run. The first run's 60 FPS timings are in 00_first_run_60fps.txt. Afterwards the trip was TIJ → CUN at the Globe level again, with Auto-rotate on.
+
+#### Recorded values (60 FPS)
+- **Growth.** `globe_level_ready` is 602–614 ms: the 600 ms growth, with the patch attaching as it ends.
+- **Patch build.** It finishes inside the growth: `prep_ms` 19–43, `resources_ms` 45–116, `markers_ms` 65–106, so 130–270 ms in all. That's well under Phase 4's lens builds on this emulator.
+- **Refreshes** after a drag or a fly-to take 189–211 ms. The globe turns at once; only the patch's sharpness and markers wait.
+- **Launch:** `globe_ready` 739 ms; meshes 110 ms, the texture 183 ms.
+
+#### Departures from the PRD, if it's merged
+- **FR-08/FR-09:** caps become the grown sphere plus a detail patch.
+- **FR-11:**
+  - cap drags turn live, with no pan-on-release and no 0.27 m clamp, and log `globe_focus reason=drag`;
+  - cap fly-tos animate;
+  - DBG `focus` at a cap turns at once.
+- **FR-12:** the growth replaces the crossfade between groups.
+- **PERF-03:** it measures `globe_level_ready`, which now includes the 600 ms growth by design. If it's merged, PERF-03 should measure the build, or ZOOM_GROW_MS should shrink.
+- **SP-05:** the grown base sphere crosses the volume at L1–L3, and the volume clips it.
+- **SP-06:** the hit sphere replaces the cap's static-mesh collider.
+- **§5.7:** `globe_detail_ready` is new, and `globe_level_ready … collider=sphere` shows at every level.
+
+#### Known issues
+- **Clipping.** The knowledge base warns that objects straddling a volume's edge in steady state trigger costly clipping. The grown globe always does at caps; the headset's perf capture decides. The fallback is a section of the sphere instead of the whole one.
+- **The window's corners** beyond the patch show the coarser base imagery.
+- **Markers.** They're hidden during the 600 ms growth, and a refreshed patch pops in rather than fading.
+- **Per-frame allocations.** The growth allocates a `Pose` and two SDK vectors per frame (Phase 6's audit).
+- **The emulator** can't send real pinches or live drags: DBG `drag` is one step, so smoothness and feel are headset checks.
+
+Iteration 1's device steps and next step are replaced by iteration 2's.
+
+### Iteration 2 — the whole globe in a growing volume (2026-10-26)
+
+#### Why
+After iteration 1 the human asked for two more things: fix the clipping, and show the airplane at every zoom level. A porthole came first and was rejected: "I need to see the entire globe… Couldn't we also just increase the volume of the window that holds our globe?" The human then chose "Re-tune zoom to fit":
+- the volume grows with each zoom step, and the globe grows inside it, always whole and round;
+- the accepted trade-off: Close-up is less magnified, and dense airport clusters are picked from the candidate list.
+
+#### First: the route on iteration 1's clipped globe
+The route and plane were turned on at every level before the clipping was fixed. On iteration 1's globe, the volume cut the arc square at Region and Area (20_clip_test.txt, 20_L1_clipped.png, 21_L2_clipped_route.png). With the porthole below, `plane_started` logged at every level (10_porthole_route.txt, 13_L2_plane.mp4).
+
+#### Tried and rejected: a porthole
+- A round portal disc at the volume's front showed the grown globe through a circle. It used `PortalComponent` and `PortalMaterial` on the disc and `PortalWorldComponent` on a world entity. The disc's mesh came from `MeshResource.createPlane(width, height, cornerRadius)`; the portal page's `createPanel` is outdated.
+- From the emulator's high camera, the flat disc showed black at Region (22_L1_porthole.png, 23_L2_porthole.png).
+- **An undocumented quirk:** adding `PortalWorldComponent`, then removing it, made the volume stop clipping that subtree (24_L2_unclipped_quirk.png). Never rely on it.
+- All of it is gone: the PORTHOLE_* constants, the world entity, `GlobeHandle.allowPorthole` and DBG `porthole`.
+
+#### The volume can grow (probe)
+- `Modifier.windowConstraints` with min = max on all three axes (`ContainerResizeType.ContentSize`) resizes GlobeVolume live, about its center (30_volume_probe.txt, 30_L1_volume_1.4m.png, 31_L2_volume_2.16m.png).
+- The emulator's maximum is 2,700 dp = 2.16 m on every axis. The system's container log shows `max size(5400, 5400, 5400)` px at density 320; DBG `volume 2.2` gives 2.16 m, and `volume 4.0` changes nothing.
+
+#### Done
+- **Levels** (`LevelSpec`). Each level is a whole sphere, centered in its own volume.
+
+  | Level | Sphere radius | Volume | Patch half-angle θ_k | Patch across | Focus latitude limit | Pick radius on the ground |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Globe | 0.28 m | 0.70 m | — | — | 70° | 455 km |
+  | Region | 0.45 m | 1.02 m | 30° | 0.45 m | 59° | 283 km |
+  | Area | 0.70 m | 1.52 m | 20° | 0.48 m | 69° | 182 km |
+  | Close-up | 1.00 m | 2.12 m | 14° | 0.48 m | 75° | 127 km |
+
+  - Region and Area take 1.02 m and 1.52 m, not 1.0 m and 1.5 m. On the tallest arc (SFO → SIN), the plane at the apex reached 3 mm into SP-05's 2 cm margin.
+  - Close-up grows the globe 3.6×; the lenses magnified 17.5×.
+- **`:core`.**
+  - `LevelSpec` gains `radiusM`, `volumeM`, and per geometry `volumeM`, `boundsHalfM` and `patchHalfWidthM`.
+  - **`ZoomGeometry`:** `Pose(scale)` only. The radius moves in log space, eased; the center never moves. `patchTransform` is rotation Oᵀ and scale 1/s.
+  - CapMeshBuilder, DotMeshBuilder, LabelPlanner and GlobePicker build and pick on the R_k sphere centered at the content center. `CapMeshBuilder.center` is gone.
+  - **Config.** GlobeConfig loses DISPLAY_HALF_W_M, PANEL_DISPLAY_HALF_W_M, CAP_APEX_Z_M and the PORTHOLE_* constants; GlobeGeometry loses `displayHalfWM` and `capApexZM`.
+  - `BoundsCheck.isInside` takes the level, so each level's meshes are checked against its own volume.
+  - **The route at every level** (the human's ask). `RouteArcBuilder.arc` and `tube` take `shrink`, 1 / the globe's scale, so the arc, tube and plane keep their world size on a grown globe. `routeShown` is true whenever there's a route, and `route_hidden` now only means cleared.
+- **`:app`.**
+  - **Volume size.** `AppContainer.globeVolumeM` drives the globe's `windowConstraints` on all three axes.
+    - LevelDirector's new `onVolume` asks for the larger level's size before a growth and the smaller one after a shrink, so the sphere never meets the walls. GlobeViewModel logs each request (`globe_volume m`).
+    - The globe container uses the `WindowContainer(id, form, properties = { … })` overload, which the SDK reads at each open. `AppContainer.globeVolumeAtOpen()` sizes it for the session's level, which can change while it's closed (route framing, DBG `level`).
+  - **GlobeAssembler.** `applyZoom` sets L0Group's scale only. The hit sphere sits at the content center with radius R_k. The world entity and the porthole are gone.
+  - **The route.** RouteAssembler rebuilds the arc and plane when the globe's scale changes. The route steps aside during a growth (`onGrowing`) and comes back sized for the new scale.
+  - `tapAt` picks from where the globe is drawn now (`AutoSpin.focusAt`).
+  - **Debug.** DBG `volume <m>` (`debug_volume m`), and DBG `base_panel none|default` (`debug_base_panel type`, read at the next open). `globe_volume_size w_m h_m` logs each resize after the first.
+  - **"Show globe" is a button** (the human's ask, 2026-10-26: a clear way back to a closed globe). While GlobeVolume is closed, SearchWindow's row 3 shows a neutral `Button` with the globe icon and "Show globe", as SP-09 and UI-01's tertiary Button ask. It was a small text `Link` before. DBG `show_globe` runs the button's handler (`globe_open_requested reason=button`).
+- **Tests.**
+  - New: LevelSpecTest +2, BoundsTest +2 (the grown globe and the route on it, per level), RouteArcTest +1.
+  - Rewritten: ZoomGeometryTest (7 tests).
+  - Updated for the new sizes: CapMeshBuilderTest, CapDragTest, VisibleSetTest, PickResolverTest, RegionBoxTest and TileMathTest. GlobeReducerRouteTest covers the route at every level.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, and all 258 tests in 43 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 62.0 MB.
+
+#### Emulator verification
+`emulator-5554`, Mac unlocked. Most runs went at 2–4 FPS because the emulator's window was hidden; the 60 FPS run is labeled. The trip is TIJ → CUN at the Globe level again, with Auto-rotate on.
+
+| Check | Result | Evidence (docs/evidence/zoom-3d/) |
+| --- | --- | --- |
+| Levels | `zoom in` ×3 and `zoom out` ×3 around the TIJ → CUN midpoint. `globe_volume m=1.02`, `1.52` and `2.12` follow each `globe_level` on the way in; `1.52`, `1.02` and `0.70` come as each shrink ends. `plane_started` logs at every level. Region and Area show the whole round globe with its patch, dots, labels and the arc; Close-up, see Known issues | 40_levels.txt, 40_L0.png, 41_L1.png, 42_L2.png, 43_L3.png |
+| Container size | The system's container log reads 1750, 3800 and 5300 px at density 320 on all three axes: 0.70, 1.52 and 2.12 m | — |
+| Drag at Area | DBG `drag "0.10 0"` → `globe_focus lat=27.601 lon=-109.324 reason=drag` (0.10 / 0.70 rad = 8.185°) → `globe_detail_ready level=2` | 45_interactions.txt, 45_L2_dragged.png, 60_levels_60fps.txt |
+| Fly-to at Area | To cleared, From = JFK → `globe_focus lat=40.639 lon=-73.779 reason=search` → `globe_detail_ready level=2 lat=40.639` | 46_fly_reopen.txt, 46_L2_jfk.png |
+| Tap at Area | DBG `tap "40.640 -73.779"` → `globe_pick … level=2 candidates=18 result=list`, `candidate_list_shown count=5`: the trade-off | 46_fly_reopen.txt |
+| Reopen at a cap | Close and open at Area → `probe_container id=globe size=1900x1900 unit=dp w_m=1.52`; at Close-up, 2650 × 2650. No resize after the open | 50_reopen_panel.txt |
+| Level change while closed | Route framed while closed at Area (`globe_level from=2 to=0 … reason=route`) → it opens at 875 × 875. DBG `level 3` while closed → it opens at 2650 × 2650 | 53_closed_level_change.txt |
+| "Show globe" | DBG `close_globe` → `globe_closed`, and row 3 shows the button. DBG `show_globe` → `globe_open_requested reason=button` → `globe_opened` → `globe_ready`, and the button is gone | 55_show_globe.txt, 55_show_globe_closed.png, 55_show_globe_reopened.png |
+| Memory (PERF-08) | 224,151 KB at Area and 233,902 KB at Close-up: at most baseline + 87.7 MiB, within + 150 MB | 49_meminfo_L2.txt, 49_meminfo_L3.txt |
+| Errors | Empty crash buffer; no GlobeHop and no Scene Inspector replacement lines. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+#### Recorded values (60 FPS)
+- **Growth.** `globe_level_ready` is 602–624 ms: the 600 ms growth, with the patch attaching as it ends.
+- **Patch build.** It finishes inside the growth: `prep_ms` 28–56, `resources_ms` 90–147 and `markers_ms` 101–150, so 225–350 ms in all. The main thread spends 0.88–1.54 ms per patch.
+- **Region textures.**
+  - Region: 1614 × 1389 from 9 tiles in 23–31 ms.
+  - Area: 2048 × 2048 from 16 tiles in 40–42 ms.
+  - Close-up: 2030 × 1740 from 9 tiles in 24 ms.
+- **A refresh** after a drag at Area takes 284 ms.
+- **Recording.** 60_zoom_fit.mp4 (1080 px, 30 fps). That launch placed the globe at the frame's bottom edge.
+
+#### Departures from the PRD, if it's merged
+- **FR-08/FR-09:** each level is a whole sphere in a volume grown to fit, with a detail patch of θ_k = 30°, 20° and 14° (the table above). The lens table (R_k = DISPLAY_HALF_W_M / sin θ_k, apex at 0.20 m) goes.
+- **SP-02:** GlobeVolume's size follows the level; it was a fixed 0.70 m cube.
+- **SP-05:** each level's meshes stay inside that level's volume.
+- **FR-10:** the pick radius covers more ground at caps (283, 182 and 127 km), so candidate lists come up more often.
+- **FR-17:** the route shows at every level.
+- **§5.7:** `globe_volume m` and `globe_volume_size w_m h_m` are new; debug builds add `debug_volume m` and `debug_base_panel type`.
+- FR-11, FR-12, PERF-03 and SP-06 as in iteration 1.
+
+#### Known issues
+- **Close-up meets the emulator's floor.**
+  - GlobeVolume opens under SearchWindow (`Placement.bottom`), with its center about 0.85 m above the emulator room's floor, and it grows about its center.
+  - Area's 0.70 m globe clears the floor. Close-up's 1.0 m globe reaches about 15 cm below it, and the emulator draws that part dark and translucent (43_L3.png).
+  - The band isn't the volume's base panel: DBG `base_panel none` changes nothing (50_L3_panel_default.png, 51_L3_panel_none.png). Nothing in our scene draws it either.
+  - The system places a volume reopened at a cap with its top under SearchWindow, so it sits lower still.
+  - Options: lift the volume as it grows, cap Close-up's radius, or leave it to where the user puts the volume.
+- **The volume grows up behind SearchWindow** at Area and Close-up, so from some angles the bar covers the globe's top.
+- **The headset's maximum volume** may differ from the emulator's 2.16 m. Close-up needs 2.12 m; a smaller maximum clamps the volume, and the volume then clips the globe.
+- **Caps show markers only on the patch.** L0's dots stay hidden at caps. A tap outside the patch finds no candidates, so it zooms in there, or shows the empty message at Close-up.
+- **The route at caps.** Its label shows at L0 only. Its ends sit on the base sphere, 3 mm under the patch, so the arc's first and last few millimeters near each airport may hide under the patch (expected from the geometry; check on the headset).
+- **Per-frame allocations.** The growth allocates a `Pose` and an SDK vector per frame (Phase 6's audit).
+
+#### Human device steps (PICO Space Pro, debug build from `zoom-3d`)
+- [ ] **Zoom through every level** with + / −, a pinch and a two-hand scale. Zooming in, the volume grows first and the globe grows inside it, whole and round. Zooming out, the globe shrinks before the volume does.
+- [ ] **Height and the bar.** At Close-up, does the globe clear the floor and SearchWindow? Note where the volume sits, and try moving it.
+- [ ] **The headset's maximum.** Run `pico-cli app logcat -p com.uaybalam.globehop -n 0 | grep "name=globe"` and read `max size(…)`: Close-up needs 5300 px at density 320.
+- [ ] **The plane** flies TIJ → CUN at every level, and its arc stays on the globe as it grows.
+- [ ] **Drag at each level:** the globe follows your hand live, and the patch refreshes about a quarter second after you let go.
+- [ ] **Search or choose a recent at a cap:** the globe turns to the airport. At the Globe level, choosing one airport flies there.
+- [ ] **Taps** at each level pick the airport under your finger. At Close-up, judge whether New York's candidate list is acceptable.
+- [ ] **Show globe.** Close the globe with its system control. The search bar shows the "Show globe" button; tap it, and the globe comes back at the same level and focus, at that level's size.
+- [ ] **Perf.** Run `pico-cli perf doctor install --all` first, with your OK. Then capture `pico-cli perf` at L0 and at Close-up, and check for dropped frames during a growth and a drag.
+- [ ] **Decide:** merge `zoom-3d` into main (the departures become D27+), or drop it. The fly-to fix belongs on main either way.
+
+#### Next
+Try the prototype on the headset, then say "merge zoom-3d" or "drop zoom-3d". Phase 6 follows.

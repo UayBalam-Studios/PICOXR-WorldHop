@@ -1,0 +1,60 @@
+EVT debug_cmd cmd=clear arg=to
+EVT field_cleared field=TO
+EVT field_active field=TO reason=user
+EVT route_hidden reason=cleared
+EVT trip_saved
+EVT debug_cmd cmd=level arg=2
+EVT globe_level from=0 to=2 lat=27.601 lon=-101.139 reason=debug
+EVT globe_volume m=1.52
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=38
+EVT labels_planned level=0 count=2 dropped=0
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT labels_planned level=0 count=1 dropped=0
+EVT labels_planned level=2 count=41 dropped=316
+EVT cap_build level=2 prep_ms=41.52 resources_ms=1058.28 markers_ms=3990.13
+EVT globe_level_ready level=2 ms=5092 tris=5298 dots=368 labels=41 main_ms=0.92 collider=sphere
+EVT debug_cmd cmd=clear arg=from
+EVT field_cleared field=FROM
+EVT field_active field=FROM reason=user
+EVT labels_planned level=0 count=0 dropped=0
+EVT trip_saved
+EVT debug_cmd cmd=field arg=from
+EVT field_active field=FROM reason=user
+EVT labels_planned level=2 count=40 dropped=317
+EVT debug_cmd cmd=type arg=jfk
+EVT suggestions field=FROM query=jfk count=1 first=JFK ms=3.35
+EVT debug_cmd cmd=suggest arg=1
+EVT airport_selected field=FROM iata=JFK source=search
+EVT field_active field=TO reason=auto
+EVT trip_saved
+EVT globe_focus lat=40.639 lon=-73.779 reason=search
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=38
+EVT labels_planned level=0 count=1 dropped=0
+EVT labels_planned level=2 count=40 dropped=317
+EVT labels_planned level=2 count=41 dropped=325
+EVT cap_build level=2 prep_ms=41.87 resources_ms=946.97 markers_ms=3002.11
+EVT globe_detail_ready level=2 lat=40.639 lon=-73.779 ms=3996
+EVT debug_cmd cmd=tap arg="40.640 -73.779"
+EVT globe_pick lat=40.640 lon=-73.779 level=2 candidates=18 result=list
+EVT candidate_list_shown count=5
+EVT debug_cmd cmd=cancel_list arg=-
+EVT candidate_list_dismissed reason=cancel
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=open_globe arg=-
+EVT globe_open_requested reason=debug
+EVT globe_opened ms=147
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT basemap_ready source=tiles ms=33
+EVT probe_mesh_thread main_ms=2.00 mesh_ms=1943.11 texture_ms=994.34 resources_thread=default off_main_error=-
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT globe_volume_size w_m=1.52 h_m=1.52
+EVT labels_planned level=0 count=1 dropped=0
+EVT globe_ready level=2 ms=6149 tris=23286 textures=1
+EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=38
+EVT labels_planned level=2 count=41 dropped=325
+EVT cap_build level=2 prep_ms=41.14 resources_ms=1968.38 markers_ms=3005.26
+EVT globe_level_ready level=2 ms=5017 tris=5712 dots=437 labels=41 main_ms=0.73 collider=sphere

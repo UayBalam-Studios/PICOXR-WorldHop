@@ -11,6 +11,7 @@ import com.uaybalam.globehop.core.globe.GlobeReducer
 import com.uaybalam.globehop.core.globe.GlobeResult
 import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
+import com.uaybalam.globehop.core.globe.Route
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.TripAction
@@ -39,9 +40,12 @@ interface FlightRunner {
 }
 
 /** Runs level transitions while GlobeVolume is open: GlobeViewModel's LevelDirector (FR-12). Main thread. */
-fun interface LevelRunner {
+interface LevelRunner {
     /** Builds and shows [rebuild]'s level; the runner dispatches [GlobeAction.TransitionDone] once it lands. */
     fun rebuild(rebuild: GlobeEffect.Rebuild)
+
+    /** Refreshes the shown cap's detail patch at [refresh]'s focus; nothing waits for it (zoom-3d). */
+    fun refresh(refresh: GlobeEffect.RefreshDetail)
 }
 
 /**
@@ -166,18 +170,26 @@ class GlobeSession(
                 }
                 GlobeEffect.StopAnimation -> runner?.takeIf { it.isFlying }?.stop()
                 is GlobeEffect.Rebuild -> levels?.rebuild(effect) ?: dispatch(GlobeAction.TransitionDone(effect.level, effect.focus))
+                // With no volume there's no patch to refresh.
+                is GlobeEffect.RefreshDetail -> levels?.refresh(effect)
                 is GlobeEffect.ShowMessage -> _messages.tryEmit(effect.message)
             }
         }
     }
 
     private fun GlobeAction.interruptsFlight(): Boolean =
-        this !is GlobeAction.AnimationDone &&
-            this !is GlobeAction.Settle &&
-            this !is GlobeAction.DragUpdate &&
-            this !is GlobeAction.Tick &&
-            this !is GlobeAction.TransitionDone &&
-            this !is GlobeAction.SetAutoRotate
+        when (this) {
+            // Selecting one airport sends its fly-to, then the trip sends SetRoute: only a new route (its own fly-to or
+            // level change) replaces the flight; an incomplete or cleared pair leaves it running (FR-11, FR-17).
+            is GlobeAction.SetRoute -> Route.between(from, to)?.let { !it.sameAirports(_view.value.route) } ?: false
+            else ->
+                this !is GlobeAction.AnimationDone &&
+                    this !is GlobeAction.Settle &&
+                    this !is GlobeAction.DragUpdate &&
+                    this !is GlobeAction.Tick &&
+                    this !is GlobeAction.TransitionDone &&
+                    this !is GlobeAction.SetAutoRotate
+        }
 
     private companion object {
         const val MESSAGE_BUFFER = 4
