@@ -9,7 +9,8 @@ value class LatLonValue(val degrees: Double)
 /**
  * Formats acceptance events as `EVT <name> key=value ...` (TECH-02).
  *
- * Numbers use [Locale.US]: floats and doubles get 2 decimals, [LatLonValue] gets 3.
+ * Numbers use [Locale.US]: floats and doubles get 2 decimals, [LatLonValue] gets 3; a value that rounds to zero has
+ * no sign.
  * Null renders as `-`. Strings that are empty or contain whitespace or a quote are quoted.
  */
 object EvtFormat {
@@ -23,10 +24,16 @@ object EvtFormat {
 
     private fun render(value: Any?): String = when (value) {
         null -> "-"
-        is LatLonValue -> String.format(Locale.US, "%.3f", value.degrees)
-        is Float, is Double -> String.format(Locale.US, "%.2f", value)
+        is LatLonValue -> decimals("%.3f", value.degrees)
+        is Float, is Double -> decimals("%.2f", value)
         is Enum<*> -> value.name
         else -> quoteIfNeeded(value.toString())
+    }
+
+    /** A rounded number; one that rounds to zero prints without a sign ("-0.000" from a tiny negative is "0.000"). */
+    private fun decimals(format: String, value: Any): String {
+        val text = String.format(Locale.US, format, value)
+        return if (text.startsWith('-') && text.all { it == '-' || it == '0' || it == '.' }) text.substring(1) else text
     }
 
     private fun quoteIfNeeded(text: String): String =

@@ -6,6 +6,7 @@ import android.os.StrictMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pico.spatial.core.ecs.HoverEffectComponent
+import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
@@ -13,9 +14,11 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
@@ -134,6 +137,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "close_settings" -> c.containers.closeSettings()
             "focus" ->
                 parseLatLon(arg)?.let { c.globeSession.dispatch(GlobeAction.SetFocus(it, FocusReason.DEBUG)) } ?: ignored(command)
+            "level" ->
+                arg?.toIntOrNull()?.takeIf { it in 0..LevelSpecs.MAX_LEVEL }?.let {
+                    c.globeSession.dispatch(GlobeAction.SetLevel(it, LevelReason.DEBUG, c.clock.uptimeMs()))
+                } ?: ignored(command)
             "frame_probe" -> c.globeSession.setFrameProbe(arg == ON)
             "today" -> setToday(arg) ?: ignored(command)
             "link_opener" -> setLinkOpener(arg) ?: ignored(command)
@@ -152,10 +159,42 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_popup" -> probes.popup.value = true
             "probe_blend" -> blendProbe.toggle(globe)
             "probe_hover" -> setHover(arg == ON)
+            "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
             else -> ignored(command)
         }
+    }
+
+    /**
+     * Phase 4's fade probe on L0Group: `probe_opacity <0..1>` changes an OpacityControllerComponent's `opacity` in
+     * place (adding one at 1.0 first), `probe_opacity "new <0..1>"` removes it and sets a fresh one (the samples'
+     * way), and `probe_opacity off` removes it. A see-through globe after an in-place change means crossfades can
+     * animate without allocating (FR-12).
+     */
+    private fun probeOpacity(arg: String?): Unit? {
+        val group = globe?.l0Group ?: return null
+        val parts = arg?.split(' ')?.filter { it.isNotBlank() } ?: return null
+        if (parts == listOf(OFF)) {
+            group.components.remove(OpacityControllerComponent::class.java)
+            GhLog.evt("probe_opacity", "mode" to "off")
+            return Unit
+        }
+        val fresh = parts.size == 2 && parts[0] == "new"
+        val value = parts.last().toFloatOrNull()?.coerceIn(0f, 1f) ?: return null
+        val mode =
+            if (fresh) {
+                group.components.remove(OpacityControllerComponent::class.java)
+                group.components.set(OpacityControllerComponent(value))
+                "new"
+            } else {
+                val existing = group.components[OpacityControllerComponent::class.java]
+                val component = existing ?: OpacityControllerComponent(1f).also { group.components.set(it) }
+                component.opacity = value
+                if (existing == null) "added_then_in_place" else "in_place"
+            }
+        GhLog.evt("probe_opacity", "mode" to mode, "opacity" to value)
+        return Unit
     }
 
     private fun setHover(on: Boolean) {
@@ -237,7 +276,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "lon" to LatLonValue(view.focus.lon),
             "anim" to view.animating,
             "transitioning" to view.transitioning,
-            "spin" to false,
+            "spin" to view.spinning,
             "route" to false,
             "candidates" to (view.candidates?.airports?.size ?: 0),
             "toolbar_mode" to GlobeConfig.TOOLBAR_MODE,
@@ -277,7 +316,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search", "recent",
-                "tap", "pick_list", "cancel_list", "drag", "reset_view", "settings_scroll", "settings_clear",
+                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
+                "settings_clear",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

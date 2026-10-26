@@ -42,6 +42,16 @@ object GlobeConfig {
     const val LIST_MAX = 5
     const val PAN_MAX_FRAC = 0.9
 
+    /** At caps, dots and labels show for airports within θ_k − this of the focus (FR-13), clear of the lens edge. */
+    const val CAP_VISIBLE_MARGIN_DEG = 0.3
+
+    /**
+     * True: an `OpacityControllerComponent`'s `opacity` can change in place, so level crossfades animate without
+     * allocating (FR-12). The Phase 4 probe on the emulator showed the globe see-through at 0.3 set in place, the
+     * same as a fresh component (docs/evidence/phase-4/00_opacity*). With false, level changes switch instantly.
+     */
+    const val FADE_IN_PLACE = true
+
     const val FLY_DEG_PER_S = 150.0
     const val FLY_MIN_MS = 400L
     const val FLY_MAX_MS = 1200L

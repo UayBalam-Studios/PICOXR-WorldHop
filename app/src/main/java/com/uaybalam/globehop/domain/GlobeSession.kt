@@ -15,6 +15,7 @@ import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.log.GhLog
+import com.uaybalam.globehop.platform.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,17 +38,25 @@ interface FlightRunner {
     fun stop(): LatLon
 }
 
+/** Runs level transitions while GlobeVolume is open: GlobeViewModel's LevelDirector (FR-12). Main thread. */
+fun interface LevelRunner {
+    /** Builds and shows [rebuild]'s level; the runner dispatches [GlobeAction.TransitionDone] once it lands. */
+    fun rebuild(rebuild: GlobeEffect.Rebuild)
+}
+
 /**
  * The app-scoped globe (§5.3, SP-09) behind GlobeReducer: the level and focus survive GlobeVolume closing and
  * reopening. Selections go to [trip]; one-line messages go to SearchWindow through [messages]. Main thread.
  *
- * A fly-to runs in [runner] while the volume is open; with no volume, the focus jumps to the target at once. Before
- * any interaction that stops a flight, the session settles the focus where the globe is drawn, so a pinch or a new
- * fly-to starts from what the user sees. The reducer follows the Settings reduce-motion switch (FR-20).
+ * A fly-to runs in [runner] and a level transition in [levels] while the volume is open; with no volume, both land
+ * at once. Before any interaction that stops a flight, the session settles the focus where the globe is drawn, so
+ * a pinch or a new fly-to starts from what the user sees (the idle spin settles in the reducer, from the time). The
+ * reducer follows the Settings reduce-motion and auto-rotate switches (FR-16, FR-20).
  */
 class GlobeSession(
     private val trip: TripRepository,
     settings: StateFlow<AppSettings>,
+    private val clock: Clock,
     scope: CoroutineScope,
 ) {
     private val _view = MutableStateFlow(GlobeViewState())
@@ -71,10 +80,32 @@ class GlobeSession(
 
     var runner: FlightRunner? = null
 
+    /** The open volume's level runner; set by GlobeViewModel once the Globe level is built. */
+    var levels: LevelRunner? = null
+        private set
+
     init {
         scope.launch {
-            settings.map { it.reduceMotion }.distinctUntilChanged().collect { dispatch(GlobeAction.SetReduceMotion(it)) }
+            settings.map { it.reduceMotion }.distinctUntilChanged().collect {
+                dispatch(GlobeAction.SetReduceMotion(it, clock.uptimeMs()))
+            }
         }
+        scope.launch {
+            settings.map { it.autoRotate }.distinctUntilChanged().collect {
+                dispatch(GlobeAction.SetAutoRotate(it, clock.uptimeMs()))
+            }
+        }
+    }
+
+    fun attachLevels(runner: LevelRunner) {
+        levels = runner
+    }
+
+    /** The volume closed: a transition still in flight lands where it was going, as it would with no volume. */
+    fun detachLevels(runner: LevelRunner) {
+        if (levels !== runner) return
+        levels = null
+        _view.value.transition?.let { dispatch(GlobeAction.TransitionDone(it.level, it.focus)) }
     }
 
     fun dispatch(action: GlobeAction) {
@@ -127,13 +158,19 @@ class GlobeSession(
                     if (running != null) running.start(OrientationAnimator(effect.from, effect.to)) else dispatch(GlobeAction.AnimationDone)
                 }
                 GlobeEffect.StopAnimation -> runner?.takeIf { it.isFlying }?.stop()
+                is GlobeEffect.Rebuild -> levels?.rebuild(effect) ?: dispatch(GlobeAction.TransitionDone(effect.level, effect.focus))
                 is GlobeEffect.ShowMessage -> _messages.tryEmit(effect.message)
             }
         }
     }
 
     private fun GlobeAction.interruptsFlight(): Boolean =
-        this !is GlobeAction.AnimationDone && this !is GlobeAction.Settle && this !is GlobeAction.DragUpdate
+        this !is GlobeAction.AnimationDone &&
+            this !is GlobeAction.Settle &&
+            this !is GlobeAction.DragUpdate &&
+            this !is GlobeAction.Tick &&
+            this !is GlobeAction.TransitionDone &&
+            this !is GlobeAction.SetAutoRotate
 
     private companion object {
         const val MESSAGE_BUFFER = 4

@@ -1,0 +1,13 @@
+10-25 18:57:00.592 19143 19143 I GlobeHop: EVT debug_cmd cmd=scale arg=1.4
+10-25 18:57:00.595 19143 19143 I GlobeHop: EVT globe_level from=1 to=2 lat=0.000 lon=-9.594 reason=gesture
+10-25 18:57:00.607 19143 19166 I GlobeHop: EVT region_texture_composed level=2 tiles=0 w=1320 h=1260 ms=11
+10-25 18:57:01.063 19143 19143 I GlobeHop: EVT labels_planned level=2 count=7 dropped=1
+10-25 18:57:01.070 19143 19143 I GlobeHop: EVT cap_build level=2 prep_ms=44.76 resources_ms=271.38 markers_ms=147.48
+10-25 18:57:01.071 19143 19143 I GlobeHop: EVT globe_level_ready level=2 ms=476 tris=3070 dots=8 labels=7 main_ms=10.14 collider=static
+10-25 18:57:03.099 19143 19143 I GlobeHop: EVT debug_cmd cmd=scale arg=0.7
+10-25 18:57:03.100 19143 19143 I GlobeHop: EVT globe_level from=2 to=1 lat=0.000 lon=-9.594 reason=gesture
+10-25 18:57:03.114 19143 19166 I GlobeHop: EVT region_texture_composed level=1 tiles=0 w=1412 h=1389 ms=13
+10-25 18:57:03.632 19143 19143 I GlobeHop: EVT labels_planned level=1 count=34 dropped=29
+10-25 18:57:03.635 19143 19143 I GlobeHop: EVT cap_build level=1 prep_ms=49.33 resources_ms=310.54 markers_ms=169.49
+10-25 18:57:03.635 19143 19143 I GlobeHop: EVT globe_level_ready level=1 ms=536 tris=3826 dots=125 labels=34 main_ms=4.79 collider=static
+10-25 18:57:05.186 19143 19143 I GlobeHop: EVT debug_cmd cmd=scale arg=1.1

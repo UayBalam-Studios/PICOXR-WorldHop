@@ -1,0 +1,14 @@
+10-25 18:57:14.599 19143 19143 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 18:57:14.599 19143 19143 I GlobeHop: EVT globe_level from=2 to=0 lat=0.000 lon=-9.594 reason=debug
+10-25 18:57:14.601 19143 19143 I GlobeHop: EVT globe_level_ready level=0 ms=1 tris=23282 dots=1149 labels=2 main_ms=0.00 collider=sphere
+10-25 18:57:15.681 19143 19143 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-25 18:57:15.682 19143 19143 I GlobeHop: EVT settings_changed key=auto_rotate value=true
+10-25 18:57:17.309 19143 19143 I GlobeHop: EVT spin state=on reason=idle
+10-25 18:57:32.625 19143 19143 I GlobeHop: EVT debug_cmd cmd=tap arg="0 0"
+10-25 18:57:32.631 19143 19143 I GlobeHop: EVT spin state=off reason=interaction
+10-25 18:57:32.632 19143 19143 I GlobeHop: EVT globe_pick lat=0.000 lon=0.000 level=0 candidates=0 result=zoom
+10-25 18:57:32.632 19143 19143 I GlobeHop: EVT globe_level from=0 to=1 lat=0.000 lon=0.000 reason=tap
+10-25 18:57:32.640 19143 19166 I GlobeHop: EVT region_texture_composed level=1 tiles=0 w=1412 h=1389 ms=8
+10-25 18:57:33.220 19143 19143 I GlobeHop: EVT labels_planned level=1 count=33 dropped=25
+10-25 18:57:33.222 19143 19143 I GlobeHop: EVT cap_build level=1 prep_ms=40.85 resources_ms=324.45 markers_ms=178.76
+10-25 18:57:33.222 19143 19143 I GlobeHop: EVT globe_level_ready level=1 ms=591 tris=3872 dots=133 labels=33 main_ms=45.34 collider=static

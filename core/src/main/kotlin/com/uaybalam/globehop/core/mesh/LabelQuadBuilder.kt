@@ -7,7 +7,7 @@ data class AtlasCell(val u0: Float, val v0: Float, val u1: Float, val v1: Float)
 
 /**
  * Builds every placed label into one mesh (FR-14, D-17): a quad per label, 4 vertices and 2 triangles, textured from
- * its atlas cell, with the normal pointing away from the globe's center.
+ * its atlas cell, with the normal right × up: away from the surface, at L0 and at the caps alike.
  */
 object LabelQuadBuilder {
     fun build(labels: List<PlacedLabel>, cells: Map<String, AtlasCell>, flipV: Boolean = GlobeConfig.FLIP_V): MeshData {
@@ -30,7 +30,7 @@ object LabelQuadBuilder {
                 )
             val us = floatArrayOf(cell.u0, cell.u1, cell.u0, cell.u1)
             val vs = floatArrayOf(cell.v0, cell.v0, cell.v1, cell.v1)
-            val n = label.center.normalized()
+            val n = (label.right cross label.up).normalized()
             for ((c, corner) in corners.withIndex()) {
                 val p = (q * CORNERS + c) * AXES
                 positions[p] = corner.x.toFloat()

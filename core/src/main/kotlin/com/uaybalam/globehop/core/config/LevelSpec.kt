@@ -39,5 +39,8 @@ object LevelSpecs {
 
     val ALL = listOf(L0, L1, L2, L3)
 
+    /** Close-up, the deepest level. */
+    val MAX_LEVEL: Int = ALL.lastIndex
+
     operator fun get(level: Int): LevelSpec = ALL[level]
 }

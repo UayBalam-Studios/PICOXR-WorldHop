@@ -39,10 +39,12 @@ class GlobeReducerTest {
     }
 
     @Test
-    fun anEmptyPinchShowsTheMessage() {
+    fun anEmptyPinchAtCloseUpShowsTheMessage() {
         val ocean = LatLon(0.0, -150.0)
-        val result = reducer.reduce(GlobeViewState(focus = ocean), GlobeAction.TapAt(ocean, nowMs = 1))
+        val result = reducer.reduce(GlobeViewState(level = 3, focus = ocean), GlobeAction.TapAt(ocean, nowMs = 1))
+        assertEquals("none", result.effects.filterIsInstance<GlobeEffect.Emit>().single().evt["result"])
         assertEquals(GlobeEffect.ShowMessage(GlobeMessage.NO_AIRPORTS_HERE), result.effects.last())
+        assertEquals(3, result.state.level)
     }
 
     @Test
@@ -69,7 +71,7 @@ class GlobeReducerTest {
     @Test
     fun aFlyToAnimatesAndLandsOnTheTarget() {
         val cun = TestData.airport("CUN").latLon
-        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH))
+        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH, nowMs = 1))
         val animate = flying.effects.single() as GlobeEffect.Animate
         assertEquals(tij, animate.from)
         assertEquals(OrientationAnimator.durationMs(tij, cun), animate.durationMs)
@@ -84,7 +86,7 @@ class GlobeReducerTest {
     @Test
     fun anInteractionStopsAFlight() {
         val cun = TestData.airport("CUN").latLon
-        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH)).state
+        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH, nowMs = 1)).state
         val dragging = reducer.reduce(flying, GlobeAction.DragStart(nowMs = 1))
         assertEquals(GlobeEffect.StopAnimation, dragging.effects.single())
         assertNull(dragging.state.flight)
@@ -93,8 +95,8 @@ class GlobeReducerTest {
     @Test
     fun reduceMotionMakesFlyTosInstant() {
         val cun = TestData.airport("CUN").latLon
-        val still = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.SetReduceMotion(on = true)).state
-        val flown = reducer.reduce(still, GlobeAction.FlyTo(cun, FocusReason.SEARCH))
+        val still = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.SetReduceMotion(on = true, nowMs = 1)).state
+        val flown = reducer.reduce(still, GlobeAction.FlyTo(cun, FocusReason.SEARCH, nowMs = 1))
         assertEquals(cun, flown.state.focus)
         assertEquals(false, flown.state.animating)
         assertTrue(flown.effects.none { it is GlobeEffect.Animate })
@@ -109,8 +111,8 @@ class GlobeReducerTest {
     @Test
     fun turningReduceMotionOnLandsARunningFlight() {
         val cun = TestData.airport("CUN").latLon
-        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH)).state
-        val landed = reducer.reduce(flying, GlobeAction.SetReduceMotion(on = true))
+        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH, nowMs = 1)).state
+        val landed = reducer.reduce(flying, GlobeAction.SetReduceMotion(on = true, nowMs = 1))
         assertEquals(cun, landed.state.focus)
         assertNull(landed.state.flight)
         assertTrue(landed.state.reduceMotion)
@@ -118,7 +120,7 @@ class GlobeReducerTest {
         assertEquals("search", landed.effects.filterIsInstance<GlobeEffect.Emit>().single().evt["reason"])
 
         // Turning it off leaves the view alone.
-        val off = reducer.reduce(landed.state, GlobeAction.SetReduceMotion(on = false))
+        val off = reducer.reduce(landed.state, GlobeAction.SetReduceMotion(on = false, nowMs = 2))
         assertEquals(landed.state.copy(reduceMotion = false), off.state)
         assertTrue(off.effects.isEmpty())
     }

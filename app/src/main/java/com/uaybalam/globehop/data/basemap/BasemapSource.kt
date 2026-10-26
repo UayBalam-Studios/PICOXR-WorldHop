@@ -1,7 +1,11 @@
 package com.uaybalam.globehop.data.basemap
 
 import android.graphics.Bitmap
+import com.uaybalam.globehop.core.basemap.RegionBox
 import com.uaybalam.globehop.core.mesh.Hemisphere
+
+/** A cap's region texture (FR-18): [bitmap] covers [box], its top-left corner at the box's north-west corner. */
+class RegionImage(val bitmap: Bitmap, val box: RegionBox)
 
 /** The globe's imagery (FR-18): the procedural graticule until the NASA tiles arrive in Phase 5. */
 interface BasemapSource {
@@ -10,4 +14,7 @@ interface BasemapSource {
 
     /** A 2048×2048 bitmap covering the hemisphere's 180° × 180° (top-left = north-west corner). Off the main thread. */
     fun hemisphere(hemisphere: Hemisphere): Bitmap
+
+    /** Cap [level]'s texture for [box], at RegionBox.bitmapSize (at most REGION_MAX_PX each way). Off the main thread. */
+    fun region(box: RegionBox, level: Int): RegionImage
 }

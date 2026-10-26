@@ -211,13 +211,13 @@ class SearchViewModel(private val app: AppContainer) {
         _recentsOpen.value = false
         onDismissSuggestions()
         app.tripRepository.applyRecent(recent, loaded, position = index + 1)
-        airport(trip.value.from)?.let { app.globeSession.dispatch(GlobeAction.FlyTo(it.latLon, FocusReason.FLY)) }
+        airport(trip.value.from)?.let { app.globeSession.dispatch(GlobeAction.FlyTo(it.latLon, FocusReason.FLY, app.clock.uptimeMs())) }
     }
 
     private fun choose(field: Field, airport: Airport) {
         onDismissSuggestions()
         app.tripRepository.dispatch(TripAction.SelectAirport(airport.iata, field, SelectSource.SEARCH))
-        app.globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.SEARCH))
+        app.globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.SEARCH, app.clock.uptimeMs()))
     }
 
     private fun timed(search: AirportSearch, text: String): Pair<List<Suggestion>, Double> {

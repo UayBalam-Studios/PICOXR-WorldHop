@@ -7,24 +7,26 @@ import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.airports.DefaultFocus
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.globe.AutoSpin
 import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.GlobeEffect
 import com.uaybalam.globehop.core.globe.GlobeEvents
 import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
-import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.domain.FlightRunner
-import com.uaybalam.globehop.ecs.DotsAssembler
+import com.uaybalam.globehop.domain.LevelRunner
+import com.uaybalam.globehop.ecs.CapGroup
 import com.uaybalam.globehop.ecs.FrameDriver
 import com.uaybalam.globehop.ecs.GestureSink
 import com.uaybalam.globehop.ecs.GlobeAssembler
 import com.uaybalam.globehop.ecs.GlobeGestures
-import com.uaybalam.globehop.ecs.LabelAssembler
-import com.uaybalam.globehop.ecs.PinAssembler
+import com.uaybalam.globehop.ecs.LevelMarkers
+import com.uaybalam.globehop.ecs.MarkerFrame
 import com.uaybalam.globehop.ecs.TapSample
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
@@ -33,40 +35,58 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * GlobeVolume's state holder (one per open volume). It builds the Globe level with its dots, pins and labels, and
- * keeps them in step with the trip and the Settings label size; it's the sink for the globe's gestures (taps pick,
- * drags rotate live) and the session's [FlightRunner] (fly-tos run through FrameDriver). DBG `tap`, `pick_list`,
- * `cancel_list`, `drag` and `reset_view` arrive here like UI intents (TECH-03). Main thread.
+ * GlobeVolume's state holder (one per open volume). It builds the Globe level with its markers, runs the session's
+ * level transitions through [LevelDirector] (a CapGroup per level and focus), and keeps every level's markers in
+ * step with the trip and the Settings label size. It's the sink for the globe's gestures (taps pick, L0 drags
+ * rotate live, cap drags pan on release, two-hand scales zoom) and the session's [FlightRunner]; FrameDriver runs
+ * fly-tos, the idle spin (FR-16) and crossfades. An idle timer sends Tick while the volume is in the foreground.
+ * DBG `tap`, `pick_list`, `cancel_list`, `drag`, `reset_view`, `zoom`, `zoom_here` and `scale` arrive here like UI
+ * intents (TECH-03). Main thread.
  */
 class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val session = app.globeSession
     private val geometry = GlobeGeometry()
     private val assembler = GlobeAssembler(geometry, app.basemapSource)
-    private val dots = DotsAssembler(geometry)
-    private val pins = PinAssembler(geometry)
-    private val labels = LabelAssembler(app.app, geometry)
+    private val director =
+        LevelDirector(
+            scope = scope,
+            globe = assembler,
+            clock = ::now,
+            buildCap = ::buildCap,
+            l0Counts = ::l0Counts,
+            onFadeChanged = ::updateTicker,
+            onCapShown = ::onCapShown,
+            onDone = { level, focus -> session.dispatch(GlobeAction.TransitionDone(level, focus)) },
+        )
+    private val levelRunner = LevelRunner { director.request(it) }
     val gestures = GlobeGestures { this }
 
     val view: StateFlow<GlobeViewState> = session.view
-    val active: Flow<Field> = app.tripRepository.state.map { it.active }.distinctUntilChanged()
+    val active: StateFlow<Field> =
+        app.tripRepository.state.map { it.active }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, app.tripRepository.state.value.active)
+
+    private var index: AirportIndex? = null
+    private var l0Markers: LevelMarkers? = null
+    private var hemisphereTriangles = 0
 
     private var dragX = 0.0
     private var dragY = 0.0
-    private var shownMarkers: Pair<String?, String?>? = null
-    private var shownScale: LabelScale? = null
-    private var dotTriangles = 0
-    private var labelTriangles = 0
+    private var scaleFactor = 1.0
 
     private var flight: OrientationAnimator? = null
     private var flightStartMs = 0L
@@ -76,16 +96,24 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var frameProbeStartMs = 0L
     private val ticker = FrameDriver.Ticker { nowMs -> tick(nowMs) }
 
+    /** When the volume opened or came back to the foreground; null in the background, where nothing spins. */
+    private val foregroundSinceMs = MutableStateFlow<Long?>(now())
+
     /** From the SpatialView's `initial`: build (after the airports, ≤ 300 ms), attach, then follow the session. */
     fun attach(content: SpatialViewContent) {
         gestures.content = content
         scope.launch {
             val airports = app.airports.state.first { it !is AirportsState.Loading }
-            val stats = assembler.build(content, session.view.value.focus)
+            val start = session.view.value
+            val stats = assembler.build(content, start.focus)
+            hemisphereTriangles = stats.triangles
             var triangles = stats.triangles
             if (airports is AirportsState.Ready) {
+                index = airports.index
+                val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Group, 0, start.focus), airports.index)
+                l0Markers = markers
                 val trip = app.tripRepository.state.value
-                triangles += showMarkers(airports.index, trip.from, trip.to, app.settings.state.value.labelScale)
+                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale)
             }
             GhLog.evt(
                 "globe_ready",
@@ -95,19 +123,27 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 "textures" to stats.textures,
             )
             session.runner = this@GlobeViewModel
+            session.attachLevels(levelRunner)
             app.debugHooks.onGlobeAssembled(assembler)
+            // The level survives the volume closing (SP-09): a cap level is built again at once.
+            val shown = session.view.value
+            if (shown.level > 0) {
+                assembler.l0Group.enabled = false
+                director.request(GlobeEffect.Rebuild(shown.level, shown.focus, instant = true))
+            }
             launch {
-                session.view.map { it.focus }.distinctUntilChanged().collect { focus ->
-                    if (flight == null && frameProbeFrom == null) assembler.applyFocus(focus)
+                session.view.map { it.level to it.focus }.distinctUntilChanged().collect { (level, focus) ->
+                    if (level == 0 && flight == null && frameProbeFrom == null) assembler.applyFocus(focus)
                 }
             }
-            if (airports is AirportsState.Ready) {
-                launch {
-                    val airportPair = app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged()
-                    val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
-                    combine(airportPair, scale, ::Pair).collect { (pair, labelScale) ->
-                        showMarkers(airports.index, pair.first, pair.second, labelScale)
-                    }
+            launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
+            launch { idleTimer() }
+            launch {
+                val airportPair = app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged()
+                val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
+                combine(airportPair, scale, ::Pair).collect { (pair, labelScale) ->
+                    l0Markers?.show(pair.first, pair.second, labelScale)
+                    director.cap?.markers?.show(pair.first, pair.second, labelScale)
                 }
             }
             launch { session.frameProbe.collect(::setFrameProbe) }
@@ -115,12 +151,12 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
-    fun isGlobeEntity(entity: Entity): Boolean = assembler.contains(entity)
+    fun isGlobeEntity(entity: Entity): Boolean = assembler.contains(entity) || director.contains(entity)
 
     /** The toolbar's Pick segment (D-13, FR-03). */
     fun onPick(field: Field) = app.tripRepository.dispatch(TripAction.SetActive(field))
 
-    /** The toolbar's Reset: fly to From, or to the default focus (UI-07). */
+    /** The toolbar's Reset: the Globe level facing From, or the default focus (UI-07, FR-12). */
     fun onReset() {
         val index = (app.airports.state.value as? AirportsState.Ready)?.index ?: return
         val from = app.tripRepository.state.value.from?.let(index::get)
@@ -128,21 +164,40 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         session.dispatch(GlobeAction.Reset(target, now()))
     }
 
+    /** The toolbar's + and − (UI-07). */
+    fun onZoomIn() = session.dispatch(GlobeAction.ZoomIn(now()))
+
+    fun onZoomOut() = session.dispatch(GlobeAction.ZoomOut(now()))
+
     /** A row of the candidate list (UI-08); [index] is 0-based. */
     fun onChooseCandidate(index: Int) = session.dispatch(GlobeAction.ChooseCandidate(index, now()))
 
-    fun onCancelCandidates() = session.dispatch(GlobeAction.DismissCandidates(reason = "cancel"))
+    /** The list's "Zoom in here" (UI-08). */
+    fun onZoomInHere() = session.dispatch(GlobeAction.ZoomInHere(now()))
+
+    fun onCancelCandidates() = session.dispatch(GlobeAction.DismissCandidates(reason = "cancel", nowMs = now()))
+
+    /** The volume went to the background: the spin stops, and the idle timer waits for the foreground (SP-09). */
+    fun onBackground() {
+        foregroundSinceMs.value = null
+        session.dispatch(GlobeAction.Pause(now()))
+    }
+
+    fun onForeground() {
+        foregroundSinceMs.value = now()
+    }
 
     fun dispose() {
-        if (flight != null) session.dispatch(GlobeAction.Settle(stop()))
+        // The session settles a running flight through this runner first; Pause stops the spin.
+        session.dispatch(GlobeAction.Pause(now()))
         if (session.runner === this) session.runner = null
+        session.detachLevels(levelRunner)
         setFrameProbe(false)
         FrameDriver.ticker = null
         scope.cancel()
+        director.dispose()
         if (assembler.isBuilt) app.debugHooks.onGlobeDisposed()
-        labels.dispose()
-        pins.dispose()
-        dots.dispose()
+        l0Markers?.dispose()
         assembler.dispose()
     }
 
@@ -167,12 +222,19 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     override fun onDragEnd(cancelled: Boolean) = session.dispatch(GlobeAction.DragEnd(dragX, dragY, now()))
 
-    /** Zooming arrives in Phase 4. */
-    override fun onScaleStart() = Unit
+    override fun onScaleStart() {
+        settle()
+        scaleFactor = 1.0
+    }
 
-    override fun onScale(ratio: Float) = Unit
+    override fun onScale(ratio: Float) {
+        scaleFactor *= ratio
+    }
 
-    override fun onScaleEnd(cancelled: Boolean) = Unit
+    /** The scale gesture's ratios multiply into one factor (FR-12); a cancelled gesture zooms nothing. */
+    override fun onScaleEnd(cancelled: Boolean) {
+        if (!cancelled) session.dispatch(GlobeAction.ScaleEnd(scaleFactor, now()))
+    }
 
     // FlightRunner: fly-tos through FrameDriver (FR-11, TECH-08).
 
@@ -197,7 +259,9 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private fun tapAt(hit: Vec3) {
         val picker = session.picker ?: return
         settle()
-        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, session.view.value.focus), now()))
+        val nowMs = now()
+        val shown = session.view.value
+        session.dispatch(GlobeAction.TapAt(picker.latLonAt(hit, AutoSpin.focusAt(shown, nowMs), shown.level), nowMs))
     }
 
     /** A running flight stops where it's drawn, so the next interaction starts from what the user sees. */
@@ -205,24 +269,44 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         if (flight != null) session.dispatch(GlobeAction.Settle(stop()))
     }
 
-    /** Rebuilds the dots without From and To, moves the pins, and redraws the labels; returns their triangles. */
-    /**
-     * Rebuilds the dots without From and To and moves the pins when the airports change, and redraws the labels when
-     * the airports or [labelScale] change (UI-13); returns their triangles.
-     */
-    private suspend fun showMarkers(index: AirportIndex, from: String?, to: String?, labelScale: LabelScale): Int {
-        val pair = from to to
-        if (pair == shownMarkers && labelScale == shownScale) return dotTriangles + labelTriangles
-        val fromAirport = from?.let(index::get)
-        val toAirport = to?.let(index::get)
-        if (pair != shownMarkers) {
-            shownMarkers = pair
-            dotTriangles = dots.show(assembler, index, setOfNotNull(from, to))
-            pins.show(assembler, fromAirport, toAirport)
+    /** A cap at [level] around [focus] with the trip's markers, for LevelDirector. */
+    private suspend fun buildCap(level: Int, focus: LatLon): CapGroup {
+        val trip = app.tripRepository.state.value
+        return CapGroup.build(
+            context = app.app,
+            geometry = geometry,
+            basemap = app.basemapSource,
+            index = index ?: AirportIndex(emptyList()),
+            level = level,
+            focus = focus,
+            from = trip.from,
+            to = trip.to,
+            labelScale = app.settings.state.value.labelScale,
+        )
+    }
+
+    /** A cap built while From, To or the label size changed catches up once it's shown. */
+    private fun onCapShown(cap: CapGroup) {
+        scope.launch {
+            val trip = app.tripRepository.state.value
+            cap.markers.show(trip.from, trip.to, app.settings.state.value.labelScale)
         }
-        shownScale = labelScale
-        labelTriangles = labels.show(assembler, fromAirport, toAirport, labelScale.factor)
-        return dotTriangles + labelTriangles
+    }
+
+    private fun l0Counts(): LevelCounts {
+        val markers = l0Markers
+        return LevelCounts(hemisphereTriangles + (markers?.triangles ?: 0), markers?.dotCount ?: 0, markers?.labelCount ?: 0)
+    }
+
+    /** FR-16's idle check: Tick when the spin may start, IDLE_BEFORE_SPIN_MS after the last interaction or showing. */
+    private suspend fun idleTimer() {
+        combine(session.view, foregroundSinceMs) { view, since -> since?.let { AutoSpin.startAtMs(view, it) } }
+            .distinctUntilChanged()
+            .collectLatest { atMs ->
+                if (atMs == null) return@collectLatest
+                delay((atMs - now()).coerceAtLeast(0L))
+                session.dispatch(GlobeAction.Tick(now()))
+            }
     }
 
     private fun tick(nowMs: Long) {
@@ -237,14 +321,22 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 session.dispatch(GlobeAction.AnimationDone)
             }
         }
+        val shown = session.view.value
+        val spinStartMs = shown.spinStartMs
+        if (spinStartMs != null && flight == null && shown.level == 0) {
+            GlobeMath.orientationInto(shown.focus.lat, AutoSpin.lonAt(shown.focus.lon, spinStartMs, nowMs), orientation)
+            assembler.applyOrientation(orientation)
+        }
         frameProbeFrom?.let { from ->
             val lon = from.lon + GlobeConfig.SPIN_DEG_PER_S * (nowMs - frameProbeStartMs) / MS_PER_S
             assembler.applyFocus(LatLon(from.lat, GlobeMath.wrap180(lon)))
         }
+        director.tick(nowMs)
     }
 
     private fun updateTicker() {
-        val wanted = if (flight != null || frameProbeFrom != null) ticker else null
+        val moving = flight != null || frameProbeFrom != null || session.view.value.spinning || director.fading
+        val wanted = if (moving) ticker else null
         if (FrameDriver.ticker !== wanted) FrameDriver.ticker = wanted
     }
 
@@ -275,6 +367,18 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                     onDragEnd(cancelled = false)
                 }
             "reset_view" -> onReset()
+            "zoom" ->
+                when (arg) {
+                    "in" -> onZoomIn()
+                    "out" -> onZoomOut()
+                }
+            "zoom_here" -> onZoomInHere()
+            "scale" ->
+                arg?.toFloatOrNull()?.let { factor ->
+                    onScaleStart()
+                    onScale(factor)
+                    onScaleEnd(cancelled = false)
+                }
         }
     }
 
@@ -282,9 +386,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private fun debugTap(at: LatLon) {
         val picker = session.picker ?: return
         settle()
-        val point = picker.surfacePoint(at, session.view.value.focus)
+        val shown = session.view.value
+        val point = picker.surfacePoint(at, AutoSpin.focusAt(shown, now()), shown.level)
         if (point == null) {
-            GhLog.evt(GlobeEvents.pick(at, session.view.value.level, 0, "invisible"))
+            GhLog.evt(GlobeEvents.pick(at, shown.level, 0, "invisible"))
         } else {
             tapAt(point)
         }
@@ -293,7 +398,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private fun numbers(arg: String?, count: Int): List<Double>? =
         arg?.split(' ', ',')?.filter { it.isNotBlank() }?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == count }
 
-    private fun now(): Long = android.os.SystemClock.uptimeMillis()
+    private fun now(): Long = app.clock.uptimeMs()
 
     private companion object {
         const val MS_PER_S = 1000.0

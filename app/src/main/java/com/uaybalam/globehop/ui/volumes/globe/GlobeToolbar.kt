@@ -23,38 +23,49 @@ import com.pico.spatial.ui.design.VerticalDivider
 import com.pico.spatial.ui.design.windows.Toolbar
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.globe.CandidateList
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 
 /**
- * GlobeToolbar (UI-07), a system Toolbar under the volume (SP-04 TOOLBAR mode), laid out as in 07_globe_pick:
- * zoom out, the level name, zoom in | Pick From/To | Reset. The Pick segment shows and sets the active field
- * (D-13); Reset flies to From or the default focus. Zoom stays disabled until Phase 4. The candidate list opens
- * above the Pick segment (SP-07). Debug builds append the Phase 1 3D probe buttons.
+ * GlobeToolbar (UI-07), a system Toolbar under the volume (SP-04 TOOLBAR mode), laid out as in 07_globe_pick and
+ * 08_globe_region: zoom out, the level name, zoom in | Pick From/To | Reset. − and + step one level (FR-12); each
+ * is disabled at its end of the range and while a level change or recenter runs (FR-10 busy). The Pick segment
+ * shows and sets the active field (D-13); Reset returns to the Globe level facing From or the default focus. The
+ * candidate list opens above the Pick segment (SP-07). Debug builds append the Phase 1 3D probe buttons.
  */
 @Composable
 fun GlobeToolbar(
     level: Int,
+    transitioning: Boolean,
     active: Field,
     candidates: CandidateList?,
+    onZoomOut: () -> Unit,
+    onZoomIn: () -> Unit,
     onPick: (Field) -> Unit,
     onReset: () -> Unit,
     onChoose: (Int) -> Unit,
+    onZoomInHere: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val app = LocalAppContainer.current
     Toolbar {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
-            ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out, enabled = false) {}
+            ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out, enabled = !transitioning && level > 0, onClick = onZoomOut)
             Text(
                 text = stringResource(levelNames[level]),
                 modifier = Modifier.width(UiConfig.LEVEL_NAME_WIDTH),
                 textAlign = TextAlign.Center,
                 style = PicoTheme.typography.titleSmall,
             )
-            ToolbarIcon(icon = R.drawable.ic_gh_plus, label = R.string.zoom_in, enabled = false) {}
+            ToolbarIcon(
+                icon = R.drawable.ic_gh_plus,
+                label = R.string.zoom_in,
+                enabled = !transitioning && level < LevelSpecs.MAX_LEVEL,
+                onClick = onZoomIn,
+            )
         }
         VerticalDivider(modifier = Modifier.height(UiConfig.TOOLBAR_DIVIDER_HEIGHT))
         Box {
@@ -81,7 +92,7 @@ fun GlobeToolbar(
                     }
                 }
             }
-            if (candidates != null) CandidateListPopup(candidates, onChoose, onCancel)
+            if (candidates != null) CandidateListPopup(candidates, transitioning, onChoose, onZoomInHere, onCancel)
         }
         VerticalDivider(modifier = Modifier.height(UiConfig.TOOLBAR_DIVIDER_HEIGHT))
         ToolbarIcon(icon = R.drawable.ic_gh_reset, label = R.string.reset_view, enabled = true, onClick = onReset)

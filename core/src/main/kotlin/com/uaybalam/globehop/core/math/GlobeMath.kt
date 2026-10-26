@@ -13,6 +13,8 @@ object GlobeMath {
     /** Mean Earth radius for distances (D-22). */
     const val EARTH_RADIUS_KM = 6371.0088
 
+    private const val HALF_TURN_DEG = 180.0
+
     /** n(φ, λ) = (cos φ sin λ, sin φ, cos φ cos λ). */
     fun unit(lat: Double, lon: Double): Vec3 {
         val phi = Math.toRadians(lat)
@@ -61,8 +63,9 @@ object GlobeMath {
     /** The lat/lon shown at view-frame direction [u] for [focus]. */
     fun latLonAtView(focus: LatLon, u: Vec3): LatLon = latLonOf(toGlobe(focus, u))
 
-    /** Wraps a longitude into −180…180. */
+    /** Wraps a longitude into −180…180; one already there comes back unchanged, so focus comparisons stay exact. */
     fun wrap180(lon: Double): Double {
+        if (lon >= -HALF_TURN_DEG && lon <= HALF_TURN_DEG) return lon
         val wrapped = ((lon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
         return if (wrapped == -180.0 && lon > 0) 180.0 else wrapped
     }

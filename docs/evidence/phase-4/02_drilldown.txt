@@ -1,0 +1,44 @@
+10-25 18:57:37.760 19143 19143 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 18:57:37.761 19143 19143 I GlobeHop: EVT globe_level from=1 to=0 lat=0.000 lon=0.000 reason=debug
+10-25 18:57:37.763 19143 19143 I GlobeHop: EVT globe_level_ready level=0 ms=1 tris=23282 dots=1149 labels=2 main_ms=0.00 collider=sphere
+10-25 18:57:38.881 19143 19143 I GlobeHop: EVT debug_cmd cmd=focus arg="40.639 -73.779"
+10-25 18:57:38.882 19143 19143 I GlobeHop: EVT globe_focus lat=40.639 lon=-73.779 reason=debug
+10-25 18:57:39.990 19143 19143 I GlobeHop: EVT debug_cmd cmd=tap arg="40.639 -73.779"
+10-25 18:57:39.993 19143 19143 I GlobeHop: EVT globe_pick lat=40.639 lon=-73.779 level=0 candidates=14 result=list
+10-25 18:57:39.993 19143 19143 I GlobeHop: EVT candidate_list_shown count=5
+10-25 18:57:41.125 19143 19143 I GlobeHop: EVT debug_cmd cmd=zoom_here arg=-
+10-25 18:57:41.126 19143 19143 I GlobeHop: EVT candidate_list_dismissed reason=level
+10-25 18:57:41.126 19143 19143 I GlobeHop: EVT globe_level from=0 to=1 lat=40.639 lon=-73.779 reason=list
+10-25 18:57:41.141 19143 19164 I GlobeHop: EVT region_texture_composed level=1 tiles=0 w=1934 h=1389 ms=14
+10-25 18:57:41.859 19143 19143 I GlobeHop: EVT labels_planned level=1 count=41 dropped=89
+10-25 18:57:41.862 19143 19143 I GlobeHop: EVT cap_build level=1 prep_ms=67.99 resources_ms=418.05 markers_ms=242.75
+10-25 18:57:41.862 19143 19143 I GlobeHop: EVT globe_level_ready level=1 ms=736 tris=6666 dots=596 labels=41 main_ms=5.89 collider=static
+10-25 18:57:43.862 19143 19143 I GlobeHop: EVT debug_cmd cmd=tap arg="40.639 -73.779"
+10-25 18:57:43.865 19143 19143 I GlobeHop: EVT globe_pick lat=40.639 lon=-73.779 level=1 candidates=16 result=list
+10-25 18:57:43.865 19143 19143 I GlobeHop: EVT candidate_list_shown count=5
+10-25 18:57:45.025 19143 19143 I GlobeHop: EVT debug_cmd cmd=zoom_here arg=-
+10-25 18:57:45.026 19143 19143 I GlobeHop: EVT candidate_list_dismissed reason=level
+10-25 18:57:45.026 19143 19143 I GlobeHop: EVT globe_level from=1 to=2 lat=40.639 lon=-73.779 reason=list
+10-25 18:57:45.034 19143 19164 I GlobeHop: EVT region_texture_composed level=2 tiles=0 w=1728 h=1260 ms=6
+10-25 18:57:45.409 19143 19143 I GlobeHop: EVT labels_planned level=2 count=40 dropped=116
+10-25 18:57:45.411 19143 19143 I GlobeHop: EVT cap_build level=2 prep_ms=55.75 resources_ms=194.29 markers_ms=127.89
+10-25 18:57:45.411 19143 19143 I GlobeHop: EVT globe_level_ready level=2 ms=384 tris=4060 dots=162 labels=40 main_ms=6.10 collider=static
+10-25 18:57:47.545 19143 19143 I GlobeHop: EVT debug_cmd cmd=tap arg="40.639 -73.779"
+10-25 18:57:47.548 19143 19143 I GlobeHop: EVT globe_pick lat=40.639 lon=-73.779 level=2 candidates=9 result=list
+10-25 18:57:47.548 19143 19143 I GlobeHop: EVT candidate_list_shown count=5
+10-25 18:57:48.696 19143 19143 I GlobeHop: EVT debug_cmd cmd=zoom_here arg=-
+10-25 18:57:48.697 19143 19143 I GlobeHop: EVT candidate_list_dismissed reason=level
+10-25 18:57:48.697 19143 19143 I GlobeHop: EVT globe_level from=2 to=3 lat=40.639 lon=-73.779 reason=list
+10-25 18:57:48.704 19143 19164 I GlobeHop: EVT region_texture_composed level=3 tiles=0 w=693 h=480 ms=6
+10-25 18:57:49.045 19143 19143 I GlobeHop: EVT labels_planned level=3 count=35 dropped=13
+10-25 18:57:49.047 19143 19143 I GlobeHop: EVT cap_build level=3 prep_ms=57.91 resources_ms=122.10 markers_ms=166.18
+10-25 18:57:49.047 19143 19143 I GlobeHop: EVT globe_level_ready level=3 ms=350 tris=3366 dots=48 labels=35 main_ms=2.72 collider=static
+10-25 18:57:49.847 19143 19143 I GlobeHop: EVT debug_cmd cmd=tap arg="40.639 -73.779"
+10-25 18:57:49.850 19143 19143 I GlobeHop: EVT globe_pick lat=40.639 lon=-73.779 level=3 candidates=5 result=list
+10-25 18:57:49.850 19143 19143 I GlobeHop: EVT candidate_list_shown count=5
+10-25 18:58:03.441 19143 19143 I GlobeHop: EVT debug_cmd cmd=pick_list arg=1
+10-25 18:58:03.443 19143 19143 I GlobeHop: EVT candidate_chosen index=1 iata=JFK
+10-25 18:58:03.443 19143 19143 I GlobeHop: EVT airport_selected field=TO iata=JFK source=list
+10-25 18:58:03.679 19143 19143 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 18:58:03.877 19143 19143 I GlobeHop: EVT labels_planned level=3 count=35 dropped=13
+10-25 18:58:03.950 19143 19143 I GlobeHop: EVT trip_saved

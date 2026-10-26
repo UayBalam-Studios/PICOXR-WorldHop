@@ -2,6 +2,7 @@ package com.uaybalam.globehop.core.globe
 
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.trip.SelectSource
 
@@ -11,16 +12,24 @@ sealed interface PickResult {
 
     data class ShowList(val list: CandidateList) : PickResult
 
-    /** Phase 2: the "No airports here" snack at every level (zooming in on the spot arrives in Phase 4). */
+    /** Nothing here at L0–L2: zoom in one level, centered on the pinch. */
+    data object Zoom : PickResult
+
+    /** Nothing here at L3: the "No airports here" snack. */
     data object None : PickResult
 }
 
-/** FR-10's rules: one candidate selects it, several open a list of the nearest LIST_MAX, none shows a message. */
+/**
+ * FR-10's rules at [level]: one candidate selects it, several open a list of the nearest LIST_MAX (with "Zoom in
+ * here" below L3), none zooms in on the spot, or at L3 shows a message.
+ */
 object PickResolver {
-    fun resolve(hit: LatLon, candidates: List<Airport>): PickResult =
-        when (candidates.size) {
-            0 -> PickResult.None
+    fun resolve(hit: LatLon, candidates: List<Airport>, level: Int): PickResult {
+        val zoomable = level < LevelSpecs.MAX_LEVEL
+        return when (candidates.size) {
+            0 -> if (zoomable) PickResult.Zoom else PickResult.None
             1 -> PickResult.Select(candidates.single().iata, SelectSource.GLOBE)
-            else -> PickResult.ShowList(CandidateList(hit, candidates.take(GlobeConfig.LIST_MAX), candidates.size))
+            else -> PickResult.ShowList(CandidateList(hit, candidates.take(GlobeConfig.LIST_MAX), candidates.size, zoomable))
         }
+    }
 }

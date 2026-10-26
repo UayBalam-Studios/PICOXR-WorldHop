@@ -21,6 +21,14 @@ class EvtFormatTest {
     }
 
     @Test
+    fun zeroHasNoSign() {
+        assertEquals(
+            "EVT globe_pick lat=0.000 lon=-150.000 x=0.00 y=-0.01",
+            EvtFormat.format("globe_pick", "lat" to LatLonValue(-1e-17), "lon" to LatLonValue(-150.0), "x" to -0.001, "y" to -0.006),
+        )
+    }
+
+    @Test
     fun nullRendersDash() {
         assertEquals(
             "EVT airport_selected iata=-",

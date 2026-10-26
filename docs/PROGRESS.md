@@ -8,7 +8,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 1 — Spatial shell & probes | Done on the emulator (2026-10-25). The tap/drag/scale, label orientation, popup, date, blend, hover, lifecycle and perf answers wait for the human's headset steps |
 | 2 — Core vertical slice | Done on the emulator (2026-10-25). Typing, globe picks, the candidate list, trip rules and Google Flights links pass every DBG check; the headset checks feel, readability and the perf gate |
 | 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
-| 4 — Zoom levels, all airports & labels | Not started |
+| 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
 | 5 — Earth imagery & route | Not started |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
@@ -686,3 +686,151 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 4 (zoom levels, all airports and labels).
+
+## Phase 4 — Zoom levels, all airports & labels (2026-10-25)
+
+#### Done
+- **Start.** Phase 3 was committed and pushed as `ce292e2`. The plan needed no questions: the PRD settles every fallback.
+- **Opacity probe first.** DBG `probe_opacity` changes an `OpacityControllerComponent` on L0Group in place. At 0.3 the globe turned see-through exactly as with a fresh component, so `GlobeConfig.FADE_IN_PLACE` is true and crossfades animate (CLAUDE.md, Phase 4 answers).
+- **Task 1, `:core` geometry.**
+  - `basemap/RegionBox` (FR-18) and `config/BasemapConfig` (margin, px per degree, 2048 px cap, the graticule's 10°/5°/1° steps).
+  - `mesh/CapMeshBuilder` (FR-09): 1,537 vertices and 3,008 triangles in view coordinates, UVs from the RegionBox.
+  - `VisibleSet` for caps: tiers per level, drawn within θ_k − 0.3°, pickable within θ_k.
+  - `GlobePicker` measures from the cap's center at L1–L3.
+  - `DotMeshBuilder.cap`: one mesh per tier.
+- **Task 2, the reducer for every level** (FR-08 to FR-12):
+  - zoom by button, pinch on an empty spot, "Zoom in here" and the two-hand scale (≥ 1.30 in, ≤ 0.77 out);
+  - cap drags pan on release, clamped to 0.27 m;
+  - Reset returns to the Globe level facing From;
+  - fly-tos and DBG `focus` recenter a cap;
+  - focus latitudes clamp per level, and a level change dismisses an open list;
+  - the busy rule holds until the matching TransitionDone.
+  - `PickResolver` returns Zoom below L3 and the snack at L3; `CandidateList.zoomable` is false at L3.
+  - `globe/AutoSpin` (FR-16) and the `LevelReason` and `SpinReason` codes.
+- **Task 3, labels.** `LabelPlanner.planCap` (FR-14: From/To first, then IATA labels by tier and angle, ≤ 40, no overlaps, inside 0.32 m) and `iataRequests`. `LabelQuadBuilder` takes normals from right × up.
+- **Task 4, placeholder regions.** `BasemapSource.region(box, level)`; `PlaceholderBasemap` draws FR-18's region graticule at the RegionBox size.
+- **Task 5, the cap group and crossfade.**
+  - `ecs/CapGroup` (SP-06): the lens mesh with the region texture, InteractableComponent and a static-mesh collider (convex fallback), and the level's markers.
+  - `ecs/LevelFade`: the crossfade.
+  - `ecs/LevelMarkers` and `MarkerFrame`: the dots, pins and labels assemblers now serve L0Group and caps alike, with UI-11's T2 and T3 colors.
+- **Task 6, the level pipeline.**
+  - `ui/volumes/globe/LevelDirector` runs the latest Rebuild.
+  - `GlobeSession` gets a `LevelRunner`, follows the Auto-rotate setting, and passes times from `Clock.uptimeMs()`.
+  - `GlobeViewModel` targets the cap entity too, sums cap drags into DragEnd, multiplies scale ratios into ScaleEnd, draws the spin, sends Tick from its idle timer, and pauses the spin when the volume closes or goes to the background.
+- **Task 7, UI** (docs/ui/07–08).
+  - The toolbar's − and + step a level; each is disabled at its end and while a transition runs.
+  - The candidate list's footer has "Zoom in here" (the mockups' magnifier-plus icon, `ic_gh_zoom_in_here`) below L3, with Cancel, over a divider.
+  - String `zoom_in_here`.
+- **Task 8, BoundsTest** covers caps, dots of every tier and labels at every level, for foci at each level's latitude limits and on both sides of the date line, in three geometries.
+- **Task 9, debug commands** (§5.7's Phase 4 rows): `level 0–3`, `zoom in|out`, `zoom_here`, `scale <f>`, plus `probe_opacity`. `state … spin` is now the real spin.
+- **Build and tests.**
+  - `./gradlew :app:assembleDebug :app:compileReleaseKotlin :app:testDebugUnitTest :core:test` reports BUILD SUCCESSFUL. The debug APK is 35.6 MB.
+  - All 209 tests in 37 classes pass. New: the PRD's six classes (CapMeshBuilderTest, RegionBoxTest, VisibleSetTest, GlobeReducerZoomTest, PanTest, AutoSpinTest), plus additions to PickResolverTest, LabelPlannerTest, BoundsTest and EvtFormatTest. GlobeReducerTest follows the new signatures, and its empty pinch now runs at Close-up.
+- **Checks.**
+  - The design-style verifier, with the four D3 tokens: 0 errors, 0 warnings.
+  - No Material or Material3, and no network code in the main source set.
+  - The release build's merged manifest still declares only androidx's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+  - `:app:lintDebug` has 0 errors: GlobeVolume read `StateFlow.value` in composition since Phase 2, and the active field is now a StateFlow. The 46 warnings are older (template leftovers, newer-version notices).
+
+#### Emulator verification
+`emulator-5554` (`Pico_Emulator_6_1`, bundle 6.1.0). A script drives the DBG steps with Auto-rotate off except in step 06 and waits for each step's EVT line. The probe (00) ran first on its own.
+
+| PRD check | Result | Evidence (docs/evidence/phase-4/) |
+| --- | --- | --- |
+| Opacity probe | `probe_opacity mode=added_then_in_place opacity=0.30`: the globe is see-through, as with `mode=new`; 1.0 and `off` restore it | 00_opacity.txt, 00_opacity_*.png |
+| Levels | `focus "51.47 -0.46"`, `level 1`, `2`, `3`, `0`: four `globe_level … reason=debug` lines, each followed by `globe_level_ready … collider=static` with `labels=40`, `40`, `28` (≤ 40) and `dots=612`, `210`, `32`. The crops show each lens's graticule, gold T1, white T2 and grey T3 dots, and IATA labels. `zoom in` / `zoom out` repeat L1 with `reason=button`, recorded on video | 01_levels.txt, 01_L0.png–01_L3.png, 01_zoom.mp4 |
+| Drill-down at JFK | `tap` on JFK → `candidates=14 result=list`; `zoom_here` → `globe_level from=0 to=1 … reason=list` and `candidate_list_dismissed reason=level`; again at L1 (16) and L2 (9); at L3 `candidates=5 result=list`; `pick_list 1` → `airport_selected field=TO iata=JFK source=list` | 02_drilldown.txt, 02_L3.png, 02_L3_list.png |
+| Tap to zoom | `reset_view` → `globe_focus lat=32.541 lon=-116.970 reason=reset`; `tap "0 -150"` → `globe_pick … candidates=0 result=zoom` and `globe_level from=0 to=1 lat=0.000 lon=-150.000 reason=tap`. At L3 the same tap → `result=none` and the snack "No airports here. Zoom out or type a city." | 03_zoom_tap.txt, 03_snack.png |
+| Pan | `level 1`, `focus "0 0"` → `globe_focus lat=0.000 lon=0.000 reason=debug`; `drag "0.10 0"` → `globe_focus lat=0.000 lon=-9.594 reason=pan` once the recenter lands | 04_pan.txt, 04_pan.png |
+| Scale | `scale 1.4` → `globe_level from=1 to=2 … reason=gesture`; `scale 0.7` → `from=2 to=1`; `scale 1.1` → no `globe_level` | 05_scale.txt |
+| Spin | `level 0`, `auto_rotate on` → `spin state=on reason=idle` 8.1 s after the last interaction (07's zoom); the two crops 3 s apart show the globe turned east; `tap "0 0"` → `spin state=off reason=interaction`, then the empty pinch zooms in | 06_spin.txt, 06_spin_a.png, 06_spin_b.png |
+| Busy | Two `zoom in` broadcasts 54 ms apart: both `debug_cmd` lines, one `globe_level from=1 to=2`, one `globe_level_ready` | 07_busy.txt |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+all_events.txt holds every EVT line of the run. Afterwards the script restored TIJ → CUN, the Globe level and Auto-rotate. Screenshots are at half resolution (1080 px); the globe crops are full resolution.
+
+#### Recorded values
+- **CLAUDE.md** has the Phase 4 answers (opacity in place, the static collider, hidden groups, the fade's remove-a-frame-later rule), the level pipeline, the idle spin and the EVT and DBG additions.
+- **Level changes on the emulator** (`globe_level_ready ms`, final run). PERF-03's gate (≤ 300 ms p95 with the placeholder) is the headset's.
+
+  | Level | Builds | Median | p95 | Range |
+  | --- | --- | --- | --- | --- |
+  | L1 Region | 9 | 539 ms | 937 ms | 488–937 ms |
+  | L2 Area | 4 | 474 ms | 633 ms | 384–633 ms |
+  | L3 Close-up | 3 | 306 ms | 350 ms | 177–350 ms |
+  | L0 Globe | 5 | 1 ms | 2 ms | 1–2 ms |
+
+  - `cap_build` splits a cap's time: `prep_ms` 39–92 (region bitmap and mesh data), `resources_ms` 106–463 (mesh, texture and collider, mostly the 2048-px region texture at L1 and L2), `markers_ms` 22–362 (dots, pins, labels and their atlas texture).
+  - `main_ms` was 2.5–10.5 ms in 14 of 16 cap builds, and 19.1 and 45.3 ms in two (TECH-07's 16 ms; Phase 6 audits it).
+
+#### Deviations
+- **D14. The From/To labels at caps stay inside the label box.** FR-14 applies the 0.32 m box only to IATA labels, but a From/To label near the lens edge could cross SP-05's bounds. `planCap` shifts it back inside, and BoundsTest checks it.
+- **D15. Thinned graticule labels on regions.** FR-18 labels every intersection at the line spacing. Close-up's 1° lines are 60 px apart, so the 36 px labels piled into an unreadable band (seen on the emulator). Labels now go on every line where they fit, otherwise on every second, third … line; the lines are unchanged.
+- **D16. The idle spin's state lives in the reducer.** FR-16 runs AutoSpin in FrameDriver. Here the reducer starts and stops the spin (`spinStartMs`) and settles it from the action's time, and FrameDriver only draws it. Any interaction then starts from the drawn focus without a separate settle step.
+- **D17. More actions carry a time.** Beyond FR-08's signatures: `DismissCandidates`, `SetLevel`, `SetReduceMotion` and `SetAutoRotate` carry `nowMs`, and `Pause(nowMs)` is new (the volume closing or going to the background).
+- **D18. Busy-rule details.**
+  - DragUpdate is ignored while a transition runs, and a busy DragEnd still ends the drag.
+  - FlyTo, Reset, DBG `focus` and DBG `level` are never busy: the latest target wins, and a build it replaces is dropped unshown.
+  - A recenter keeps an open list (FR-10 dismisses it only on a selection or a level change), and a recenter to the view's own focus starts nothing.
+- **D19. "Zoom in here"** uses SpatialUI's default Button fill, like Cancel, without the mockups' brighter fill and glow.
+- **D20. The crossfade removes its opacity components a frame late.** Removing one in the frame its value changed brings it back (the SDK syncs after the frame's systems), which logged Scene Inspector errors on the next fade. The fade now ends a frame after its last values.
+- **Smaller notes.**
+  - **`globe_level_ready labels`** counts From/To too, so it reads 41 at L1 around JFK with CUN in view.
+  - **`wrap180`** returns a longitude already in range unchanged, so focus comparisons (TransitionDone, the tests) are exact.
+  - **The PRD's Modify list.** FrameDriver, GlobeGestures, GlobeAssembler and DebugCommandReceiver didn't change: the spin and fade run in GlobeViewModel's ticker, the gesture target was already a predicate, and caps are their own `CapGroup`. New beyond the PRD's list: `LevelDirector`, `LevelFade`, `LevelMarkers`, `MarkerFrame`, `LevelReason`/`SpinReason` and `Clock.uptimeMs()`.
+  - **Additions:** the EVTs and DBG commands listed in CLAUDE.md, and the string `zoom_in_here`.
+
+#### Known issues
+- **PERF-03 on the emulator.** Cap builds take 177–937 ms (p95 937 ms) against 300 ms. The region texture is the largest share. If the headset misses too, the options are building the markers alongside the cap texture and sizing the label atlas to its labels.
+- **Not checked on the emulator:**
+  - real pinches, drags and two-hand scales on a cap: DBG `tap`, `drag` and `scale` run the same reducer paths but skip the collider and the gesture detectors;
+  - the zoom buttons and the list's "Zoom in here": the toolbar and the popup are under the volume, out of view (02_L3_list.png shows the bar only);
+  - the crossfade's look beyond the one recording;
+  - memory with a cap open (PERF-08).
+- **Partial crops.** The emulator sees only the top of the globe and the lenses.
+- **Two label atlases at a cap.** L0's atlas stays alive with its hidden group, beyond PERF-07's one 1024² atlas.
+- **Close-up's graticule text** is about 5 cm tall (36 px at 60 px per degree on a 4.9 m sphere). The tiles replace the placeholder in Phase 5.
+- **perf.doctor still warns.** The headset perf gate needs `pico-cli perf doctor install --all` first; ask the human.
+- **State after the run:** the trip TIJ → CUN, Dec 10–17; the Globe level; Auto-rotate on; the device's date.
+
+#### Human device steps (PICO Space Pro, debug build)
+Install and launch the debug APK on the headset:
+```bash
+pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace -d <headset id>
+pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d <headset id>
+```
+- [ ] **Zoom** with + / −, with a two-hand pinch, and by pinching an empty ocean spot: each step is a quick crossfade, never a jump or a frozen frame.
+- [ ] **Levels.** Region shows medium airports, Area and Close-up show small ones, and labels are readable and don't overlap.
+- [ ] **Pan.** A drag at Region and below recenters where you expect when you let go.
+- [ ] **Drill-down.** From the Globe level, reach JFK through "Zoom in here" in 4 pinches or fewer; reach Monaco's heliport (MCM).
+- [ ] **Bounds.** Nothing ever extends outside the volume, at any level, including near the poles (Svalbard, LYR) and across the date line (Fiji, NAN).
+- [ ] **Spin.** The idle spin starts after about 8 seconds, is calm, and stops the moment you interact.
+- [ ] **Controller only:** zoom, pick, list and pan all work.
+- [ ] **Perf gate.** Run `pico-cli perf doctor install --all` first, with the human's OK. Then check:
+  - `globe_level_ready ms` ≤ 300 p95 over 20 level changes (`cap_build` shows where the time goes);
+  - no dropped frames during crossfades or the spin;
+  - GlobeVolume memory ≤ baseline + 150 MB.
+- [ ] **Record** which collider the cap used (`globe_level_ready … collider=`) and whether pinches land on the airport under them at each level.
+- [ ] **Still open from Phase 3:** the restart, the three providers' links, Settings beside the bar, recent searches, and Phase 3's perf gate.
+- [ ] **Still open from Phase 2:**
+  - search by typing;
+  - picking on the globe and the candidate list;
+  - drag;
+  - the active field;
+  - dates;
+  - the Google Flights hand-off;
+  - FROM/TO readability and the pins;
+  - Phase 2's perf gate.
+- [ ] **Still open from Phase 1:**
+  - layout and size (VOLUME_M);
+  - the globe and graticule labels (FLIP_V);
+  - the suggestion popup's height;
+  - the WebView, blend and hover probes;
+  - closing the globe and SearchWindow;
+  - background and foreground;
+  - the memory baseline;
+  - Phase 1's perf gate;
+  - from Phase 0: the OS build, the refresh rate and controllers.
+
+#### Next
+Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 5 (Earth imagery and route).

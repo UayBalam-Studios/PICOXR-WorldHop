@@ -26,7 +26,7 @@ import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
  * GlobeVolume (SP-02, SP-06): a SpatialView filling the 0.70 m volume, with the tap, drag and scale detectors
- * targeted to L0Group (one `pointerInput` each), and GlobeToolbar under it (SP-04 TOOLBAR mode).
+ * targeted to L0Group and the cap entity (one `pointerInput` each), and GlobeToolbar under it (SP-04 TOOLBAR mode).
  */
 @Composable
 fun GlobeVolume(modifier: Modifier = Modifier) {
@@ -49,6 +49,8 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
             FrameDriver.release()
             app.containers.onGlobeGone()
         },
+        onForeground = viewModel::onForeground,
+        onBackground = viewModel::onBackground,
     )
     viewModel.gestures.pxToMeters = { px ->
         converter.dpToLength(with(density) { px.toDp() }, LengthUnit.Meters).toDouble()
@@ -88,14 +90,18 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
         )
     }
 
-    val active by viewModel.active.collectAsStateWithLifecycle(initialValue = app.tripRepository.state.value.active)
+    val active by viewModel.active.collectAsStateWithLifecycle()
     GlobeToolbar(
         level = view.level,
+        transitioning = view.transitioning,
         active = active,
         candidates = view.candidates,
+        onZoomOut = viewModel::onZoomOut,
+        onZoomIn = viewModel::onZoomIn,
         onPick = viewModel::onPick,
         onReset = viewModel::onReset,
         onChoose = viewModel::onChooseCandidate,
+        onZoomInHere = viewModel::onZoomInHere,
         onCancel = viewModel::onCancelCandidates,
     )
 }

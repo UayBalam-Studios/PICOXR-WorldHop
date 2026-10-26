@@ -62,6 +62,7 @@
     <!-- Phase 2: the globe (UI-08, FR-10, FR-14). -->
     <string name="which_airport">Which airport?</string>
     <string name="cancel">Cancel</string>
+    <string name="zoom_in_here">Zoom in here</string>
     <string name="no_airports_here">No airports here. Zoom out or type a city.</string>
     <string name="label_from">FROM · %1$s</string>
     <string name="label_to">TO · %1$s</string>

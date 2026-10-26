@@ -39,7 +39,7 @@ class AppContainer(val app: Application) {
     val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
     val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
 
-    val globeSession = GlobeSession(tripRepository, settings.state, mainScope)
+    val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
     val containers = ContainerController(app, activities, globeSession, clock)
     val basemapSource: BasemapSource = PlaceholderBasemap()
 

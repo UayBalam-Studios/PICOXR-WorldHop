@@ -20,4 +20,18 @@ object GlobeEvents {
 
     fun focus(focus: LatLon, reason: FocusReason): Evt =
         evt("globe_focus", "lat" to LatLonValue(focus.lat), "lon" to LatLonValue(focus.lon), "reason" to reason.code)
+
+    /** `globe_level from to lat lon reason` (FR-12): the level change starts. */
+    fun level(from: Int, to: Int, focus: LatLon, reason: LevelReason): Evt =
+        evt(
+            "globe_level",
+            "from" to from,
+            "to" to to,
+            "lat" to LatLonValue(focus.lat),
+            "lon" to LatLonValue(focus.lon),
+            "reason" to reason.code,
+        )
+
+    /** `spin state=on|off reason` (FR-16). */
+    fun spin(on: Boolean, reason: SpinReason): Evt = evt("spin", "state" to if (on) "on" else "off", "reason" to reason.code)
 }

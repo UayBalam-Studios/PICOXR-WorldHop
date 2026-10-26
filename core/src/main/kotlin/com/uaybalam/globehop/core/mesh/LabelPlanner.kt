@@ -1,27 +1,34 @@
 package com.uaybalam.globehop.core.mesh
 
+import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LabelConfig
+import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
-/** What a label marks. ROUTE arrives in Phase 5 and IATA in Phase 4. */
+/** What a label marks. ROUTE arrives in Phase 5. */
 enum class LabelKind { FROM, TO, ROUTE, IATA }
 
 /**
  * One label to place. [widthEm] is the text's measured width in ems at the atlas text size (LabelAtlas measures it),
- * so planning and rendering agree on the quad's size (FR-14). [key] names its atlas cell.
+ * so planning and rendering agree on the quad's size (FR-14). [key] names its atlas cell. [tier] orders IATA labels;
+ * the others leave it 0.
  */
-data class LabelRequest(val key: String, val kind: LabelKind, val widthEm: Double, val at: LatLon)
+data class LabelRequest(val key: String, val kind: LabelKind, val widthEm: Double, val at: LatLon, val tier: Int = 0)
 
 /**
  * A placed label: a [widthM] × [heightM] quad centered at [center], with [right] along local east and [up] along
- * local north, all in the globe frame at L0.
+ * local north: in the globe frame at L0, in view coordinates at a cap.
  */
 data class PlacedLabel(
     val request: LabelRequest,
@@ -32,7 +39,12 @@ data class PlacedLabel(
     val heightM: Double,
 )
 
-/** Label placement (FR-14, pure). Phase 2 places the From/To labels at the Globe level. */
+/** A cap's labels, and how many IATA labels didn't fit (`labels_planned … dropped`). */
+data class LabelPlan(val labels: List<PlacedLabel>, val dropped: Int) {
+    val iataCount: Int get() = labels.count { it.request.kind == LabelKind.IATA }
+}
+
+/** Label placement (FR-14, pure): the From/To labels at every level, and the IATA labels at the caps. */
 object LabelPlanner {
     fun quadHeight(geometry: GlobeGeometry, labelScale: Double): Double =
         LabelConfig.QUAD_HEIGHT_EM * LabelConfig.LABEL_TEXT_M * labelScale * geometry.scale
@@ -52,27 +64,77 @@ object LabelPlanner {
         geometry: GlobeGeometry = GlobeGeometry(),
         labelScale: Double = 1.0,
     ): List<PlacedLabel> {
-        val placedFrom = from?.let { pinLabel(it, geometry, labelScale) }
-        val placedTo = to?.let { pinLabel(it, geometry, labelScale) }
-        if (placedFrom == null || placedTo == null) return listOfNotNull(placedFrom, placedTo)
-        val gap = LabelConfig.LABEL_GAP_M * geometry.scale
-        var moved: PlacedLabel = placedTo
-        var moves = 0
-        while (moves < LabelConfig.MAX_TO_MOVES && conflicts(placedFrom, moved, gap)) {
-            moved = moved.copy(center = moved.center + moved.up * (moved.heightM + gap))
-            moves++
-        }
-        return listOf(placedFrom, moved)
+        val frame = Frame(Quat.IDENTITY, Vec3.ZERO, geometry.r0M, viewFrame = false)
+        return pinLabels(from, to, frame, geometry, labelScale)
     }
 
-    private fun pinLabel(request: LabelRequest, geometry: GlobeGeometry, labelScale: Double): PlacedLabel {
+    /**
+     * The labels of cap [level] centered on [focus], in view coordinates relative to the content center. From and To
+     * come first, placed as at L0 on the cap's sphere and never dropped; one that would cross the label box
+     * (|x|, |y| ≤ DISPLAY_HALF_W_M + LABEL_BOX_MARGIN_M) is shifted back inside it. Then the IATA labels, by tier,
+     * then by angle from the focus: each sits LABEL_OFFSET_M right of its dot, LABEL_LIFT_M above the surface. One is
+     * kept when its rectangle in the view's x/y plane keeps LABEL_GAP_M from every kept label and pin head, stays
+     * inside the label box, and fewer than MAX_LABELS IATA labels are kept; otherwise it's dropped.
+     */
+    fun planCap(
+        level: Int,
+        focus: LatLon,
+        from: LabelRequest?,
+        to: LabelRequest?,
+        iata: List<LabelRequest>,
+        geometry: GlobeGeometry = GlobeGeometry(),
+        labelScale: Double = 1.0,
+    ): LabelPlan {
+        val orientation = GlobeMath.orientation(focus)
+        val frame = Frame(orientation, CapMeshBuilder.center(level, geometry), LevelSpecs[level].surfaceRadiusM(geometry), viewFrame = true)
+        val limit = geometry.displayHalfWM + LabelConfig.LABEL_BOX_MARGIN_M * geometry.scale
+        val gap = LabelConfig.LABEL_GAP_M * geometry.scale
+        val kept = pinLabels(from, to, frame, geometry, labelScale).map { keepInside(it, limit) }.toMutableList()
+        val obstacles = kept.map(::rect).toMutableList()
+        obstacles += listOfNotNull(from, to).map { pinHead(it, frame, geometry) }
+
         val height = quadHeight(geometry, labelScale)
-        val width = quadWidth(request.widthEm, geometry, labelScale)
-        val radius = geometry.r0M + (GlobeConfig.PIN_STEM_H_M + 2 * GlobeConfig.PIN_HEAD_R_M) * geometry.scale
-        val (right, up) = tangentBasis(request.at)
-        val north = height / 2 + LabelConfig.PIN_LABEL_NORTH_M * geometry.scale
-        val center = GlobeMath.unit(request.at) * radius + up * north
-        return PlacedLabel(request, center, right, up, width, height)
+        val lift = frame.radius + LabelConfig.LABEL_LIFT_M * geometry.scale
+        val offset = LabelConfig.LABEL_OFFSET_M * geometry.scale
+        val ordered = iata.map { it to frame.direction(it.at) }.sortedWith(compareBy({ it.first.tier }, { -it.second.z }))
+        var count = 0
+        var dropped = 0
+        for ((request, u) in ordered) {
+            if (count >= LabelConfig.MAX_LABELS) {
+                dropped++
+                continue
+            }
+            val (right, up) = frame.basis(request.at, u)
+            val width = quadWidth(request.widthEm, geometry, labelScale)
+            val label = PlacedLabel(request, frame.center + u * lift + right * (offset + width / 2), right, up, width, height)
+            val box = rect(label)
+            if (!box.within(limit) || obstacles.any { !it.clearOf(box, gap) }) {
+                dropped++
+                continue
+            }
+            kept += label
+            obstacles += box
+            count++
+        }
+        return LabelPlan(kept, dropped)
+    }
+
+    /**
+     * The IATA labels cap [level] asks for around [focus] (FR-14): airports drawn there (VisibleSet) in the level's
+     * label tiers, except [exclude] (From and To have their own labels). [widthEm] measures each code; the key is the
+     * code itself.
+     */
+    fun iataRequests(
+        index: AirportIndex,
+        level: Int,
+        focus: LatLon,
+        exclude: Set<String>,
+        widthEm: (String) -> Double,
+    ): List<LabelRequest> {
+        val maxTier = LevelSpecs[level].maxLabelTier
+        return VisibleSet.shownOnCap(index, level, focus)
+            .filter { it.tier.number <= maxTier && it.iata !in exclude }
+            .map { LabelRequest(it.iata, LabelKind.IATA, widthEm(it.iata), it.latLon, it.tier.number) }
     }
 
     /**
@@ -94,5 +156,92 @@ object LabelPlanner {
         val east = Vec3(cos(lambda), 0.0, -sin(lambda))
         val north = Vec3(-sin(phi) * sin(lambda), cos(phi), -sin(phi) * cos(lambda))
         return east to north
+    }
+
+    /** A label's rectangle in the view's x/y plane. */
+    fun rect(label: PlacedLabel): Rect {
+        val halfRight = label.right * (label.widthM / 2)
+        val halfUp = label.up * (label.heightM / 2)
+        val corners = listOf(halfRight + halfUp, halfRight - halfUp, halfUp - halfRight, (halfRight + halfUp) * -1.0)
+        return Rect(
+            corners.minOf { label.center.x + it.x },
+            corners.minOf { label.center.y + it.y },
+            corners.maxOf { label.center.x + it.x },
+            corners.maxOf { label.center.y + it.y },
+        )
+    }
+
+    /** An axis-aligned rectangle in the view's x/y plane. */
+    data class Rect(val minX: Double, val minY: Double, val maxX: Double, val maxY: Double) {
+        fun within(limit: Double): Boolean = minX >= -limit && maxX <= limit && minY >= -limit && maxY <= limit
+
+        /** At least [gap] apart along x or along y. */
+        fun clearOf(other: Rect, gap: Double): Boolean =
+            other.minX >= maxX + gap || minX >= other.maxX + gap || other.minY >= maxY + gap || minY >= other.maxY + gap
+    }
+
+    /**
+     * Where labels lie: directions turned by [rotation] onto a sphere of [radius] about [center]. L0 is the globe
+     * frame (no rotation, the content center, R0); a cap is the [viewFrame] (O(focus), c_k, R_k).
+     */
+    private class Frame(val rotation: Quat, val center: Vec3, val radius: Double, val viewFrame: Boolean) {
+        fun direction(at: LatLon): Vec3 = rotation.rotate(GlobeMath.unit(at))
+
+        /** Local east and north turned into the frame; near a pole in the view frame, +x and +y in the tangent plane. */
+        fun basis(at: LatLon, normal: Vec3): Pair<Vec3, Vec3> {
+            if (viewFrame && abs(at.lat) > LabelConfig.POLE_BASIS_LAT_DEG) {
+                val x = Vec3(1.0, 0.0, 0.0)
+                val y = Vec3(0.0, 1.0, 0.0)
+                return (x - normal * (x dot normal)).normalized() to (y - normal * (y dot normal)).normalized()
+            }
+            val (east, north) = tangentBasis(at)
+            return rotation.rotate(east) to rotation.rotate(north)
+        }
+    }
+
+    /** The From and To labels on [frame]; a To label too close to the From label moves up (see [planL0]). */
+    private fun pinLabels(
+        from: LabelRequest?,
+        to: LabelRequest?,
+        frame: Frame,
+        geometry: GlobeGeometry,
+        labelScale: Double,
+    ): List<PlacedLabel> {
+        val placedFrom = from?.let { pinLabel(it, frame, geometry, labelScale) }
+        val placedTo = to?.let { pinLabel(it, frame, geometry, labelScale) }
+        if (placedFrom == null || placedTo == null) return listOfNotNull(placedFrom, placedTo)
+        val gap = LabelConfig.LABEL_GAP_M * geometry.scale
+        var moved: PlacedLabel = placedTo
+        var moves = 0
+        while (moves < LabelConfig.MAX_TO_MOVES && conflicts(placedFrom, moved, gap)) {
+            moved = moved.copy(center = moved.center + moved.up * (moved.heightM + gap))
+            moves++
+        }
+        return listOf(placedFrom, moved)
+    }
+
+    private fun pinLabel(request: LabelRequest, frame: Frame, geometry: GlobeGeometry, labelScale: Double): PlacedLabel {
+        val height = quadHeight(geometry, labelScale)
+        val width = quadWidth(request.widthEm, geometry, labelScale)
+        val radius = frame.radius + (GlobeConfig.PIN_STEM_H_M + 2 * GlobeConfig.PIN_HEAD_R_M) * geometry.scale
+        val u = frame.direction(request.at)
+        val (right, up) = frame.basis(request.at, u)
+        val north = height / 2 + LabelConfig.PIN_LABEL_NORTH_M * geometry.scale
+        return PlacedLabel(request, frame.center + u * radius + up * north, right, up, width, height)
+    }
+
+    /** The pin head's rectangle: its sphere at the top of the stem. */
+    private fun pinHead(request: LabelRequest, frame: Frame, geometry: GlobeGeometry): Rect {
+        val r = GlobeConfig.PIN_HEAD_R_M * geometry.scale
+        val c = frame.center + frame.direction(request.at) * (frame.radius + GlobeConfig.PIN_STEM_H_M * geometry.scale + r)
+        return Rect(c.x - r, c.y - r, c.x + r, c.y + r)
+    }
+
+    /** Shifts [label] in the view's x/y plane until its rectangle lies within ±[limit]. */
+    private fun keepInside(label: PlacedLabel, limit: Double): PlacedLabel {
+        val box = rect(label)
+        val dx = min(0.0, limit - box.maxX) + max(0.0, -limit - box.minX)
+        val dy = min(0.0, limit - box.maxY) + max(0.0, -limit - box.minY)
+        return if (dx == 0.0 && dy == 0.0) label else label.copy(center = label.center + Vec3(dx, dy, 0.0))
     }
 }

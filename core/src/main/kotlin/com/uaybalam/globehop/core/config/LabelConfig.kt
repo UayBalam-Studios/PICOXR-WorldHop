@@ -19,10 +19,16 @@ object LabelConfig {
     /** How many times the To label may move up to clear the From label. */
     const val MAX_TO_MOVES = 3
 
-    /** IATA labels (Phase 4). */
+    /** IATA labels (Phase 4): the gap from the dot's center to the label's left edge, the lift above the surface. */
     const val LABEL_OFFSET_M = 0.005
     const val LABEL_LIFT_M = 0.002
     const val MAX_LABELS = 40
+
+    /** Labels stay within |x|, |y| ≤ DISPLAY_HALF_W_M + this (0.32 m in a 0.70 m volume). */
+    const val LABEL_BOX_MARGIN_M = 0.02
+
+    /** Beyond this latitude a label's axes are the view's +x and +y projected onto the tangent plane (FR-14). */
+    const val POLE_BASIS_LAT_DEG = 85.0
 
     const val ATLAS_PX = 1024
     const val TEXT_PX = 40

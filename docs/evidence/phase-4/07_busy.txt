@@ -1,0 +1,7 @@
+10-25 18:57:09.253 19143 19143 I GlobeHop: EVT debug_cmd cmd=zoom arg=in
+10-25 18:57:09.254 19143 19143 I GlobeHop: EVT globe_level from=1 to=2 lat=0.000 lon=-9.594 reason=button
+10-25 18:57:09.264 19143 19166 I GlobeHop: EVT region_texture_composed level=2 tiles=0 w=1320 h=1260 ms=8
+10-25 18:57:09.307 19143 19143 I GlobeHop: EVT debug_cmd cmd=zoom arg=in
+10-25 18:57:09.721 19143 19143 I GlobeHop: EVT labels_planned level=2 count=7 dropped=1
+10-25 18:57:09.725 19143 19143 I GlobeHop: EVT cap_build level=2 prep_ms=47.49 resources_ms=277.35 markers_ms=139.75
+10-25 18:57:09.725 19143 19143 I GlobeHop: EVT globe_level_ready level=2 ms=472 tris=3070 dots=8 labels=7 main_ms=5.19 collider=static

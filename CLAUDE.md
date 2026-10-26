@@ -132,6 +132,42 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - `state` adds `provider auto_rotate reduce_motion label_scale units recents`, and its `status` can be `DATES_PASSED`;
   - DBG additions: `recent menu` (opens the menu), `settings_scroll top|end`, `settings_clear` (taps Clear recent searches) and `settings_spot right|above|default`.
 
+**Phase 4 answers** (emulator, 2026-10-25; the headset confirms the pinches and the perf gate).
+- **Opacity: `FADE_IN_PLACE = true`.** Changing `OpacityControllerComponent.opacity` in place renders the same as setting a fresh component (docs/evidence/phase-4/00_opacity*), so crossfades allocate nothing.
+  - The SDK syncs a changed component after the frame's systems run. A component removed in the frame its opacity changed comes back: the Scene Inspector logs "add component" right after "remove component", and the next `set` logs "already exists".
+  - So `ecs/LevelFade` sets the last values on one frame and removes the components on the next.
+- **Cap collider: static.** `ShapeResource.createStaticMesh(capMesh)` is accepted off the main thread (`globe_level_ready … collider=static`); `createConvexMesh` stays the fallback. DBG `tap` converts lat/lon and skips the collider, so real pinches on a cap are a headset check.
+- **Hidden groups.** `Entity.enabled = false` disables an entity's components and children, colliders and InteractableComponent included (knowledge base `spatial-sdk_resource-management_model.md`), so the hidden L0Group catches no pinches while a cap shows.
+- **Components.** `ComponentSet.remove(Class)` removes a component; `set` on an existing one replaces it and logs "already exists" at error level.
+
+**Level pipeline (Phase 4).**
+- **Reducer.** A level change or recenter sets the level and focus at once and emits `Rebuild(level, focus, instant)`. `transition` holds that target until a matching TransitionDone, and until then taps, zooms, scales and drag ends are ignored (FR-08 busy).
+- **`ui/volumes/globe/LevelDirector`** runs the latest Rebuild:
+  - L0Group stays built; it's turned and re-enabled.
+  - Each cap is an `ecs/CapGroup`, built per level and focus. The region bitmap, mesh, texture and collider are made off Main; entities on Main.
+  - The new group is attached under GlobeRoot, crossfaded with `ecs/LevelFade` over LEVEL_FADE_MS (at once with reduce motion), and the old cap is destroyed.
+  - A target replaced while it builds is dropped unshown.
+- **`globe_level_ready ms`** runs from the Rebuild (the director's request) to the attach, when the fade starts. PERF-03 is measured on it.
+- **Markers.** Each level's dots (one mesh per tier), pins and labels are an `ecs/LevelMarkers` in a `MarkerFrame`: L0Group's in the globe frame, a cap's in view coordinates. Updates run one at a time.
+- **No volume.** With GlobeVolume closed, the session lands a Rebuild at once, and closing it mid-transition lands the transition.
+- **Idle spin (FR-16).** It lives in the reducer: `spinStartMs` and the focus define what's drawn (`AutoSpin.focusAt`), so any action that carries a time settles the spin where it's drawn.
+  - GlobeViewModel's idle timer sends Tick at `AutoSpin.startAtMs` while the volume is in the foreground.
+  - FrameDriver draws the spin through `GlobeMath.orientationInto`.
+  - Interactions, Pause (the volume closing or going to the background), the two settings and DBG `level` stop it.
+- **Time.** `Clock.uptimeMs()` is the globe's time source, the same clock as FrameDriver's frames.
+
+**EVT additions to §5.7 (Phase 4).**
+- `globe_level_ready` adds `main_ms` (the cap entities' main-thread time, TECH-07) and `collider=static|convex|sphere`. Its `labels` counts From/To too, so it can reach 42.
+- `cap_build level prep_ms resources_ms markers_ms` splits a cap's build time.
+- `region_texture_composed level tiles=0 w h ms` for the placeholder regions (tiles arrive in Phase 5).
+- `spin state=off reason=interaction` also when the volume closes or goes to the background.
+- A number that rounds to zero prints without a sign (`lat=0.000`, not `-0.000`).
+- Debug builds:
+  - DBG `level 0–3` (`globe_level reason=debug`), and `zoom in|out`, `zoom_here` and `scale <f>`, which GlobeViewModel handles as UI intents;
+  - DBG `probe_opacity <0..1>|"new <0..1>"|off` on L0Group;
+  - `state … spin` reports the real spin.
+- **On the emulator,** the globe toolbar and the candidate list sit under the volume, out of view. `candidate_list_shown` and `state … candidates` show the list.
+
 Log tag: GlobeHop
 
 ## Scaffold

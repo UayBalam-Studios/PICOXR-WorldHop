@@ -2,7 +2,10 @@ package com.uaybalam.globehop.core.mesh
 
 import com.uaybalam.globehop.core.TestData
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
+import com.uaybalam.globehop.core.math.LatLon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,5 +59,117 @@ class LabelPlannerTest {
         val pinTop = 0.28 + 0.014 + 2 * 0.0042
         assertEquals(pinTop, label.center dot GlobeMath.unit(TestData.airport("TIJ").latLon), 1e-9)
         assertEquals(0.0176 / 2 + 0.004, label.center dot label.up, 1e-9)
+    }
+
+    // Caps (Phase 4): IATA labels around busy foci, and across the date line.
+    private val capFoci = listOf("JFK", "LHR", "HND", "NAN").map { TestData.airport(it).latLon }
+
+    private fun iata(level: Int, focus: LatLon, exclude: Set<String> = emptySet()) =
+        LabelPlanner.iataRequests(TestData.index, level, focus, exclude) { IATA_EM }
+
+    private fun capPlans(): List<Pair<String, LabelPlan>> =
+        (1..3).flatMap { level ->
+            capFoci.map { focus ->
+                val from = request(LabelKind.FROM, "JFK")
+                val to = request(LabelKind.TO, "LGA")
+                val drawn = VisibleSet.shownOnCap(TestData.index, level, focus).map { it.iata }
+                val plan =
+                    LabelPlanner.planCap(
+                        level,
+                        focus,
+                        from.takeIf { "JFK" in drawn },
+                        to.takeIf { "LGA" in drawn },
+                        iata(level, focus, setOf("JFK", "LGA")),
+                        geometry,
+                    )
+                "L$level at $focus" to plan
+            }
+        }
+
+    @Test
+    fun capsAskForTheirLabelTiersOnly() {
+        for (level in 1..3) {
+            val requests = iata(level, TestData.airport("JFK").latLon, exclude = setOf("JFK"))
+            assertTrue(requests.isNotEmpty())
+            assertTrue(requests.none { it.key == "JFK" })
+            for (request in requests) {
+                assertEquals(LabelKind.IATA, request.kind)
+                assertEquals(TestData.airport(request.key).latLon, request.at)
+                assertTrue(request.tier <= LevelSpecs[level].maxLabelTier)
+            }
+        }
+    }
+
+    @Test
+    fun capsKeepAtMost40IataLabels() {
+        for (level in 1..3) {
+            for (focus in capFoci) {
+                val requests = iata(level, focus)
+                val plan = LabelPlanner.planCap(level, focus, null, null, requests, geometry)
+                assertTrue("L$level at $focus", plan.iataCount <= 40)
+                assertEquals("L$level at $focus", requests.size, plan.iataCount + plan.dropped)
+            }
+        }
+    }
+
+    @Test
+    fun largerAirportsAreLabeledFirst() {
+        for (iata in listOf("LHR", "KEF")) {
+            val at = TestData.airport(iata).latLon
+            val tiers = LabelPlanner.planCap(2, at, null, null, iata(2, at), geometry).labels.map { it.request.tier }
+            assertEquals(iata, tiers.sorted(), tiers)
+        }
+        // Around London large airports fill all 40 places; around Reykjavik medium ones get labels too.
+        val lhr = TestData.airport("LHR").latLon
+        assertEquals(setOf(1), LabelPlanner.planCap(2, lhr, null, null, iata(2, lhr), geometry).labels.map { it.request.tier }.toSet())
+        val kef = TestData.airport("KEF").latLon
+        assertEquals(setOf(1, 2), LabelPlanner.planCap(2, kef, null, null, iata(2, kef), geometry).labels.map { it.request.tier }.toSet())
+    }
+
+    @Test
+    fun capLabelsNeverOverlap() {
+        for ((what, plan) in capPlans()) {
+            val labels = plan.labels
+            for (i in labels.indices) {
+                for (j in i + 1 until labels.size) {
+                    // From and To follow the L0 rule (the To label moves up at most 3 times).
+                    if (labels[i].request.kind != LabelKind.IATA && labels[j].request.kind != LabelKind.IATA) continue
+                    val clear = LabelPlanner.rect(labels[i]).clearOf(LabelPlanner.rect(labels[j]), 0.002 - 1e-9)
+                    assertTrue("$what: ${labels[i].request.key} and ${labels[j].request.key}", clear)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun capLabelsStayInsideTheLabelBox() {
+        for ((what, plan) in capPlans()) {
+            for (label in plan.labels) assertTrue("$what: ${label.request.key}", LabelPlanner.rect(label).within(0.32 + 1e-9))
+        }
+    }
+
+    @Test
+    fun fromAndToAreKeptWhen40IataLabelsCompete() {
+        val jfk = TestData.airport("JFK").latLon
+        val requests = iata(1, jfk, setOf("JFK", "LGA"))
+        assertTrue(requests.size > 40)
+        val plan = LabelPlanner.planCap(1, jfk, request(LabelKind.FROM, "JFK"), request(LabelKind.TO, "LGA"), requests, geometry)
+        assertEquals(listOf(LabelKind.FROM, LabelKind.TO), plan.labels.take(2).map { it.request.kind })
+        assertTrue(plan.dropped > 0)
+    }
+
+    @Test
+    fun aFromLabelAtTheLensEdgeIsShiftedInside() {
+        val jfk = TestData.airport("JFK").latLon
+        val orientation = GlobeMath.orientation(jfk)
+        val edge = VisibleSet.shownOnCap(TestData.index, 1, jfk).minBy { orientation.rotate(GlobeMath.unit(it.latLon)).z }
+        val from = LabelRequest("from", LabelKind.FROM, 12.0, edge.latLon)
+        val label = LabelPlanner.planCap(1, jfk, from, null, emptyList(), geometry, labelScale = 1.5).labels.single()
+        assertTrue(LabelPlanner.rect(label).within(0.32 + 1e-9))
+    }
+
+    private companion object {
+        /** About the width of a three-letter code in the atlas's bold sans-serif. */
+        const val IATA_EM = 2.0
     }
 }
