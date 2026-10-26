@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,9 +46,9 @@ data class Typing(val field: Field, val query: String, val suggestions: List<Sug
 /**
  * SearchWindow's state holder (UI-01–UI-06, UI-10). The trip lives in the app-scoped TripRepository, so a globe pick
  * shows in the fields; this holds what only the window needs: the field being typed in, its suggestions, and whether
- * the recent-searches menu is open. Choosing an airport by text flies the globe to it, and choosing a recent search
- * flies it to that search's From. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`, `dates`, `search`
- * and `recent` arrive here like UI intents (TECH-03). Main thread.
+ * the recent-searches menu or the date panel is open. Choosing an airport by text flies the globe to it, and choosing
+ * a recent search flies it to that search's From. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`,
+ * `dates`, `dates_panel`, `search`, `recent` and `show_globe` arrive here like UI intents (TECH-03). Main thread.
  */
 class SearchViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -67,6 +68,14 @@ class SearchViewModel(private val app: AppContainer) {
 
     private val _recentsOpen = MutableStateFlow(false)
     val recentsOpen: StateFlow<Boolean> = _recentsOpen.asStateFlow()
+
+    /** The date panel (UI-04): while it's open, the rest of the bar is disabled. */
+    private val _datesOpen = MutableStateFlow(false)
+    val datesOpen: StateFlow<Boolean> = _datesOpen.asStateFlow()
+
+    /** DBG `dates_panel pick|ok` for the open panel, which holds the picker's state (TECH-03). */
+    private val _datesPanelCommands = MutableSharedFlow<DatesPanelCommand>(extraBufferCapacity = DATES_COMMAND_BUFFER)
+    val datesPanelCommands: SharedFlow<DatesPanelCommand> = _datesPanelCommands
 
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
@@ -177,6 +186,27 @@ class SearchViewModel(private val app: AppContainer) {
     fun onDates(departure: LocalDate, returnDate: LocalDate?) =
         app.tripRepository.dispatch(TripAction.SetDates(departure, returnDate))
 
+    /** A date button opens the date panel (`dates_panel state=open`); a typed query closes first. */
+    fun onOpenDates() {
+        if (_datesOpen.value) return
+        onDismissSuggestions()
+        _datesOpen.value = true
+        GhLog.evt("dates_panel", "state" to "open")
+    }
+
+    /** The panel's Cancel, or OK with no departure picked (`dates_panel state=closed reason`). */
+    fun onCloseDates(reason: String) {
+        if (!_datesOpen.value) return
+        _datesOpen.value = false
+        GhLog.evt("dates_panel", "state" to "closed", "reason" to reason)
+    }
+
+    /** The panel's OK: the dates go to the trip (`dates_set`, FR-05), then the panel closes. */
+    fun onConfirmDates(departure: LocalDate, returnDate: LocalDate?) {
+        onDates(departure, returnDate)
+        onCloseDates(reason = "ok")
+    }
+
     fun onSearch(context: Context) = app.searchCoordinator.search(context)
 
     /** UI-06's Copy link: the URL goes on the clipboard as plain text (`link_copied`). */
@@ -247,10 +277,25 @@ class SearchViewModel(private val app: AppContainer) {
                 }
             "pax" -> arg?.toIntOrNull()?.let(::onPassengers)
             "dates" -> dates(arg)?.let { (departure, returnDate) -> onDates(departure, returnDate) }
+            "dates_panel" -> datesPanel(arg)
             "search" -> onSearch(app.containers.context())
             "show_globe" -> onShowGlobe(app.containers.context())
             // `recent N` chooses row N; `recent menu` (a debug addition) opens the menu for screenshots.
             "recent" -> if (arg == RECENT_MENU) onRecentsOpen() else arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
+        }
+    }
+
+    /** `dates_panel open`, `cancel`, `ok` or `pick "YYYY-MM-DD[ YYYY-MM-DD]"`, as the panel's own controls would. */
+    private fun datesPanel(arg: String?) {
+        val words = arg?.split(' ')?.filter { it.isNotBlank() } ?: return
+        when (words.firstOrNull()) {
+            "open" -> onOpenDates()
+            "cancel" -> onCloseDates(reason = "cancel")
+            "ok" -> _datesPanelCommands.tryEmit(DatesPanelCommand.Confirm)
+            "pick" ->
+                dates(words.drop(1).joinToString(" "))?.let { (departure, returnDate) ->
+                    _datesPanelCommands.tryEmit(DatesPanelCommand.Pick(departure, returnDate))
+                }
         }
     }
 
@@ -277,5 +322,6 @@ class SearchViewModel(private val app: AppContainer) {
         const val CLIP_LABEL = "GlobeHop"
         const val RECENT_MENU = "menu"
         const val NANOS_PER_MS = 1_000_000.0
+        const val DATES_COMMAND_BUFFER = 4
     }
 }

@@ -29,7 +29,4 @@ class DebugHooksImpl(app: Application) : DebugHooks {
 
     @Composable
     override fun FromFieldProbe() = Unit
-
-    @Composable
-    override fun ToolbarProbes() = Unit
 }

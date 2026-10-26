@@ -1,0 +1,29 @@
+EVT debug_cmd cmd=dates_panel arg=open
+EVT dates_panel state=open
+EVT debug_cmd cmd=dates_panel arg="pick 2026-12-10 2026-12-17"
+EVT debug_cmd cmd=dates_panel arg=ok
+EVT dates_set dep=2026-12-10 ret=2026-12-17
+EVT dates_panel state=closed reason=ok
+EVT trip_saved
+EVT debug_cmd cmd=dates_panel arg=open
+EVT dates_panel state=open
+EVT debug_cmd cmd=dates_panel arg=cancel
+EVT dates_panel state=closed reason=cancel
+EVT debug_cmd cmd=trip arg=oneway
+EVT trip_type value=ONE_WAY
+EVT trip_saved
+EVT debug_cmd cmd=dates_panel arg=open
+EVT dates_panel state=open
+EVT debug_cmd cmd=dates_panel arg="pick 2026-12-12"
+EVT debug_cmd cmd=dates_panel arg=ok
+EVT dates_set dep=2026-12-12 ret=-
+EVT dates_panel state=closed reason=ok
+EVT trip_saved
+EVT debug_cmd cmd=trip arg=round
+EVT trip_type value=ROUND_TRIP
+EVT trip_saved
+EVT debug_cmd cmd=probe_popup arg=-
+EVT probe_popup rows=6 width_dp=420.00
+EVT debug_cmd cmd=dates arg=2026-12-10
+EVT dates_set dep=2026-12-10 ret=-
+EVT trip_saved

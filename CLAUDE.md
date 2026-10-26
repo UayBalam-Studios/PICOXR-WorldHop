@@ -113,6 +113,20 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `Button` has no border parameter, and `Modifier.border`/`BorderStroke` are verifier R10 errors, so no outlines.
 - The emulator draws a window placed above the bar with a perspective tilt: text near its right edge looks slanted. It isn't the font or the strings.
 
+**SpatialUI notes (search bar pass, 2026-10-26, 6.1.9).**
+- **Dialogs are capped** at the main window's height minus 64 dp (knowledge base `spatial-design_foundation_component_presentation_dialog-alert.md`): `DatePickerDialog` gets 208 dp in the 272 dp SearchWindow. A Subwindow is 360 dp wide and as tall as its window. For content taller than its window, use an `Augment` (`com.pico.spatial.ui.foundation.window`): a real system window sized to its content.
+  - It takes `anchor` (`NormalizedPoint3D.TopFront` and the other presets, in `foundation.geometry`), `alignment` (`AugmentContentAlignment`), `offset` (`DpOffset3D`, +y down) and `cornerRadius`.
+  - It's glass by default (`enableMaterialBackground`), and its content inherits the composition's theme.
+- **Corners.** `Button` takes `shape`. With a custom `ButtonDefaults.buttonSize(...)` and no shape it comes out square.
+- **Date pickers.**
+  - `DatePicker` and `DateRangePicker` take `headerStyle`: `HeaderStyle.Navigation(yearSwitchable = false)` shows month arrows only, and `HeaderStyle.Dropdown` is the other option.
+  - They take `colors` from `DatePickerDefaults.datePikerColors(...)` (sic). Its `selectedDateBackgroundColor` gets white numbers, and `rangeBackgroundColor` fills the days between. There's no selected-text color.
+  - `DateRangePickerState` is `@Stable`: read `selectedStartDateMillis` and `selectedEndDateMillis` in composition, and set both with `setSelection(start, end)`.
+
+**EVT additions to §5.7 (search bar pass).**
+- `dates_panel state=open|closed reason=ok|cancel`.
+- Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"` and `show_globe` (SearchWindow's button). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.

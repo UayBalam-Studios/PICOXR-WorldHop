@@ -29,8 +29,7 @@ import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
-import com.uaybalam.globehop.debug.probes.SearchProbeButtons
-import com.uaybalam.globehop.debug.probes.ToolbarProbeButtons
+import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeHandle
@@ -116,21 +115,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     }
 
     @Composable
-    override fun SearchProbes() {
-        SearchProbeButtons(
-            state = probes,
-            onBrowser = { context -> runBrowserProbe(context, realLinks) },
-            onWebView = container.containers::openWebProbe,
-        )
-    }
+    override fun SearchProbes() = SearchProbeHosts(probes)
 
     @Composable
     override fun FromFieldProbe() = FromFieldPopup(probes)
-
-    @Composable
-    override fun ToolbarProbes() {
-        ToolbarProbeButtons(onBlend = { blendProbe.toggle(globe) }, onHover = { setHover(!hoverOn) })
-    }
 
     private fun handle(command: DebugCommand) {
         val c = container
@@ -331,7 +319,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
-                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search", "recent", "show_globe",
+                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear",
             )
