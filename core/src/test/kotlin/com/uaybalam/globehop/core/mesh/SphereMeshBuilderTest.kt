@@ -50,9 +50,21 @@ class SphereMeshBuilderTest {
         // Row 32 is the equator; column 0 is λ −180 and column 64 is λ 0.
         val row = 32 * 65
         assertEquals(0f, west.uvs[row * 2], 0f)
-        assertEquals(1f, west.uvs[(row + 64) * 2], 0f)
+        assertEquals(0.5f, west.uvs[(row + 64) * 2], 0f)
         assertEquals(-180.0, GlobeMath.latLonOf(vertex(west, row)).lon.let { if (it > 0) it - 360 else it }, 1e-4)
         assertEquals(0.0, GlobeMath.latLonOf(vertex(west, row + 64)).lon, 1e-4)
+    }
+
+    @Test
+    fun bothHalvesShareOneWorldTexture() {
+        // The halves meet mid-texture at 0° (no texture edge there), and ±180° sit at u 0 and 1, which wrap onto
+        // each other (D26).
+        for (row in listOf(0, 16 * 65, 32 * 65, 64 * 65)) {
+            assertEquals(west.uvs[(row + 64) * 2], east.uvs[row * 2], 0f)
+            assertEquals(0.5f, east.uvs[row * 2], 0f)
+            assertEquals(1f, east.uvs[(row + 64) * 2], 0f)
+            assertEquals(west.uvs[row * 2 + 1], east.uvs[row * 2 + 1], 0f)
+        }
     }
 
     @Test

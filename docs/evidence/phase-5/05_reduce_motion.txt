@@ -1,0 +1,10 @@
+10-25 21:41:11.391 14359 14359 I GlobeHop: EVT plane_started
+10-25 21:41:11.774 14359 14359 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=on
+10-25 21:41:11.775 14359 14359 I GlobeHop: EVT settings_changed key=reduce_motion value=true
+10-25 21:41:11.776 14359 14359 I GlobeHop: EVT plane_parked
+10-25 21:41:12.403 14359 14359 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-25 21:41:12.541 14359 14359 I GlobeHop: EVT debug_cmd cmd=focus arg="-47 -101"
+10-25 21:41:12.542 14359 14359 I GlobeHop: EVT globe_focus lat=-47.000 lon=-101.000 reason=debug
+10-25 21:41:27.999 14359 14359 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=off
+10-25 21:41:28.000 14359 14359 I GlobeHop: EVT settings_changed key=reduce_motion value=false
+10-25 21:41:29.377 14359 14359 I GlobeHop: EVT plane_started

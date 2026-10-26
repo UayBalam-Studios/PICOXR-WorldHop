@@ -50,12 +50,13 @@ class AutoSpinTest {
     }
 
     @Test
-    fun neverWithReduceMotionTheSettingOffAListOpenOrAtACap() {
-        // The route (Phase 5) joins this list.
+    fun neverWithReduceMotionTheSettingOffARouteAListOpenOrAtACap() {
         val list = CandidateList(idle.focus, listOf(TestData.airport("JFK"), TestData.airport("LGA")), total = 2, zoomable = true)
+        val route = Route.between(TestData.airport("TIJ"), TestData.airport("CUN"))
         val blocked =
             listOf(
                 idle.copy(reduceMotion = true),
+                idle.copy(route = route),
                 idle.copy(autoRotate = false),
                 idle.copy(candidates = list),
                 idle.copy(level = 1),

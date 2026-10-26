@@ -27,4 +27,8 @@ tasks.test {
     val dataDir = rootProject.file("app/src/main/assets/data")
     inputs.dir(dataDir)
     systemProperty("dataDir", dataDir.absolutePath)
+    // BasemapManifestTest reads the bundled tiles' manifest (Phase 5).
+    val basemapDir = rootProject.file("app/src/main/assets/basemap")
+    inputs.dir(basemapDir)
+    systemProperty("basemapDir", basemapDir.absolutePath)
 }

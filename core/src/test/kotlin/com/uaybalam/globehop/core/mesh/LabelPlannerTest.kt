@@ -61,6 +61,20 @@ class LabelPlannerTest {
         assertEquals(0.0176 / 2 + 0.004, label.center dot label.up, 1e-9)
     }
 
+    @Test
+    fun theRouteLabelComesLastAboveTheArcsApex() {
+        val arc = RouteArcBuilder.arc(TestData.airport("TIJ").latLon, TestData.airport("CUN").latLon, geometry)
+        val route = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 11.0, arc.midpoint), arc.heightM)
+        val labels = LabelPlanner.planL0(request(LabelKind.FROM, "TIJ"), request(LabelKind.TO, "CUN"), geometry, route = route)
+        assertEquals(listOf(LabelKind.FROM, LabelKind.TO, LabelKind.ROUTE), labels.map { it.request.kind })
+        val label = labels.last()
+        // In the tangent plane at the midpoint, LABEL_LIFT_M above the tube's top, half its height + LABEL_GAP_M north.
+        assertEquals(0.28 + arc.heightM + 0.0012 + 0.002, label.center dot GlobeMath.unit(arc.midpoint), 1e-9)
+        assertEquals(label.heightM / 2 + 0.002, label.center dot label.up, 1e-9)
+        // Without From and To it still shows.
+        assertEquals(listOf(LabelKind.ROUTE), LabelPlanner.planL0(null, null, geometry, route = route).map { it.request.kind })
+    }
+
     // Caps (Phase 4): IATA labels around busy foci, and across the date line.
     private val capFoci = listOf("JFK", "LHR", "HND", "NAN").map { TestData.airport(it).latLon }
 

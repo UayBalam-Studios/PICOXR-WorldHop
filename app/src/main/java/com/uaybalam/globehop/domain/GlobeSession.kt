@@ -57,7 +57,7 @@ class GlobeSession(
     private val trip: TripRepository,
     settings: StateFlow<AppSettings>,
     private val clock: Clock,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     private val _view = MutableStateFlow(GlobeViewState())
     val view: StateFlow<GlobeViewState> = _view.asStateFlow()
@@ -134,7 +134,8 @@ class GlobeSession(
 
     /**
      * The airports loaded and the trip was restored (AppContainer's startup): picking starts, and the globe faces the
-     * restored From airport (SP-09) or the locale country (FR-21), unless the user has already moved it.
+     * restored From airport (SP-09) or the locale country (FR-21), unless the user has already moved it. From then
+     * on the trip's From and To drive the route (FR-17), starting with the restored pair.
      */
     fun onAirportsReady(index: AirportIndex) {
         val loaded = GlobePicker(index)
@@ -144,6 +145,12 @@ class GlobeSession(
             val from = trip.state.value.from?.let(index::get)
             val focus = from?.latLon ?: DefaultFocus.forCountry(index, Locale.getDefault().country)
             dispatch(GlobeAction.SetFocus(focus, FocusReason.DEFAULT))
+        }
+        // FR-17: the trip's From and To make the route, from the restored pair on.
+        scope.launch {
+            trip.state.map { it.from to it.to }.distinctUntilChanged().collect { (from, to) ->
+                dispatch(GlobeAction.SetRoute(from?.let(index::get), to?.let(index::get), clock.uptimeMs()))
+            }
         }
     }
 

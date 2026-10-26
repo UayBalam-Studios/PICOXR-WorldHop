@@ -1,0 +1,20 @@
+10-25 21:40:35.381 14359 14359 I GlobeHop: EVT debug_cmd cmd=clear arg=to
+10-25 21:40:35.382 14359 14359 I GlobeHop: EVT field_cleared field=TO
+10-25 21:40:35.383 14359 14359 I GlobeHop: EVT route_hidden reason=cleared
+10-25 21:40:35.897 14359 14359 I GlobeHop: EVT trip_saved
+10-25 21:40:35.902 14359 14359 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 21:40:35.903 14359 14359 I GlobeHop: EVT field_active field=TO reason=user
+10-25 21:40:37.402 14359 14359 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 21:40:37.441 14359 14359 I GlobeHop: EVT debug_cmd cmd=type arg=cun
+10-25 21:40:37.598 14359 14359 I GlobeHop: EVT suggestions field=TO query=cun count=6 first=CUN ms=35.56
+10-25 21:40:38.188 14359 14359 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 21:40:38.189 14359 14359 I GlobeHop: EVT airport_selected field=TO iata=CUN source=search
+10-25 21:40:38.190 14359 14359 I GlobeHop: EVT route_shown from=TIJ to=CUN km=3234.77
+10-25 21:40:38.700 14359 14359 I GlobeHop: EVT trip_saved
+10-25 21:40:39.386 14359 14359 I GlobeHop: EVT globe_focus lat=27.601 lon=-101.139 reason=route
+10-25 21:40:39.387 14359 14359 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 21:40:39.393 14359 14359 I GlobeHop: EVT plane_loaded ms=962 thread=io
+10-25 21:40:40.384 14359 14359 I GlobeHop: EVT plane_started
+10-25 21:40:41.371 14359 14359 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-25 21:40:44.111 14359 14359 I GlobeHop: EVT debug_cmd cmd=focus arg="-47 -101"
+10-25 21:40:44.112 14359 14359 I GlobeHop: EVT globe_focus lat=-47.000 lon=-101.000 reason=debug

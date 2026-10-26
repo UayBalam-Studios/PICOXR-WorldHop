@@ -4,14 +4,17 @@ import com.uaybalam.globehop.core.TestData
 import com.uaybalam.globehop.core.airports.Tier
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.config.ToolbarMode
 import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class BoundsTest {
     private val foci = listOf(LatLon(0.0, 0.0), LatLon(70.0, 179.9), LatLon(-70.0, -45.0), LatLon(32.54, -116.97))
@@ -121,6 +124,55 @@ class BoundsTest {
                     val cells = plan.labels.associate { it.request.key to AtlasCell(0f, 0f, 1f, 1f) }
                     assertCapInside(LabelQuadBuilder.build(plan.labels, cells), geometry, "L$level labels at $focus")
                 }
+            }
+        }
+    }
+
+    // The route (Phase 5): the tallest arc, the plane at its apex, and its label.
+    private val longest = listOf(TestData.airport("SFO").latLon to TestData.airport("SIN").latLon, LatLon(10.0, 20.0) to LatLon(-10.0, -160.0))
+
+    @Test
+    fun routeTubesInside() {
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            for ((from, to) in longest) {
+                val arc = RouteArcBuilder.arc(from, to, geometry)
+                assertEquals(0.030 * geometry.scale, arc.heightM, 1e-12)
+                assertInsideForEveryFocus(RouteArcBuilder.tube(arc, geometry = geometry), geometry, "route $from → $to")
+            }
+        }
+    }
+
+    @Test
+    fun thePlaneAtTheApexInside() {
+        // The model's box corners, scaled to PLANE_LEN_M and posed at t = 0.5. Its farthest corner bounds any rotation.
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            for ((from, to) in longest) {
+                val pose = DoubleArray(PlaneTrack.POSE_SIZE)
+                PlaneTrack(RouteArcBuilder.arc(from, to, geometry)).poseInto(0.5, pose)
+                val rotation = Quat(pose[3], pose[4], pose[5], pose[6])
+                val center = Vec3(pose[0], pose[1], pose[2])
+                val length = RouteConfig.PLANE_LEN_M * geometry.scale
+                var farthest = 0.0
+                for (corner in 0 until 8) {
+                    val c = DoubleArray(3) { axis -> if (corner shr axis and 1 == 0) RouteConfig.PLANE_MODEL_MIN[axis] else RouteConfig.PLANE_MODEL_MAX[axis] }
+                    val v = center + rotation.rotate(Vec3(c[0], c[1], c[2]) * length)
+                    farthest = maxOf(farthest, v.length())
+                }
+                assertTrue("plane $from → $to for $geometry: $farthest", farthest + abs(geometry.contentCenterYM) <= geometry.boundsHalfM)
+            }
+        }
+    }
+
+    @Test
+    fun routeLabelsInside() {
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            for ((from, to) in longest) {
+                val arc = RouteArcBuilder.arc(from, to, geometry)
+                // A long label ("SFO → SIN · 13,582 km") at 150%.
+                val route = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 11.0, arc.midpoint), arc.heightM)
+                val labels = LabelPlanner.planL0(null, null, geometry, labelScale = 1.5, route = route)
+                val mesh = LabelQuadBuilder.build(labels, mapOf("route" to AtlasCell(0f, 0f, 1f, 1f)))
+                assertInsideForEveryFocus(mesh, geometry, "route label $from → $to")
             }
         }
     }

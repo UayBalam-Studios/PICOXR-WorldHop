@@ -1,0 +1,26 @@
+10-25 21:39:34.136 14359 14359 I GlobeHop: EVT debug_cmd cmd=focus arg="51.47 -0.46"
+10-25 21:39:34.138 14359 14359 I GlobeHop: EVT globe_focus lat=51.470 lon=-0.460 reason=debug
+10-25 21:39:34.855 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=1
+10-25 21:39:34.856 14359 14359 I GlobeHop: EVT globe_level from=0 to=1 lat=51.470 lon=-0.460 reason=debug
+10-25 21:39:34.856 14359 14359 I GlobeHop: EVT route_hidden reason=level
+10-25 21:39:34.943 14359 14423 I GlobeHop: EVT region_texture_composed level=1 tiles=8 w=2048 h=1389 ms=83
+10-25 21:39:39.390 14359 14359 I GlobeHop: EVT labels_planned level=1 count=40 dropped=269
+10-25 21:39:39.392 14359 14359 I GlobeHop: EVT cap_build level=1 prep_ms=106.81 resources_ms=1426.79 markers_ms=2991.74
+10-25 21:39:39.392 14359 14359 I GlobeHop: EVT globe_level_ready level=1 ms=4535 tris=6760 dots=612 labels=40 main_ms=7.52 collider=static
+10-25 21:39:53.449 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=2
+10-25 21:39:53.450 14359 14359 I GlobeHop: EVT globe_level from=1 to=2 lat=51.470 lon=-0.460 reason=debug
+10-25 21:39:53.553 14359 14423 I GlobeHop: EVT region_texture_composed level=2 tiles=12 w=2048 h=1260 ms=101
+10-25 21:39:59.374 14359 14359 I GlobeHop: EVT labels_planned level=2 count=40 dropped=138
+10-25 21:39:59.378 14359 14359 I GlobeHop: EVT cap_build level=2 prep_ms=117.46 resources_ms=1813.27 markers_ms=3990.03
+10-25 21:39:59.378 14359 14359 I GlobeHop: EVT globe_level_ready level=2 ms=5928 tris=4348 dots=210 labels=40 main_ms=5.90 collider=static
+10-25 21:40:13.241 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=3
+10-25 21:40:13.242 14359 14359 I GlobeHop: EVT globe_level from=2 to=3 lat=51.470 lon=-0.460 reason=debug
+10-25 21:40:13.266 14359 14423 I GlobeHop: EVT region_texture_composed level=3 tiles=2 w=832 h=480 ms=23
+10-25 21:40:18.379 14359 14359 I GlobeHop: EVT labels_planned level=3 count=28 dropped=4
+10-25 21:40:18.383 14359 14359 I GlobeHop: EVT cap_build level=3 prep_ms=39.17 resources_ms=1094.85 markers_ms=3999.74
+10-25 21:40:18.383 14359 14359 I GlobeHop: EVT globe_level_ready level=3 ms=5140 tris=3256 dots=32 labels=28 main_ms=5.44 collider=static
+10-25 21:40:31.646 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 21:40:31.647 14359 14359 I GlobeHop: EVT globe_level from=3 to=0 lat=51.470 lon=-0.460 reason=debug
+10-25 21:40:31.647 14359 14359 I GlobeHop: EVT route_shown from=TIJ to=CUN km=3234.77
+10-25 21:40:31.649 14359 14359 I GlobeHop: EVT globe_level_ready level=0 ms=2 tris=23284 dots=1149 labels=3 main_ms=0.00 collider=sphere
+10-25 21:40:32.406 14359 14359 I GlobeHop: EVT plane_started

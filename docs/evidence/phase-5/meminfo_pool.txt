@@ -1,0 +1,57 @@
+# PERF-08: where GlobeVolume's memory goes (emulator-5554, 2026-10-25). Each run starts a fresh process, then visits caps with DBG focus/level.
+# TOTAL_PSS and Native Heap from 'dumpsys meminfo com.uaybalam.globehop'; the SDK's image shared memory from
+# 'run-as com.uaybalam.globehop cat /proc/<pid>/smaps': pool_rss = resident KB of /dev/ashmem/spatial_image_shm (a 128 MiB
+# pool), single_image_shm = count/resident KB of the per-image regions. Phase 1 baseline (SearchWindow only): 144,073 KB;
+# PERF-08 limit: baseline + 150 MiB = 297,673 KB.
+
+## A. Before the fix: TileBasemap kept an LRU of 12 decoded tiles (PRD task 2)
+fresh L0 (route)           TOTAL_PSS=205815  pool_rss=8192  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3208  (KB)
+L1 LHR                     TOTAL_PSS=275537  pool_rss=81920  pinned_rss=0  single_image_shm=3 regions/43880  other_ashmem=3592  (KB)
+L2 LHR                     TOTAL_PSS=316635  pool_rss=114688  pinned_rss=0  single_image_shm=3 regions/42848  other_ashmem=3788  (KB)
+L3 LHR                     TOTAL_PSS=309871  pool_rss=116736  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3796  (KB)
+L0 after LHR L1-L3         TOTAL_PSS=295677  pool_rss=106496  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3800  (KB)
+L2 JFK                     TOTAL_PSS=316679  pool_rss=114688  pinned_rss=0  single_image_shm=3 regions/41276  other_ashmem=3804  (KB)
+L0 after JFK               TOTAL_PSS=296197  pool_rss=106496  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3808  (KB)
+L2 HND                     TOTAL_PSS=316995  pool_rss=122880  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3812  (KB)
+L0 after HND               TOTAL_PSS=296514  pool_rss=106496  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3816  (KB)
+L2 SYD                     TOTAL_PSS=317412  pool_rss=122880  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3816  (KB)
+L0 after SYD               TOTAL_PSS=296890  pool_rss=106496  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3816  (KB)
+globe closed               TOTAL_PSS=256430  pool_rss=98304  pinned_rss=0  single_image_shm=0 regions/0  other_ashmem=3832  (KB)
+globe reopened L0          TOTAL_PSS=304619  pool_rss=106496  pinned_rss=0  single_image_shm=2 regions/32768  other_ashmem=3836  (KB)
+
+## B. Same visits with DBG basemap placeholder (no tiles decoded): the pool stays at 8-24 MiB
+fresh L0 (tiles hemispheres)   TOTAL_PSS=205839  native=43859  pool_rss=8192  single_image_shm=2/32768  (KB)
+L0 placeholder, reopened       TOTAL_PSS=196975  native=40871  pool_rss=8192  single_image_shm=2/32768  (KB)
+L1 LHR placeholder             TOTAL_PSS=221041  native=41131  pool_rss=16384  single_image_shm=3/43880  (KB)
+L2 LHR placeholder             TOTAL_PSS=219637  native=40931  pool_rss=16384  single_image_shm=3/42848  (KB)
+L3 LHR placeholder             TOTAL_PSS=212670  native=41607  pool_rss=18432  single_image_shm=2/32768  (KB)
+L0 after LHR (placeholder)     TOTAL_PSS=198471  native=41111  pool_rss=8192  single_image_shm=2/32768  (KB)
+L2 JFK placeholder             TOTAL_PSS=219912  native=41095  pool_rss=16384  single_image_shm=3/41276  (KB)
+L0 after JFK (placeholder)     TOTAL_PSS=199677  native=41339  pool_rss=8192  single_image_shm=2/32768  (KB)
+L2 HND placeholder             TOTAL_PSS=221172  native=41867  pool_rss=24576  single_image_shm=2/32768  (KB)
+L0 after HND (placeholder)     TOTAL_PSS=200647  native=41351  pool_rss=8192  single_image_shm=2/32768  (KB)
+globe closed (placeholder)     TOTAL_PSS=160102  native=41347  pool_rss=0  single_image_shm=0/0  (KB)
+reopened with tiles            TOTAL_PSS=207762  native=45619  pool_rss=8192  single_image_shm=2/32768  (KB)
+
+## C. After the fix (D23): each region decodes its tiles one at a time into one reused bitmap; no tile outlives its region
+fresh L0 (route)               TOTAL_PSS=205321  native=43084  pool_rss=8192  single_image_shm=2/32768  (KB)
+L1 LHR                         TOTAL_PSS=213675  native=35436  pool_rss=16384  single_image_shm=3/43880  (KB)
+L2 LHR                         TOTAL_PSS=216952  native=39560  pool_rss=16384  single_image_shm=3/42848  (KB)
+L3 LHR                         TOTAL_PSS=209284  native=40156  pool_rss=18432  single_image_shm=2/32768  (KB)
+L0 after LHR L1-L3             TOTAL_PSS=195119  native=39608  pool_rss=8192  single_image_shm=2/32768  (KB)
+L2 JFK                         TOTAL_PSS=216354  native=39668  pool_rss=16384  single_image_shm=3/41276  (KB)
+L0 after JFK                   TOTAL_PSS=195797  native=39840  pool_rss=8192  single_image_shm=2/32768  (KB)
+L2 HND                         TOTAL_PSS=217379  native=40356  pool_rss=24576  single_image_shm=2/32768  (KB)
+L0 after HND                   TOTAL_PSS=196841  native=39832  pool_rss=8192  single_image_shm=2/32768  (KB)
+L2 SYD                         TOTAL_PSS=217171  native=39832  pool_rss=24576  single_image_shm=2/32768  (KB)
+L0 after SYD                   TOTAL_PSS=197600  native=40056  pool_rss=8192  single_image_shm=2/32768  (KB)
+globe closed                   TOTAL_PSS=157049  native=39700  pool_rss=0  single_image_shm=0/0  (KB)
+globe reopened L0              TOTAL_PSS=205552  native=44344  pool_rss=8192  single_image_shm=2/32768  (KB)
+
+# region_texture_composed in run C (the tiles now decode for every region):
+EVT region_texture_composed level=1 tiles=8 w=2048 h=1389 ms=84
+EVT region_texture_composed level=2 tiles=12 w=2048 h=1260 ms=96
+EVT region_texture_composed level=3 tiles=2 w=832 h=480 ms=20
+EVT region_texture_composed level=2 tiles=6 w=1728 h=1260 ms=55
+EVT region_texture_composed level=2 tiles=9 w=1614 h=1260 ms=64
+EVT region_texture_composed level=2 tiles=4 w=1583 h=1260 ms=39

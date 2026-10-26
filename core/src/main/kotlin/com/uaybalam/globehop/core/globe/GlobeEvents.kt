@@ -32,6 +32,12 @@ object GlobeEvents {
             "reason" to reason.code,
         )
 
+    /** `route_shown from to km` (FR-17), the distance with 2 decimals. */
+    fun routeShown(route: Route): Evt = evt("route_shown", "from" to route.from.iata, "to" to route.to.iata, "km" to route.km)
+
+    /** `route_hidden reason=level|cleared` (FR-17). */
+    fun routeHidden(reason: String): Evt = evt("route_hidden", "reason" to reason)
+
     /** `spin state=on|off reason` (FR-16). */
     fun spin(on: Boolean, reason: SpinReason): Evt = evt("spin", "state" to if (on) "on" else "off", "reason" to reason.code)
 }

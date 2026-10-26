@@ -3,7 +3,7 @@ package com.uaybalam.globehop.core.mesh
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.math.GlobeMath
 
-/** The two halves of the L0 sphere, each textured with its own 180° × 180° basemap bitmap (FR-18). */
+/** The two halves of the L0 sphere and of the basemap's 180° × 180° hemisphere bitmaps (FR-18). */
 enum class Hemisphere(val lonMinDeg: Double) {
     WEST(-180.0),
     EAST(0.0),
@@ -11,10 +11,11 @@ enum class Hemisphere(val lonMinDeg: Double) {
 
 /**
  * Builds one L0 hemisphere in the globe frame (FR-09): rows run from the north pole to the south pole and
- * columns from west to east, giving (latSegments + 1) × (lonSegments / 2 + 1) vertices. UVs are per hemisphere,
- * u = (λ − λmin) / 180 and v = (90 − φ) / 180 (top-left origin, flipped when [flipV]). Triangles wind
- * counter-clockwise seen from outside when [windingCcw]; the pole rows keep their degenerate triangles so the
- * count stays latSegments × lonSegments.
+ * columns from west to east, giving (latSegments + 1) × (lonSegments / 2 + 1) vertices. Both hemispheres sample
+ * one 360° × 180° texture, the basemap's two bitmaps side by side: u = (λ + 180) / 360 and v = (90 − φ) / 180
+ * (top-left origin, flipped when [flipV]). So the halves meet mid-texture at 0°, and at ±180° the texture wraps
+ * onto the same meridian (D26). Triangles wind counter-clockwise seen from outside when [windingCcw]; the pole
+ * rows keep their degenerate triangles so the count stays latSegments × lonSegments.
  */
 object SphereMeshBuilder {
     fun hemisphere(
@@ -46,7 +47,7 @@ object SphereMeshBuilder {
                 positions[p + 1] = (n.y * radiusM).toFloat()
                 positions[p + 2] = (n.z * radiusM).toFloat()
                 p += 3
-                uvs[t] = (j.toDouble() / cols).toFloat()
+                uvs[t] = ((lon + 180.0) / 360.0).toFloat()
                 uvs[t + 1] = (if (flipV) 1.0 - v else v).toFloat()
                 t += 2
             }

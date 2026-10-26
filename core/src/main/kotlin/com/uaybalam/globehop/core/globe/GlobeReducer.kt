@@ -12,10 +12,11 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /**
- * The globe's view rules at every level (FR-08 to FR-12, FR-16; pure). Taps pick through [picker]; L0 drags rotate
- * live and L0 fly-tos animate. Zooms, cap pans and cap recenters start a transition (a [GlobeEffect.Rebuild]): the
- * level and focus become the target at once, and until the app sends TransitionDone, taps, zooms, scales and drag
+ * The globe's view rules at every level (FR-08 to FR-12, FR-16, FR-17; pure). Taps pick through [picker]; L0 drags
+ * rotate live and L0 fly-tos animate. Zooms, cap pans and cap recenters start a transition (a [GlobeEffect.Rebuild]):
+ * the level and focus become the target at once, and until the app sends TransitionDone, taps, zooms, scales and drag
  * ends are ignored (busy). Every user interaction stops the idle spin where it's drawn and restarts the idle timer.
+ * A From/To pair is a route, shown at the Globe level only.
  * [picker] is null until the airports load, and taps then find nothing. The picking field lives in the TripDraft: a
  * selection goes out as an effect, and TripRepository fills the active field.
  */
@@ -81,8 +82,29 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                     val still = if (action.on) state else stopSpin(state, action.nowMs, SpinReason.SETTING, effects)
                     still.copy(autoRotate = action.on)
                 }
+                is GlobeAction.SetRoute -> setRoute(state, action, effects)
             }
         return GlobeResult(next, effects)
+    }
+
+    /**
+     * FR-17's route mode. A new pair counts as an interaction: it stops the spin (reason=route) and takes the view to
+     * the Globe level facing the route's midpoint, with a fly-to at L0 or a level change from a cap. Clearing either
+     * field removes the route. The same pair changes nothing.
+     */
+    private fun setRoute(state: GlobeViewState, action: GlobeAction.SetRoute, effects: MutableList<GlobeEffect>): GlobeViewState {
+        val route = Route.between(action.from, action.to)
+        val current = state.route
+        if (route == null) {
+            if (current == null) return state
+            if (state.routeShown) effects += GlobeEffect.Emit(GlobeEvents.routeHidden(HIDDEN_CLEARED))
+            return state.copy(route = null)
+        }
+        if (route.sameAirports(current)) return state
+        val still = stopSpin(state, action.nowMs, SpinReason.ROUTE, effects).copy(route = route, lastInteractionMs = action.nowMs)
+        if (still.level > 0) return changeLevel(still, 0, route.flyTarget, LevelReason.ROUTE, effects, FocusReason.ROUTE)
+        effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
+        return fly(still, route.flyTarget, FocusReason.ROUTE, effects)
     }
 
     private fun tap(state: GlobeViewState, hit: LatLon, effects: MutableList<GlobeEffect>): GlobeViewState {
@@ -232,7 +254,8 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
 
     /**
      * A level change (FR-12), centered on [target] clamped to the new level's latitude limit. It dismisses an open
-     * list and logs `globe_level`; with a [focusReason] it also logs `globe_focus` once it lands.
+     * list and logs `globe_level`; with a [focusReason] it also logs `globe_focus` once it lands. A route hides when
+     * the view leaves the Globe level and shows again when it returns (FR-17).
      */
     private fun changeLevel(
         state: GlobeViewState,
@@ -245,6 +268,9 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         val focus = clamp(target, level)
         val closed = dismiss(state, "level", effects)
         effects += GlobeEffect.Emit(GlobeEvents.level(state.level, level, focus, reason))
+        val route = state.route
+        if (route != null && state.level == 0 && level > 0) effects += GlobeEffect.Emit(GlobeEvents.routeHidden(HIDDEN_LEVEL))
+        if (route != null && state.level > 0 && level == 0) effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
         return transition(closed, level, focus, focusReason, effects)
     }
 
@@ -319,4 +345,9 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         if (state.flight != null) listOf(GlobeEffect.StopAnimation) else emptyList()
 
     private fun dismissed(reason: String) = GlobeEffect.Emit(evt("candidate_list_dismissed", "reason" to reason))
+
+    private companion object {
+        const val HIDDEN_LEVEL = "level"
+        const val HIDDEN_CLEARED = "cleared"
+    }
 }

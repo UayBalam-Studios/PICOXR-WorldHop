@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.ui.volumes.globe
 
 import com.pico.spatial.core.container.SpatialViewContent
+import com.uaybalam.globehop.R
 import com.pico.spatial.core.ecs.Entity
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.AirportsState
@@ -13,9 +14,13 @@ import com.uaybalam.globehop.core.globe.GlobeEffect
 import com.uaybalam.globehop.core.globe.GlobeEvents
 import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
+import com.uaybalam.globehop.core.globe.Route
+import com.uaybalam.globehop.core.math.DistanceUnit
+import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
+import com.uaybalam.globehop.core.mesh.RouteArcBuilder
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.domain.FlightRunner
@@ -27,6 +32,8 @@ import com.uaybalam.globehop.ecs.GlobeAssembler
 import com.uaybalam.globehop.ecs.GlobeGestures
 import com.uaybalam.globehop.ecs.LevelMarkers
 import com.uaybalam.globehop.ecs.MarkerFrame
+import com.uaybalam.globehop.ecs.RouteAssembler
+import com.uaybalam.globehop.ecs.RouteMarker
 import com.uaybalam.globehop.ecs.TapSample
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
@@ -50,10 +57,11 @@ import java.util.Locale
 
 /**
  * GlobeVolume's state holder (one per open volume). It builds the Globe level with its markers, runs the session's
- * level transitions through [LevelDirector] (a CapGroup per level and focus), and keeps every level's markers in
- * step with the trip and the Settings label size. It's the sink for the globe's gestures (taps pick, L0 drags
- * rotate live, cap drags pan on release, two-hand scales zoom) and the session's [FlightRunner]; FrameDriver runs
- * fly-tos, the idle spin (FR-16) and crossfades. An idle timer sends Tick while the volume is in the foreground.
+ * level transitions through [LevelDirector] (a CapGroup per level and focus), shows the route at the Globe level
+ * through [RouteAssembler] (FR-17), and keeps every level's markers in step with the trip and the Settings label size
+ * and units. It's the sink for the globe's gestures (taps pick, L0 drags rotate live, cap drags pan on release,
+ * two-hand scales zoom) and the session's [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16),
+ * crossfades, the arc's growth and the plane. An idle timer sends Tick while the volume is in the foreground.
  * DBG `tap`, `pick_list`, `cancel_list`, `drag`, `reset_view`, `zoom`, `zoom_here` and `scale` arrive here like UI
  * intents (TECH-03). Main thread.
  */
@@ -78,11 +86,15 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     val view: StateFlow<GlobeViewState> = session.view
     val active: StateFlow<Field> =
-        app.tripRepository.state.map { it.active }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, app.tripRepository.state.value.active)
+        app.tripRepository.state
+            .map { it.active }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, app.tripRepository.state.value.active)
 
     private var index: AirportIndex? = null
     private var l0Markers: LevelMarkers? = null
     private var hemisphereTriangles = 0
+    private val routes = RouteAssembler(geometry)
 
     private var dragX = 0.0
     private var dragY = 0.0
@@ -113,7 +125,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Group, 0, start.focus), airports.index)
                 l0Markers = markers
                 val trip = app.tripRepository.state.value
-                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale)
+                val route = session.view.value.route?.let { routeMarker(it, units()) }
+                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale, route)
             }
             GhLog.evt(
                 "globe_ready",
@@ -139,10 +152,25 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
             launch { idleTimer() }
             launch {
+                // The route (FR-17): grown at the Globe level, hidden at caps, removed with a cleared field.
+                session.view.map { Triple(it.route, it.routeShown, it.reduceMotion) }.distinctUntilChanged().collect {
+                    (route, shown, reduceMotion) ->
+                    when {
+                        route == null -> routes.clear()
+                        shown -> routes.show(assembler, route, reduceMotion, ::now)
+                        else -> routes.hide()
+                    }
+                    updateTicker()
+                }
+            }
+            launch {
                 val airportPair = app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged()
                 val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
-                combine(airportPair, scale, ::Pair).collect { (pair, labelScale) ->
-                    l0Markers?.show(pair.first, pair.second, labelScale)
+                val units = app.settings.state.map { it.effectiveUnits(Locale.getDefault().country) }.distinctUntilChanged()
+                val currentRoute = session.view.map { it.route }.distinctUntilChanged()
+                val routeLabel = combine(currentRoute, units) { route, unit -> route?.let { routeMarker(it, unit) } }
+                combine(airportPair, scale, routeLabel, ::Triple).collect { (pair, labelScale, route) ->
+                    l0Markers?.show(pair.first, pair.second, labelScale, route)
                     director.cap?.markers?.show(pair.first, pair.second, labelScale)
                 }
             }
@@ -197,6 +225,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         scope.cancel()
         director.dispose()
         if (assembler.isBuilt) app.debugHooks.onGlobeDisposed()
+        routes.dispose()
         l0Markers?.dispose()
         assembler.dispose()
     }
@@ -293,6 +322,16 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
+    /** The route's label (FR-17, FR-22): "TIJ → CUN · 3,235 km" in [unit], over the arc's midpoint. */
+    private fun routeMarker(route: Route, unit: DistanceUnit): RouteMarker {
+        val number = Geo.formatNumber(route.km, unit, Locale.getDefault())
+        val distance = app.app.getString(if (unit == DistanceUnit.MI) R.string.mi else R.string.km, number)
+        val text = app.app.getString(R.string.route_label, route.from.iata, route.to.iata, distance)
+        return RouteMarker(text, route.midpoint, RouteArcBuilder.heightM(route.km, geometry))
+    }
+
+    private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)
+
     private fun l0Counts(): LevelCounts {
         val markers = l0Markers
         return LevelCounts(hemisphereTriangles + (markers?.triangles ?: 0), markers?.dotCount ?: 0, markers?.labelCount ?: 0)
@@ -332,10 +371,11 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             assembler.applyFocus(LatLon(from.lat, GlobeMath.wrap180(lon)))
         }
         director.tick(nowMs)
+        routes.tick(nowMs)
     }
 
     private fun updateTicker() {
-        val moving = flight != null || frameProbeFrom != null || session.view.value.spinning || director.fading
+        val moving = flight != null || frameProbeFrom != null || session.view.value.spinning || director.fading || routes.animating
         val wanted = if (moving) ticker else null
         if (FrameDriver.ticker !== wanted) FrameDriver.ticker = wanted
     }

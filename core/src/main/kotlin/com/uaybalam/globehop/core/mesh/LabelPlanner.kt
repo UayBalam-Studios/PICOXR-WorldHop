@@ -5,6 +5,7 @@ import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LabelConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
@@ -39,6 +40,9 @@ data class PlacedLabel(
     val heightM: Double,
 )
 
+/** The route's label (FR-17): its request (kind ROUTE, at the arc's midpoint) and the arc's height there. */
+data class RouteLabel(val request: LabelRequest, val apexM: Double)
+
 /** A cap's labels, and how many IATA labels didn't fit (`labels_planned … dropped`). */
 data class LabelPlan(val labels: List<PlacedLabel>, val dropped: Int) {
     val iataCount: Int get() = labels.count { it.request.kind == LabelKind.IATA }
@@ -56,16 +60,30 @@ object LabelPlanner {
      * The From and To labels at L0, which are never dropped. Each lies in the tangent plane at the pin head's top
      * (surface + PIN_STEM_H_M + 2 × PIN_HEAD_R_M), centered on its pin and shifted north by half its height +
      * PIN_LABEL_NORTH_M. A To label within LABEL_GAP_M of the From label moves up by one label height +
-     * LABEL_GAP_M, at most MAX_TO_MOVES times, and then stays.
+     * LABEL_GAP_M, at most MAX_TO_MOVES times, and then stays. The [route] label comes after them, also never
+     * dropped: in the tangent plane at the arc's midpoint, LABEL_LIFT_M above the tube's top, shifted north by half
+     * its height + LABEL_GAP_M so it sits beside the arc.
      */
     fun planL0(
         from: LabelRequest?,
         to: LabelRequest?,
         geometry: GlobeGeometry = GlobeGeometry(),
         labelScale: Double = 1.0,
+        route: RouteLabel? = null,
     ): List<PlacedLabel> {
         val frame = Frame(Quat.IDENTITY, Vec3.ZERO, geometry.r0M, viewFrame = false)
-        return pinLabels(from, to, frame, geometry, labelScale)
+        val pins = pinLabels(from, to, frame, geometry, labelScale)
+        return if (route == null) pins else pins + routeLabel(route, frame, geometry, labelScale)
+    }
+
+    private fun routeLabel(route: RouteLabel, frame: Frame, geometry: GlobeGeometry, labelScale: Double): PlacedLabel {
+        val height = quadHeight(geometry, labelScale)
+        val width = quadWidth(route.request.widthEm, geometry, labelScale)
+        val u = frame.direction(route.request.at)
+        val (right, up) = frame.basis(route.request.at, u)
+        val radius = frame.radius + route.apexM + (RouteConfig.ARC_TUBE_R_M + LabelConfig.LABEL_LIFT_M) * geometry.scale
+        val north = height / 2 + LabelConfig.LABEL_GAP_M * geometry.scale
+        return PlacedLabel(route.request, frame.center + u * radius + up * north, right, up, width, height)
     }
 
     /**

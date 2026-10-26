@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.ecs
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.SystemClock
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.CollisionComponent
@@ -45,10 +46,12 @@ interface GlobeHandle {
 class GlobeBuildStats(val triangles: Int, val textures: Int)
 
 /**
- * Builds the Globe level (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, each an unlit
- * mesh textured from [basemap] (D-14). L0Group carries the sphere collider and InteractableComponent, so taps,
- * drags and scales target it. Bitmaps, mesh models, meshes and textures are made on Dispatchers.Default; entities
- * and components are made on the main thread, and `probe_mesh_thread` reports the split (TECH-07).
+ * Builds the Globe level (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit
+ * meshes (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture
+ * edge falls on 0° and the wrap at ±180° lands on the same meridian (D26). L0Group carries the sphere collider and
+ * InteractableComponent, so taps, drags and scales target it. Bitmaps, mesh models, meshes and the texture are made
+ * on Dispatchers.Default; entities and components are made on the main thread, and `probe_mesh_thread` reports the
+ * split (TECH-07).
  */
 class GlobeAssembler(
     override val geometry: GlobeGeometry,
@@ -69,7 +72,7 @@ class GlobeAssembler(
 
     suspend fun build(content: SpatialViewContent, focus: LatLon): GlobeBuildStats {
         val prepared = withContext(Dispatchers.Default) { prepare() }
-        bitmaps += prepared.bitmaps.values
+        bitmaps += prepared.bitmap
 
         // The knowledge base recommends coroutines for heavy texture work, so the meshes and textures are created
         // off the main thread; if the SDK refuses, they're created on Main instead. probe_mesh_thread records which.
@@ -87,9 +90,8 @@ class GlobeAssembler(
                 components.set(InteractableComponent())
             }
         var triangles = 0
+        val material = UnlitMaterial.create(BlendingMode.OPAQUE).apply { setBaseColorTexture(created.texture) }
         for (hemisphere in Hemisphere.entries) {
-            val texture = created.textures.getValue(hemisphere)
-            val material = UnlitMaterial.create(BlendingMode.OPAQUE).apply { setBaseColorTexture(texture) }
             l0.addChild(Entity().apply { components.set(ModelComponent(created.meshes.getValue(hemisphere), material)) })
             triangles += prepared.models.getValue(hemisphere).triangleIndices.size / 3
         }
@@ -108,10 +110,10 @@ class GlobeAssembler(
             "resources_thread" to if (offMain.isSuccess) "default" else "main",
             "off_main_error" to offMain.exceptionOrNull()?.javaClass?.simpleName,
         )
-        return GlobeBuildStats(triangles = triangles, textures = Hemisphere.entries.size)
+        return GlobeBuildStats(triangles = triangles, textures = 1)
     }
 
-    /** The two hemisphere meshes and textures, timed per kind for `probe_mesh_thread`. */
+    /** The two hemisphere meshes and the globe's texture, timed per kind for `probe_mesh_thread`. */
     private fun createResources(prepared: Prepared): CreatedResources {
         val meshStart = SystemClock.elapsedRealtimeNanos()
         val meshes =
@@ -119,11 +121,11 @@ class GlobeAssembler(
                 MeshFactory.resource(prepared.models.getValue(it), "globe_${it.name.lowercase()}")
             }
         val textureStart = SystemClock.elapsedRealtimeNanos()
-        val textures = Hemisphere.entries.associateWith { TextureResource.create(prepared.bitmaps.getValue(it)) }
+        val texture = TextureResource.create(prepared.bitmap)
         val end = SystemClock.elapsedRealtimeNanos()
         return CreatedResources(
             meshes = meshes,
-            textures = textures,
+            texture = texture,
             meshMs = (textureStart - meshStart) / NANOS_PER_MS,
             textureMs = (end - textureStart) / NANOS_PER_MS,
         )
@@ -154,7 +156,7 @@ class GlobeAssembler(
         return false
     }
 
-    /** Destroys the entity tree and releases the meshes, textures and bitmaps (SP-09). Main thread. */
+    /** Destroys the entity tree and releases the meshes, the texture and its bitmap (SP-09). Main thread. */
     fun dispose() {
         rootEntity?.destroy()
         rootEntity = null
@@ -167,22 +169,35 @@ class GlobeAssembler(
 
     private fun prepare(): Prepared {
         val start = SystemClock.elapsedRealtime()
-        val bitmaps = Hemisphere.entries.associateWith { basemap.hemisphere(it) }
+        val bitmap = joined(Hemisphere.entries.map { basemap.hemisphere(it) })
         GhLog.evt("basemap_ready", "source" to basemap.sourceName, "ms" to SystemClock.elapsedRealtime() - start)
         val models =
             Hemisphere.entries.associateWith { MeshFactory.model(SphereMeshBuilder.hemisphere(it, geometry.r0M)) }
-        return Prepared(bitmaps, models)
+        return Prepared(bitmap, models)
     }
 
-    private class Prepared(val bitmaps: Map<Hemisphere, Bitmap>, val models: Map<Hemisphere, MeshModel>)
+    /** The hemisphere bitmaps side by side, west then east: the 360° × 180° texture both meshes sample (D26). */
+    private fun joined(halves: List<Bitmap>): Bitmap {
+        val world = Bitmap.createBitmap(halves.sumOf { it.width }, halves.first().height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(world)
+        var left = 0f
+        for (half in halves) {
+            canvas.drawBitmap(half, left, 0f, null)
+            left += half.width
+            half.recycle()
+        }
+        return world
+    }
+
+    private class Prepared(val bitmap: Bitmap, val models: Map<Hemisphere, MeshModel>)
 
     private class CreatedResources(
         val meshes: Map<Hemisphere, MeshResource>,
-        val textures: Map<Hemisphere, TextureResource>,
+        val texture: TextureResource,
         val meshMs: Double,
         val textureMs: Double,
     ) {
-        val all: List<Resource> get() = meshes.values + textures.values
+        val all: List<Resource> get() = meshes.values + texture
     }
 
     private companion object {

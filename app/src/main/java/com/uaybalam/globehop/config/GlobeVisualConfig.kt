@@ -9,6 +9,7 @@ object GlobeVisualConfig {
     const val PIN_FROM = 0xFF3D8BFD.toInt()
     const val PIN_TO = 0xFFFF6B5A.toInt()
     const val LABEL_PLATE_ALPHA = 0.55f
+    const val ROUTE_ARC = 0xFFFFFFFF.toInt()
     const val ROUTE_ARC_ALPHA = 0.85f
 
     // PlaceholderBasemap (FR-18)

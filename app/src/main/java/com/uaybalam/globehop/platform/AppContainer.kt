@@ -5,8 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
-import com.uaybalam.globehop.data.basemap.BasemapSource
-import com.uaybalam.globehop.data.basemap.PlaceholderBasemap
+import com.uaybalam.globehop.data.basemap.SelectedBasemap
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileRecentsStore
@@ -41,7 +40,9 @@ class AppContainer(val app: Application) {
 
     val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
     val containers = ContainerController(app, activities, globeSession, clock)
-    val basemapSource: BasemapSource = PlaceholderBasemap()
+
+    /** NASA's tiles when bundled, else the placeholder (FR-18); debug builds can switch it (DBG `basemap`). */
+    val basemapSource = SelectedBasemap(app.assets)
 
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()

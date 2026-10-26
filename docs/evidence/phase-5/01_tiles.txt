@@ -1,0 +1,25 @@
+10-25 21:39:05.647 14359 14359 I GlobeHop: EVT app_started
+10-25 21:39:05.699 14359 14359 I GlobeHop: EVT debug_probe_results count=0
+10-25 21:39:05.699 14359 14359 I GlobeHop: EVT debug_settings link_opener=real today=-
+10-25 21:39:05.710 14359 14359 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+10-25 21:39:05.710 14359 14359 I GlobeHop: EVT airport_selected field=TO iata=CUN source=restore
+10-25 21:39:05.712 14359 14359 I GlobeHop: EVT trip_restored from=TIJ to=CUN dep=2026-12-10 ret=2026-12-17 cleared=false
+10-25 21:39:06.615 14359 14381 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=947
+10-25 21:39:06.902 14359 14359 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 21:39:06.971 14359 14359 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 21:39:07.075 14359 14359 I GlobeHop: EVT launch_window_shown elapsed_ms=1634
+10-25 21:39:07.076 14359 14359 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 21:39:07.112 14359 14359 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+10-25 21:39:07.113 14359 14359 I GlobeHop: EVT route_shown from=TIJ to=CUN km=3234.77
+10-25 21:39:07.113 14359 14359 I GlobeHop: EVT globe_focus lat=27.601 lon=-101.139 reason=route
+10-25 21:39:08.464 14359 14359 I GlobeHop: EVT globe_opened ms=1388
+10-25 21:39:08.476 14359 14359 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 21:39:08.519 14359 14359 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 21:39:08.672 14359 14422 I GlobeHop: EVT basemap_ready source=tiles ms=122
+10-25 21:39:11.445 14359 14359 I GlobeHop: EVT probe_mesh_thread main_ms=54.17 mesh_ms=1635.99 texture_ms=984.72 resources_thread=default off_main_error=-
+10-25 21:39:14.413 14359 14359 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-25 21:39:14.416 14359 14359 I GlobeHop: EVT globe_ready level=0 ms=7340 tris=23284 textures=1
+10-25 21:39:15.676 14359 14359 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=off
+10-25 21:39:15.678 14359 14359 I GlobeHop: EVT settings_changed key=auto_rotate value=false
+10-25 21:39:16.381 14359 14359 I GlobeHop: EVT plane_loaded ms=1010 thread=io
+10-25 21:39:17.376 14359 14359 I GlobeHop: EVT plane_started

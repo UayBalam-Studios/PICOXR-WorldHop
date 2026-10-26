@@ -203,7 +203,7 @@ class SearchViewModel(private val app: AppContainer) {
 
     /**
      * A recent search (UI-10); [index] is 0-based. It's restored like the saved trip (FR-19: `recent_applied`), and
-     * the globe flies to its From.
+     * the globe flies to its From, unless it has both airports: the route's fly-to runs instead (FR-11, FR-17).
      */
     fun onRecentChosen(index: Int) {
         val recent = recents.value.getOrNull(index) ?: return
@@ -211,14 +211,20 @@ class SearchViewModel(private val app: AppContainer) {
         _recentsOpen.value = false
         onDismissSuggestions()
         app.tripRepository.applyRecent(recent, loaded, position = index + 1)
+        if (routeComplete()) return
         airport(trip.value.from)?.let { app.globeSession.dispatch(GlobeAction.FlyTo(it.latLon, FocusReason.FLY, app.clock.uptimeMs())) }
     }
 
+    /** Selects [airport] into [field] and flies the globe to it, unless that completes a route (FR-11). */
     private fun choose(field: Field, airport: Airport) {
         onDismissSuggestions()
         app.tripRepository.dispatch(TripAction.SelectAirport(airport.iata, field, SelectSource.SEARCH))
+        if (routeComplete()) return
         app.globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.SEARCH, app.clock.uptimeMs()))
     }
+
+    /** True when From and To are both set and differ: the globe shows the route and flies to its midpoint. */
+    private fun routeComplete(): Boolean = trip.value.let { it.from != null && it.to != null && it.from != it.to }
 
     private fun timed(search: AirportSearch, text: String): Pair<List<Suggestion>, Double> {
         val start = System.nanoTime()

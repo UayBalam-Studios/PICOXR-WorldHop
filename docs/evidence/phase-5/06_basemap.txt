@@ -1,0 +1,32 @@
+10-25 21:42:16.494 14359 14359 I GlobeHop: EVT debug_cmd cmd=basemap arg=placeholder
+10-25 21:42:16.494 14359 14359 I GlobeHop: EVT basemap_selected source=placeholder
+10-25 21:42:17.269 14359 14359 I GlobeHop: EVT debug_cmd cmd=close_globe arg=-
+10-25 21:42:18.422 14359 14359 I GlobeHop: EVT lifecycle container=globe state=background
+10-25 21:42:18.511 14359 14359 I GlobeHop: EVT globe_closed reason=debug
+10-25 21:42:21.432 14359 14359 I GlobeHop: EVT debug_cmd cmd=open_globe arg=-
+10-25 21:42:21.432 14359 14359 I GlobeHop: EVT globe_open_requested reason=debug
+10-25 21:42:22.396 14359 14359 I GlobeHop: EVT globe_opened ms=963
+10-25 21:42:22.413 14359 14359 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 21:42:22.420 14359 14359 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 21:42:22.518 14359 14423 I GlobeHop: EVT basemap_ready source=placeholder ms=76
+10-25 21:42:25.402 14359 14359 I GlobeHop: EVT probe_mesh_thread main_ms=5.27 mesh_ms=1849.80 texture_ms=983.19 resources_thread=default off_main_error=-
+10-25 21:42:28.412 14359 14359 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-25 21:42:28.415 14359 14359 I GlobeHop: EVT globe_ready level=0 ms=6982 tris=23284 textures=1
+10-25 21:42:29.399 14359 14359 I GlobeHop: EVT plane_loaded ms=19 thread=io
+10-25 21:42:30.408 14359 14359 I GlobeHop: EVT plane_started
+10-25 21:42:42.822 14359 14359 I GlobeHop: EVT debug_cmd cmd=basemap arg=tiles
+10-25 21:42:42.823 14359 14359 I GlobeHop: EVT basemap_selected source=tiles
+10-25 21:42:43.656 14359 14359 I GlobeHop: EVT debug_cmd cmd=close_globe arg=-
+10-25 21:42:44.404 14359 14359 I GlobeHop: EVT lifecycle container=globe state=background
+10-25 21:42:44.446 14359 14359 I GlobeHop: EVT globe_closed reason=debug
+10-25 21:42:47.861 14359 14359 I GlobeHop: EVT debug_cmd cmd=open_globe arg=-
+10-25 21:42:47.861 14359 14359 I GlobeHop: EVT globe_open_requested reason=debug
+10-25 21:42:48.392 14359 14359 I GlobeHop: EVT globe_opened ms=531
+10-25 21:42:48.407 14359 14359 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 21:42:48.420 14359 14359 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 21:42:48.554 14359 14387 I GlobeHop: EVT basemap_ready source=tiles ms=109
+10-25 21:42:51.422 14359 14359 I GlobeHop: EVT probe_mesh_thread main_ms=14.97 mesh_ms=1798.15 texture_ms=1005.05 resources_thread=default off_main_error=-
+10-25 21:42:54.399 14359 14359 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-25 21:42:54.402 14359 14359 I GlobeHop: EVT globe_ready level=0 ms=6541 tris=23284 textures=1
+10-25 21:42:55.410 14359 14359 I GlobeHop: EVT plane_loaded ms=23 thread=io
+10-25 21:42:56.385 14359 14359 I GlobeHop: EVT plane_started

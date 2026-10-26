@@ -114,7 +114,7 @@ class CapGroup private constructor(
             GhLog.evt(
                 "region_texture_composed",
                 "level" to level,
-                "tiles" to 0,
+                "tiles" to region.tiles,
                 "w" to region.bitmap.width,
                 "h" to region.bitmap.height,
                 "ms" to SystemClock.elapsedRealtime() - start,

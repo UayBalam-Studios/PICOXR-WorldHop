@@ -1,5 +1,6 @@
 package com.uaybalam.globehop.core.globe
 
+import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.math.LatLon
 
 /**
@@ -66,4 +67,7 @@ sealed interface GlobeAction {
 
     /** The Settings auto-rotate switch (FR-16, FR-20). */
     data class SetAutoRotate(val on: Boolean, val nowMs: Long) : GlobeAction
+
+    /** The trip's From and To, whenever either changes (FR-17): both set and different make a route. */
+    data class SetRoute(val from: Airport?, val to: Airport?, val nowMs: Long) : GlobeAction
 }

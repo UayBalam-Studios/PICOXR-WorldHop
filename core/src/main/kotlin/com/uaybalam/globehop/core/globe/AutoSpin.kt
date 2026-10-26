@@ -6,15 +6,16 @@ import com.uaybalam.globehop.core.math.LatLon
 import kotlin.math.max
 
 /**
- * FR-16's idle spin (pure): at L0 only, with Auto-rotate on and reduce motion off, while no list is open and
- * nothing else moves the globe, IDLE_BEFORE_SPIN_MS after the last interaction λ0 increases by SPIN_DEG_PER_S per
- * second. The reducer starts and stops it; FrameDriver draws it with [lonAt]. The route (Phase 5) will also stop it.
+ * FR-16's idle spin (pure): at L0 only, with Auto-rotate on and reduce motion off, while no route is shown, no list
+ * is open and nothing else moves the globe, IDLE_BEFORE_SPIN_MS after the last interaction λ0 increases by
+ * SPIN_DEG_PER_S per second. The reducer starts and stops it; FrameDriver draws it with [lonAt].
  */
 object AutoSpin {
     fun eligible(state: GlobeViewState): Boolean =
         state.level == 0 &&
             state.autoRotate &&
             !state.reduceMotion &&
+            state.route == null &&
             state.candidates == null &&
             state.flight == null &&
             state.transition == null &&

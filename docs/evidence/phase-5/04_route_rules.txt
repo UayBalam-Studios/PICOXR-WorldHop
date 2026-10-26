@@ -1,0 +1,28 @@
+10-25 21:40:58.023 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=1
+10-25 21:40:58.023 14359 14359 I GlobeHop: EVT globe_level from=0 to=1 lat=-47.000 lon=-101.000 reason=debug
+10-25 21:40:58.023 14359 14359 I GlobeHop: EVT route_hidden reason=level
+10-25 21:40:58.079 14359 14423 I GlobeHop: EVT region_texture_composed level=1 tiles=6 w=2048 h=1389 ms=53
+10-25 21:41:02.364 14359 14359 I GlobeHop: EVT labels_planned level=1 count=7 dropped=4
+10-25 21:41:02.367 14359 14359 I GlobeHop: EVT cap_build level=1 prep_ms=68.79 resources_ms=1281.91 markers_ms=2984.08
+10-25 21:41:02.367 14359 14359 I GlobeHop: EVT globe_level_ready level=1 ms=4343 tris=3220 dots=33 labels=7 main_ms=6.95 collider=static
+10-25 21:41:02.984 14359 14359 I GlobeHop: EVT debug_cmd cmd=level arg=0
+10-25 21:41:02.985 14359 14359 I GlobeHop: EVT globe_level from=1 to=0 lat=-47.000 lon=-101.000 reason=debug
+10-25 21:41:02.985 14359 14359 I GlobeHop: EVT route_shown from=TIJ to=CUN km=3234.77
+10-25 21:41:04.383 14359 14359 I GlobeHop: EVT globe_level_ready level=0 ms=1397 tris=23284 dots=1149 labels=3 main_ms=0.00 collider=sphere
+10-25 21:41:04.403 14359 14359 I GlobeHop: EVT plane_started
+10-25 21:41:05.314 14359 14359 I GlobeHop: EVT debug_cmd cmd=clear arg=to
+10-25 21:41:05.315 14359 14359 I GlobeHop: EVT field_cleared field=TO
+10-25 21:41:05.315 14359 14359 I GlobeHop: EVT route_hidden reason=cleared
+10-25 21:41:05.819 14359 14359 I GlobeHop: EVT trip_saved
+10-25 21:41:06.403 14359 14359 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 21:41:06.403 14359 14359 I GlobeHop: EVT field_active field=TO reason=user
+10-25 21:41:08.376 14359 14359 I GlobeHop: EVT debug_cmd cmd=type arg=cun
+10-25 21:41:08.377 14359 14359 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 21:41:08.518 14359 14359 I GlobeHop: EVT suggestions field=TO query=cun count=6 first=CUN ms=20.38
+10-25 21:41:09.168 14359 14359 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 21:41:09.169 14359 14359 I GlobeHop: EVT airport_selected field=TO iata=CUN source=search
+10-25 21:41:09.169 14359 14359 I GlobeHop: EVT route_shown from=TIJ to=CUN km=3234.77
+10-25 21:41:09.676 14359 14359 I GlobeHop: EVT trip_saved
+10-25 21:41:10.381 14359 14359 I GlobeHop: EVT globe_focus lat=27.601 lon=-101.139 reason=route
+10-25 21:41:10.383 14359 14359 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-25 21:41:10.389 14359 14359 I GlobeHop: EVT plane_loaded ms=954 thread=io

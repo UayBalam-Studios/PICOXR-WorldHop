@@ -160,6 +160,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_blend" -> blendProbe.toggle(globe)
             "probe_hover" -> setHover(arg == ON)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
+            "basemap" -> arg?.takeIf(c.basemapSource::use)?.let { GhLog.evt("basemap_selected", "source" to it) } ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
             else -> ignored(command)
@@ -277,7 +278,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "anim" to view.animating,
             "transitioning" to view.transitioning,
             "spin" to view.spinning,
-            "route" to false,
+            "route" to view.routeShown,
             "candidates" to (view.candidates?.airports?.size ?: 0),
             "toolbar_mode" to GlobeConfig.TOOLBAR_MODE,
             "suggest_mode" to SearchConfig.SUGGEST_MODE,

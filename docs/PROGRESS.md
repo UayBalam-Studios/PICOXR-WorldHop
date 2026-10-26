@@ -9,7 +9,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 2 — Core vertical slice | Done on the emulator (2026-10-25). Typing, globe picks, the candidate list, trip rules and Google Flights links pass every DBG check; the headset checks feel, readability and the perf gate |
 | 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
 | 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
-| 5 — Earth imagery & route | Not started |
+| 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -834,3 +834,182 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 5 (Earth imagery and route).
+
+## Phase 5 — Earth imagery & route (2026-10-25)
+
+#### Done
+- **Start.** Phase 4 was committed and pushed as `ec19dc7`. The human chose a project venv for Pillow and approved downloading NASA's source (2026-10-25).
+- **Task 1, imagery and model tooling.**
+  - Pillow 13.0.0 is in the git-ignored `tools/.venv`; the tools run as `tools/.venv/bin/python -I …`.
+  - The source, `world.topo.bathy.200412.3x21600x10800.jpg` (29,868,040 bytes, SHA-256 `3006c58b…f5d4d4`), came from the PRD's legacy URL with `curl -L --fail` into the git-ignored `tools/input/basemap/`. The size and the JPEG magic were checked before use.
+  - `tools/build_basemap.py` (§6.4: LANCZOS, 64 wrapped columns of padding, JPEG quality 82, optimized, 4:2:0) wrote t0 (2 × 2048²), t1 (4 × 8 × 1024²), t2 (12 × 24 × 1024²) and manifest.json in 7.4 s. `--self-test` passes.
+  - `tools/gen_placeholder_models.py` (§6.2, standard library only) wrote `models/PH_plane.glb`: 8,532 bytes, 100 triangles, 1.0 m along +z, three KHR_materials_unlit colors. `--self-test` passes.
+- **Task 2, `:core` basemap.** `basemap/BasemapManifest` (kotlinx-serialization) and `basemap/TileMath`: the tiles a RegionBox needs, t1 for Region and t2 for Area and Close-up (t1 when there's no t2), with unwrapped longitudes across ±180°. `BasemapConfig` gains the asset paths.
+- **Task 3, `:core` route** (FR-17, FR-22).
+  - `config/RouteConfig`, `math/GreatCircle` (slerp with the antipodal detour, the midpoint) and `globe/Route`.
+  - `mesh/RouteArcBuilder`: 97 samples at R0 + h·sin(πt), the height rule and the 6-sided tube, whole or its first k segments.
+  - `mesh/PlaneTrack`: the pose (forward = tangent, up = radial) and the 5,000 ms loop with the 800 ms dwell.
+  - **Reducer route mode.**
+    - `SetRoute` comes from the trip once the airports load.
+    - At L0 it flies to the midpoint, latitude clamped to ±60°; from a cap it changes the level with `globe_level … reason=route`.
+    - `route_shown` and `route_hidden reason=level|cleared`.
+    - A route stops the spin (`spin state=off reason=route`), and AutoSpin isn't eligible while one exists.
+  - `LabelPlanner.planL0` places the route label above the arc's apex, in the tangent plane, and never drops it.
+- **Task 4, tests.**
+  - New: TileMathTest (6), BasemapManifestTest (4, on the real asset), RouteArcTest (8), PlaneTrackTest (3) and GlobeReducerRouteTest (10).
+  - Additions: AutoSpinTest (no spin with a route), LabelPlannerTest (the route label comes last, above the apex) and BoundsTest (h = 0.030 tubes, the plane at the apex, the route labels, in TOOLBAR and PANEL).
+- **Task 5, app basemap.**
+  - `data/basemap/TileBasemap`: the t0 hemispheres, and regions composed from tiles with a filtered Canvas. Since the memory fix below, each tile decodes once into one reused bitmap (D23).
+  - `SelectedBasemap` picks the tiles when `basemap/manifest.json` is bundled, else the placeholder.
+  - `RegionImage.tiles` feeds `region_texture_composed tiles`.
+- **Task 6, app route.**
+  - `ecs/PlaneLoader` loads `asset://models/PH_plane.glb` on Dispatchers.IO (D21).
+  - `ecs/RouteAssembler` sits under L0Group, so the globe's rotation turns it and caps hide it:
+    - the arc is a white tube at 85% that grows From → To in 24 steps over 600 ms (D22);
+    - then the 3.5 cm plane flies its loop (`plane_started`);
+    - reduce motion shows the arc whole and parks the plane at t = 0.5 (`plane_parked`).
+  - L0's labels add "TIJ → CUN · 3,235 km" (`route_label` with `km`/`mi`, in Settings' units).
+  - GlobeSession dispatches SetRoute from the trip. SearchViewModel skips its fly-to when a selection completes the pair (FR-11). GlobeViewModel follows the route and ticks its animation.
+- **Task 7, debug.** DBG `basemap placeholder|tiles` and `state … route`.
+- **Memory fix (found while verifying).** The PRD's LRU of 12 decoded tiles held 96 MiB of the SDK's shared image pool and put Area at 317 MB against PERF-08's 297.7 MB. TileBasemap now keeps no decoded tile past its region (D23).
+- **Seam fix (found while verifying).** The L0 globe showed a line along 0° and 180°, where the two hemisphere textures met. Both hemispheres now sample one 4096×2048 texture joined from FR-18's two bitmaps (D26).
+- **First emulator run's crash, fixed.** Swapping 24 prebuilt MeshResources through the arc's ModelComponent crashed in `RouteAssembler.showStep` with "You can't set mesh for ModelComponent with a closed MeshResource": the SDK releases a mesh once it's replaced. The arc now writes its steps into one mesh (D22).
+- **Build and tests.**
+  - `./gradlew :app:assembleDebug :app:compileReleaseKotlin :app:testDebugUnitTest :core:test :app:lintDebug` reports BUILD SUCCESSFUL. The debug APK is 64.7 MB (35.6 MB in Phase 4; the basemap is 29.4 MB of it).
+  - All 245 tests in 42 classes pass.
+- **Checks.**
+  - The design-style verifier, with the four D3 tokens: 0 errors, 0 warnings.
+  - No Material or Material3, and no network code in the main source set.
+  - The release build's merged manifest still declares only androidx's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+  - `:app:lintDebug` has 0 errors. Its 48 warnings add two to Phase 4's: `UseKtx` hints on `Bitmap.createBitmap` in TileBasemap and GlobeAssembler, as PlaceholderBasemap already has.
+
+#### Emulator verification
+`emulator-5554` (`Pico_Emulator_6_1`, bundle 6.1.0), with the final APK. A script drives the DBG steps with Auto-rotate off and waits for each step's EVT line. The Mac's screen was locked throughout, so the emulator rendered at 2–4 FPS (CLAUDE.md, Phase 5 answers): every check below passed, but the timings aren't representative, and each crop waits 8 s for the view to catch up.
+
+| PRD check | Result | Evidence (docs/evidence/phase-5/) |
+| --- | --- | --- |
+| Tiles | Launch → `basemap_ready source=tiles ms=122`, `globe_ready level=0 … textures=1`; the crop shows Blue Marble imagery under the dots, and 01_full.png shows the bar above the globe | 01_tiles.txt, 01_L0.png, 01_full.png |
+| Regions | `focus "51.47 -0.46"`, levels 1–3 → `region_texture_composed level=1 tiles=8 w=2048 h=1389 ms=83`, `level=2 tiles=12 w=2048 h=1260 ms=101` and `level=3 tiles=2 w=832 h=480 ms=23`. The crops show the Region lens over Europe, the British Isles at Area and London's airports at Close-up, each dot on its coast | 02_region.txt, 02_L1.png–02_L3.png |
+| Route | `clear to`, `field to`, `type cun`, `suggest 1` → `airport_selected field=TO iata=CUN source=search`, `route_shown from=TIJ to=CUN km=3234.77`, `globe_focus lat=27.601 lon=-101.139 reason=route`, `plane_loaded ms=962 thread=io` and `plane_started`; no `globe_focus … reason=search` after the CUN selection (FR-11). With `focus "-10 -101"` the crop shows the arc, both pins, "TIJ → CUN · 3,235 km" above the arc and the plane near CUN | 03_route.txt, 03_route.png, 03_route_zoom.png (3×), 03_route.mp4, 08_route_view.txt |
+| Route rules | `level 1` → `route_hidden reason=level`; `level 0` → `route_shown` and `plane_started`; `clear to` → `route_hidden reason=cleared`; CUN again → `route_shown` and `globe_focus … reason=route` | 04_route_rules.txt |
+| Reduce motion | `reduce_motion on` → `plane_parked`, the plane mid-route over northern Mexico; `off` → `plane_started` | 05_reduce_motion.txt, 05_parked.png, 05_parked_zoom.png (3×) |
+| Basemap switch | `basemap placeholder`, reopen → `basemap_ready source=placeholder ms=76` and the graticule; `basemap tiles`, reopen → `source=tiles ms=109` | 06_basemap.txt, 06_placeholder.png |
+| Seams | Facing 0° and 180° at L0: no line. Before D26 a dark line ran down 0° through the Sahara | 07_seam_0.png, 07_seam_0_zoom.png (3×), 07_seam_180.png; before: 07_seam_0_before.png, 07_seam_0_before_zoom.png |
+| Memory (PERF-08) | 207,544 KB at L0 with the route and 228,590 KB at L2 over LHR: baseline + 62.0 MiB and + 82.5 MiB, under + 150 MB (297,673 KB) | meminfo_L0.txt, meminfo_L2.txt, meminfo_pool.txt |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. The error-level lines are PICO SDK session noise, as in Phases 2–4 | 99_errors.txt |
+
+all_events.txt holds every EVT line of the run, and 08_route_view.txt those of the route re-shoot after it. Afterwards the trip was TIJ → CUN again, with the tiles, the Globe level and Auto-rotate on. Screenshots are at half resolution (1080 px); the globe crops are full resolution.
+
+#### Recorded values
+- **CLAUDE.md** has the Phase 5 answers (the plane from assets, released meshes, bitmaps in the SDK's shared image memory, one globe texture, the locked-Mac slowdown), the memory command, and the EVT and DBG additions.
+- **Sizes.** `assets/basemap/` is 29,413,427 bytes (t0 1.1 MB, t1 3.7 MB, t2 24 MB), under PERF-09's 60 MB at quality 82. PH_plane.glb is 8,532 bytes. The debug APK is 64.7 MB.
+- **Memory (PERF-08, emulator TOTAL PSS in KB).** Phase 1's baseline is 144,073 KB, so the limit is 297,673 KB. Fresh-process runs (meminfo_pool.txt):
+
+  | State | Before D23 | After D23 |
+  | --- | --- | --- |
+  | Fresh launch, L0 with the route | 205,815 | 205,321 |
+  | L1 / L2 / L3 at LHR | 275,537 / 316,635 / 309,871 | 213,675 / 216,952 / 209,284 |
+  | L2 at JFK / HND / SYD | 316,679 / 316,995 / 317,412 | 216,354 / 217,379 / 217,171 |
+  | L0 after those caps | 295,677–296,890 | 195,119–197,600 |
+  | Globe closed | 256,430 | 157,049 |
+
+  - With the placeholder basemap, the same visits peak at 221,172 KB; the SDK's image pool stays at 8–24 MiB.
+  - The final run, with D26 too: 207,544 KB at L0 with the route and 228,590 KB at L2 over LHR.
+- **Timings on the emulator, Mac locked (2–4 FPS).** These aren't comparable with Phase 4; PERF-03's gate (≤ 450 ms p95 with tiles) is the headset's.
+  - Region composition from tiles: 23–101 ms in the final run (2–12 tiles), 39–96 ms in the memory runs.
+  - `globe_level_ready`: 4,343–5,928 ms for caps; 2 ms back to L0, once 1,397 ms.
+  - `cap_build`: `prep_ms` 39–117, `resources_ms` 1,095–1,813, `markers_ms` 2,984–3,999. The whole-second steps are SDK calls waiting for frames.
+  - `basemap_ready`: 109–122 ms with tiles (two 2048² JPEGs, joined) and 76 ms for the placeholder. `globe_ready`: 6.5–7.3 s. `probe_mesh_thread`: meshes 1.6–1.8 s, the texture about 1.0 s.
+  - `plane_loaded`: 954–1,010 ms on a route's first build, 19–23 ms after the globe reopens.
+
+#### Deviations
+- **D21. The plane loads straight from assets.** Task 3 copies the GLB to `filesDir/models/<versionCode>/` first. The 6.1 knowledge base documents `Entity.load("asset://…")` for `.glb`, run in `withContext(Dispatchers.IO)`, and it works on the emulator (`plane_loaded thread=io`), so nothing is copied. `PlaneLoader` falls back to `Entity.loadSuspend` on Main.
+- **D22. The arc grows in 24 steps.**
+  - FR-17 grows the arc continuously over 600 ms. RouteAssembler builds 24 partial tubes (4, 8, … 96 segments) as MeshModels off the main thread.
+  - The ticker writes each step into the arc's one MeshResource with `replaceWithMeshModel` and reassigns `ModelComponent.mesh` (the knowledge base's update pattern), so a frame builds no geometry.
+  - A ModelComponent releases the mesh it replaces, so 24 MeshResources swapped in turn crashed (Done).
+- **D23. No decoded-tile cache.**
+  - Task 2's LRU of `TILE_CACHE = 12` decoded tiles is gone, and so is the constant.
+  - On PICO OS a decoded 1024² tile takes an 8 MiB slot of the SDK's shared image pool (CLAUDE.md, Phase 5 answers). The 12 tiles held 96 MiB there, even after the globe closed, and put Area at 317 MB against PERF-08's 297.7 MB (meminfo_pool.txt, run A).
+  - Each region now decodes its tiles one at a time into one reused bitmap (`inBitmap`). Composing got faster too: 39–96 ms instead of 88–149 ms, since no new pool slots are allocated.
+  - If PERF-03 misses on the headset with tiles, a small cache can return within PERF-08's headroom, at 8 MiB per tile.
+- **D24. BoundsTest checks the plane as its modeled box.** The PRD checks the plane's bounding sphere at the arc's apex. In PANEL geometry, a 0.0175 m sphere at the highest apex would reach 0.3375 m against the 0.33 m limit. The plane's actual box (`PLANE_MODEL_MIN/MAX`, scaled and posed at the apex) reaches about 0.327 m.
+- **D25. `route_shown` prints 3234.77 for TIJ → CUN.** FR-17's example reads `km=3234.80`: its 3,234.8 km reference printed with two decimals. The haversine distance of the bundled coordinates is 3,234.77 km, within RouteArcTest's 3,234.8 ± 0.5. The label shows "3,235 km" either way.
+- **D26. One 4096×2048 globe texture.**
+  - The Phase 1 design gave each L0 hemisphere its own 2048² texture (FR-18, PERF-07's "2 × 2048² hemispheres").
+  - With tiles, the emulator showed a line along 0° and 180° (07_seam_0_before.png and its 3× zoom; CLAUDE.md, Phase 5 answers). It was dark through the Sahara, the Pacific's color from the texture's other edge, and invisible where both edges are ocean. Code-built materials can't set a sampler address mode to clamp.
+  - GlobeAssembler now joins the two bitmaps from `BasemapSource.hemisphere` (unchanged) into one 4096×2048 bitmap and texture, and both hemisphere meshes sample it with u = (λ + 180) / 360. 0° falls mid-texture, and the wrap at ±180° lands on the same meridian.
+  - Same pixels and memory (32 MiB); `globe_ready textures=1`. The join briefly holds the two halves too (+32 MiB while the globe builds).
+- **Smaller notes.**
+  - **A changed route counts as an interaction** for the idle spin, like a selection.
+  - **FR-11's skip** also covers a recent search: its From fly-to is skipped when the recent completes a pair, and the route's fly-to runs instead.
+  - **The plane allocates** an SDK `Vector3` and `Quat` per frame, as the spin and fly-to do (D4: the SDK's types are immutable). The arc's growth allocates nothing per frame.
+  - **The PRD's Modify list.**
+    - FrameDriver and DebugCommandReceiver didn't change: the route ticks in GlobeViewModel's ticker like the fade and the spin, and DBG `basemap` is in DebugHooksImpl.
+    - GlobeAssembler changed for D26, not for the route, which hangs under L0Group through `GlobeHandle`. PlaceholderBasemap didn't change.
+    - New beyond the list: `SelectedBasemap`, `GreatCircle` and `Route`, plus SphereMeshBuilder's UVs (D26).
+
+#### Known issues
+- **PERF-03 and frame pacing weren't measurable.** The Mac's screen was locked for this run, so the emulator rendered at 2–4 FPS. Re-time on the emulator with the screen unlocked, and on the headset (the gate).
+- **The recording** (03_route.mp4) shows the plane at the compositor's 2–4 FPS, so the arc's 600 ms growth and the flight's smoothness are checked only by their events.
+- **Emulator view.** The emulator looks down at the globe from about 37° above, so the route crops use DBG `focus "-10 -101"`. The toolbar and the candidate list stay under the volume, out of view.
+- **The poles** pinch the equirectangular imagery into a radial pattern (the North Pole in 01_L0.png). That's FR-18's projection; the headset judges it.
+- **Two label atlases at a cap** (Phase 4) take two 8 MiB pool slots on PICO OS. Sizing the atlas to its labels (Phase 6) would cut that.
+- **Not checked on the emulator:** the plane's nose direction and its look at 3.5 cm, the arc and label at headset scale, and OQ-04's Close-up sharpness.
+- **perf.doctor still warns.** The headset perf gate needs `pico-cli perf doctor install --all` first; ask the human.
+- **State after the run:** the trip TIJ → CUN, Dec 10–17; the Globe level; Auto-rotate on; reduce motion off; the tiles basemap; the device's date.
+
+#### Human device steps (PICO Space Pro, debug build)
+Install and launch the debug APK on the headset:
+```bash
+pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace -d <headset id>
+pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d <headset id>
+```
+- [ ] **Imagery lines up with the dots:** HNL sits on Oahu, LHR just west of London, TIJ at the US–Mexico border on the Pacific coast, and CUN on the northeast tip of the Yucatán Peninsula.
+- [ ] **No visible seam** at the 0° and 180° meridians or between the hemispheres.
+- [ ] **Sharpness.** Region, Area and Close-up are sharp enough to recognize coastlines. Record whether Close-up is too blurry (OQ-04).
+- [ ] **Route.**
+  - The arc grows smoothly from TIJ to CUN.
+  - The plane flies nose-first along it.
+  - "TIJ → CUN · 3,235 km" is readable at the arc's top.
+  - The route hides when you zoom in and returns at the Globe level; clearing To removes it.
+- [ ] **Reduce motion** (Settings): the plane is parked mid-route and nothing animates.
+- [ ] **Record** `plane_loaded … thread=` (io expected).
+- [ ] **Perf gate.** Run `pico-cli perf doctor install --all` first, with the human's OK. Then check:
+  - `globe_level_ready ms` ≤ 450 p95 with tiles over 20 level changes (`cap_build` and `region_texture_composed ms` show where the time goes);
+  - no dropped frames while the plane flies or the arc grows;
+  - memory ≤ baseline + 150 MB at every level: record `dumpsys meminfo` with SearchWindow only (the headset's baseline), then at L0 with the route and at L2 over LHR;
+  - `assets/basemap/` ≤ 60 MB (29.4 MB).
+- [ ] **Still open from Phase 4:**
+  - zoom by + / −, pinch and an empty-spot pinch;
+  - readable levels;
+  - pans;
+  - the JFK and MCM drill-downs;
+  - bounds near the poles and the date line;
+  - the idle spin;
+  - controller-only use;
+  - the collider and pinch accuracy;
+  - Phase 4's perf gate.
+- [ ] **Still open from Phase 3:** the restart, the three providers' links, Settings beside the bar, recent searches, and Phase 3's perf gate.
+- [ ] **Still open from Phase 2:**
+  - search by typing;
+  - picking on the globe and the candidate list;
+  - drag;
+  - the active field;
+  - dates;
+  - the Google Flights hand-off;
+  - FROM/TO readability and the pins;
+  - Phase 2's perf gate.
+- [ ] **Still open from Phase 1:**
+  - layout and size (VOLUME_M);
+  - the globe and graticule labels (FLIP_V);
+  - the suggestion popup's height;
+  - the WebView, blend and hover probes;
+  - closing the globe and SearchWindow;
+  - background and foreground;
+  - the memory baseline;
+  - Phase 1's perf gate;
+  - from Phase 0: the OS build, the refresh rate and controllers.
+
+#### Next
+Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 6 (Polish, performance & accessibility).

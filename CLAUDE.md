@@ -34,7 +34,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Spatial Editor | 6.1.7 |
 | Headset | PICO Space Pro, PICO OS 6. OS build and refresh rate: <recorded by the human> |
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
-| Pillow | Not installed; deferred to Phase 5 (the human's decision, 2026-10-25) |
+| Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
@@ -168,6 +168,32 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - `state … spin` reports the real spin.
 - **On the emulator,** the globe toolbar and the candidate list sit under the volume, out of view. `candidate_list_shown` and `state … candidates` show the list.
 
+**Phase 5 answers** (emulator, 2026-10-25; the headset confirms the imagery, the route's look and the perf gate).
+- **Plane.** `Entity.load("asset://models/PH_plane.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main. The GLB's KHR_materials_unlit colors render.
+- **A replaced mesh is released.** Setting `ModelComponent.mesh` releases the mesh it replaces, unless that mesh was made global with `toGlobal()` (knowledge base `spatial-sdk_resource-management_overview.md`).
+  - Swapping prebuilt MeshResources through one ModelComponent crashed: "You can't set mesh for ModelComponent with a closed MeshResource".
+  - So the arc keeps one MeshResource, writes each growth step into it with `replaceWithMeshModel(model, bounds)`, then reassigns `ModelComponent.mesh` (the knowledge base's update pattern; D22).
+- **Large bitmaps live in the SDK's shared image memory** on PICO OS, not the app's native heap, even ones never given to the SDK (decoded tiles). `dumpsys meminfo` counts it as Ashmem; `/proc/<pid>/smaps` names it (Commands).
+  - A 1024² ARGB bitmap (a decoded tile, a label atlas) takes an 8 MiB slot of a 128 MiB pool, `/dev/ashmem/spatial_image_shm`.
+  - A larger one gets its own `single_image_shm` region: a 2048² hemisphere (16 MiB), the joined 4096×2048 globe texture (32 MiB) and the larger region textures.
+  - The PRD's LRU of 12 decoded tiles therefore held 96 MiB of the pool, even after the globe closed, and put Area at 317 MB against PERF-08's 297.7 MB. TileBasemap now keeps no decoded tile past its region (D23; docs/evidence/phase-5/meminfo_pool.txt).
+- **One globe texture.** Code-built materials have no sampler address mode: only the Spatial Editor's Shader Graph sets one.
+  - With a texture per hemisphere, a line showed along 0° and 180° at minified mip levels: each texture's edge blended with its opposite edge. It was dark through the Sahara (the Pacific's color) and invisible where both edges are ocean, so the sampler repeats.
+  - GlobeAssembler now joins FR-18's two hemisphere bitmaps into one 4096×2048 texture, and the sphere's u spans 360° (D26). 0° falls mid-texture, and the wrap at ±180° lands on the same meridian.
+- **Locked Mac, slow emulator.** While the Mac's screen is locked, the emulator's compositor runs at 2–4 FPS (`PxrMetric: FPS=2/60`, "Faking VSYNC due to driver stall"), and each SDK resource call waits for a frame.
+  - Globe and cap builds then take 4–6 s instead of Phase 4's 0.2–0.9 s.
+  - A screenshot can lag the scene by a level, so the Phase 5 script waits 8 s before each capture.
+  - Time builds with the screen unlocked (`pico-cli log -n 200 | grep PxrMetric` shows the FPS), or on the headset.
+
+**EVT additions to §5.7 (Phase 5).**
+- `plane_loaded ms thread=io|main` and `plane_load_failed reason`.
+- A route stops the spin with `spin state=off reason=route`; from a cap it returns to the Globe level with `globe_level … reason=route`, and the fly-to lands as `globe_focus reason=route`.
+- `route_shown` follows each return to the Globe level, and `route_hidden reason=level` each zoom-in from it.
+- `route_shown km` is the haversine distance between the bundled coordinates: `km=3234.77` for TIJ → CUN (D25).
+- `region_texture_composed tiles` counts the tiles composed (0 for the placeholder).
+- `globe_ready textures=1`: the one 4096×2048 globe texture (D26).
+- Debug builds: DBG `basemap placeholder|tiles` (`basemap_selected source`), which applies from the next build (reopen the globe or change level), and `state … route`.
+
 Log tag: GlobeHop
 
 ## Scaffold
@@ -208,8 +234,11 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 
 **Tools.** Python 3 is `python3`.
 - Airport data: `python3 -I tools/build_airports.py --commit b529623d2a0b09a9be78d37fc7a7a5e1e16e3451 --out app/src/main/assets/data --self-test`. It downloads OurAirports' airports.csv and countries.csv into the git-ignored `tools/input/ourairports/<commit>/` (reused on later runs) and self-tests the output; `--self-test` alone checks the committed files. `-I` keeps Python from importing anything from the working directory next to the downloaded data.
-- Basemap: `python3 tools/build_basemap.py --src tools/input/basemap/<file> --out app/src/main/assets/basemap` · `--self-test`
-- Placeholder models: `python3 tools/gen_placeholder_models.py --out app/src/main/assets/models` · `--self-test`
+- Basemap (Phase 5): `tools/.venv/bin/python -I tools/build_basemap.py --src tools/input/basemap/world.topo.bathy.200412.3x21600x10800.jpg --out app/src/main/assets/basemap --self-test`.
+  - It writes t0/t1/t2 and manifest.json in about 7 s; `--self-test` alone checks the committed tiles.
+  - The source came from the PRD's legacy URL (`https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x10800.jpg`, 29,868,040 bytes, SHA-256 `3006c58b…f5d4d4`) into the git-ignored `tools/input/basemap/`, with `curl -L --fail`.
+  - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
+- Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
 
 **Emulator**
@@ -233,6 +262,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
 - Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.globehop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.globehop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
 - Logcat's ring buffer wraps during long runs, so a script that counts EVT lines should clear it first (`pico-cli shell "logcat -b all -c"`).
+- Memory (PERF-08): `pico-cli shell "dumpsys meminfo com.uaybalam.globehop" --device emulator-5554`. To see the SDK's image memory by name in debug builds, take the pid from `pico-cli shell "pidof com.uaybalam.globehop"` and run `pico-cli shell "run-as com.uaybalam.globehop cat /proc/<pid>/smaps" --device emulator-5554`, then sum `Rss` per `spatial_image_shm` / `single_image_shm` mapping.
 
 ## Rules
 - Work one phase at a time. Stop at the end of each phase and wait for the human.

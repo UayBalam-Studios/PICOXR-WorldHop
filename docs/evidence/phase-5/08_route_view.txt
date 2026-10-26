@@ -1,0 +1,13 @@
+# Route view re-shot after the run with DBG focus "-10 -101", which centers the route in the emulator's view (it looks down at the globe from about 37° above): 03_route.png, 03_route_zoom.png (3×), 03_route.mp4, then reduce motion on for 05_parked.png and 05_parked_zoom.png (3×), and off again.
+10-25 21:43:59.486 14359 14359 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=off
+10-25 21:43:59.487 14359 14359 I GlobeHop: EVT settings_changed key=auto_rotate value=false
+10-25 21:44:00.350 14359 14359 I GlobeHop: EVT debug_cmd cmd=focus arg="-10 -101"
+10-25 21:44:00.352 14359 14359 I GlobeHop: EVT globe_focus lat=-10.000 lon=-101.000 reason=debug
+10-25 21:44:22.405 14359 14359 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=on
+10-25 21:44:22.405 14359 14359 I GlobeHop: EVT settings_changed key=reduce_motion value=true
+10-25 21:44:22.407 14359 14359 I GlobeHop: EVT plane_parked
+10-25 21:44:35.731 14359 14359 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=off
+10-25 21:44:35.732 14359 14359 I GlobeHop: EVT settings_changed key=reduce_motion value=false
+10-25 21:44:36.389 14359 14359 I GlobeHop: EVT plane_started
+10-25 21:44:37.974 14359 14359 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-25 21:44:37.975 14359 14359 I GlobeHop: EVT settings_changed key=auto_rotate value=true

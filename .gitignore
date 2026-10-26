@@ -37,9 +37,10 @@ google-services.json
 # Android Profiling
 *.hprof
 
-# Tools: downloaded sources and Python caches
+# Tools: downloaded sources, Python caches and the Pillow venv (Phase 5)
 tools/input/
 tools/__pycache__/
+tools/.venv/
 
 # Written by `pico-cli setup --scope local`: machine-specific paths, or re-synced by setup
 .pico/
