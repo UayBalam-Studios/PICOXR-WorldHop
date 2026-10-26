@@ -2,20 +2,28 @@ package com.uaybalam.globehop.platform
 
 import android.app.Application
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.BasemapSource
 import com.uaybalam.globehop.data.basemap.PlaceholderBasemap
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
+import com.uaybalam.globehop.data.store.FileRecentsStore
+import com.uaybalam.globehop.data.store.FileTripStore
+import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.GlobeSession
+import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
+import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TripRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
 class AppContainer(val app: Application) {
@@ -25,14 +33,19 @@ class AppContainer(val app: Application) {
 
     /** Starts loading the bundled airports at once, on Dispatchers.IO (FR-01). */
     val airports = AssetAirportRepository(AirportSource { app.assets.open(it) }, mainScope, clock)
-    val tripRepository = TripRepository()
-    val globeSession = GlobeSession(tripRepository, airports.state, mainScope)
+
+    /** Phase 3's memory (FR-19, FR-20, DATA-03–DATA-06): each starts reading its file or prefs on Dispatchers.IO. */
+    val settings = SettingsRepository(PrefsSettingsStore(app), mainScope)
+    val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
+    val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
+
+    val globeSession = GlobeSession(tripRepository, settings.state, mainScope)
     val containers = ContainerController(app, activities, globeSession, clock)
     val basemapSource: BasemapSource = PlaceholderBasemap()
 
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()
-    val searchCoordinator = SearchCoordinator(tripRepository, clock) { linkOpener }
+    val searchCoordinator = SearchCoordinator(tripRepository, recents, settings.state, clock) { linkOpener }
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
@@ -40,6 +53,20 @@ class AppContainer(val app: Application) {
 
     /** SearchWindow emits `launch_window_shown` and opens the globe once per process start (SP-02). */
     var launchHandled = false
+
+    /**
+     * Startup, called after the debug hooks are installed (a debug build may fix today's date): the saved trip is
+     * restored as soon as trip.json is read (FR-19); once the airports load, codes they lack are cleared and the
+     * globe faces the From airport or the default focus (SP-09, FR-21).
+     */
+    fun start() {
+        mainScope.launch {
+            tripRepository.restore()
+            val ready = airports.state.first { it !is AirportsState.Loading } as? AirportsState.Ready ?: return@launch
+            tripRepository.dropUnknownAirports(ready.index)
+            globeSession.onAirportsReady(ready.index)
+        }
+    }
 
     private companion object {
         const val DEBUG_COMMAND_BUFFER = 32

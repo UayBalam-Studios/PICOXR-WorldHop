@@ -42,7 +42,15 @@ object TripReducer {
                     listOf(evt("dates_set", "dep" to action.departure, "ret" to returnDate)),
                 )
             }
-            is TripAction.Restore -> TripResult(action.draft, emptyList())
+            is TripAction.Restore -> {
+                val events =
+                    Field.entries.mapNotNull { field ->
+                        action.draft.airport(field)?.let { iata ->
+                            evt("airport_selected", "field" to field, "iata" to iata, "source" to action.source.code)
+                        }
+                    }
+                TripResult(action.draft, events)
+            }
         }
 
     /**

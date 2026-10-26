@@ -33,4 +33,7 @@ sealed interface GlobeAction {
 
     /** An instant focus change: DBG `focus`, or the startup default. */
     data class SetFocus(val focus: LatLon, val reason: FocusReason) : GlobeAction
+
+    /** The Settings reduce-motion switch (FR-20, SP-10): fly-tos become instant; a running one lands at once. */
+    data class SetReduceMotion(val on: Boolean) : GlobeAction
 }

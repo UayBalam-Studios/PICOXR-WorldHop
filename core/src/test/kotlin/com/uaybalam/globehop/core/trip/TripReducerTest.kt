@@ -71,4 +71,22 @@ class TripReducerTest {
         assertEquals(9, TripDraft().then(TripAction.SetPassengers(12)).draft.passengers)
         assertEquals(3, TripDraft().then(TripAction.SetPassengers(3)).draft.passengers)
     }
+
+    @Test
+    fun restoreReplacesTheDraftAndReportsEachAirport() {
+        val saved = TripDraft(from = "TIJ", to = "CUN", passengers = 2, departure = LocalDate.of(2026, 12, 10), active = Field.TO)
+        val result = TripDraft(from = "MEX").then(TripAction.Restore(saved, SelectSource.RESTORE))
+        assertEquals(saved, result.draft)
+        assertEquals(listOf("airport_selected", "airport_selected"), result.events.map { it.name })
+        assertEquals(listOf(Field.FROM, Field.TO), result.events.map { it["field"] })
+        assertEquals(listOf("TIJ", "CUN"), result.events.map { it["iata"] })
+        assertEquals(listOf("restore", "restore"), result.events.map { it["source"] })
+    }
+
+    @Test
+    fun restoringARecentWithOneAirportReportsOnlyIt() {
+        val result = TripDraft().then(TripAction.Restore(TripDraft(to = "CUN"), SelectSource.RECENT))
+        assertEquals("CUN", result.events.single()["iata"])
+        assertEquals("recent", result.events.single()["source"])
+    }
 }

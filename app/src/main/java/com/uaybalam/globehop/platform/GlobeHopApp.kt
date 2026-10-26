@@ -13,6 +13,7 @@ class GlobeHopApp : Application() {
         GhLog.evt("app_started")
         container = AppContainer(this)
         container.debugHooks.install(container)
+        container.start()
         launch(::mainApp)
     }
 }

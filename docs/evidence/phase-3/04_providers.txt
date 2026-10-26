@@ -1,0 +1,16 @@
+10-25 17:12:50.308  3069  3069 I GlobeHop: EVT debug_cmd cmd=provider arg=kayak
+10-25 17:12:50.310  3069  3069 I GlobeHop: EVT settings_changed key=provider value=KAYAK
+10-25 17:12:51.212  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:51.213  3069  3069 I GlobeHop: EVT search_started provider=KAYAK from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:51.213  3069  3069 I GlobeHop: EVT link_built provider=KAYAK host=www.kayak.com chars=67
+10-25 17:12:51.214  3069  3069 I GlobeHop: EVT link_captured url=https://www.kayak.com/flights/TIJ-MEX/2026-12-10/2026-12-17/2adults
+10-25 17:12:51.214  3069  3069 I GlobeHop: EVT link_opened provider=KAYAK ok=true handler=fake reason=-
+10-25 17:12:51.227  3069  3069 I GlobeHop: EVT recents_saved count=3
+10-25 17:12:54.146  3069  3069 I GlobeHop: EVT debug_cmd cmd=provider arg=skyscanner
+10-25 17:12:54.147  3069  3069 I GlobeHop: EVT settings_changed key=provider value=SKYSCANNER
+10-25 17:12:55.042  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:55.042  3069  3069 I GlobeHop: EVT search_started provider=SKYSCANNER from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_built provider=SKYSCANNER host=www.skyscanner.com chars=78
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_captured url=https://www.skyscanner.com/transport/flights/tij/mex/261210/261217/?adultsv2=2
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_opened provider=SKYSCANNER ok=true handler=fake reason=-
+10-25 17:12:55.058  3069  3069 I GlobeHop: EVT recents_saved count=3

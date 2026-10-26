@@ -34,7 +34,10 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
 - **Suggestions.** The rows for "Can" (03) are only an example. FR-02's scoring sets the real rows and order.
 - **"Zoom in here".** 07 shows it at the Globe level. Phase 2 hides it (FR-10's Phase 2 subset); it arrives in Phase 4.
 - **Status line.** 01 leaves it blank. UI-05 shows the Ready line there, as 05 does.
-- **Settings.** The Distance group has a "Units" row label; UI-09 has only the km / mi segment.
+- **Settings (settled in Phase 3).** The human chose the mockups' "Units" row label (2026-10-25), so the Distance row reads "Units" beside km | mi; UI-09 has only the segment. Three differences stay (docs/PROGRESS.md, D11 and D12):
+  - The provider rows lead with PICO's round `Checkbox` (a check mark) instead of the mockups' radio dot. 6.1.9's `Option` is a filled chip that centers its content.
+  - The group surfaces have no hairline border.
+  - The armed "Tap again to clear" row is a faint accent fill with an accent icon instead of an outline. SpatialUI has no border API, and the verifier forbids app-authored borders.
 - **Labels.** Some icon-button labels differ from the strings in §6.5, which win. The toolbar's "Reset globe" is `reset_view` "Reset view"; "Swap From and To" is `swap` "Swap airports".
 - **Globe renders.** The globe images on 01 and 07–09 are concept renders. FR-09, FR-13 to FR-17 and UI-11 set the real geometry, sizes and colors.
 

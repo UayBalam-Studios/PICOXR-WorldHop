@@ -1,0 +1,38 @@
+10-25 17:14:05.242  4029  4029 I GlobeHop: EVT app_started
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT debug_probe_results count=0
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT debug_settings link_opener=fake today=2026-10-22
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT store_corrupt file=trip.json renamed=trip.json.corrupt-1792973645250 reason=json
+10-25 17:14:05.469  4029  4047 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=221
+10-25 17:14:05.564  4029  4029 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 17:14:05.580  4029  4029 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 17:14:05.609  4029  4029 I GlobeHop: EVT launch_window_shown elapsed_ms=442
+10-25 17:14:05.609  4029  4029 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 17:14:05.626  4029  4029 I GlobeHop: EVT globe_focus lat=38.113 lon=-95.946 reason=default
+10-25 17:14:05.678  4029  4029 I GlobeHop: EVT globe_opened ms=69
+10-25 17:14:05.682  4029  4029 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 17:14:05.695  4029  4029 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 17:14:05.761  4029  4050 I GlobeHop: EVT basemap_ready source=placeholder ms=14
+10-25 17:14:06.119  4029  4029 I GlobeHop: EVT probe_mesh_thread main_ms=10.64 mesh_ms=98.54 texture_ms=217.14 resources_thread=default off_main_error=-
+10-25 17:14:06.177  4029  4029 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 17:14:06.177  4029  4029 I GlobeHop: EVT globe_ready level=0 ms=568 tris=23290 textures=2
+10-25 17:14:08.867  4029  4029 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:14:08.868  4029  4029 I GlobeHop: EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM globe_open=true level=0 lat=38.113 lon=-95.946 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=SKYSCANNER auto_rotate=true reduce_motion=true label_scale=1.5 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false
+
+# Before the relaunch: run-as com.uaybalam.globehop ls -la files
+total 40
+drwxrwx--x 2 u0_a92 u0_a92 4096 2026-10-25 17:13 .
+drwx------ 6 u0_a92 u0_a92 4096 2026-10-25 17:11 ..
+-rw------- 1 u0_a92 u0_a92   24 2026-10-25 17:09 profileInstalled
+-rw------- 1 u0_a92 u0_a92  541 2026-10-25 17:12 recents.json
+-rw------- 1 u0_a92 u0_a92    8 2026-10-25 17:14 trip.json
+
+# After: run-as com.uaybalam.globehop ls -la files
+total 40
+drwxrwx--x 2 u0_a92 u0_a92 4096 2026-10-25 17:14 .
+drwx------ 6 u0_a92 u0_a92 4096 2026-10-25 17:11 ..
+-rw------- 1 u0_a92 u0_a92   24 2026-10-25 17:09 profileInstalled
+-rw------- 1 u0_a92 u0_a92  541 2026-10-25 17:12 recents.json
+-rw------- 1 u0_a92 u0_a92    8 2026-10-25 17:14 trip.json.corrupt-1792973645250
+
+# Crash buffer: pico-cli log -b crash -n 0
+

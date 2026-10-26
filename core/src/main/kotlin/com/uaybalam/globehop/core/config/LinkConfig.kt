@@ -5,9 +5,19 @@ import com.uaybalam.globehop.core.links.FlightProvider
 /** Results links (FR-06, D-06, OQ-01). */
 object LinkConfig {
     const val GOOGLE_FLIGHTS_BASE = "https://www.google.com/travel/flights?q="
+    const val KAYAK_BASE = "https://www.kayak.com/flights/"
+    const val SKYSCANNER_BASE = "https://www.skyscanner.com/transport/flights/"
 
-    /** Set from the human's device checks; a provider set to false disappears from Settings (Phase 3). */
-    val ENABLED: Map<FlightProvider, Boolean> = mapOf(FlightProvider.GOOGLE_FLIGHTS to true)
+    /**
+     * Set from the human's device checks (Phases 2–3): a provider set to false disappears from Settings, and a stored
+     * choice of it falls back to [DEFAULT_PROVIDER].
+     */
+    val ENABLED: Map<FlightProvider, Boolean> =
+        mapOf(
+            FlightProvider.GOOGLE_FLIGHTS to true,
+            FlightProvider.KAYAK to true,
+            FlightProvider.SKYSCANNER to true,
+        )
 
     val DEFAULT_PROVIDER = FlightProvider.GOOGLE_FLIGHTS
 }

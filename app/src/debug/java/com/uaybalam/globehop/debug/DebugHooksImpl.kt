@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.debug
 
 import android.app.Application
+import android.os.Process
 import android.os.StrictMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,8 +16,11 @@ import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
+import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
@@ -32,15 +36,18 @@ import com.uaybalam.globehop.platform.AppRoot
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.DebugCommand
 import com.uaybalam.globehop.platform.DebugHooks
+import com.uaybalam.globehop.platform.SettingsSpot
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.util.Locale
 
 /**
  * Debug builds: StrictMode (TECH-09), the DBG commands that aren't UI intents (§5.7), the fakes (FakeLinkOpener,
- * the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). Phase 2's search
- * and globe commands go to the ViewModels, which treat them like UI intents (TECH-03). TapProbe and its markers
- * are no longer installed; the code stays in `probes/`.
+ * the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). The search, globe
+ * and recent-search commands go to the ViewModels, which treat them like UI intents (TECH-03). Phase 3's settings
+ * commands and `clear_recents` call the repositories the Settings window uses, since that window is usually closed.
+ * TapProbe and its markers are no longer installed; the code stays in `probes/`.
  */
 class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val settings = DebugSettings(app)
@@ -51,6 +58,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private lateinit var realLinks: LinkOpener
     private var globe: GlobeHandle? = null
     private var hoverOn = false
+
+    /** DBG `settings_spot right|above|default` (a debug addition, not persisted); read when SettingsWindow next opens. */
+    override var settingsSpot = SettingsSpot.RIGHT
+        private set
 
     override fun install(container: AppContainer) {
         this.container = container
@@ -126,6 +137,14 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "frame_probe" -> c.globeSession.setFrameProbe(arg == ON)
             "today" -> setToday(arg) ?: ignored(command)
             "link_opener" -> setLinkOpener(arg) ?: ignored(command)
+            "provider" -> PROVIDERS[arg]?.let(c.settings::setProvider) ?: ignored(command)
+            "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
+            "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
+            "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
+            "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
+            "clear_recents" -> c.recents.clear()
+            "kill_now" -> Process.killProcess(Process.myPid())
+            "settings_spot" -> SettingsSpot.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { settingsSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
@@ -189,11 +208,19 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         return Unit
     }
 
-    /** `state …` (§5.7): the trip, the status reason, the globe, and the Phase 1 probe switches. */
+    private fun onOff(arg: String?): Boolean? =
+        when (arg) {
+            ON -> true
+            OFF -> false
+            else -> null
+        }
+
+    /** `state …` (§5.7): the trip, the status reason, the globe, the settings and recents, and the probe switches. */
     private fun dumpState() {
         val c = container
         val trip = c.tripRepository.state.value
         val view = c.globeSession.view.value
+        val prefs = c.settings.state.value
         GhLog.evt(
             "state",
             "from" to trip.from,
@@ -203,7 +230,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "pax" to trip.passengers,
             "dep" to trip.departure,
             "ret" to trip.returnDate,
-            "status" to SearchStatus.of(c.airports.state.value, c.searchCoordinator.check()).code,
+            "status" to SearchStatus.of(c.airports.state.value, c.searchCoordinator.check(), c.tripRepository.datesPassed.value).code,
             "globe_open" to c.globeSession.open.value,
             "level" to view.level,
             "lat" to LatLonValue(view.focus.lat),
@@ -215,6 +242,12 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "candidates" to (view.candidates?.airports?.size ?: 0),
             "toolbar_mode" to GlobeConfig.TOOLBAR_MODE,
             "suggest_mode" to SearchConfig.SUGGEST_MODE,
+            "provider" to prefs.effectiveProvider(),
+            "auto_rotate" to prefs.autoRotate,
+            "reduce_motion" to prefs.reduceMotion,
+            "label_scale" to prefs.labelScale.code,
+            "units" to prefs.effectiveUnits(Locale.getDefault().country),
+            "recents" to c.recents.items.value.size,
             "today" to c.clock.today(),
             "frame_probe" to c.globeSession.frameProbe.value,
             "hover" to hoverOn,
@@ -237,11 +270,19 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         const val FAKE = "fake"
         const val REAL = "real"
 
-        /** §5.7's Phase 2 rows that SearchViewModel and GlobeViewModel handle as UI intents. */
+        /**
+         * §5.7's rows that SearchViewModel, GlobeViewModel and SettingsViewModel handle as UI intents, plus the debug
+         * additions `settings_scroll` and `settings_clear`.
+         */
         val VIEW_MODEL_COMMANDS =
             setOf(
-                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search",
-                "tap", "pick_list", "cancel_list", "drag", "reset_view",
+                "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "search", "recent",
+                "tap", "pick_list", "cancel_list", "drag", "reset_view", "settings_scroll", "settings_clear",
             )
+
+        /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */
+        val PROVIDERS =
+            mapOf("google" to FlightProvider.GOOGLE_FLIGHTS, "kayak" to FlightProvider.KAYAK, "skyscanner" to FlightProvider.SKYSCANNER)
+        val UNITS = mapOf("km" to DistanceUnit.KM, "mi" to DistanceUnit.MI)
     }
 }

@@ -1,7 +1,6 @@
 package com.uaybalam.globehop.domain
 
 import com.uaybalam.globehop.core.airports.AirportIndex
-import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.airports.DefaultFocus
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
@@ -13,6 +12,7 @@ import com.uaybalam.globehop.core.globe.GlobeResult
 import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -42,11 +43,11 @@ interface FlightRunner {
  *
  * A fly-to runs in [runner] while the volume is open; with no volume, the focus jumps to the target at once. Before
  * any interaction that stops a flight, the session settles the focus where the globe is drawn, so a pinch or a new
- * fly-to starts from what the user sees.
+ * fly-to starts from what the user sees. The reducer follows the Settings reduce-motion switch (FR-20).
  */
 class GlobeSession(
     private val trip: TripRepository,
-    airports: StateFlow<AirportsState>,
+    settings: StateFlow<AppSettings>,
     scope: CoroutineScope,
 ) {
     private val _view = MutableStateFlow(GlobeViewState())
@@ -72,15 +73,19 @@ class GlobeSession(
 
     init {
         scope.launch {
-            val ready = airports.first { it !is AirportsState.Loading }
-            if (ready is AirportsState.Ready) onAirportsReady(ready.index)
+            settings.map { it.reduceMotion }.distinctUntilChanged().collect { dispatch(GlobeAction.SetReduceMotion(it)) }
         }
     }
 
     fun dispatch(action: GlobeAction) {
         val running = runner
-        if (running != null && running.isFlying && action.interruptsFlight()) {
-            apply(reducer.reduce(_view.value, GlobeAction.Settle(running.stop())))
+        if (running != null && running.isFlying) {
+            if (action is GlobeAction.SetReduceMotion) {
+                // The reducer lands the flight at its target; the runner just stops drawing it.
+                if (action.on) running.stop()
+            } else if (action.interruptsFlight()) {
+                apply(reducer.reduce(_view.value, GlobeAction.Settle(running.stop())))
+            }
         }
         apply(reducer.reduce(_view.value, action))
     }
@@ -96,13 +101,18 @@ class GlobeSession(
     /** Records where a per-frame motion that bypasses the reducer (the frame probe) ended, without an EVT. */
     fun settleFocus(focus: LatLon) = dispatch(GlobeAction.Settle(focus))
 
-    /** FR-21: the globe starts facing the locale country, unless the user has already moved it. */
-    private fun onAirportsReady(index: AirportIndex) {
+    /**
+     * The airports loaded and the trip was restored (AppContainer's startup): picking starts, and the globe faces the
+     * restored From airport (SP-09) or the locale country (FR-21), unless the user has already moved it.
+     */
+    fun onAirportsReady(index: AirportIndex) {
         val loaded = GlobePicker(index)
         picker = loaded
         reducer = GlobeReducer(loaded)
         if (_view.value.lastInteractionMs == 0L) {
-            dispatch(GlobeAction.SetFocus(DefaultFocus.forCountry(index, Locale.getDefault().country), FocusReason.DEFAULT))
+            val from = trip.state.value.from?.let(index::get)
+            val focus = from?.latLon ?: DefaultFocus.forCountry(index, Locale.getDefault().country)
+            dispatch(GlobeAction.SetFocus(focus, FocusReason.DEFAULT))
         }
     }
 

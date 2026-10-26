@@ -11,6 +11,9 @@ object TripConfig {
     /** A second Search flights within this many ms of a started search is ignored. */
     const val SEARCH_REPEAT_MS = 1500L
 
-    /** Phase 3. */
+    /** recents.json keeps this many searches (FR-19). */
     const val MAX_RECENTS = 8
+
+    /** trip.json is written this long after the draft's last change (FR-19). */
+    const val SAVE_DELAY_MS = 500L
 }

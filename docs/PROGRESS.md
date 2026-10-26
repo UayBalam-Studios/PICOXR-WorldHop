@@ -7,7 +7,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 0 — Environment & scaffold | Done on the emulator (2026-10-25). Part A set up the PICO tooling at local scope. Part B added the planar scaffold, `:core`, EVT logging and the launch evidence. The human device steps are pending |
 | 1 — Spatial shell & probes | Done on the emulator (2026-10-25). The tap/drag/scale, label orientation, popup, date, blend, hover, lifecycle and perf answers wait for the human's headset steps |
 | 2 — Core vertical slice | Done on the emulator (2026-10-25). Typing, globe picks, the candidate list, trip rules and Google Flights links pass every DBG check; the headset checks feel, readability and the perf gate |
-| 3 — Trip memory, settings & providers | Not started |
+| 3 — Trip memory, settings & providers | Done on the emulator (2026-10-25). The trip and recents survive kills and an emulator restart; Kayak, Skyscanner and every Settings switch pass the DBG checks. The headset checks each provider's links and the perf gate |
 | 4 — Zoom levels, all airports & labels | Not started |
 | 5 — Earth imagery & route | Not started |
 | 6 — Polish, performance & accessibility | Not started |
@@ -508,3 +508,181 @@ pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d
 
 #### Next
 Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 3 (trip memory, settings and providers).
+
+## Phase 3 — Trip memory, settings & providers (2026-10-25)
+
+#### Done
+- **Start.** Phase 2 was committed and pushed as `8af581c`. The human chose the mockups' "Units" label for the Distance row (2026-10-25).
+- **Task 1, serialization and `:core` memory.**
+  - `kotlinx-serialization-json` 1.8.1 and the serialization plugin 2.1.20 in `:core` (CLAUDE.md records why 1.8.1).
+  - `trip/TripCodec` (DATA-03) and `trip/RecentsCodec` (DATA-04) share one JSON configuration (`trip/Decoded`): unknown fields are ignored; bad JSON, a wrong type, an unknown enum value or a bad date is the corrupt signal; passengers clamp to 1–9.
+  - `trip/Recents`: newest first, at most 8, de-duplicated by from, to, type, dates and passengers.
+  - `TripAction.Restore(draft, source)` logs `airport_selected source=restore|recent`, and `TripConfig.SAVE_DELAY_MS` is 500.
+  - A new `settings/` package: `AppSettings` (DATA-05's defaults, the provider fallback, the D-22 units) and `LabelScale`.
+- **Task 2, stores and repositories.**
+  - `data/store/JsonFile`: a `*.tmp` write, fsync, an atomic move, and corrupt files renamed `*.corrupt-<epochMs>` (DATA-06).
+  - `FileTripStore`, `FileRecentsStore` and `PrefsSettingsStore` (`globehop_prefs`, DATA-05). Every call runs on Dispatchers.IO.
+  - `TripRepository`:
+    - restores the trip at launch through `TripRules.sanitize` (`trip_restored`);
+    - saves 500 ms after the last change (`trip_saved`);
+    - applies recents the same way (`recent_applied`).
+  - `RecentsRepository` records each started search (`recents_saved count`) and clears them (`recents_cleared`).
+  - `SettingsRepository` applies changes live and logs `settings_changed`.
+  - `AppContainer.start()` sequences the startup (D13).
+- **Task 3, providers.**
+  - `FlightLinkBuilder` builds Kayak and Skyscanner links (FR-06), and `LinkConfig.ENABLED` has all three set to true.
+  - `SearchCoordinator` uses the Settings provider, falling back to Google Flights when it's disabled.
+  - The status line names the provider, and `SearchStatus.DatesPassed` shows FR-19's "Those dates have passed."
+- **Task 4, `RecentMenu`** (UI-10) on the clock icon:
+  - up to 8 items, titled "TIJ → CUN" in DM Mono;
+  - subtitles "Dec 10–17 · 2 passengers", "Dec 10 · One way · …" or "Dec 23 – Jan 3";
+  - "No recent searches" when empty.
+  - Choosing one restores it and flies the globe to its From.
+- **Task 5, Settings.**
+  - `SettingsWindow` and `SettingsViewModel` (UI-09), laid out as in docs/ui/10–11: a fixed title, then a scrolling column with a ScrollIndicator.
+  - **Rows:**
+    - the provider rows (D12);
+    - the Auto-rotate and Reduce motion switches;
+    - the Label size and Units segments;
+    - Clear recent searches (two taps within 3 s);
+    - About, with the version, the credits, the snapshot date from airports_meta.json ("Oct 22, 2026"), the privacy line and the trademarks (PRIV-03).
+  - **Reduce motion** lives in the pure GlobeReducer: fly-tos and Reset land at once, and turning it on mid-flight lands the flight.
+  - **Label size** rebuilds only the From/To labels (UI-13).
+- **Task 6, debug commands.**
+  - §5.7's Phase 3 rows: `provider`, `recent`, `clear_recents`, `reduce_motion`, `auto_rotate`, `label_scale`, `units` and `kill_now`.
+  - Additions for the evidence: `recent menu`, `settings_scroll top|end`, `settings_clear` and `settings_spot right|above|default`.
+  - `dump_state` adds the settings and the recents count.
+- **Strings.**
+  - §6.5's Phase 3 entries, except `km`/`mi`, which wait for Phase 5's route label.
+  - Additions: `units`, `units_km`, `units_mi`, `label_scale_percent`, `about_version` and `recent_subtitle`.
+  - `settings_placeholder` is gone.
+- **Build and tests.**
+  - `./gradlew :app:assembleDebug :app:compileReleaseKotlin :app:testDebugUnitTest :core:test` reports BUILD SUCCESSFUL. The debug APK is 35.6 MB.
+  - All 143 tests in 31 classes pass:
+    - the PRD's 5 new classes: TripCodecTest, RecentsTest, SanitizeTest, KayakLinkTest and SkyscannerLinkTest. TripRulesTest's sanitize case moved into SanitizeTest;
+    - AppSettingsTest;
+    - two GlobeReducerTest cases for reduce motion, and two TripReducerTest cases for Restore;
+    - `:app`'s FileStoresTest (4) and RecentDatesTest (4).
+- **Checks.**
+  - The design-style verifier, with the four D3 tokens: 0 errors, 0 warnings.
+  - No Material or Material3, and no network code in the main source set.
+  - The release build's merged manifest still declares only androidx's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+
+#### Emulator verification
+`emulator-5554` (`Pico_Emulator_6_1`, bundle 6.1.0), from cleared app data (`pm clear`). Two scripts drive the DBG steps and wait for each step's EVT line:
+- part A covers 01 and 02;
+- then the emulator restarts;
+- part B covers the rest.
+
+| PRD check | Result | Evidence (docs/evidence/phase-3/) |
+| --- | --- | --- |
+| Restore after `kill_now` | TIJ → CUN, 2 passengers, Dec 10–17, then `search`: `recents_saved count=1`, then `trip_saved`. After `kill_now` and a relaunch: `airport_selected … source=restore` for both fields, `trip_restored from=TIJ to=CUN dep=2026-12-10 ret=2026-12-17 cleared=false` 17 ms after `app_started`, then `globe_focus lat=32.541 lon=-116.970 reason=default` once the airports load. The fields show the trip | 01_restore.txt, 01_restored.png |
+| Sanitize | `today "2026-12-11"`, kill, relaunch → `trip_restored from=TIJ to=CUN dep=- ret=- cleared=true`, `state … status=NO_DEPARTURE`, and "Choose your dates." The sanitized trip is saved again | 02_sanitize.txt, 02_sanitize.png |
+| Device restart (an addition) | After an emulator restart: `trip_restored from=TIJ to=CUN dep=- ret=- cleared=false` and `state … recents=1` | 02_reboot.txt, 02_reboot.png |
+| Recents | `today "2026-10-22"`, `clear_recents` → `recents_cleared`. Three searches, Dec 10–17 with 2 passengers, TIJ → CUN, TIJ → MEX, MEX → CUN → `recents_saved count=1`, `2`, `3`. `recent menu` shows them newest first. `recent 2` → `airport_selected … source=recent` ×2, `recent_applied index=2`, `state from=TIJ to=MEX`, and the globe flies to TIJ (`reason=fly`) | 03_recents.txt, 03_menu.png, 03_applied.png |
+| Providers | `provider kayak`, `search` → `link_captured url=https://www.kayak.com/flights/TIJ-MEX/2026-12-10/2026-12-17/2adults`. `provider skyscanner`, `search` → `link_captured url=https://www.skyscanner.com/transport/flights/tij/mex/261210/261217/?adultsv2=2`. The status line reads "Ready. Search opens Skyscanner in your browser." | 04_providers.txt, 04_status.png |
+| Settings | Every group, from `settings_spot default` (top) and `settings_spot above` (middle and end), because the real spot right of the bar is out of the emulator's view: the provider rows with Google Flights checked, the switches, the Label size and Units segments, Clear recent searches, About. `settings_clear` once → "Tap again to clear", which disarms after 3 s; two taps within 3 s → `recents_cleared` | 05_settings_top.png, 05_settings_middle.png, 05_settings_end.png, 05_settings_armed.png, 05_clear_recents.txt |
+| Reduce motion | `reduce_motion on` → `settings_changed key=reduce_motion value=true`. `field to`, `type lhr`, `suggest 1` → `airport_selected field=TO iata=LHR` and `globe_focus lat=51.471 lon=-0.460 reason=search` in the same millisecond, then `state … anim=false` | 05_settings.txt |
+| Label size | `label_scale 1.5` → `settings_changed key=label_scale value=1.5`, then `labels_planned`. With LHR turned onto the visible cap, "TO · LHR" is a small tag at 100% and clearly larger and readable at 150% | 05_settings.txt, 05_labels_100.png, 05_labels_150.png |
+| Corrupt trip.json | `{broken` written with `run-as`, then a relaunch → `store_corrupt file=trip.json renamed=trip.json.corrupt-1792973645250 reason=json`. No crash, `state from=- to=-`, and `ls files` shows `trip.json.corrupt-1792973645250` beside recents.json | 06_corrupt.txt |
+| Reset | `reduce_motion off`, `label_scale 1.0`, `provider google`, `auto_rotate on` → four `settings_changed`; `today off` → `debug_cmd cmd=today arg=off`; `link_opener real` | 07_reset.txt |
+| Errors | No FATAL EXCEPTION, ANR or am_crash lines; empty crash buffer; 0 StrictMode violations; 0 Scene Inspector replacement lines. A second scan after the Settings re-runs is clean too. The error-level lines are PICO SDK session noise | 99_errors.txt |
+
+all_events_part_a.txt and all_events.txt hold the EVT lines from before and after the restart. Screenshots are at half resolution (1080 px); the globe crops are full resolution.
+
+#### Recorded values
+- **CLAUDE.md** has:
+  - the serialization versions;
+  - the Phase 3 SpatialUI notes (Switch, Option, SegmentControl width, MenuItem's subtitle, ScrollIndicator, ListItem colors, no borders);
+  - the memory design and startup order;
+  - the EVT and DBG additions;
+  - the commands for inspecting the stored files.
+- **Emulator timings.** The perf gate is the headset's.
+
+  | Measure | Emulator |
+  | --- | --- |
+  | `trip_restored` after `app_started` | 17–51 ms |
+  | `trip_restored` vs `airports_loaded` | −207, −306 and −829 ms: the trip is restored before the airports finish loading (gate: ≤ +100 ms) |
+  | `airports_loaded` | 216–314 ms on relaunches; 859 ms after a cold boot |
+  | `launch_window_shown` | 442–502 ms; 1,846 ms on the first launch after the restart |
+  | `globe_ready` | 568–728 ms; 13,296 ms on the first launch after the restart |
+  | `recents_saved` after `search_started` | 13–22 ms |
+
+#### Deviations
+- **D11. Settings surfaces.**
+  - Each group's rows sit on one rounded surface in `fillTertiary`, without the mockups' hairline border: the design-style verifier forbids app-authored borders (R10).
+  - The armed "Tap again to clear" row is the mockups' faint accent fill with an accent icon, without the outline, because SpatialUI's Button and ListItem have no border.
+  - The rows are native `ListItem`s, which draw their own rounded fill, so a group reads as rows inside a card rather than the mockups' flush rows.
+- **D12. The provider rows use Checkbox, not Option.** 6.1.9's `Option` renders as a filled 48 dp chip and centers its content in a full-width row (seen on the emulator). The rows are `ListItem`s led by the round `Checkbox`, PICO's own single-choice pattern (sample_material_light), with `selectable(role = RadioButton)` on the row. The check mark replaces the mockups' radio dot.
+- **D13. The launch restore doesn't wait for the airports.**
+  - The first build restored after `airports_loaded`. It measured 123 and 150 ms, over the 100 ms gate, because the step queued behind SearchWindow's first composition on Main.
+  - Now `AppContainer.start()` restores as soon as trip.json is read: sanitizing needs only today's date. Once the airports load, `dropUnknownAirports` clears any code the data lacks (`field_cleared`), and the globe faces From.
+  - `start()` runs after the debug hooks install, so a debug-fixed date applies.
+- **Smaller notes.**
+  - **Choosing a recent** keeps the active field and the provider setting (the stored `provider` is only kept for the record), and flies the globe to its From (`globe_focus reason=fly`).
+  - **"Those dates have passed."** shows only after a recent whose dates were cleared (FR-19). A launch restore with cleared dates shows "Choose your dates.", as the PRD's 02 step expects.
+  - **`settings_changed`** is logged on every set, even to the current value, so 07_reset shows all four settings.
+  - **The PRD's Modify list.** FrameDriver and DebugCommandReceiver didn't change: reduce motion is in the reducer, and `kill_now` is handled in DebugHooksImpl.
+  - **Additions:**
+    - the EVTs `store_corrupt`, `store_write_failed` and `globe_focus reason=fly`;
+    - the `state` keys and the DBG commands listed in CLAUDE.md;
+    - six strings;
+    - `:core/settings`, `domain/RecentsRepository`, `domain/SettingsRepository` and `ui/common/ProviderNames`;
+    - three test classes beyond the PRD's five.
+  - **About's version line** is `about_version` "· Version %1$s", so the name and version can be styled as in the mockup.
+
+#### Known issues
+- **Settings is out of the emulator's view.** At its real spot, right of the bar, the emulator's camera can't see it. The screenshots used `settings_spot`, and the window drawn above the bar is tilted, so About's right half looks slanted there. The headset checks the real placement.
+- **Not checked on the emulator:**
+  - eight recents in the Menu (the run showed three; the knowledge base says a Menu scrolls past its maximum height);
+  - the Units choice is only stored until Phase 5's route label;
+  - Auto-rotate is only stored until Phase 4.
+- **Backup.** The template's `allowBackup` and backup rules are unchanged. Phase 7 decides whether trip.json and recents.json are excluded, so they stay on the headset (PRIV-02).
+- **Cold-start timings on the emulator** exceed the headset gates (`globe_ready` 13.3 s after the restart). On later launches it's 0.57–0.73 s.
+- **perf.doctor still warns.** The headset perf gate needs `pico-cli perf doctor install --all` first; ask the human.
+- **State after the run:**
+  - the device's date (`today off`) and the real link opener;
+  - the default settings and no recents;
+  - the trip TIJ → CUN, Dec 10–17, 1 passenger.
+
+#### Human device steps (PICO Space Pro, debug build)
+Install and launch the debug APK on the headset:
+```bash
+pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace -d <headset id>
+pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity -d <headset id>
+```
+- [ ] **Restart the headset.** The last trip and the recent searches are still there.
+- [ ] **Providers.** Each one opens with the right airports, dates and passengers, for a round trip with 2 passengers and a one-way trip with 1:
+  - Google Flights, Kayak and Skyscanner.
+  - Record the result per provider. Claude Code sets `LinkConfig.ENABLED` to false for any that gets airports or dates wrong.
+- [ ] **Settings** opens beside the search bar and scrolls, and its rows are easy to target.
+  - Changes apply at once.
+  - Label size visibly changes the FROM/TO labels.
+  - Reduce motion makes choosing an airport jump the globe instead of flying.
+  - Clear recent searches needs two taps.
+- [ ] **Recent searches.** The clock menu lists them newest first, and choosing one fills the fields and turns the globe to its From.
+- [ ] **Perf gate.** Run `pico-cli perf doctor install --all` first, with the human's OK. Then check:
+  - `trip_restored` ≤ 100 ms after `airports_loaded` (the emulator restores before it);
+  - no dropped frames while saving.
+- [ ] **Still open from Phase 2:**
+  - search by typing;
+  - picking on the globe and the candidate list;
+  - drag;
+  - the active field;
+  - dates;
+  - the Google Flights hand-off;
+  - FROM/TO readability and the pins;
+  - Phase 2's perf gate.
+- [ ] **Still open from Phase 1:**
+  - layout and size (VOLUME_M);
+  - the globe and graticule labels (FLIP_V);
+  - the suggestion popup's height;
+  - the WebView, blend and hover probes;
+  - closing the globe and SearchWindow;
+  - background and foreground;
+  - the memory baseline;
+  - Phase 1's perf gate;
+  - from Phase 0: the OS build, the refresh rate and controllers.
+
+#### Next
+Run the headset steps above with Claude Code reading the logs, then say "Continue with the next phase" to start Phase 4 (zoom levels, all airports and labels).

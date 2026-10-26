@@ -59,6 +59,17 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                 val focus = clamp(action.focus, state.level)
                 GlobeResult(state.copy(focus = focus, flight = null), stopFlight(state) + GlobeEffect.Emit(GlobeEvents.focus(focus, action.reason)))
             }
+            is GlobeAction.SetReduceMotion -> {
+                val flight = state.flight
+                if (action.on && flight != null) {
+                    GlobeResult(
+                        state.copy(reduceMotion = true, focus = flight.focus, flight = null),
+                        listOf(GlobeEffect.StopAnimation, GlobeEffect.Emit(GlobeEvents.focus(flight.focus, flight.reason))),
+                    )
+                } else {
+                    GlobeResult(state.copy(reduceMotion = action.on), emptyList())
+                }
+            }
         }
 
     private fun tap(state: GlobeViewState, action: GlobeAction.TapAt): GlobeResult {
@@ -98,9 +109,15 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         )
     }
 
-    /** At L0 a fly-to animates; the focus moves when it lands (AnimationDone). */
+    /**
+     * At L0 a fly-to animates, and the focus moves when it lands (AnimationDone). With reduce motion on it lands at
+     * once (FR-11).
+     */
     private fun fly(state: GlobeViewState, target: LatLon, reason: FocusReason): GlobeResult {
         val to = clamp(target, state.level)
+        if (state.reduceMotion) {
+            return GlobeResult(state.copy(focus = to, flight = null), stopFlight(state) + GlobeEffect.Emit(GlobeEvents.focus(to, reason)))
+        }
         val from = state.focus
         return GlobeResult(
             state.copy(flight = FlyTarget(to, reason)),

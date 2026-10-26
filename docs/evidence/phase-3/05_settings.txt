@@ -1,0 +1,27 @@
+10-25 17:13:05.051  3069  3069 I GlobeHop: EVT debug_cmd cmd=open_settings arg=-
+10-25 17:13:05.427  3069  3069 I GlobeHop: EVT settings_opened
+10-25 17:13:05.433  3069  3069 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-25 17:13:05.733  3069  3069 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-25 17:13:14.965  3069  3069 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=end
+10-25 17:13:23.116  3069  3069 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=top
+10-25 17:13:23.734  3069  3069 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=on
+10-25 17:13:23.734  3069  3069 I GlobeHop: EVT settings_changed key=reduce_motion value=true
+10-25 17:13:24.855  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:13:24.855  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:13:26.048  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=lhr
+10-25 17:13:26.184  3069  3069 I GlobeHop: EVT suggestions field=TO query=lhr count=1 first=LHR ms=13.80
+10-25 17:13:27.344  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:13:27.345  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=LHR source=search
+10-25 17:13:27.345  3069  3069 I GlobeHop: EVT globe_focus lat=51.471 lon=-0.460 reason=search
+10-25 17:13:27.592  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:13:27.864  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:13:28.575  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:13:28.576  3069  3069 I GlobeHop: EVT state from=TIJ to=LHR active=TO trip=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17 status=READY globe_open=true level=0 lat=51.471 lon=-0.460 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=SKYSCANNER auto_rotate=true reduce_motion=true label_scale=1.0 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 17:13:36.396  3069  3069 I GlobeHop: EVT debug_cmd cmd=close_settings arg=-
+10-25 17:13:36.822  3069  3069 I GlobeHop: EVT lifecycle container=settings state=background
+10-25 17:13:36.856  3069  3069 I GlobeHop: EVT settings_closed
+10-25 17:13:38.984  3069  3069 I GlobeHop: EVT debug_cmd cmd=focus arg="-2 -0.5"
+10-25 17:13:38.986  3069  3069 I GlobeHop: EVT globe_focus lat=-2.000 lon=-0.500 reason=debug
+10-25 17:13:48.855  3069  3069 I GlobeHop: EVT debug_cmd cmd=label_scale arg=1.5
+10-25 17:13:48.856  3069  3069 I GlobeHop: EVT settings_changed key=label_scale value=1.5
+10-25 17:13:48.900  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0

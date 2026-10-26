@@ -20,7 +20,8 @@ import com.uaybalam.globehop.log.GhLog
 /**
  * The Globe level's From/To labels (FR-14): "FROM · TIJ" and "TO · CUN" planned by `:core`'s LabelPlanner, drawn
  * into the LabelAtlas, and shown as one mesh under L0Group with a TRANSPARENT unlit material (Phase 1's blend
- * probe). Rebuilt off the main thread when From or To changes; the swap happens on Main. Main thread.
+ * probe). Rebuilt off the main thread when From, To or the Settings label size (UI-13) changes; the swap happens on
+ * Main. Main thread.
  */
 class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
     private val atlas = LabelAtlas(context)
@@ -35,8 +36,8 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
 
     private class Built(val mesh: MeshResource, val texture: TextureResource, val bitmap: Bitmap, val count: Int, val triangles: Int)
 
-    /** Shows the labels for [from] and [to]; returns the mesh's triangle count. */
-    suspend fun show(globe: GlobeHandle, from: Airport?, to: Airport?): Int {
+    /** Shows the labels for [from] and [to] at [labelScale] (FR-14); returns the mesh's triangle count. */
+    suspend fun show(globe: GlobeHandle, from: Airport?, to: Airport?, labelScale: Double): Int {
         if (from == null && to == null) {
             entity?.enabled = false
             GhLog.evt("labels_planned", "level" to 0, "count" to 0, "dropped" to 0)
@@ -49,7 +50,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
             MeshFactory.offMain {
                 val fromRequest = from?.let { LabelRequest(KEY_FROM, LabelKind.FROM, atlas.widthEm(texts.getValue(KEY_FROM)), it.latLon) }
                 val toRequest = to?.let { LabelRequest(KEY_TO, LabelKind.TO, atlas.widthEm(texts.getValue(KEY_TO)), it.latLon) }
-                val placed = LabelPlanner.planL0(fromRequest, toRequest, geometry)
+                val placed = LabelPlanner.planL0(fromRequest, toRequest, geometry, labelScale)
                 val drawn = atlas.draw(texts)
                 val data = LabelQuadBuilder.build(placed, drawn.cells)
                 Built(

@@ -29,6 +29,9 @@ sealed interface TripAction {
     /** [returnDate] is ignored for a one-way trip. */
     data class SetDates(val departure: LocalDate, val returnDate: LocalDate?) : TripAction
 
-    /** Phase 3: replaces the draft after [TripRules.sanitize]. */
-    data class Restore(val draft: TripDraft) : TripAction
+    /**
+     * Replaces the draft with a saved one that already went through [TripRules.sanitize] (FR-19): the launch restore
+     * ([SelectSource.RESTORE]) or a recent search ([SelectSource.RECENT]).
+     */
+    data class Restore(val draft: TripDraft, val source: SelectSource) : TripAction
 }

@@ -1,0 +1,23 @@
+10-25 17:11:44.156  3069  3069 I GlobeHop: EVT app_started
+10-25 17:11:44.204  3069  3069 I GlobeHop: EVT debug_probe_results count=0
+10-25 17:11:44.205  3069  3069 I GlobeHop: EVT debug_settings link_opener=fake today=2026-12-11
+10-25 17:11:44.206  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+10-25 17:11:44.206  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=CUN source=restore
+10-25 17:11:44.207  3069  3069 I GlobeHop: EVT trip_restored from=TIJ to=CUN dep=- ret=- cleared=false
+10-25 17:11:45.036  3069  3094 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=859
+10-25 17:11:45.477  3069  3069 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 17:11:45.537  3069  3069 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 17:11:45.649  3069  3069 I GlobeHop: EVT launch_window_shown elapsed_ms=1846
+10-25 17:11:45.649  3069  3069 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 17:11:45.697  3069  3069 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+10-25 17:11:47.080  3069  3069 I GlobeHop: EVT globe_opened ms=1431
+10-25 17:11:47.143  3069  3069 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 17:11:47.532  3069  3069 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 17:11:47.607  3069  3100 I GlobeHop: EVT basemap_ready source=placeholder ms=39
+10-25 17:11:58.036  3069  3069 I GlobeHop: EVT probe_mesh_thread main_ms=42.31 mesh_ms=8808.11 texture_ms=1501.08 resources_thread=default off_main_error=-
+10-25 17:11:58.945  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:11:58.945  3069  3069 I GlobeHop: EVT globe_ready level=0 ms=13296 tris=23282 textures=2
+10-25 17:12:01.728  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:12:01.730  3069  3069 I GlobeHop: EVT state from=TIJ to=CUN active=TO trip=ROUND_TRIP pax=2 dep=- ret=- status=NO_DEPARTURE globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=1 today=2026-12-11 frame_probe=false hover=false blend=false
+
+# Perf gate (PRD): trip_restored - airports_loaded = -829 ms

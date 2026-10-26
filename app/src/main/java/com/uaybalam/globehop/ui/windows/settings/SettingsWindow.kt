@@ -1,47 +1,302 @@
 package com.uaybalam.globehop.ui.windows.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.design.Checkbox
+import com.pico.spatial.ui.design.HorizontalDivider
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.ListItem
+import com.pico.spatial.ui.design.ListItemDefaults
+import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.ScrollIndicator
+import com.pico.spatial.ui.design.SegmentControl
+import com.pico.spatial.ui.design.SegmentControlDefaults
+import com.pico.spatial.ui.design.SegmentItem
+import com.pico.spatial.ui.design.Switch
+import com.pico.spatial.ui.design.SwitchDefaults
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.links.FlightProvider
+import com.uaybalam.globehop.core.math.DistanceUnit
+import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
 
-/** SettingsWindow (SP-03): a placeholder until Phase 3 builds UI-09. Keeps the system glass. */
+/**
+ * SettingsWindow (SP-03, UI-09), laid out as in docs/ui/10–11: a fixed title over a scrolling column of groups,
+ * 24 dp apart: the provider, the globe's switches and label size, the distance unit, Clear recent searches, and About
+ * (PRIV-03). A group's rows share one rounded surface in a native fill role, split by dividers and with no border
+ * (verifier R10); the window keeps the system glass. Changes apply at once (FR-20).
+ */
 @Composable
 fun SettingsWindow(modifier: Modifier = Modifier) {
     val app = LocalAppContainer.current
+    val viewModel = remember { SettingsViewModel(app) }
+    DisposableEffect(viewModel) {
+        viewModel.start()
+        onDispose { viewModel.dispose() }
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
+    LaunchedEffect(viewModel) {
+        viewModel.scroll.collect { target -> scroll.scrollTo(if (target == SettingsScroll.TOP) 0 else scroll.maxValue) }
+    }
     ContainerLifecycle(
         container = ContainerIds.SETTINGS,
         onShown = app.containers::onSettingsShown,
         onGone = app.containers::onSettingsGone,
     )
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .probeContainerSize(ContainerIds.SETTINGS)
-                .padding(UiConfig.SETTINGS_PADDING),
-        verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
-    ) {
+    Column(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.SETTINGS)) {
         Text(
             text = stringResource(R.string.settings),
+            modifier =
+                Modifier.padding(
+                    start = UiConfig.SETTINGS_PADDING,
+                    end = UiConfig.SETTINGS_PADDING,
+                    top = UiConfig.SETTINGS_TITLE_TOP,
+                    bottom = UiConfig.SETTINGS_TITLE_BOTTOM,
+                ),
             style = PicoTheme.typography.headlineLarge,
             color = PicoTheme.colorScheme.labelPrimary,
         )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(start = UiConfig.SETTINGS_PADDING, end = UiConfig.SETTINGS_PADDING, bottom = UiConfig.SETTINGS_PADDING),
+                verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
+            ) {
+                ProviderGroup(state, viewModel::onProvider)
+                GlobeGroup(state, viewModel)
+                DistanceGroup(state.units, viewModel::onUnits)
+                RecentsGroup(state, viewModel::onClearRecents)
+                AboutGroup(state)
+            }
+            ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
+        }
+    }
+}
+
+/** A caption over one rounded surface that holds the group's rows. */
+@Composable
+private fun Group(caption: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_CAPTION_GAP)) {
         Text(
-            text = stringResource(R.string.settings_placeholder),
-            style = PicoTheme.typography.bodyLarge,
+            text = stringResource(caption),
+            modifier = Modifier.padding(start = UiConfig.SETTINGS_CAPTION_INSET, end = UiConfig.SETTINGS_CAPTION_INSET),
+            style = PicoTheme.typography.bodySmall,
             color = PicoTheme.colorScheme.labelSecondary,
         )
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(UiConfig.SETTINGS_GROUP_CORNER))
+                    .background(PicoTheme.colorScheme.fillTertiary),
+            content = content,
+        )
     }
+}
+
+/**
+ * "Search flights with": one row per enabled provider, a single choice. 6.1.9's Option is a filled chip that
+ * centers its content, so the rows are ListItems led by the round Checkbox, PICO's own single-choice pattern
+ * (sample_material_light); the whole row selects (D12).
+ */
+@Composable
+private fun ProviderGroup(state: SettingsUiState, onSelect: (FlightProvider) -> Unit) {
+    val current = state.settings.effectiveProvider()
+    Group(R.string.settings_provider) {
+        state.providers.forEachIndexed { index, provider ->
+            if (index > 0) HorizontalDivider()
+            val selected = provider == current
+            ListItem(
+                headlineContent = { Text(text = stringResource(provider.nameRes())) },
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .height(UiConfig.SETTINGS_ROW_HEIGHT)
+                        .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(provider) }),
+                leadingContent = { Checkbox(checked = selected, onCheckedChange = { onSelect(provider) }) },
+            )
+        }
+    }
+}
+
+/** "Globe": Auto-rotate (used from Phase 4), Reduce motion and Label size (UI-13). */
+@Composable
+private fun GlobeGroup(state: SettingsUiState, viewModel: SettingsViewModel) {
+    Group(R.string.settings_globe) {
+        SwitchRow(R.string.auto_rotate, state.settings.autoRotate, viewModel::onAutoRotate)
+        HorizontalDivider()
+        SwitchRow(R.string.reduce_motion, state.settings.reduceMotion, viewModel::onReduceMotion)
+        HorizontalDivider()
+        SegmentRow(R.string.label_size, count = LabelScale.entries.size) {
+            for (scale in LabelScale.entries) {
+                Segment(
+                    selected = state.settings.labelScale == scale,
+                    label = stringResource(R.string.label_scale_percent, scale.percent),
+                    onClick = { viewModel.onLabelScale(scale) },
+                )
+            }
+        }
+    }
+}
+
+/** "Distance": the km | mi segment, showing the stored unit or the locale's (D-22). */
+@Composable
+private fun DistanceGroup(units: DistanceUnit, onUnits: (DistanceUnit) -> Unit) {
+    Group(R.string.settings_distance) {
+        SegmentRow(R.string.units, count = DistanceUnit.entries.size) {
+            Segment(selected = units == DistanceUnit.KM, label = stringResource(R.string.units_km), onClick = { onUnits(DistanceUnit.KM) })
+            Segment(selected = units == DistanceUnit.MI, label = stringResource(R.string.units_mi), onClick = { onUnits(DistanceUnit.MI) })
+        }
+    }
+}
+
+/**
+ * "Recent searches": two taps clear them (FR-20). Armed, the row reads "Tap again to clear" on the mockups' faint
+ * accent with an accent icon; with no recents it's disabled.
+ */
+@Composable
+private fun RecentsGroup(state: SettingsUiState, onClear: () -> Unit) {
+    Group(R.string.recent) {
+        val armed = state.clearArmed
+        ListItem(
+            headlineContent = { Text(text = stringResource(if (armed) R.string.tap_again_clear else R.string.clear_recents)) },
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(UiConfig.SETTINGS_ROW_HEIGHT)
+                    .alpha(if (state.hasRecents) 1f else LocalDisableAlpha.current)
+                    .clickable(enabled = state.hasRecents, onClick = onClear),
+            leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_trash), contentDescription = null) },
+            colors =
+                if (armed) {
+                    ListItemDefaults.listItemColors(backgroundColor = GlobeHopColors.armedFill, leadingColor = GlobeHopColors.activeField)
+                } else {
+                    ListItemDefaults.listItemColors()
+                },
+        )
+    }
+}
+
+/** "About": the app and version, the data credits, the privacy line and the trademarks (PRIV-03). */
+@Composable
+private fun AboutGroup(state: SettingsUiState) {
+    Group(R.string.about) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(UiConfig.SETTINGS_ROW_PADDING),
+            verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_ABOUT_GAP),
+        ) {
+            val name = stringResource(R.string.app_name)
+            val version = state.version?.let { stringResource(R.string.about_version, it) }
+            val secondary = PicoTheme.colorScheme.labelSecondary
+            Text(
+                text =
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
+                        if (version != null) {
+                            append(' ')
+                            withStyle(SpanStyle(color = secondary)) { append(version) }
+                        }
+                    },
+                style = PicoTheme.typography.bodyLarge,
+                color = PicoTheme.colorScheme.labelPrimary,
+            )
+            AboutLine(stringResource(R.string.credit_airports, state.snapshotDate))
+            AboutLine(stringResource(R.string.credit_imagery))
+            AboutLine(stringResource(R.string.about_privacy))
+            AboutLine(stringResource(R.string.about_trademarks))
+        }
+    }
+}
+
+@Composable
+private fun AboutLine(text: String) {
+    Text(text = text, style = PicoTheme.typography.bodyLargeMultiline, color = PicoTheme.colorScheme.labelSecondary)
+}
+
+/** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the mockups' blue when on. */
+@Composable
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(text = stringResource(label)) },
+        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable { onChange(!checked) },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.switchColors(checkedTrackColor = GlobeHopColors.searchPrimary),
+            )
+        },
+    )
+}
+
+/**
+ * A labeled row ending in a SegmentControl of [count] segments (Label size, Units). The control gets the segments'
+ * width: left to itself it fills the row and hides the label.
+ */
+@Composable
+private fun SegmentRow(label: Int, count: Int, segments: @Composable RowScope.() -> Unit) {
+    val width =
+        UiConfig.SETTINGS_SEGMENT_WIDTH * count +
+            SegmentControlDefaults.ItemSpace * (count - 1) +
+            SegmentControlDefaults.ContainerPadding * 2
+    ListItem(
+        headlineContent = { Text(text = stringResource(label)) },
+        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_SEGMENT_ROW_HEIGHT),
+        trailingContent = { SegmentControl(modifier = Modifier.width(width), content = segments) },
+    )
+}
+
+/** One 88 × 56 dp segment with the mockups' selected colors, as in the globe toolbar. */
+@Composable
+private fun RowScope.Segment(selected: Boolean, label: String, onClick: () -> Unit) {
+    SegmentItem(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.width(UiConfig.SETTINGS_SEGMENT_WIDTH).height(UiConfig.MIN_TARGET),
+        colors =
+            SegmentControlDefaults.colors(
+                selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
+                selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+            ),
+        title = { Text(text = label) },
+    )
 }

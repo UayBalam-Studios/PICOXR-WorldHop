@@ -1,0 +1,13 @@
+10-25 17:14:10.914  4029  4029 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=off
+10-25 17:14:10.915  4029  4029 I GlobeHop: EVT settings_changed key=reduce_motion value=false
+10-25 17:14:12.140  4029  4029 I GlobeHop: EVT debug_cmd cmd=label_scale arg=1.0
+10-25 17:14:12.141  4029  4029 I GlobeHop: EVT settings_changed key=label_scale value=1.0
+10-25 17:14:12.143  4029  4029 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 17:14:13.306  4029  4029 I GlobeHop: EVT debug_cmd cmd=provider arg=google
+10-25 17:14:13.307  4029  4029 I GlobeHop: EVT settings_changed key=provider value=GOOGLE_FLIGHTS
+10-25 17:14:14.514  4029  4029 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-25 17:14:14.515  4029  4029 I GlobeHop: EVT settings_changed key=auto_rotate value=true
+10-25 17:14:15.684  4029  4029 I GlobeHop: EVT debug_cmd cmd=today arg=off
+10-25 17:14:16.799  4029  4029 I GlobeHop: EVT debug_cmd cmd=link_opener arg=real
+10-25 17:14:17.965  4029  4029 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:14:17.973  4029  4029 I GlobeHop: EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM globe_open=true level=0 lat=38.113 lon=-95.946 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=3 today=2026-10-25 frame_probe=false hover=false blend=false

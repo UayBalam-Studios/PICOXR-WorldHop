@@ -1,0 +1,159 @@
+10-25 17:11:44.156  3069  3069 I GlobeHop: EVT app_started
+10-25 17:11:44.204  3069  3069 I GlobeHop: EVT debug_probe_results count=0
+10-25 17:11:44.205  3069  3069 I GlobeHop: EVT debug_settings link_opener=fake today=2026-12-11
+10-25 17:11:44.206  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+10-25 17:11:44.206  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=CUN source=restore
+10-25 17:11:44.207  3069  3069 I GlobeHop: EVT trip_restored from=TIJ to=CUN dep=- ret=- cleared=false
+10-25 17:11:45.036  3069  3094 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=859
+10-25 17:11:45.477  3069  3069 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 17:11:45.537  3069  3069 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 17:11:45.649  3069  3069 I GlobeHop: EVT launch_window_shown elapsed_ms=1846
+10-25 17:11:45.649  3069  3069 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 17:11:45.697  3069  3069 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+10-25 17:11:47.080  3069  3069 I GlobeHop: EVT globe_opened ms=1431
+10-25 17:11:47.143  3069  3069 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 17:11:47.532  3069  3069 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 17:11:47.607  3069  3100 I GlobeHop: EVT basemap_ready source=placeholder ms=39
+10-25 17:11:58.036  3069  3069 I GlobeHop: EVT probe_mesh_thread main_ms=42.31 mesh_ms=8808.11 texture_ms=1501.08 resources_thread=default off_main_error=-
+10-25 17:11:58.945  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:11:58.945  3069  3069 I GlobeHop: EVT globe_ready level=0 ms=13296 tris=23282 textures=2
+10-25 17:12:01.728  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:12:01.730  3069  3069 I GlobeHop: EVT state from=TIJ to=CUN active=TO trip=ROUND_TRIP pax=2 dep=- ret=- status=NO_DEPARTURE globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=1 today=2026-12-11 frame_probe=false hover=false blend=false
+10-25 17:12:10.594  3069  3069 I GlobeHop: EVT debug_cmd cmd=today arg=2026-10-22
+10-25 17:12:11.381  3069  3069 I GlobeHop: EVT debug_cmd cmd=clear_recents arg=-
+10-25 17:12:11.396  3069  3069 I GlobeHop: EVT recents_cleared
+10-25 17:12:12.186  3069  3069 I GlobeHop: EVT debug_cmd cmd=dates arg="2026-12-10 2026-12-17"
+10-25 17:12:12.187  3069  3069 I GlobeHop: EVT dates_set dep=2026-12-10 ret=2026-12-17
+10-25 17:12:12.710  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:12.997  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:12.998  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:12.999  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:13.000  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+CUN+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:13.000  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:13.015  3069  3069 I GlobeHop: EVT recents_saved count=1
+10-25 17:12:15.854  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:12:15.855  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:12:16.643  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=mex
+10-25 17:12:16.807  3069  3069 I GlobeHop: EVT suggestions field=TO query=mex count=6 first=MEX ms=40.78
+10-25 17:12:17.508  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:17.509  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=MEX source=search
+10-25 17:12:17.954  3069  3069 I GlobeHop: EVT globe_focus lat=19.436 lon=-99.070 reason=search
+10-25 17:12:18.059  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:18.182  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:20.514  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:20.515  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+MEX+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:20.537  3069  3069 I GlobeHop: EVT recents_saved count=2
+10-25 17:12:21.337  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=from
+10-25 17:12:21.338  3069  3069 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 17:12:21.848  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:22.152  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=mex
+10-25 17:12:22.294  3069  3069 I GlobeHop: EVT suggestions field=FROM query=mex count=6 first=MEX ms=20.21
+10-25 17:12:23.196  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:23.197  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=MEX source=search
+10-25 17:12:23.449  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:23.604  3069  3069 I GlobeHop: EVT globe_focus lat=19.436 lon=-99.070 reason=search
+10-25 17:12:23.720  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:24.202  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:12:24.204  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:12:24.714  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:25.005  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=cun
+10-25 17:12:25.146  3069  3069 I GlobeHop: EVT suggestions field=TO query=cun count=6 first=CUN ms=17.90
+10-25 17:12:25.860  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:25.861  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=CUN source=search
+10-25 17:12:26.095  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:26.271  3069  3069 I GlobeHop: EVT globe_focus lat=21.041 lon=-86.873 reason=search
+10-25 17:12:26.373  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:28.783  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:28.783  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=MEX to=CUN type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+MEX+to+CUN+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:28.796  3069  3069 I GlobeHop: EVT recents_saved count=3
+10-25 17:12:29.318  3069  3069 I GlobeHop: EVT debug_cmd cmd=recent arg=menu
+10-25 17:12:37.740  3069  3069 I GlobeHop: EVT debug_cmd cmd=recent arg=2
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=recent
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=MEX source=recent
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT recent_applied index=2
+10-25 17:12:38.129  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:38.143  3069  3069 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=fly
+10-25 17:12:38.264  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:39.665  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:12:39.665  3069  3069 I GlobeHop: EVT state from=TIJ to=MEX active=TO trip=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17 status=READY globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 17:12:50.308  3069  3069 I GlobeHop: EVT debug_cmd cmd=provider arg=kayak
+10-25 17:12:50.310  3069  3069 I GlobeHop: EVT settings_changed key=provider value=KAYAK
+10-25 17:12:51.212  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:51.213  3069  3069 I GlobeHop: EVT search_started provider=KAYAK from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:51.213  3069  3069 I GlobeHop: EVT link_built provider=KAYAK host=www.kayak.com chars=67
+10-25 17:12:51.214  3069  3069 I GlobeHop: EVT link_captured url=https://www.kayak.com/flights/TIJ-MEX/2026-12-10/2026-12-17/2adults
+10-25 17:12:51.214  3069  3069 I GlobeHop: EVT link_opened provider=KAYAK ok=true handler=fake reason=-
+10-25 17:12:51.227  3069  3069 I GlobeHop: EVT recents_saved count=3
+10-25 17:12:54.146  3069  3069 I GlobeHop: EVT debug_cmd cmd=provider arg=skyscanner
+10-25 17:12:54.147  3069  3069 I GlobeHop: EVT settings_changed key=provider value=SKYSCANNER
+10-25 17:12:55.042  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:55.042  3069  3069 I GlobeHop: EVT search_started provider=SKYSCANNER from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_built provider=SKYSCANNER host=www.skyscanner.com chars=78
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_captured url=https://www.skyscanner.com/transport/flights/tij/mex/261210/261217/?adultsv2=2
+10-25 17:12:55.043  3069  3069 I GlobeHop: EVT link_opened provider=SKYSCANNER ok=true handler=fake reason=-
+10-25 17:12:55.058  3069  3069 I GlobeHop: EVT recents_saved count=3
+10-25 17:13:05.051  3069  3069 I GlobeHop: EVT debug_cmd cmd=open_settings arg=-
+10-25 17:13:05.427  3069  3069 I GlobeHop: EVT settings_opened
+10-25 17:13:05.433  3069  3069 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-25 17:13:05.733  3069  3069 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-25 17:13:14.965  3069  3069 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=end
+10-25 17:13:23.116  3069  3069 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=top
+10-25 17:13:23.734  3069  3069 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=on
+10-25 17:13:23.734  3069  3069 I GlobeHop: EVT settings_changed key=reduce_motion value=true
+10-25 17:13:24.855  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:13:24.855  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:13:26.048  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=lhr
+10-25 17:13:26.184  3069  3069 I GlobeHop: EVT suggestions field=TO query=lhr count=1 first=LHR ms=13.80
+10-25 17:13:27.344  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:13:27.345  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=LHR source=search
+10-25 17:13:27.345  3069  3069 I GlobeHop: EVT globe_focus lat=51.471 lon=-0.460 reason=search
+10-25 17:13:27.592  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:13:27.864  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:13:28.575  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:13:28.576  3069  3069 I GlobeHop: EVT state from=TIJ to=LHR active=TO trip=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17 status=READY globe_open=true level=0 lat=51.471 lon=-0.460 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=SKYSCANNER auto_rotate=true reduce_motion=true label_scale=1.0 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 17:13:36.396  3069  3069 I GlobeHop: EVT debug_cmd cmd=close_settings arg=-
+10-25 17:13:36.822  3069  3069 I GlobeHop: EVT lifecycle container=settings state=background
+10-25 17:13:36.856  3069  3069 I GlobeHop: EVT settings_closed
+10-25 17:13:38.984  3069  3069 I GlobeHop: EVT debug_cmd cmd=focus arg="-2 -0.5"
+10-25 17:13:38.986  3069  3069 I GlobeHop: EVT globe_focus lat=-2.000 lon=-0.500 reason=debug
+10-25 17:13:48.855  3069  3069 I GlobeHop: EVT debug_cmd cmd=label_scale arg=1.5
+10-25 17:13:48.856  3069  3069 I GlobeHop: EVT settings_changed key=label_scale value=1.5
+10-25 17:13:48.900  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:14:05.242  4029  4029 I GlobeHop: EVT app_started
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT debug_probe_results count=0
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT debug_settings link_opener=fake today=2026-10-22
+10-25 17:14:05.256  4029  4029 I GlobeHop: EVT store_corrupt file=trip.json renamed=trip.json.corrupt-1792973645250 reason=json
+10-25 17:14:05.469  4029  4047 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=221
+10-25 17:14:05.564  4029  4029 I GlobeHop: EVT lifecycle container=search state=foreground
+10-25 17:14:05.580  4029  4029 I GlobeHop: EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+10-25 17:14:05.609  4029  4029 I GlobeHop: EVT launch_window_shown elapsed_ms=442
+10-25 17:14:05.609  4029  4029 I GlobeHop: EVT globe_open_requested reason=launch
+10-25 17:14:05.626  4029  4029 I GlobeHop: EVT globe_focus lat=38.113 lon=-95.946 reason=default
+10-25 17:14:05.678  4029  4029 I GlobeHop: EVT globe_opened ms=69
+10-25 17:14:05.682  4029  4029 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-25 17:14:05.695  4029  4029 I GlobeHop: EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+10-25 17:14:05.761  4029  4050 I GlobeHop: EVT basemap_ready source=placeholder ms=14
+10-25 17:14:06.119  4029  4029 I GlobeHop: EVT probe_mesh_thread main_ms=10.64 mesh_ms=98.54 texture_ms=217.14 resources_thread=default off_main_error=-
+10-25 17:14:06.177  4029  4029 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 17:14:06.177  4029  4029 I GlobeHop: EVT globe_ready level=0 ms=568 tris=23290 textures=2
+10-25 17:14:08.867  4029  4029 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:14:08.868  4029  4029 I GlobeHop: EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM globe_open=true level=0 lat=38.113 lon=-95.946 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=SKYSCANNER auto_rotate=true reduce_motion=true label_scale=1.5 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 17:14:10.914  4029  4029 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=off
+10-25 17:14:10.915  4029  4029 I GlobeHop: EVT settings_changed key=reduce_motion value=false
+10-25 17:14:12.140  4029  4029 I GlobeHop: EVT debug_cmd cmd=label_scale arg=1.0
+10-25 17:14:12.141  4029  4029 I GlobeHop: EVT settings_changed key=label_scale value=1.0
+10-25 17:14:12.143  4029  4029 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-25 17:14:13.306  4029  4029 I GlobeHop: EVT debug_cmd cmd=provider arg=google
+10-25 17:14:13.307  4029  4029 I GlobeHop: EVT settings_changed key=provider value=GOOGLE_FLIGHTS
+10-25 17:14:14.514  4029  4029 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-25 17:14:14.515  4029  4029 I GlobeHop: EVT settings_changed key=auto_rotate value=true
+10-25 17:14:15.684  4029  4029 I GlobeHop: EVT debug_cmd cmd=today arg=off
+10-25 17:14:16.799  4029  4029 I GlobeHop: EVT debug_cmd cmd=link_opener arg=real
+10-25 17:14:17.965  4029  4029 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:14:17.973  4029  4029 I GlobeHop: EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM globe_open=true level=0 lat=38.113 lon=-95.946 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=3 today=2026-10-25 frame_probe=false hover=false blend=false

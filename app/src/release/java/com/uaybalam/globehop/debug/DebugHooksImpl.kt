@@ -6,11 +6,14 @@ import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.DebugHooks
+import com.uaybalam.globehop.platform.SettingsSpot
 
 /** Release builds: no receiver, no probes, no fakes, no debug containers (TECH-03). */
 @Suppress("UNUSED_PARAMETER")
 class DebugHooksImpl(app: Application) : DebugHooks {
     override fun install(container: AppContainer) = Unit
+
+    override val settingsSpot: SettingsSpot = SettingsSpot.RIGHT
 
     override fun declareContainers(scope: SpatialAppScope) = Unit
 

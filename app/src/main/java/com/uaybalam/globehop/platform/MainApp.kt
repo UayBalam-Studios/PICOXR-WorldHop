@@ -77,15 +77,19 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // SettingsWindow (SP-03): placeholder until Phase 3, beside SearchWindow.
+        // SettingsWindow (SP-03, UI-09): beside SearchWindow; debug builds can move it into the emulator's view.
         WindowContainer(
             id = ContainerIds.SETTINGS,
             form = Form.Planar,
             defaultSize = WindowContainerSize(width = UiConfig.SETTINGS_WIDTH, height = UiConfig.SETTINGS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
             placement = {
-                containers.firstOrNull { it.id == ContainerIds.SEARCH }?.let { Placement.right(it) }
-                    ?: Placement.none()
+                val search = containers.firstOrNull { it.id == ContainerIds.SEARCH }
+                when {
+                    search == null || container.debugHooks.settingsSpot == SettingsSpot.DEFAULT -> Placement.none()
+                    container.debugHooks.settingsSpot == SettingsSpot.ABOVE -> Placement.top(search)
+                    else -> Placement.right(search)
+                }
             },
         ) {
             AppRoot(container) {

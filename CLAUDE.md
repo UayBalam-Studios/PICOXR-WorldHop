@@ -29,6 +29,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Android SDK | `~/Library/Android/sdk` (platform 35, build-tools 35.0.0 and 37.0.0). `pico-cli project create` wrote it to local.properties |
 | Jetpack Compose + PICO Spatial UI | From the spatial BOM: `com.pico.spatial.ui:platform`, `foundation` and `design`, plus `com.pico.spatial.core:core`, `sense` and `tracking` |
 | JUnit | 4.13.2 (template); `:core` uses the same |
+| kotlinx-serialization (Phase 3) | `kotlinx-serialization-json` 1.8.1 and the plugin `org.jetbrains.kotlin.plugin.serialization` 2.1.20 (= Kotlin), in `:core` only (`implementation`). 1.8.1 is the newest release whose POM needs kotlin-stdlib ≤ 2.1.20; 1.9.0 needs 2.2.0 (Maven Central, 2026-10-25). No PICO artifact depends on it |
 | Emulator | AVD `Pico_Emulator_6_1`, bundle 6.1.0 (arm64-v8a, API 36), in ~/.pico/avd. The adb id is `emulator-5554` |
 | Spatial Editor | 6.1.7 |
 | Headset | PICO Space Pro, PICO OS 6. OS build and refresh rate: <recorded by the human> |
@@ -69,7 +70,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Question | Answer | Evidence |
 | --- | --- | --- |
 | Container sizes | SearchWindow 1280×272 dp = 1.02 × 0.22 m. GlobeVolume 875 dp = 0.70 m: `windowConstraints` from `LocalPhysicalLengthConverter.lengthToDp(0.70, Meters)`, so 0.0008 m/dp on the emulator. SettingsWindow 720×760 dp. webprobe 1024×768 dp | `probe_container` in docs/evidence/phase-1/01_launch.txt, 05_webview.txt and 08_settings.txt |
-| Placement | `Placement.bottom(search)` puts GlobeVolume under the bar. On the first launch after the emulator boots the bar sits mid-view and the top of the globe shows at the bottom of the frame; later launches put the bar at the bottom edge and the globe out of view. Settings opens right of the bar | 01_search.png, 01_globe.png, 08_settings.png |
+| Placement | `Placement.bottom(search)` puts GlobeVolume under the bar. On the first launch after the emulator boots the bar sits mid-view and the top of the globe shows at the bottom of the frame; later launches put the bar at the bottom edge and the globe out of view (Phase 3's relaunches kept it mid-view). Settings opens right of the bar, out of the emulator's view; in debug builds `settings_spot above` (`Placement.top`) or `default` (`Placement.none()`, below the bar) brings it into view for screenshots | 01_search.png, 01_globe.png, 08_settings.png, phase-3/05_settings_*.png |
 | VOLUME_M | 0.70 m: the default, adopted for Phase 2 by the human's decision (2026-10-25) until the headset checks run; the human may still pick 0.50–1.00 there | — |
 | TOOLBAR_MODE | TOOLBAR (system `Toolbar`, as Conjure ran it under a volume; adopted for Phase 2). It sits under the volume, out of the emulator's view; the headset confirms it | — |
 | FLIP_V / WINDING_CCW | **`true`** / `true`. The runtime samples `MeshModel.uv0` with a bottom-left origin, which the knowledge base doesn't document. Phase 2's emulator captures with FLIP_V false showed every basemap label upside down at the opposite latitude ("30S 120W" next to Tijuana), and the label quads drew nothing (they sampled the atlas's empty rows). Phase 2 sets FLIP_V true, as Phase 1's human step prescribes; the headset confirms the labels read correctly. WINDING_CCW: the emulator shows the outer surface | phase-1/01_globe.png, phase-2/09_labels_*.png |
@@ -101,6 +102,35 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - ECS: `ModelComponent.mesh` is settable and `Entity.enabled` hides an entity, so meshes swap in place without replacing components.
 
 **EVT additions to §5.7 (Phase 2).** `globe_focus reason=default` (the startup DefaultFocus), `airports_failed reason ms` (F6), and in debug builds `debug_settings link_opener today` at launch.
+
+**SpatialUI notes (Phase 3, 6.1.9).** Checked the same way.
+- `Switch(checked, onCheckedChange, modifier, enabled, colors, interactionSource)` exists, so UI-09 needs no ToggleButton. `SwitchDefaults.switchColors(checkedTrackColor = …)` gives the mockups' blue track.
+- `Option(selected, onSelectChange, modifier, icon, colors, enabled, gap, shape, contentPadding, interactionSource, content)` is a filled 48 dp chip, and it centers its content in a full-width row. The provider rows are therefore `ListItem`s led by the round `Checkbox` (PICO's single-choice pattern in sample_material_light), with `Modifier.selectable(role = Role.RadioButton)` on the row (PROGRESS D12).
+- `SegmentControl` fills the width it's given and its items share it. In a `ListItem`'s trailing slot that hides the headline, so the control gets an explicit width: segments × item width + `SegmentControlDefaults.ItemSpace` gaps + 2 × `ContainerPadding`.
+- `MenuItem(title, modifier, subMenu, onClick, subtitle, leadingIcon, trailingIcon, contentColors, paddings, cornerSize, interactionSource)`: UI-10 uses `subtitle`, and a MenuItem without `onClick` is inert ("No recent searches"). A Menu scrolls past its maximum height.
+- `ScrollIndicator(state = scrollState, orientation = Orientation.Vertical)` goes in a `Box` over a `verticalScroll` Column.
+- `ListItemDefaults.listItemColors(backgroundColor, leadingColor, …)` colors the armed Clear row; `com.pico.spatial.ui.design.LocalDisableAlpha` dims the disabled one.
+- `Button` has no border parameter, and `Modifier.border`/`BorderStroke` are verifier R10 errors, so no outlines.
+- The emulator draws a window placed above the bar with a perspective tilt: text near its right edge looks slanted. It isn't the font or the strings.
+
+**Phase 3 memory.**
+- **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
+- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
+- **Startup** (`AppContainer.start()`, after the debug hooks install, so a debug-fixed date applies):
+  - the trip is restored as soon as trip.json is read, through TripRules.sanitize;
+  - once the airports load, `dropUnknownAirports` clears a code the data lacks, and the globe faces From or the D-19 default.
+  - Restoring doesn't wait for the airports, because waiting put `trip_restored` 123–150 ms after `airports_loaded`, behind SearchWindow's first composition.
+- **Saving.** trip.json is written 500 ms after the last change (`trip_saved`), never before the restore. Recents are written at once after each started search. Settings changes apply live, then persist.
+- **`:core` additions.** `settings/` (AppSettings, LabelScale; an addition to §5.3's packages), and in `trip/` Decoded, TripCodec, Recents and RecentsCodec.
+
+**EVT additions to §5.7 (Phase 3).**
+- `store_corrupt file renamed reason` (DATA-06) and `store_write_failed file reason`.
+- A recent search flies the globe to its From: `globe_focus reason=fly`.
+- The catalog's `airport_selected source=restore|recent` now occur.
+- `settings_changed value` is the enum name, `true`/`false`, or the label scale's code (`1.0`, `1.25`, `1.5`). It's logged on every set, even to the current value.
+- Debug builds:
+  - `state` adds `provider auto_rotate reduce_motion label_scale units recents`, and its `status` can be `DATES_PASSED`;
+  - DBG additions: `recent menu` (opens the menu), `settings_scroll top|end`, `settings_clear` (taps Clear recent searches) and `settings_spot right|above|default`.
 
 Log tag: GlobeHop
 
@@ -165,6 +195,8 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). Its dependencies aren't installed yet; `pico-cli perf doctor install --all` installs them (ask the human first).
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
+- Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.globehop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.globehop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
+- Logcat's ring buffer wraps during long runs, so a script that counts EVT lines should clear it first (`pico-cli shell "logcat -b all -c"`).
 
 ## Rules
 - Work one phase at a time. Stop at the end of each phase and wait for the human.

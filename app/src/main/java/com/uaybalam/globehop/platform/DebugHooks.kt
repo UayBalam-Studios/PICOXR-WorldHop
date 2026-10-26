@@ -8,11 +8,23 @@ import com.uaybalam.globehop.ecs.GlobeHandle
 data class DebugCommand(val cmd: String, val arg: String?)
 
 /**
+ * Where SettingsWindow opens: beside SearchWindow (SP-03), or, in debug builds for the emulator's fixed camera, above
+ * it or at the system's default spot (DBG `settings_spot`).
+ */
+enum class SettingsSpot { RIGHT, ABOVE, DEFAULT }
+
+/**
  * Debug-only extension points (TECH-03). `app/src/debug` installs the receiver, probes and fakes; `app/src/release`
  * installs a no-op, so release builds contain none of the probe code.
  */
 interface DebugHooks {
     fun install(container: AppContainer)
+
+    /**
+     * Where SettingsWindow opens next. DBG `settings_spot above|default` moves it from beside SearchWindow, where the
+     * emulator's fixed camera can't see it, for the Phase 3 screenshots. Always RIGHT in release builds.
+     */
+    val settingsSpot: SettingsSpot
 
     /** Declares debug-only containers (Phase 1: `webprobe`). */
     fun declareContainers(scope: SpatialAppScope)

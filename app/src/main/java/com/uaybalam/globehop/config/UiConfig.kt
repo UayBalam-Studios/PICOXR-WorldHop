@@ -46,6 +46,18 @@ object UiConfig {
     val SETTINGS_PADDING = 32.dp
     val SETTINGS_GAP = 24.dp
 
+    // Settings rows and groups (docs/ui/10–11)
+    val SETTINGS_TITLE_TOP = 28.dp
+    val SETTINGS_TITLE_BOTTOM = 16.dp
+    val SETTINGS_CAPTION_GAP = 8.dp
+    val SETTINGS_CAPTION_INSET = 4.dp
+    val SETTINGS_GROUP_CORNER = 20.dp
+    val SETTINGS_ROW_HEIGHT = 60.dp
+    val SETTINGS_SEGMENT_ROW_HEIGHT = 72.dp
+    val SETTINGS_ROW_PADDING = 18.dp
+    val SETTINGS_SEGMENT_WIDTH = 88.dp
+    val SETTINGS_ABOUT_GAP = 8.dp
+
     /** FR-20: two taps on Clear recent searches within this window (Phase 3). */
     const val CONFIRM_ARM_MS = 3000L
 }

@@ -1,0 +1,17 @@
+10-25 17:27:14.827  5464  5464 I GlobeHop: EVT debug_cmd cmd=settings_spot arg=above
+10-25 17:27:15.562  5464  5464 I GlobeHop: EVT debug_cmd cmd=open_settings arg=-
+10-25 17:27:15.796  5464  5464 I GlobeHop: EVT settings_opened
+10-25 17:27:15.799  5464  5464 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-25 17:27:15.871  5464  5464 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-25 17:27:18.444  5464  5464 I GlobeHop: EVT debug_cmd cmd=settings_clear arg=-
+10-25 17:27:28.925  5464  5464 I GlobeHop: EVT debug_cmd cmd=settings_clear arg=-
+10-25 17:27:29.716  5464  5464 I GlobeHop: EVT debug_cmd cmd=settings_clear arg=-
+10-25 17:27:29.767  5464  5464 I GlobeHop: EVT recents_cleared
+10-25 17:27:30.483  5464  5464 I GlobeHop: EVT debug_cmd cmd=close_settings arg=-
+10-25 17:27:30.877  5464  5464 I GlobeHop: EVT lifecycle container=settings state=background
+10-25 17:27:30.910  5464  5464 I GlobeHop: EVT settings_closed
+10-25 17:27:32.677  5464  5464 I GlobeHop: EVT debug_cmd cmd=settings_spot arg=right
+10-25 17:27:33.506  5464  5464 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:27:33.508  5464  5464 I GlobeHop: EVT state from=TIJ to=CUN active=TO trip=ROUND_TRIP pax=1 dep=2026-12-10 ret=2026-12-17 status=READY globe_open=true level=0 lat=21.041 lon=-86.873 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=0 today=2026-10-22 frame_probe=false hover=false blend=false
+10-25 17:27:34.300  5464  5464 I GlobeHop: EVT debug_cmd cmd=today arg=off
+10-25 17:27:35.094  5464  5464 I GlobeHop: EVT debug_cmd cmd=link_opener arg=real

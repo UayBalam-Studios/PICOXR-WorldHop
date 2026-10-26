@@ -10,12 +10,20 @@ object GlobeHopColors {
     /** "Search flights" when the trip is ready (05_search_ready). */
     val searchPrimary = Color(0xFF2563EB) // design-style: fixed-figma-color mockup primary button
 
-    /** The active airport field's outline and "on globe" icon (02_search_start). */
+    /**
+     * The active airport field's outline and "on globe" icon (02_search_start); in Settings, the armed "Clear recent
+     * searches" icon (11_settings_end).
+     */
     val activeField = Color(0xFF7CB0FF) // design-style: fixed-figma-color mockup active field outline
+
+    /** The armed "Clear recent searches" row: [activeField] at 16% (11_settings_end). */
+    val armedFill = activeField.copy(alpha = ARMED_FILL_ALPHA)
 
     /** The selected segment in the globe toolbar's Pick control (07_globe_pick). */
     val segmentSelected = Color(0xFFF5F5F7) // design-style: fixed-figma-color mockup selected segment
 
     /** Text on [segmentSelected]. */
     val onSegmentSelected = Color(0xFF16181D) // design-style: fixed-figma-color mockup selected segment text
+
+    private const val ARMED_FILL_ALPHA = 0.16f
 }

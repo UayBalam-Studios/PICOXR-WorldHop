@@ -1,0 +1,63 @@
+10-25 17:12:10.594  3069  3069 I GlobeHop: EVT debug_cmd cmd=today arg=2026-10-22
+10-25 17:12:11.381  3069  3069 I GlobeHop: EVT debug_cmd cmd=clear_recents arg=-
+10-25 17:12:11.396  3069  3069 I GlobeHop: EVT recents_cleared
+10-25 17:12:12.186  3069  3069 I GlobeHop: EVT debug_cmd cmd=dates arg="2026-12-10 2026-12-17"
+10-25 17:12:12.187  3069  3069 I GlobeHop: EVT dates_set dep=2026-12-10 ret=2026-12-17
+10-25 17:12:12.710  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:12.997  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:12.998  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:12.999  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:13.000  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+CUN+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:13.000  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:13.015  3069  3069 I GlobeHop: EVT recents_saved count=1
+10-25 17:12:15.854  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:12:15.855  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:12:16.643  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=mex
+10-25 17:12:16.807  3069  3069 I GlobeHop: EVT suggestions field=TO query=mex count=6 first=MEX ms=40.78
+10-25 17:12:17.508  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:17.509  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=MEX source=search
+10-25 17:12:17.954  3069  3069 I GlobeHop: EVT globe_focus lat=19.436 lon=-99.070 reason=search
+10-25 17:12:18.059  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:18.182  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:20.514  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:20.515  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=TIJ to=MEX type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+MEX+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:20.516  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:20.537  3069  3069 I GlobeHop: EVT recents_saved count=2
+10-25 17:12:21.337  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=from
+10-25 17:12:21.338  3069  3069 I GlobeHop: EVT field_active field=FROM reason=user
+10-25 17:12:21.848  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:22.152  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=mex
+10-25 17:12:22.294  3069  3069 I GlobeHop: EVT suggestions field=FROM query=mex count=6 first=MEX ms=20.21
+10-25 17:12:23.196  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:23.197  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=MEX source=search
+10-25 17:12:23.449  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:23.604  3069  3069 I GlobeHop: EVT globe_focus lat=19.436 lon=-99.070 reason=search
+10-25 17:12:23.720  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:24.202  3069  3069 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-25 17:12:24.204  3069  3069 I GlobeHop: EVT field_active field=TO reason=user
+10-25 17:12:24.714  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:25.005  3069  3069 I GlobeHop: EVT debug_cmd cmd=type arg=cun
+10-25 17:12:25.146  3069  3069 I GlobeHop: EVT suggestions field=TO query=cun count=6 first=CUN ms=17.90
+10-25 17:12:25.860  3069  3069 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-25 17:12:25.861  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=CUN source=search
+10-25 17:12:26.095  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:26.271  3069  3069 I GlobeHop: EVT globe_focus lat=21.041 lon=-86.873 reason=search
+10-25 17:12:26.373  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:28.783  3069  3069 I GlobeHop: EVT debug_cmd cmd=search arg=-
+10-25 17:12:28.783  3069  3069 I GlobeHop: EVT search_started provider=GOOGLE_FLIGHTS from=MEX to=CUN type=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+MEX+to+CUN+on+2026-12-10+returning+2026-12-17+2+adults
+10-25 17:12:28.784  3069  3069 I GlobeHop: EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+10-25 17:12:28.796  3069  3069 I GlobeHop: EVT recents_saved count=3
+10-25 17:12:29.318  3069  3069 I GlobeHop: EVT debug_cmd cmd=recent arg=menu
+10-25 17:12:37.740  3069  3069 I GlobeHop: EVT debug_cmd cmd=recent arg=2
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=recent
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT airport_selected field=TO iata=MEX source=recent
+10-25 17:12:37.741  3069  3069 I GlobeHop: EVT recent_applied index=2
+10-25 17:12:38.129  3069  3069 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-25 17:12:38.143  3069  3069 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=fly
+10-25 17:12:38.264  3069  3069 I GlobeHop: EVT trip_saved
+10-25 17:12:39.665  3069  3069 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+10-25 17:12:39.665  3069  3069 I GlobeHop: EVT state from=TIJ to=MEX active=TO trip=ROUND_TRIP pax=2 dep=2026-12-10 ret=2026-12-17 status=READY globe_open=true level=0 lat=32.541 lon=-116.970 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=3 today=2026-10-22 frame_probe=false hover=false blend=false

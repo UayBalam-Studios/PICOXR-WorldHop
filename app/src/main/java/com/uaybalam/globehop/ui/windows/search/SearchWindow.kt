@@ -58,11 +58,11 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import kotlinx.coroutines.launch
 
 /**
- * SearchWindow (SP-01, UI-01–UI-06), laid out as in docs/ui/02–05: the trip-type and passenger menus, the airport
- * fields with their suggestions, swap, the dates, Search flights, the status line and "Show globe". It reads the
- * app-scoped trip, so a globe pick shows here at once. One-line messages, the globe's included, show as snacks
- * here (SP-07). The window keeps the system glass (no root background). Debug builds add the Phase 1 probe chips
- * in row 1.
+ * SearchWindow (SP-01, UI-01–UI-06, UI-10), laid out as in docs/ui/02–06: the trip-type and passenger menus, the
+ * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and
+ * "Show globe". It reads the app-scoped trip, so a globe pick shows here at once. One-line messages, the globe's
+ * included, show as snacks here (SP-07). The window keeps the system glass (no root background). Debug builds add
+ * the Phase 1 probe chips in row 1.
  */
 @Composable
 fun SearchWindow(modifier: Modifier = Modifier) {
@@ -78,7 +78,11 @@ fun SearchWindow(modifier: Modifier = Modifier) {
     val typing by viewModel.typing.collectAsStateWithLifecycle()
     val globeOpen by viewModel.globeOpen.collectAsStateWithLifecycle()
     val failedUrl by viewModel.failedUrl.collectAsStateWithLifecycle()
-    val status = viewModel.status(trip, airports)
+    val recents by viewModel.recents.collectAsStateWithLifecycle()
+    val recentsOpen by viewModel.recentsOpen.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val datesPassed by viewModel.datesPassed.collectAsStateWithLifecycle()
+    val status = viewModel.status(trip, airports, datesPassed)
     val loaded = airports is AirportsState.Ready
 
     ContainerLifecycle(container = ContainerIds.SEARCH)
@@ -102,7 +106,14 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             PassengersChip(trip.passengers, viewModel::onPassengers)
             Spacer(modifier = Modifier.weight(1f))
             app.debugHooks.SearchProbes()
-            ToolIcon(icon = R.drawable.ic_gh_clock, label = R.string.recent, enabled = false) {}
+            RecentMenu(
+                recents = recents,
+                open = recentsOpen,
+                enabled = loaded,
+                onOpen = viewModel::onRecentsOpen,
+                onDismiss = viewModel::onRecentsDismiss,
+                onChoose = viewModel::onRecentChosen,
+            )
             ToolIcon(icon = R.drawable.ic_gh_settings, label = R.string.settings, enabled = true) {
                 viewModel.onSettings(context)
             }
@@ -156,7 +167,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().height(UiConfig.ROW3_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatusLine(status, modifier = Modifier.weight(1f))
+            StatusLine(status, settings.effectiveProvider(), modifier = Modifier.weight(1f))
             if (!globeOpen) {
                 Link(onClick = { viewModel.onShowGlobe(context) }) { Text(text = stringResource(R.string.show_globe)) }
             }
@@ -264,7 +275,7 @@ private fun ChipIcon(icon: Int) {
 
 /** A 56 dp icon button with the mockups' neutral fill: Recent, Settings, Swap. */
 @Composable
-private fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
+internal fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         enabled = enabled,

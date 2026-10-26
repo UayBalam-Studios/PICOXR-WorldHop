@@ -89,4 +89,41 @@ class GlobeReducerTest {
         assertEquals(GlobeEffect.StopAnimation, dragging.effects.single())
         assertNull(dragging.state.flight)
     }
+
+    @Test
+    fun reduceMotionMakesFlyTosInstant() {
+        val cun = TestData.airport("CUN").latLon
+        val still = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.SetReduceMotion(on = true)).state
+        val flown = reducer.reduce(still, GlobeAction.FlyTo(cun, FocusReason.SEARCH))
+        assertEquals(cun, flown.state.focus)
+        assertEquals(false, flown.state.animating)
+        assertTrue(flown.effects.none { it is GlobeEffect.Animate })
+        assertEquals("search", flown.effects.filterIsInstance<GlobeEffect.Emit>().single().evt["reason"])
+
+        val reset = reducer.reduce(flown.state, GlobeAction.Reset(tij, nowMs = 1))
+        assertEquals(tij.lat, reset.state.focus.lat, DEGREE_TOLERANCE)
+        assertEquals(tij.lon, reset.state.focus.lon, DEGREE_TOLERANCE)
+        assertEquals("reset", reset.effects.filterIsInstance<GlobeEffect.Emit>().single().evt["reason"])
+    }
+
+    @Test
+    fun turningReduceMotionOnLandsARunningFlight() {
+        val cun = TestData.airport("CUN").latLon
+        val flying = reducer.reduce(GlobeViewState(focus = tij), GlobeAction.FlyTo(cun, FocusReason.SEARCH)).state
+        val landed = reducer.reduce(flying, GlobeAction.SetReduceMotion(on = true))
+        assertEquals(cun, landed.state.focus)
+        assertNull(landed.state.flight)
+        assertTrue(landed.state.reduceMotion)
+        assertEquals(GlobeEffect.StopAnimation, landed.effects.first())
+        assertEquals("search", landed.effects.filterIsInstance<GlobeEffect.Emit>().single().evt["reason"])
+
+        // Turning it off leaves the view alone.
+        val off = reducer.reduce(landed.state, GlobeAction.SetReduceMotion(on = false))
+        assertEquals(landed.state.copy(reduceMotion = false), off.state)
+        assertTrue(off.effects.isEmpty())
+    }
+
+    private companion object {
+        const val DEGREE_TOLERANCE = 1e-9
+    }
 }

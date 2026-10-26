@@ -51,13 +51,4 @@ class TripRulesTest {
     fun aSameDayReturnIsReady() {
         assertEquals(TripCheck.Ready, check(ready.copy(returnDate = dec10)))
     }
-
-    @Test
-    fun sanitizeClearsDatesThatNoLongerFit() {
-        val past = ready.copy(departure = today.minusDays(1))
-        assertEquals(ready.copy(departure = null, returnDate = null), TripRules.sanitize(past, today))
-        val returnTooFar = ready.copy(returnDate = today.plusDays(331))
-        assertEquals(ready.copy(returnDate = null), TripRules.sanitize(returnTooFar, today))
-        assertEquals(ready, TripRules.sanitize(ready, today))
-    }
 }

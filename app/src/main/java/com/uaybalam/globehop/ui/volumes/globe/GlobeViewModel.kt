@@ -14,6 +14,7 @@ import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
+import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.domain.FlightRunner
@@ -34,6 +35,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -42,9 +44,9 @@ import java.util.Locale
 
 /**
  * GlobeVolume's state holder (one per open volume). It builds the Globe level with its dots, pins and labels, and
- * keeps them in step with the trip; it's the sink for the globe's gestures (taps pick, drags rotate live) and the
- * session's [FlightRunner] (fly-tos run through FrameDriver). DBG `tap`, `pick_list`, `cancel_list`, `drag` and
- * `reset_view` arrive here like UI intents (TECH-03). Main thread.
+ * keeps them in step with the trip and the Settings label size; it's the sink for the globe's gestures (taps pick,
+ * drags rotate live) and the session's [FlightRunner] (fly-tos run through FrameDriver). DBG `tap`, `pick_list`,
+ * `cancel_list`, `drag` and `reset_view` arrive here like UI intents (TECH-03). Main thread.
  */
 class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -62,7 +64,9 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var dragX = 0.0
     private var dragY = 0.0
     private var shownMarkers: Pair<String?, String?>? = null
-    private var markerTriangles = 0
+    private var shownScale: LabelScale? = null
+    private var dotTriangles = 0
+    private var labelTriangles = 0
 
     private var flight: OrientationAnimator? = null
     private var flightStartMs = 0L
@@ -81,7 +85,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             var triangles = stats.triangles
             if (airports is AirportsState.Ready) {
                 val trip = app.tripRepository.state.value
-                triangles += showMarkers(airports.index, trip.from, trip.to)
+                triangles += showMarkers(airports.index, trip.from, trip.to, app.settings.state.value.labelScale)
             }
             GhLog.evt(
                 "globe_ready",
@@ -99,8 +103,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             }
             if (airports is AirportsState.Ready) {
                 launch {
-                    app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged().collect { (from, to) ->
-                        showMarkers(airports.index, from, to)
+                    val airportPair = app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged()
+                    val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
+                    combine(airportPair, scale, ::Pair).collect { (pair, labelScale) ->
+                        showMarkers(airports.index, pair.first, pair.second, labelScale)
                     }
                 }
             }
@@ -200,17 +206,23 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     }
 
     /** Rebuilds the dots without From and To, moves the pins, and redraws the labels; returns their triangles. */
-    private suspend fun showMarkers(index: AirportIndex, from: String?, to: String?): Int {
+    /**
+     * Rebuilds the dots without From and To and moves the pins when the airports change, and redraws the labels when
+     * the airports or [labelScale] change (UI-13); returns their triangles.
+     */
+    private suspend fun showMarkers(index: AirportIndex, from: String?, to: String?, labelScale: LabelScale): Int {
         val pair = from to to
-        if (pair == shownMarkers) return markerTriangles
-        shownMarkers = pair
+        if (pair == shownMarkers && labelScale == shownScale) return dotTriangles + labelTriangles
         val fromAirport = from?.let(index::get)
         val toAirport = to?.let(index::get)
-        var triangles = dots.show(assembler, index, setOfNotNull(from, to))
-        pins.show(assembler, fromAirport, toAirport)
-        triangles += labels.show(assembler, fromAirport, toAirport)
-        markerTriangles = triangles
-        return triangles
+        if (pair != shownMarkers) {
+            shownMarkers = pair
+            dotTriangles = dots.show(assembler, index, setOfNotNull(from, to))
+            pins.show(assembler, fromAirport, toAirport)
+        }
+        shownScale = labelScale
+        labelTriangles = labels.show(assembler, fromAirport, toAirport, labelScale.factor)
+        return dotTriangles + labelTriangles
     }
 
     private fun tick(nowMs: Long) {

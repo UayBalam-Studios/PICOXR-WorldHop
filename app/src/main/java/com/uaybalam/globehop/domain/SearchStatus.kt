@@ -12,6 +12,9 @@ sealed interface SearchStatus {
 
     data class Blocked(val reason: BlockReason) : SearchStatus
 
+    /** NO_DEPARTURE right after a recent search whose dates had passed (FR-19). */
+    data object DatesPassed : SearchStatus
+
     data object Ready : SearchStatus
 
     /** For `state status=…` (debug). */
@@ -21,14 +24,16 @@ sealed interface SearchStatus {
                 Loading -> "LOADING"
                 DataFailed -> "DATA_FAILED"
                 is Blocked -> reason.name
+                DatesPassed -> "DATES_PASSED"
                 Ready -> "READY"
             }
 
     companion object {
-        fun of(airports: AirportsState, check: TripCheck): SearchStatus =
+        fun of(airports: AirportsState, check: TripCheck, datesPassed: Boolean = false): SearchStatus =
             when {
                 airports is AirportsState.Loading -> Loading
                 airports is AirportsState.Failed -> DataFailed
+                check is TripCheck.Blocked && check.reason == BlockReason.NO_DEPARTURE && datesPassed -> DatesPassed
                 check is TripCheck.Blocked -> Blocked(check.reason)
                 else -> Ready
             }

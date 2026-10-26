@@ -12,7 +12,9 @@ import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.GlobeMessage
+import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.Field
+import com.uaybalam.globehop.core.trip.RecentSearch
 import com.uaybalam.globehop.core.trip.SelectSource
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.core.trip.TripDraft
@@ -41,16 +43,20 @@ import java.time.format.DateTimeParseException
 data class Typing(val field: Field, val query: String, val suggestions: List<Suggestion>?)
 
 /**
- * SearchWindow's state holder (UI-01–UI-06). The trip lives in the app-scoped TripRepository, so a globe pick shows
- * in the fields; this holds what only the window needs: the field being typed in and its suggestions. Choosing an
- * airport by text also flies the globe to it. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`,
- * `dates` and `search` arrive here like UI intents (TECH-03). Main thread.
+ * SearchWindow's state holder (UI-01–UI-06, UI-10). The trip lives in the app-scoped TripRepository, so a globe pick
+ * shows in the fields; this holds what only the window needs: the field being typed in, its suggestions, and whether
+ * the recent-searches menu is open. Choosing an airport by text flies the globe to it, and choosing a recent search
+ * flies it to that search's From. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`, `dates`, `search`
+ * and `recent` arrive here like UI intents (TECH-03). Main thread.
  */
 class SearchViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val trip: StateFlow<TripDraft> = app.tripRepository.state
+    val datesPassed: StateFlow<Boolean> = app.tripRepository.datesPassed
     val airports: StateFlow<AirportsState> = app.airports.state
+    val recents: StateFlow<List<RecentSearch>> = app.recents.items
+    val settings: StateFlow<AppSettings> = app.settings.state
     val globeOpen: StateFlow<Boolean> = app.globeSession.open
     val failedUrl: StateFlow<String?> = app.searchCoordinator.failedUrl
     val globeMessages: SharedFlow<GlobeMessage> = app.globeSession.messages
@@ -58,6 +64,9 @@ class SearchViewModel(private val app: AppContainer) {
     private val _typing = MutableStateFlow<Typing?>(null)
     val typing: StateFlow<Typing?> = _typing.asStateFlow()
     private var searchJob: Job? = null
+
+    private val _recentsOpen = MutableStateFlow(false)
+    val recentsOpen: StateFlow<Boolean> = _recentsOpen.asStateFlow()
 
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
@@ -85,9 +94,9 @@ class SearchViewModel(private val app: AppContainer) {
         app.containers.openGlobe(reason = "launch", context = context)
     }
 
-    /** The status line (UI-05), checked against today's date (debug builds may fix it). */
-    fun status(trip: TripDraft, airports: AirportsState): SearchStatus =
-        SearchStatus.of(airports, TripRules.check(trip, app.clock.today()))
+    /** The status line (UI-05, FR-19), checked against today's date (debug builds may fix it). */
+    fun status(trip: TripDraft, airports: AirportsState, datesPassed: Boolean): SearchStatus =
+        SearchStatus.of(airports, TripRules.check(trip, app.clock.today()), datesPassed)
 
     fun airport(iata: String?): Airport? = iata?.let { (airports.value as? AirportsState.Ready)?.index?.get(it) }
 
@@ -184,6 +193,27 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun onSettings(context: Context) = app.containers.toggleSettings(context)
 
+    fun onRecentsOpen() {
+        _recentsOpen.value = true
+    }
+
+    fun onRecentsDismiss() {
+        _recentsOpen.value = false
+    }
+
+    /**
+     * A recent search (UI-10); [index] is 0-based. It's restored like the saved trip (FR-19: `recent_applied`), and
+     * the globe flies to its From.
+     */
+    fun onRecentChosen(index: Int) {
+        val recent = recents.value.getOrNull(index) ?: return
+        val loaded = (airports.value as? AirportsState.Ready)?.index ?: return
+        _recentsOpen.value = false
+        onDismissSuggestions()
+        app.tripRepository.applyRecent(recent, loaded, position = index + 1)
+        airport(trip.value.from)?.let { app.globeSession.dispatch(GlobeAction.FlyTo(it.latLon, FocusReason.FLY)) }
+    }
+
     private fun choose(field: Field, airport: Airport) {
         onDismissSuggestions()
         app.tripRepository.dispatch(TripAction.SelectAirport(airport.iata, field, SelectSource.SEARCH))
@@ -212,6 +242,8 @@ class SearchViewModel(private val app: AppContainer) {
             "pax" -> arg?.toIntOrNull()?.let(::onPassengers)
             "dates" -> dates(arg)?.let { (departure, returnDate) -> onDates(departure, returnDate) }
             "search" -> onSearch(app.containers.context())
+            // `recent N` chooses row N; `recent menu` (a debug addition) opens the menu for screenshots.
+            "recent" -> if (arg == RECENT_MENU) onRecentsOpen() else arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
         }
     }
 
@@ -236,6 +268,7 @@ class SearchViewModel(private val app: AppContainer) {
 
     private companion object {
         const val CLIP_LABEL = "GlobeHop"
+        const val RECENT_MENU = "menu"
         const val NANOS_PER_MS = 1_000_000.0
     }
 }
