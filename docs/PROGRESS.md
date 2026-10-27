@@ -12,7 +12,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
 | Zoom-3D prototype (branch `zoom-3d`) | Merged into `main` by the human (PR #1, 2026-10-26). Iteration 2: every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live |
 | Search bar fidelity pass (branch `search-ui-fidelity`) | Merged into `main` by the human (PR #2, 2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
-| Fares from SerpApi (branch `fares-serpapi`) | Built and checked on the emulator (2026-10-26), first with fake fares, then with live fares for the human's trip (3 searches): the status line, a fares panel beside the bar and a fare label on the globe. The headset checks the look and that the fares match Google Flights |
+| Fares from SerpApi (branch `fares-serpapi`) | Merged into `main` by the human (PR #3, 2026-10-26): fares for the human's trip in the status line, a side panel and a label on the globe, checked with fake and live fares (3 searches) |
+| Fares window (branch `fares-window`) | Built on the emulator (2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1438,4 +1439,158 @@ The human put their key in `.env`, and the debug APK was rebuilt with it and ins
 - [ ] **The SerpApi dashboard:** it shows the live check's 3 searches (cached re-reads are free), plus any trips you've made ready since.
 
 #### Next
-The live check passed. Say "commit" to commit on `fares-serpapi`. Open question for the human: should the fare name the party when there's more than one traveler, as in "From $2,963 for 2"?
+The live check passed, and the human merged the branch (PR #3, 2026-10-26). They kept the wording as it is: a fare for 2 or more travelers isn't labeled as a total.
+
+## Fares window (branch `fares-window`, 2026-10-27)
+
+#### Why
+The human asked for these changes (2026-10-27):
+- fares only after Search flights, in a fares window to the right of the bar, instead of the browser;
+- airline logos, loaded and cached on the device;
+- clicking a flight opens that flight where possible, otherwise Google Flights.
+
+Their choices:
+- **The window:** its own window of about 560×640 dp, with Settings moving to the bar's left.
+- **Round trips:** a click opens Google Flights' return list for that outbound, with no extra SerpApi searches.
+
+#### D28. Search flights shows the fares window (the human's decision, 2026-10-27)
+- **Search flights with fares on** searches them and opens the fares window instead of the browser. Without a key it opens the browser as before.
+- **No fares before Search.** The fares no longer load when the trip becomes ready (D27's trigger). The status line and the globe's label show them only after Search, until the trip changes.
+- **A row opens its itinerary on Google Flights:**
+  - a round trip opens the return flights for that outbound;
+  - a one-way trip opens the booking page;
+  - when the link can't be built, the trip's `q=` search opens instead.
+
+  The Settings provider now applies only to the browser fallbacks: no key, no fares, or a failure.
+- **Airline logos** load from Google's servers (gstatic.com) and stay in the app's cache directory. The About text says so.
+- **Settings** opens on the bar's left. SP-03 says beside the bar, and the right now belongs to the fares.
+- **What it overrides:**
+  - FR-07 (Search hands the link to the browser), while fares are on;
+  - D27's network use, which now includes gstatic.com.
+
+#### Research behind the links (2026-10-26/27)
+- **Google Flights keeps its state in `tfs`,** a base64url protobuf it doesn't document.
+  - An encoder written for it rebuilt SerpApi's `google_flights_url` for LAX → KUL byte for byte.
+  - Adding chosen flights to a leg (field 4: from, date, to, carrier, number) matched the URL Google makes after a click in its own UI. The same layout sits inside SerpApi's `departure_token`.
+- **In a browser:**
+  - **Round trip:** ANA NH 5 + NH 815 opened "Choose return to Los Angeles" with round-trip prices ($4,598 for 2).
+  - **One way:** the same flights opened the booking page: "Book with ANA $4,635", "Book with United $4,604", and agencies.
+  - **Sold out:** the 70-minute-old China Eastern fare showed "Price unavailable".
+  - **The fare token:** Google's own link also carries `tfu`, which holds a fare token. The links work without it.
+- **SerpApi's booking options aren't used.** `booking_token` costs a search per click, and its `booking_request` needs a POST (`url` + `post_data`), which a browser intent can't send.
+- **A Subwindow is fixed** at 360 dp × its window's height (knowledge base 6.1), so the fares window is a WindowContainer.
+
+#### Done
+- **`:core`:**
+  - **`FareSegment` and new `FareOption` fields.** A segment holds the airports, the local departure, the carrier and the number. `FareOption` gains `segments` and `logoUrl`, and its `flightNumbers` now comes from the segments. `SerpApiFlights` reads them.
+  - **`links/GoogleFlightsItinerary`:** the itinerary link, from a small protobuf writer with no new dependency.
+  - **`fares/LogoUrls`:** only Google's logo images pass, under safe file names.
+  - **`FareConfig`:** the logo limits. `FETCH_DEBOUNCE_MS` is gone.
+- **`:app`:**
+  - **`data/fares/LogoCache`:** memory and disk caches, one fetch per logo at a time, no redirects, at most 64 KB.
+  - **`FareRepository`:** searches on demand and clears when the trip changes.
+  - **`SearchCoordinator`:** fares or the browser, plus `openFare` and `openInBrowser`.
+  - **`ContainerController`:** the fares window's open, close and EVTs.
+  - **`MainApp`:** the `fares` container at `Placement.right(search)`, and Settings at `Placement.left(search)` (`WindowSpot`).
+  - **`ui/windows/fares/FaresWindow` and `FaresViewModel`,** with a shared `PriceLevel.nameRes()`.
+  - **The search bar:** the status line copy, and Search's arrow shows only when it opens the browser.
+  - **About:** the privacy text and the credits now cover the logos.
+  - **Debug:**
+    - DBG `fares off`, `fare_open <n>`, `fares_close` and `fares_spot`;
+    - `settings_spot` takes `left`;
+    - `state` adds `fares_window`;
+    - `FakeFareSource` now has segments and logo URLs.
+  - `FaresPanel` is removed.
+- **Tests:**
+  - `GoogleFlightsItineraryTest` (6):
+    - Google's own `tfs`, rebuilt byte for byte;
+    - the round-trip and one-way links that were opened in a browser;
+    - the live fixture's first itinerary;
+    - no link without a flight number;
+    - no `gl` without a country.
+  - `LogoUrlsTest` (3).
+  - `SerpApiFlightsTest` now checks the segments and logos of both fixtures.
+- **Build and checks:**
+  - BUILD SUCCESSFUL, debug and release.
+  - All 290 tests in 50 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 62.2 MiB.
+
+#### Emulator verification: fake fares (no searches spent)
+- **Setup:** `emulator-5554`, with the human's trip as the app restored it: TIJ → EDI, round trip, Dec 16–25, 2 passengers.
+- **Placement:** the right of the bar is out of the emulator camera's view, so DBG `fares_spot default` opened the window at the system's default spot for the screenshots.
+
+| Check | Result | Evidence (docs/evidence/fares-window/) |
+| --- | --- | --- |
+| Before Search | `state … fares=idle fares_window=closed`. The status line reads "Ready. Search shows fares from Google Flights.", and Search flights has no arrow | 01_ready_no_price.png |
+| Search | `search_started mode=fares` → `fares_ready ms=40 count=3 lowest=142 level=low` → `fares_window state=open reason=search` → `probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51` | 01_fake_run.txt |
+| The window | "TIJ → EDI · Round-trip prices" and "From $142, a low price", then 3 rows with the Volaris, Viva and Aeromexico logos, times and prices. The status line reads "From $142, a low price. Choose a flight to open it." | 02_fares_window.png |
+| Logos | First load from the network: 261–275 ms, 1,209–2,101 bytes each. After a restart, Y4 and AM came from disk in 1–2 ms (`logo_loaded source=disk`) | 01_fake_run.txt, 05_logo_files.txt |
+| A click | DBG `fare_open 1` → `fare_opened index=1 link=flight ok=true handler=com.picoxr.browser`, and PICO Browser opens in front | 03_fare_open.png |
+| Trip change | DBG `pax 1` → `fares_cleared reason=trip_changed` → `fares_window state=closed reason=trip_changed`. Back at 2 passengers, the line reads "Ready. Search shows fares…" again | 04_after_trip_change.png |
+| Fares off | DBG `fares off` closes the window (`reason=debug`). Search → `search_started mode=browser` → `link_opened provider=GOOGLE_FLIGHTS ok=true`. The line names Google Flights, and Search shows its arrow | 06_settings_left.png |
+| Settings | `settings_opened`; it shows at the bar's left edge | 06_settings_left.png |
+| Memory | Before Search: TOTAL PSS 198,712 KB, the SDK's image pool 8,192 KB resident, one `single_image_shm` region. With the window and 3 logos: 197,972 KB, the pool 8,288 KB (+96 KB), no new region. A 1024² bitmap made a whole 8 MiB slot resident in Phase 5, so small logos don't take one each | 01_fake_run.txt |
+| Errors | Empty crash buffer; no GlobeHop, StrictMode or NetworkOnMainThread lines | 99_errors.txt |
+
+**Fixed during the run.** The first run logged `logo_failed code=VB reason=save`, and VB's file was missing (05_logo_files.txt).
+- The three logos load at once, and two fetches raced to create the cache folder. The loser's `mkdirs()` returned false and counted as a failure.
+- `LogoCache.save` now fails only when the folder is still missing after `mkdirs()`. The live run re-checks it.
+
+#### Emulator verification: live fares (2 searches)
+- **Setup:** the human's trip, TIJ → EDI, Dec 16–25, 2 passengers, with the logo cache emptied first.
+- **A re-read:** an identical request with curl, a few minutes later, came from SerpApi's cache, which is free.
+
+| Check | Result | Evidence (docs/evidence/fares-window/) |
+| --- | --- | --- |
+| Round trip | `search_started mode=fares … type=ROUND_TRIP pax=2` → `fares_ready ms=3906 count=8 lowest=4356 level=-`. The window lists Aeromexico with Air France or KLM, 2 stops, from $4,356 | 07_live_round_trip.png, 07_live_run.txt |
+| Its first flight | `fare_opened index=1 link=flight ok=true handler=com.picoxr.browser`. PICO Browser opens Google Flights from the `tfs` link with the trip filled in: round trip, 2, Economy, TIJ → EDI, Dec 16–25. The tab reads "Edinburgh t…", the return leg's title. The results sit below the emulator camera's view | 08_live_round_trip_flight.png |
+| One way | `fares_ready ms=3651 count=8 lowest=2323 level=typical` | 09_live_one_way.png |
+| Its first flight | Google Flights' booking page for that itinerary: "Tijuana → Edinburgh", one way, Economy, 2 passengers, "$2,323 Lowest total price". Under Selected flights: Wed, Dec 16, 12:46 PM – 10:15 PM +1, Aeromexico and Air France, 2 stops (MEX, CDG) | 10_live_one_way_flight.png |
+| Logos | HU and multi came from the network in 120–139 ms, and both were saved. No `logo_failed`, so the folder fix holds | 07_live_run.txt, 11_logo_files_live.txt |
+| Trip restored | Back to round trip, Dec 16–25: `fares_cleared reason=trip_changed`, the window closed, and `state … fares=idle` | 07_live_run.txt |
+| The key | None of the app's 831 log lines holds the key or names serpapi.com. No tracked or unignored file holds it | 99_errors.txt |
+
+#### Flight numbers on the rows (the human's request, 2026-10-27)
+- **The rows.** Each row shows its flight numbers in DM Mono under its times, for example "AM 179, AF 175, AF 1886", from `FareOption.flightNumbers`. Look-alike itineraries, which differ only in a connecting flight, can now be told apart.
+- **The fake fares.** `FakeFareSource` now has four itineraries, including a look-alike pair: AM 151 + AM 503, and AM 151 + AM 507.
+- **Build and checks:** BUILD SUCCESSFUL. All 290 tests pass. Lint shows 0 errors and 48 warnings, as before. The design-style verifier passes, 0/0.
+
+| Check | Result | Evidence (docs/evidence/fares-window/) |
+| --- | --- | --- |
+| Fake fares | `fares_ready count=4 lowest=142`. The rows read "Y4 940", "AM 151, AM 503", "AM 151, AM 507" and "VB 1520" | 12_rows_fake.png, 12_rows_fake_crop.png |
+| Live, TIJ → EDI | `fares_ready count=8 lowest=4359`. Rows 1 and 2 read "AM 179, AF 175, AF 1886" and "AM 179, AF 179, AF 1886", both at $4,359. Then "AM 179, KL 686, KL 933" at $4,365 and "AM 179, AM 25, KL 929" at $4,854 | 13_rows_live.png, 13_rows_live_crop.png, 12_rows_run.txt |
+
+The live search took 185 ms. SerpApi served it from its cache: the result came from an identical search made at 21:50 UTC, before this run, so the re-check cost nothing.
+
+#### Deviations and findings
+- **Name.** The link builder is `GoogleFlightsItinerary`, not the plan's `GoogleFlightsLink`, because Phase 2's `GoogleFlightsLinkTest` already tests the `q=` links.
+- **The emulator's view.** The right of the bar is out of the emulator camera's view, so the captures used DBG `fares_spot default`. The headset checks the real spot.
+- **Twin rows.** On TIJ → EDI, rows 1 and 2 show the same airlines, times and $4,356.
+  - They're different itineraries: AM 179 + AF 175 + AF 1886, and AM 179 + AF 179 + AF 1886.
+  - Each row opens its own flights. The rows now show their flight numbers, which tell them apart (above).
+- **The emulator's trip** was TIJ → EDI, which the human had set since the last check (LAX → KUL).
+
+#### Known issues
+- **`tfs` is Google's undocumented format.** It was checked on 2026-10-26/27 against Google's own links and in PICO Browser.
+  - If Google changes it, a row may open a different page.
+  - The `q=` fallback only covers itineraries with missing data.
+- **A fare that sold out** after the search shows "Price unavailable" on Google Flights. Search again for fresh fares.
+- **The logo cache never expires.** Android clears the app's cache directory when storage runs low.
+- **Not checked:** whether the fares window and a grown globe (L2–L3, 1.52–2.12 m) overlap beside the bar. The emulator can't show that spot.
+
+#### Human steps
+- [ ] **On the headset:**
+  - the fares window opens right of the bar, at a size that reads well;
+  - Settings opens on the left;
+  - the logos look right.
+- [ ] **A round-trip row** opens Google Flights' return list for that outbound, and choosing a return leads to booking.
+- [ ] **A one-way row** opens the booking page.
+- [x] **Flight numbers on the rows:** the human chose to add them (2026-10-27).
+- [ ] **On the headset,** the flight numbers read well under the times.
+- [ ] **The SerpApi dashboard** shows this check's 2 searches.
+
+#### Next
+Say "commit" to commit on `fares-window`.
+

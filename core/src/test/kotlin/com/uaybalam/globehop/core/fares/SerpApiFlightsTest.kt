@@ -54,6 +54,8 @@ class SerpApiFlightsTest {
         assertEquals(LocalDateTime.of(2026, 12, 10, 8, 5), volaris.departure)
         assertEquals(LocalDateTime.of(2026, 12, 10, 14, 40), volaris.arrival)
         assertEquals(listOf("Y4 940"), volaris.flightNumbers)
+        assertEquals(listOf(FareSegment("TIJ", "CUN", LocalDateTime.of(2026, 12, 10, 8, 5), "Y4", "940")), volaris.segments)
+        assertEquals("https://www.gstatic.com/flights/airline_logos/70px/Y4.png", volaris.logoUrl)
     }
 
     @Test
@@ -64,6 +66,9 @@ class SerpApiFlightsTest {
         assertEquals(listOf("Aeromexico"), viaMexico.airlines)
         assertEquals(listOf("AM 151", "AM 503"), viaMexico.flightNumbers)
         assertEquals(LocalDateTime.of(2026, 12, 10, 16, 35), viaMexico.arrival)
+        assertEquals(listOf("TIJ" to "MEX", "MEX" to "CUN"), viaMexico.segments.map { it.from to it.to })
+        assertEquals(LocalDateTime.of(2026, 12, 10, 13, 10), viaMexico.segments[1].departure)
+        assertNull(viaMexico.logoUrl)
     }
 
     @Test
@@ -78,10 +83,15 @@ class SerpApiFlightsTest {
 
     @Test
     fun missingFieldsReadAsAbsent() {
-        val result = SerpApiFlights.parse("""{"best_flights":[{"flights":[{"airline":"Volaris"}],"price":99}],"other_flights":[{"price":5}]}""")
+        val result =
+            SerpApiFlights.parse(
+                """{"best_flights":[{"flights":[{"airline":"Volaris","flight_number":"Y4940"}],"price":99}],"other_flights":[{"price":5}]}""",
+            )
         assertEquals(1, result.options.size)
         assertEquals(0, result.options[0].minutes)
         assertNull(result.options[0].departure)
+        assertEquals(listOf(FareSegment(null, null, null, null, null)), result.options[0].segments)
+        assertEquals(emptyList<String>(), result.options[0].flightNumbers)
         assertNull(result.lowestPrice)
         assertNull(result.priceLevel)
         assertEquals(99, result.cheapest)
@@ -114,6 +124,16 @@ class SerpApiFlightsTest {
         assertEquals(listOf("MU 586", "FM 863"), first.flightNumbers)
         assertEquals(LocalDateTime.of(2026, 12, 16, 11, 30), first.departure)
         assertEquals(LocalDateTime.of(2026, 12, 18, 5, 40), first.arrival)
+        assertEquals(
+            listOf(
+                FareSegment("LAX", "PVG", LocalDateTime.of(2026, 12, 16, 11, 30), "MU", "586"),
+                FareSegment("PVG", "KUL", LocalDateTime.of(2026, 12, 18, 0, 10), "FM", "863"),
+            ),
+            first.segments,
+        )
+        // Mixed airlines get Google's "multi" logo; one airline gets its own.
+        assertEquals("https://www.gstatic.com/flights/airline_logos/70px/multi.png", first.logoUrl)
+        assertEquals("https://www.gstatic.com/flights/airline_logos/70px/JX.png", result.options[1].logoUrl)
         assertNull(result.priceLevel)
         assertNull(result.lowestPrice)
         assertEquals(2963, result.cheapest)

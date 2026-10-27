@@ -7,6 +7,9 @@ object ContainerIds {
     const val GLOBE = "globe"
     const val SETTINGS = "settings"
 
+    /** The fares window (D28), opened by Search flights. */
+    const val FARES = "fares"
+
     /** Debug builds only: the Phase 1 WebView probe (D-29). */
     const val WEBPROBE = "webprobe"
 }

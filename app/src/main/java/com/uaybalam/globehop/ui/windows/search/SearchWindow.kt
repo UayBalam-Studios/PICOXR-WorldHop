@@ -49,6 +49,7 @@ import com.uaybalam.globehop.core.config.TripConfig
 import com.uaybalam.globehop.core.globe.GlobeMessage
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
@@ -61,7 +62,8 @@ import kotlinx.coroutines.launch
  * SearchWindow (SP-01, UI-01–UI-06, UI-10), laid out as in docs/ui/02–06: the trip-type and passenger menus, the
  * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and,
  * while GlobeVolume is closed, the "Show globe" button. The date buttons open the date panel (DatesPanel), and the
- * rest of the bar is disabled while it's open. Once the trip is ready, its fares show beside the bar (FaresPanel, D27). It reads the app-scoped trip, so a globe pick shows here at once.
+ * rest of the bar is disabled while it's open. With fares on, Search flights shows them in the fares window to the
+ * bar's right (D28); without, it opens the browser. It reads the app-scoped trip, so a globe pick shows here at once.
  * One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no root
  * background).
  */
@@ -174,7 +176,9 @@ fun SearchWindow(modifier: Modifier = Modifier) {
                 onDates = viewModel::onConfirmDates,
             )
             GroupGap()
-            SearchFlightsButton(ready = status == SearchStatus.Ready, enabled = idle) { viewModel.onSearch(context) }
+            SearchFlightsButton(ready = status == SearchStatus.Ready, enabled = idle, external = fares is FareState.Off) {
+                viewModel.onSearch(context)
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(UiConfig.ROW3_HEIGHT),
@@ -184,8 +188,6 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             if (!globeOpen) ShowGlobeButton(enabled = idle) { viewModel.onShowGlobe(context) }
         }
     }
-
-    if (status == SearchStatus.Ready) FaresPanel(fares)
 
     if (failedUrl != null) {
         val snack = LocalSnackbarHostState.current
@@ -305,9 +307,13 @@ internal fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Un
     }
 }
 
-/** Search flights (UI-06): the mockups' primary blue once the trip is Ready; neutral while disabled. */
+/**
+ * Search flights (UI-06): the mockups' primary blue once the trip is Ready; neutral while disabled. The arrow that
+ * marks a link out shows only when Search opens the browser ([external], fares off); with fares on it opens the fares
+ * window (D28).
+ */
 @Composable
-private fun SearchFlightsButton(ready: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SearchFlightsButton(ready: Boolean, enabled: Boolean, external: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = ready && enabled,
@@ -325,9 +331,12 @@ private fun SearchFlightsButton(ready: Boolean, enabled: Boolean, onClick: () ->
                     contentColor = PicoTheme.colorScheme.labelPrimary,
                 )
             },
-        trailingIcon = {
-            Icon(painter = painterResource(R.drawable.ic_gh_arrow_up_right), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON))
-        },
+        trailingIcon =
+            if (external) {
+                { Icon(painter = painterResource(R.drawable.ic_gh_arrow_up_right), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON)) }
+            } else {
+                null
+            },
     ) {
         Text(text = stringResource(R.string.search_flights))
     }

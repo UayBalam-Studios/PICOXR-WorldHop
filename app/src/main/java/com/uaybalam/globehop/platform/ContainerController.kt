@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Opens and closes GlobeVolume, SettingsWindow and the debug WebView window through the Context container API, so
- * UI intents and DBG commands share one path, and emits their EVTs (SP-02, SP-03, SP-09). Each container is opened
- * with its id as the tag, which keeps a single instance. Main thread.
+ * Opens and closes GlobeVolume, SettingsWindow, the fares window (D28) and the debug WebView window through the Context
+ * container API, so UI intents and DBG commands share one path, and emits their EVTs (SP-02, SP-03, SP-09). Each
+ * container is opened with its id as the tag, which keeps a single instance. Main thread.
  */
 class ContainerController(
     private val app: Application,
@@ -23,6 +23,11 @@ class ContainerController(
 ) {
     private val _settingsOpen = MutableStateFlow(false)
     val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
+
+    private val _faresOpen = MutableStateFlow(false)
+    val faresOpen: StateFlow<Boolean> = _faresOpen.asStateFlow()
+    private var faresOpenReason: String? = null
+    private var faresCloseReason: String? = null
 
     private var globeCloseReason: String? = null
     private var globeRequestedAtMs: Long? = null
@@ -69,6 +74,31 @@ class ContainerController(
         GhLog.evt("settings_closed")
     }
 
+    /** The fares window (D28), beside SearchWindow; Search flights opens it again while it shows, which keeps it. */
+    fun openFares(reason: String, context: Context? = null) {
+        if (!_faresOpen.value) faresOpenReason = reason
+        (context ?: context()).openWindowContainer(ContainerIds.FARES, ContainerIds.FARES)
+    }
+
+    fun closeFares(reason: String) {
+        if (!_faresOpen.value) return
+        faresCloseReason = reason
+        context().closeWindowContainer(ContainerIds.FARES, ContainerIds.FARES)
+    }
+
+    fun onFaresShown() {
+        _faresOpen.value = true
+        GhLog.evt("fares_window", "state" to "open", "reason" to (faresOpenReason ?: REASON_SYSTEM))
+        faresOpenReason = null
+    }
+
+    /** The fares window's content left composition: closed by us (trip change, debug), by the user or the system. */
+    fun onFaresGone() {
+        _faresOpen.value = false
+        GhLog.evt("fares_window", "state" to "closed", "reason" to (faresCloseReason ?: REASON_USER))
+        faresCloseReason = null
+    }
+
     /** Debug builds only: the WebView probe window (Phase 1). */
     fun openWebProbe() = context().openWindowContainer(ContainerIds.WEBPROBE, ContainerIds.WEBPROBE)
 
@@ -77,5 +107,6 @@ class ContainerController(
 
     private companion object {
         const val REASON_USER = "user"
+        const val REASON_SYSTEM = "system"
     }
 }

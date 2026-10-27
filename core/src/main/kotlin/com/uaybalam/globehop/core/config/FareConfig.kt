@@ -9,9 +9,6 @@ object FareConfig {
     const val FALLBACK_CURRENCY = "USD"
     const val FALLBACK_LANGUAGE = "en"
 
-    /** The trip must stay ready and unchanged this long before a search is spent (the free plan has 250 a month). */
-    const val FETCH_DEBOUNCE_MS = 1000L
-
     const val CONNECT_TIMEOUT_MS = 10_000
     const val READ_TIMEOUT_MS = 30_000
 
@@ -21,4 +18,12 @@ object FareConfig {
 
     /** Itineraries kept from a response: the best flights first, then the others. */
     const val MAX_OPTIONS = 8
+
+    /** Airline logos (D28): only Google's logo images are fetched, at most this many bytes each. */
+    const val LOGO_URL_PREFIX = "https://www.gstatic.com/flights/airline_logos/"
+    const val LOGO_MAX_BYTES = 65_536
+
+    /** Decoded logos kept in memory; the files stay in this folder under the app's cache directory. */
+    const val LOGO_MEMORY_ENTRIES = 32
+    const val LOGO_DIR = "airline_logos"
 }

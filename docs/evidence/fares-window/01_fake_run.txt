@@ -1,0 +1,115 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=EDI source=restore
+EVT trip_restored from=TIJ to=EDI dep=2026-12-16 ret=2026-12-25 cleared=false
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=1209
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=1840
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=EDI km=8353.42
+EVT globe_focus lat=59.531 lon=-77.308 reason=route
+EVT globe_opened ms=1340
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=405
+EVT probe_mesh_thread main_ms=56.67 mesh_ms=8859.57 texture_ms=1371.60 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=14446 tris=23284 textures=1
+EVT plane_loaded ms=936 thread=io
+EVT plane_started
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=EDI active=TO trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=59.531 lon=-77.308 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-27 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed
+EVT debug_cmd cmd=fares_spot arg=default
+EVT debug_cmd cmd=search arg=-
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=EDI type=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25
+EVT fares_requested from=TIJ to=EDI dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD
+EVT fares_ready ms=40 count=3 lowest=142 level=low currency=USD cached=false
+EVT recents_saved count=8
+EVT fares_window state=open reason=search
+EVT lifecycle container=fares state=foreground
+EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+EVT logo_failed code=VB reason=save
+EVT logo_loaded code=VB source=network ms=261 bytes=1209
+EVT logo_loaded code=AM source=network ms=265 bytes=1806
+EVT logo_loaded code=Y4 source=network ms=275 bytes=2101
+EVT labels_planned level=0 count=4 dropped=0
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=EDI active=TO trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=59.531 lon=-77.308 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-27 frame_probe=false hover=false blend=false fares=ready fare_lowest=142 fares_window=open
+EVT debug_cmd cmd=fare_open arg=1
+EVT fare_opened index=1 link=flight ok=true handler=com.picoxr.browser reason=-
+EVT debug_cmd cmd=pax arg=1
+EVT passengers count=1
+EVT fares_cleared reason=trip_changed
+EVT trip_saved
+EVT labels_planned level=0 count=3 dropped=0
+EVT lifecycle container=fares state=background
+EVT fares_window state=closed reason=trip_changed
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=EDI active=TO trip=ROUND_TRIP pax=1 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=59.531 lon=-77.308 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-27 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed
+EVT debug_cmd cmd=pax arg=2
+EVT passengers count=2
+EVT trip_saved
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=EDI source=restore
+EVT trip_restored from=TIJ to=EDI dep=2026-12-16 ret=2026-12-25 cleared=false
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=230
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=EDI km=8353.42
+EVT globe_focus lat=59.531 lon=-77.308 reason=route
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=1255
+EVT globe_open_requested reason=launch
+EVT globe_opened ms=1920
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=119
+EVT probe_mesh_thread main_ms=45.50 mesh_ms=1686.25 texture_ms=1021.43 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=8858 tris=23284 textures=1
+EVT plane_loaded ms=19 thread=io
+EVT plane_started
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT debug_cmd cmd=fares_spot arg=default
+EVT debug_cmd cmd=search arg=-
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=EDI type=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25
+EVT fares_requested from=TIJ to=EDI dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD
+EVT fares_ready ms=34 count=3 lowest=142 level=low currency=USD cached=false
+EVT recents_saved count=8
+EVT fares_window state=open reason=search
+EVT lifecycle container=fares state=foreground
+EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+EVT logo_loaded code=Y4 source=disk ms=2 bytes=2101
+EVT logo_loaded code=AM source=disk ms=1 bytes=1806
+EVT logo_loaded code=VB source=network ms=146 bytes=1209
+EVT labels_planned level=0 count=4 dropped=0
+EVT debug_cmd cmd=fares arg=off
+EVT fares_cleared reason=debug
+EVT debug_fares action=off
+EVT labels_planned level=0 count=3 dropped=0
+EVT lifecycle container=fares state=background
+EVT fares_window state=closed reason=debug
+EVT debug_cmd cmd=search arg=-
+EVT search_started mode=browser provider=GOOGLE_FLIGHTS from=TIJ to=EDI type=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25
+EVT link_built provider=GOOGLE_FLIGHTS host=www.google.com chars=107
+EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=com.picoxr.browser reason=-
+EVT recents_saved count=8
+EVT debug_cmd cmd=open_settings arg=-
+EVT settings_opened
+EVT lifecycle container=settings state=foreground
+EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+EVT debug_cmd cmd=close_settings arg=-
+EVT lifecycle container=settings state=background
+EVT settings_closed
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=EDI active=TO trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=59.531 lon=-77.308 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-27 frame_probe=false hover=false blend=false fares=off fare_lowest=- fares_window=closed

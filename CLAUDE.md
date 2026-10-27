@@ -36,7 +36,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
-| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off |
+| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -128,18 +128,49 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `dates_panel state=open|closed reason=ok|cancel`.
 - Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"` and `show_globe` (SearchWindow's button). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
 
-**Fares (D27, 2026-10-26).**
-- **Flow.** `domain/FareRepository` follows the trip. Once it's ready (TripRules) and unchanged for FareConfig.FETCH_DEBOUNCE_MS, the query (`core/fares/FareQuery`: the trip plus the locale's currency, `hl` and `gl`) is served from `FareCache` (1 h) or searched through `data/fares/SerpApiFareSource` on `Dispatchers.IO`. `core/fares/SerpApiFlights` builds the URL and parses the response.
+**Fares (D27, 2026-10-26; the fares window, D28, 2026-10-27).**
+- **Flow.** Fares load only when Search flights runs (D28):
+  - With fares on, `SearchCoordinator` logs `search_started mode=fares`, and `FareRepository.search(draft)` serves the query from `FareCache` (1 h) or searches through `data/fares/SerpApiFareSource` on `Dispatchers.IO`. The query is `core/fares/FareQuery`: the trip plus the locale's currency, `hl` and `gl`.
+  - `ContainerController.openFares` opens the fares window.
+  - When the trip changes after a search, the fares go back to Idle (`fares_cleared reason=trip_changed`) and the window closes.
+  - Without a key, Search opens the browser as before (`mode=browser`).
+  - `core/fares/SerpApiFlights` builds the URL and parses the response, now with each segment's airports, local departure, carrier and number (`FareSegment`) and the itinerary's `airline_logo`.
 - **UI.**
-  - The status line leads with the fare when Ready.
-  - `FaresPanel` is a `Subwindow` on the bar's left. The emulator put the default placement on the right, despite the docs, and Settings opens there, so ask for `SubwindowPlacement.Left`.
-  - "from $…" mirrors the route label across the arc (`RouteLabel.price`). Stacked above it, it left the PANEL volume.
+  - **Status line.** Before Search: "Ready. Search shows fares from Google Flights.". Then "Finding fares…", then "From $X, a low price. Choose a flight to open it.". With fares off it names the provider, as before. Search flights shows its open-outside arrow only then.
+  - **The fares window** (`ui/windows/fares/FaresWindow`) is a 560×640 dp WindowContainer `fares` at `Placement.right(search)`. Its rows are `ListItem`s with `Modifier.clickable`; each shows the logo (40 dp), airlines and stops, times and duration over the flight numbers in DM Mono, and the price. The flight numbers tell apart look-alike itineraries that differ only in a connecting flight. With no fares or a failure, it offers "Open {provider}" (today's browser link).
+  - **Settings** moved to `Placement.left(search)` (`WindowSpot`). The old `FaresPanel` Subwindow is gone: a Subwindow is fixed at 360 dp × its window's height.
+  - **On the globe,** "from $…" mirrors the route label across the arc (`RouteLabel.price`); stacked above it, it left the PANEL volume. It follows `FareState.Ready`, which now comes only after Search.
+- **Flight links (D28).** `core/links/GoogleFlightsItinerary` builds `https://www.google.com/travel/flights/search?tfs=…&hl&gl&curr`. `tfs` is Google's undocumented state, a base64url protobuf:
+  - fields 1: 28, 2: 2 and 14: 1 are always these values;
+  - 3 is a leg: 2 its date, 4 a chosen flight {1 from, 2 date, 3 to, 5 carrier, 6 number}, 13/14 its airports {1: 1, 2: code};
+  - 8 is 1 per adult, 9 is 1 for economy, and 19 is the trip type (1 round trip, 2 one way).
+
+  The encoder rebuilt SerpApi's own `google_flights_url` byte for byte.
+  - A round trip opens Google Flights' return list for that outbound, and a one-way trip its booking page.
+  - Google's `tfu` fare token isn't needed. A fare that sold out shows "Price unavailable".
+  - When a segment lacks a part, the row opens the `q=` search instead (`fare_opened link=search`).
+- **Logos (D28).** `data/fares/LogoCache`:
+  - fetches only URLs under `https://www.gstatic.com/flights/airline_logos/` (`core/fares/LogoUrls`), with no redirects and at most 64 KB;
+  - keeps decoded logos in memory (an LruCache of 32) and files in `cacheDir/airline_logos/` (`70px_MU.png`);
+  - shares one fetch among the rows with the same logo.
 - **EVT:**
+  - `search_started mode=fares|browser …`;
   - `fares_requested from to dep ret pax type currency`;
   - `fares_ready ms count lowest level currency cached`;
   - `fares_failed reason detail ms`, where reason is `http_401`, `http_429`, `http`, `timeout`, `offline`, `parse` or `api_error`;
+  - `fares_cleared reason=trip_changed|debug`;
+  - `fares_window state=open|closed reason=search|trip_changed|user|debug|system`;
+  - `fare_opened index link=flight|search ok handler reason`;
+  - `logo_loaded code source=network|disk ms bytes` and `logo_failed code reason`;
   - `fares_skipped reason=no_key`.
-- **Debug builds:** DBG `fares fake|real|refresh` (`debug_fares action`); `FakeFareSource` gives three made-up itineraries without spending searches. `state` adds `fares fare_lowest`.
+- **Debug builds:**
+  - DBG commands:
+    - `fares fake|real|off|refresh` (`debug_fares action`);
+    - `fare_open <n>` (a row's click);
+    - `fares_close`;
+    - `fares_spot left|right|above|default`, read at the next open.
+  - `FakeFareSource` gives four made-up itineraries with real carrier codes and logo URLs, without spending searches. Two of them look alike but for their connecting flight.
+  - `state` adds `fares fare_lowest fares_window`.
 - **Live answers** (LAX → KUL, 2026-10-26):
   - A price is Google's total for all passengers. Most itineraries cost exactly twice as much for 2 adults.
   - Some routes come without `price_insights` (`level=-`).
@@ -164,7 +195,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `settings_changed value` is the enum name, `true`/`false`, or the label scale's code (`1.0`, `1.25`, `1.5`). It's logged on every set, even to the current value.
 - Debug builds:
   - `state` adds `provider auto_rotate reduce_motion label_scale units recents`, and its `status` can be `DATES_PASSED`;
-  - DBG additions: `recent menu` (opens the menu), `settings_scroll top|end`, `settings_clear` (taps Clear recent searches) and `settings_spot right|above|default`.
+  - DBG additions: `recent menu` (opens the menu), `settings_scroll top|end`, `settings_clear` (taps Clear recent searches) and `settings_spot left|right|above|default` (Settings opens on the left since D28).
 
 **Phase 4 answers** (emulator, 2026-10-25; the headset confirms the pinches and the perf gate).
 - **Opacity: `FADE_IN_PLACE = true`.** Changing `OpacityControllerComponent.opacity` in place renders the same as setting a fresh component (docs/evidence/phase-4/00_opacity*), so crossfades allocate nothing.
@@ -349,7 +380,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
-  - Network code lives only in `data/fares` (SerpApi, D27) and the debug WebView probe. Results still open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`).
+  - Network code lives only in `data/fares` (SerpApi, D27; airline logos from gstatic.com, D28) and the debug WebView probe. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03).
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).

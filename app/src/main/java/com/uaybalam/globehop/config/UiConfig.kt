@@ -35,9 +35,12 @@ object UiConfig {
     /** How far the panel sits in front of SearchWindow: the design guideline's depth for an Augment before its window. */
     val DATES_PANEL_LIFT = 16.dp
 
-    // The fares panel (D27): a Subwindow beside SearchWindow
+    // The fares window (D28): right of SearchWindow, with one row per itinerary and its airline's logo
+    val FARES_WIDTH = 560.dp
+    val FARES_HEIGHT = 640.dp
     val FARES_PADDING = 20.dp
     val FARES_GAP = 8.dp
+    val FARE_LOGO = 40.dp
 
     // Suggestions (UI-02, SP-07) and the candidate list (UI-08)
     val POPUP_OFFSET = 8.dp

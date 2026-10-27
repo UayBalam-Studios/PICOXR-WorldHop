@@ -10,6 +10,7 @@ import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
+import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
@@ -73,9 +74,12 @@ class AppContainer(val app: Application) {
             source = BuildConfig.SERPAPI_API_KEY.takeIf { it.isNotEmpty() }?.let(::SerpApiFareSource),
         )
 
+    /** Airline logos for the fares window (D28), kept in memory and in the app's cache directory. */
+    val logos = LogoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
+
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()
-    val searchCoordinator = SearchCoordinator(tripRepository, recents, settings.state, clock) { linkOpener }
+    val searchCoordinator = SearchCoordinator(tripRepository, recents, settings.state, clock, fares, containers) { linkOpener }
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
@@ -86,11 +90,13 @@ class AppContainer(val app: Application) {
 
     /**
      * Startup, called after the debug hooks are installed (a debug build may fix today's date): the fares start
-     * following the trip (D27); the saved trip is restored as soon as trip.json is read (FR-19); once the airports
-     * load, codes they lack are cleared and the globe faces the From airport or the default focus (SP-09, FR-21).
+     * following the trip, and the fares window closes when they're cleared (D27, D28); the saved trip is restored as
+     * soon as trip.json is read (FR-19); once the airports load, codes they lack are cleared and the globe faces the
+     * From airport or the default focus (SP-09, FR-21).
      */
     fun start() {
         fares.start()
+        mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             tripRepository.restore()
             val ready = airports.state.first { it !is AirportsState.Loading } as? AirportsState.Ready ?: return@launch

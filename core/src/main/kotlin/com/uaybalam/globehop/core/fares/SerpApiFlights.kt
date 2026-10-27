@@ -23,6 +23,7 @@ object SerpApiFlights {
     private val json = Json { ignoreUnknownKeys = true }
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
     private val KEY_PARAM = Regex("([?&])api_key=[^&]*")
+    private val FLIGHT_NUMBER = Regex("(\\S+)\\s+(\\S+)")
 
     /** The search URL. [apiKey] comes last, and [redacted] masks it for logs. */
     fun url(query: FareQuery, apiKey: String): String {
@@ -77,16 +78,31 @@ object SerpApiFlights {
 
     private fun option(element: JsonElement): FareOption? {
         val itinerary = element as? JsonObject ?: return null
-        val segments = itinerary.array("flights").mapNotNull { it as? JsonObject }
-        if (segments.isEmpty()) return null
+        val flights = itinerary.array("flights").mapNotNull { it as? JsonObject }
+        if (flights.isEmpty()) return null
+        val segments = flights.map(::segment)
         return FareOption(
             price = itinerary.int("price"),
-            minutes = itinerary.int("total_duration") ?: segments.sumOf { it.int("duration") ?: 0 },
-            stops = segments.size - 1,
-            airlines = segments.mapNotNull { it.string("airline") }.distinct(),
-            departure = segments.first().obj("departure_airport")?.string("time")?.let(::time),
-            arrival = segments.last().obj("arrival_airport")?.string("time")?.let(::time),
-            flightNumbers = segments.mapNotNull { it.string("flight_number") },
+            minutes = itinerary.int("total_duration") ?: flights.sumOf { it.int("duration") ?: 0 },
+            stops = flights.size - 1,
+            airlines = flights.mapNotNull { it.string("airline") }.distinct(),
+            departure = segments.first().departure,
+            arrival = flights.last().obj("arrival_airport")?.string("time")?.let(::time),
+            segments = segments,
+            logoUrl = itinerary.string("airline_logo"),
+        )
+    }
+
+    /** One flight; its `flight_number` ("MU 586") splits at the space into carrier and number. */
+    private fun segment(flight: JsonObject): FareSegment {
+        val departure = flight.obj("departure_airport")
+        val number = flight.string("flight_number")?.let { FLIGHT_NUMBER.matchEntire(it.trim()) }
+        return FareSegment(
+            from = departure?.string("id"),
+            to = flight.obj("arrival_airport")?.string("id"),
+            departure = departure?.string("time")?.let(::time),
+            carrier = number?.groupValues?.get(1),
+            number = number?.groupValues?.get(2),
         )
     }
 
