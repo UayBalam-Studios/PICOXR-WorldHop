@@ -8,7 +8,6 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.fares.FareFormat
-import com.uaybalam.globehop.core.fares.PriceLevel
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.trip.BlockReason
 import com.uaybalam.globehop.domain.FareState
@@ -17,9 +16,10 @@ import com.uaybalam.globehop.ui.common.nameRes
 import java.util.Locale
 
 /**
- * The status line (UI-05): what's missing, in FR-04's order, or Ready with the Settings provider's name. After a
- * recent search whose dates had passed, FR-19's line replaces "Choose your dates." When Ready, it leads with the
- * [fares] (D27): "Finding fares…" while they load, then the cheapest fare and Google's price level.
+ * The status line (UI-05): what's missing, in FR-04's order, or Ready. After a recent search whose dates had passed,
+ * FR-19's line replaces "Choose your dates." When Ready with fares on, it follows the [fares] of the last Search
+ * (D27, D28): "Finding fares…", then the cheapest fare and Google's price level; with fares off, it names the Settings
+ * provider that Search opens.
  */
 @Composable
 fun StatusLine(status: SearchStatus, provider: FlightProvider, fares: FareState, modifier: Modifier = Modifier) {
@@ -53,20 +53,29 @@ fun StatusLine(status: SearchStatus, provider: FlightProvider, fares: FareState,
     )
 }
 
-/** Ready, led by the fares when they're loading or loaded; plain Ready when they're off or failed. */
+/**
+ * Ready: with fares on (D28), what Search flights does, then the search's progress and its cheapest fare; with fares
+ * off, that Search opens the Settings provider in the browser.
+ */
 @Composable
-private fun readyLine(provider: String, fares: FareState): String {
-    if (fares is FareState.Loading) return stringResource(R.string.status_ready_finding, provider)
-    val ready = fares as? FareState.Ready ?: return stringResource(R.string.status_ready, provider)
-    val cheapest = ready.result.cheapest ?: return stringResource(R.string.status_ready, provider)
-    val money = FareFormat.money(cheapest, ready.query.currency, Locale.getDefault())
-    val level = ready.result.priceLevel ?: return stringResource(R.string.status_ready_fare, money, provider)
-    return stringResource(R.string.status_ready_fare_level, money, stringResource(levelRes(level)), provider)
-}
-
-private fun levelRes(level: PriceLevel): Int =
-    when (level) {
-        PriceLevel.LOW -> R.string.fare_level_low
-        PriceLevel.TYPICAL -> R.string.fare_level_typical
-        PriceLevel.HIGH -> R.string.fare_level_high
+private fun readyLine(provider: String, fares: FareState): String =
+    when (fares) {
+        FareState.Off -> stringResource(R.string.status_ready, provider)
+        FareState.Idle -> stringResource(R.string.status_ready_fares)
+        is FareState.Loading -> stringResource(R.string.status_finding)
+        is FareState.Failed -> stringResource(R.string.status_fares_failed)
+        is FareState.Ready -> {
+            val cheapest = fares.result.cheapest
+            val level = fares.result.priceLevel
+            when {
+                cheapest == null -> stringResource(R.string.status_fares_none)
+                level == null -> stringResource(R.string.status_fares, FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()))
+                else ->
+                    stringResource(
+                        R.string.status_fares_level,
+                        FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()),
+                        stringResource(level.nameRes()),
+                    )
+            }
+        }
     }

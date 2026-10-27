@@ -41,7 +41,7 @@ import com.uaybalam.globehop.platform.AppRoot
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.DebugCommand
 import com.uaybalam.globehop.platform.DebugHooks
-import com.uaybalam.globehop.platform.SettingsSpot
+import com.uaybalam.globehop.platform.WindowSpot
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -66,8 +66,12 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private var globe: GlobeHandle? = null
     private var hoverOn = false
 
-    /** DBG `settings_spot right|above|default` (a debug addition, not persisted); read when SettingsWindow next opens. */
-    override var settingsSpot = SettingsSpot.RIGHT
+    /** DBG `settings_spot left|right|above|default` (a debug addition, not persisted); read when SettingsWindow next opens. */
+    override var settingsSpot = WindowSpot.LEFT
+        private set
+
+    /** DBG `fares_spot left|right|above|default` (D28, not persisted); read when the fares window next opens. */
+    override var faresSpot = WindowSpot.RIGHT
         private set
 
     /** DBG `base_panel none|default` (zoom-3d, not persisted); read when GlobeVolume next opens. */
@@ -150,7 +154,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
             "kill_now" -> Process.killProcess(Process.myPid())
-            "settings_spot" -> SettingsSpot.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { settingsSpot = it } ?: ignored(command)
+            "settings_spot" -> spot(arg)?.let { settingsSpot = it } ?: ignored(command)
+            "fares_spot" -> spot(arg)?.let { faresSpot = it } ?: ignored(command)
             "base_panel" ->
                 VolumeBasePanelType.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { type ->
                     globeBasePanel = type
@@ -257,6 +262,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         return Unit
     }
 
+    private fun spot(arg: String?): WindowSpot? = WindowSpot.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
+
     private fun onOff(arg: String?): Boolean? =
         when (arg) {
             ON -> true
@@ -303,14 +310,19 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "blend" to blendProbe.isOn,
             "fares" to fareCode(c.fares.state.value),
             "fare_lowest" to (c.fares.state.value as? FareState.Ready)?.result?.cheapest,
+            "fares_window" to if (c.containers.faresOpen.value) "open" else "closed",
         )
     }
 
-    /** DBG `fares fake|real|refresh` (D27): the made-up fares, SerpApi again, or the current trip past the cache. */
+    /**
+     * DBG `fares fake|real|off|refresh` (D27, D28): the made-up fares, SerpApi again, none (Search opens the browser),
+     * or the last search again past the cache.
+     */
     private fun setFares(arg: String?): Unit? {
         when (arg) {
             FAKE -> container.fares.use(fakeFares)
             REAL -> container.fares.use(realFares)
+            OFF -> container.fares.use(null)
             REFRESH -> container.fares.refresh()
             else -> return null
         }
@@ -344,14 +356,14 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         const val REFRESH = "refresh"
 
         /**
-         * §5.7's rows that SearchViewModel, GlobeViewModel and SettingsViewModel handle as UI intents, plus the debug
-         * additions `settings_scroll` and `settings_clear`.
+         * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
+         * plus the debug additions `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
-                "settings_clear",
+                "settings_clear", "fare_open", "fares_close",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

@@ -6,8 +6,21 @@ import java.time.LocalDateTime
 enum class PriceLevel { LOW, TYPICAL, HIGH }
 
 /**
+ * One flight of an itinerary (D28): its airports, its local departure time, and its [carrier] and [number] ("MU" and
+ * "586"). A response can leave any of them out.
+ */
+data class FareSegment(
+    val from: String?,
+    val to: String?,
+    val departure: LocalDateTime?,
+    val carrier: String?,
+    val number: String?,
+)
+
+/**
  * One itinerary (D27): a round trip's outbound flights, priced for the whole trip, or a one-way trip's flights.
- * [departure] and [arrival] are local times at each airport; [price] is null when Google shows none.
+ * [departure] and [arrival] are local times at each airport; [price] is null when Google shows none. [logoUrl] is
+ * Google's logo for its airline, or for mixed airlines (D28).
  */
 data class FareOption(
     val price: Int?,
@@ -16,8 +29,13 @@ data class FareOption(
     val airlines: List<String>,
     val departure: LocalDateTime?,
     val arrival: LocalDateTime?,
-    val flightNumbers: List<String>,
-)
+    val segments: List<FareSegment>,
+    val logoUrl: String? = null,
+) {
+    /** "MU 586" for each segment with a carrier and a number. */
+    val flightNumbers: List<String>
+        get() = segments.mapNotNull { segment -> segment.carrier?.let { carrier -> segment.number?.let { "$carrier $it" } } }
+}
 
 /** A fare search's answer: Google's price summary and the itineraries, best first, or SerpApi's [error]. */
 data class FareResult(

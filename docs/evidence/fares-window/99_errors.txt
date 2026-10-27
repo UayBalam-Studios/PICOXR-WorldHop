@@ -1,0 +1,9 @@
+# Fares window runs, emulator-5554, 2026-10-27
+# Crash buffer (pico-cli log -b crash -n 0):
+  
+# (empty: no crash in either run)
+# Fake run: GlobeHop, StrictMode, NetworkOnMainThread, FATAL or ANR lines:
+# (none)
+# Live run, app log: 831 lines; lines holding the SerpApi key: 0; lines naming serpapi.com: 0
+# Live run: GlobeHop, StrictMode, NetworkOnMainThread, FATAL or ANR lines:
+# (none)

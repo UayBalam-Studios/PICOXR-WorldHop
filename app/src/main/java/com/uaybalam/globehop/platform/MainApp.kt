@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.Placement
+import com.pico.spatial.ui.foundation.dsl.PlacementContext
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.VolumeAlignment
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
@@ -18,10 +19,14 @@ import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
 import com.uaybalam.globehop.ui.volumes.globe.GlobeVolume
+import com.uaybalam.globehop.ui.windows.fares.FaresWindow
 import com.uaybalam.globehop.ui.windows.search.SearchWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
 
-/** Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, and debug-only windows. */
+/**
+ * Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, the fares window (D28), and
+ * debug-only windows.
+ */
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {
         val container = (context.applicationContext as GlobeHopApp).container
@@ -80,20 +85,14 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // SettingsWindow (SP-03, UI-09): beside SearchWindow; debug builds can move it into the emulator's view.
+        // SettingsWindow (SP-03, UI-09): left of SearchWindow, since the fares window takes its right (D28); debug
+        // builds can move it into the emulator's view.
         WindowContainer(
             id = ContainerIds.SETTINGS,
             form = Form.Planar,
             defaultSize = WindowContainerSize(width = UiConfig.SETTINGS_WIDTH, height = UiConfig.SETTINGS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
-            placement = {
-                val search = containers.firstOrNull { it.id == ContainerIds.SEARCH }
-                when {
-                    search == null || container.debugHooks.settingsSpot == SettingsSpot.DEFAULT -> Placement.none()
-                    container.debugHooks.settingsSpot == SettingsSpot.ABOVE -> Placement.top(search)
-                    else -> Placement.right(search)
-                }
-            },
+            placement = { beside(container.debugHooks.settingsSpot) },
         ) {
             AppRoot(container) {
                 SettingsWindow(
@@ -108,8 +107,41 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
+        // The fares window (D28): right of SearchWindow, opened by Search flights; debug builds can move it into the
+        // emulator's view.
+        WindowContainer(
+            id = ContainerIds.FARES,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(width = UiConfig.FARES_WIDTH, height = UiConfig.FARES_HEIGHT),
+            resizeType = ContainerResizeType.ContentSize,
+            placement = { beside(container.debugHooks.faresSpot) },
+        ) {
+            AppRoot(container) {
+                FaresWindow(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = UiConfig.FARES_WIDTH,
+                            maxWidth = UiConfig.FARES_WIDTH,
+                            minHeight = UiConfig.FARES_HEIGHT,
+                            maxHeight = UiConfig.FARES_HEIGHT,
+                        )
+                )
+            }
+        }
+
         container.debugHooks.declareContainers(this)
     }
+
+/** A window's spot next to SearchWindow ([WindowSpot]); the system's default when SearchWindow isn't there. */
+private fun PlacementContext.beside(spot: WindowSpot): Placement {
+    val search = containers.firstOrNull { it.id == ContainerIds.SEARCH } ?: return Placement.none()
+    return when (spot) {
+        WindowSpot.LEFT -> Placement.left(search)
+        WindowSpot.RIGHT -> Placement.right(search)
+        WindowSpot.ABOVE -> Placement.top(search)
+        WindowSpot.DEFAULT -> Placement.none()
+    }
+}
 
 /** Every container's root: the app container for its composables and the GlobeHop theme (D3). */
 @Composable

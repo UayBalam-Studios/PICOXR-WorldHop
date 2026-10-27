@@ -7,14 +7,16 @@ import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.DebugHooks
-import com.uaybalam.globehop.platform.SettingsSpot
+import com.uaybalam.globehop.platform.WindowSpot
 
 /** Release builds: no receiver, no probes, no fakes, no debug containers (TECH-03). */
 @Suppress("UNUSED_PARAMETER")
 class DebugHooksImpl(app: Application) : DebugHooks {
     override fun install(container: AppContainer) = Unit
 
-    override val settingsSpot: SettingsSpot = SettingsSpot.RIGHT
+    override val settingsSpot: WindowSpot = WindowSpot.LEFT
+
+    override val faresSpot: WindowSpot = WindowSpot.RIGHT
 
     override val globeBasePanel: VolumeBasePanelType? = null
 

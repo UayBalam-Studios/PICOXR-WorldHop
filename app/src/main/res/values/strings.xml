@@ -89,7 +89,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation</string>
-    <string name="about_privacy">Once your trip is ready, GlobeHop sends its airports, dates and passengers to SerpApi to fetch fares from Google Flights. Flight results and booking open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">When you search, GlobeHop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers, keeping them on this device. Flights and booking open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. GlobeHop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -103,18 +103,32 @@
     <string name="km">%1$s km</string>
     <string name="mi">%1$s mi</string>
 
-    <!-- Fares from SerpApi's Google Flights API (D27). -->
-    <string name="status_ready_finding">Finding fares… Search opens %1$s in your browser.</string>
-    <string name="status_ready_fare">From %1$s. Search opens %2$s in your browser.</string>
-    <string name="status_ready_fare_level">From %1$s, %2$s. Search opens %3$s in your browser.</string>
+    <!-- Fares from SerpApi's Google Flights API (D27), shown by Search flights in the fares window (D28). -->
+    <string name="status_ready_fares">Ready. Search shows fares from Google Flights.</string>
+    <string name="status_finding">Finding fares…</string>
+    <string name="status_fares">From %1$s. Choose a flight to open it.</string>
+    <string name="status_fares_level">From %1$s, %2$s. Choose a flight to open it.</string>
+    <string name="status_fares_none">No fares found for this trip.</string>
+    <string name="status_fares_failed">Couldn\'t load fares. Try Search again.</string>
     <string name="fare_level_low">a low price</string>
     <string name="fare_level_typical">a typical price</string>
     <string name="fare_level_high">a high price</string>
+    <string name="fares_caption">%1$s → %2$s · %3$s</string>
     <string name="fares_round_trip">Round-trip prices</string>
     <string name="fares_one_way">One-way prices</string>
     <string name="fares_from">From %1$s</string>
+    <string name="fares_from_level">From %1$s, %2$s</string>
     <string name="fares_finding">Finding fares…</string>
     <string name="fares_none">No fares found</string>
+    <string name="fares_none_detail">Google Flights has no fares for this trip right now.</string>
+    <string name="fares_failed">Couldn\'t load fares</string>
+    <string name="fares_failed_key">The fares service didn\'t accept GlobeHop\'s key.</string>
+    <string name="fares_failed_limit">GlobeHop has used up its fare searches for now.</string>
+    <string name="fares_failed_network">Couldn\'t reach the fares service. Check the connection.</string>
+    <string name="fares_failed_service">The fares service didn\'t answer as expected.</string>
+    <string name="fares_open_provider">Open %1$s</string>
+    <string name="fares_idle">Search flights to see fares here.</string>
+    <string name="fare_open">Open this flight</string>
     <string name="fare_nonstop">Nonstop</string>
     <plurals name="fare_stops">
         <item quantity="one">%1$d stop</item>
@@ -127,5 +141,5 @@
     <string name="fare_duration_hm">%1$d h %2$d m</string>
     <string name="fare_duration_m">%1$d m</string>
     <string name="route_price">from %1$s</string>
-    <string name="credit_fares">Fares: Google Flights, through SerpApi</string>
+    <string name="credit_fares">Fares: Google Flights, through SerpApi. Airline logos: Google</string>
 </resources>

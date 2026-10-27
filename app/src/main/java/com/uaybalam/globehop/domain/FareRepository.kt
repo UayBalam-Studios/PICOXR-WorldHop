@@ -1,10 +1,10 @@
 package com.uaybalam.globehop.domain
 
-import com.uaybalam.globehop.core.config.FareConfig
 import com.uaybalam.globehop.core.fares.FareCache
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.fares.FareResult
 import com.uaybalam.globehop.core.trip.TripCheck
+import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripRules
 import com.uaybalam.globehop.data.fares.FareFailure
 import com.uaybalam.globehop.data.fares.FareResponse
@@ -13,24 +13,24 @@ import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-/** What SearchWindow and the globe show of the fares (D27). */
+/** What SearchWindow, the fares window and the globe show of the fares (D27, D28). */
 sealed interface FareState {
-    /** No source (no key): nothing about fares shows. */
+    /** No source (no key): Search flights opens the browser, and nothing about fares shows. */
     data object Off : FareState
 
-    /** The trip isn't ready, so there's nothing to price. */
+    /** Nothing searched for the trip as it stands. */
     data object Idle : FareState
 
     data class Loading(val query: FareQuery) : FareState
@@ -41,10 +41,11 @@ sealed interface FareState {
 }
 
 /**
- * Fares for the trip (D27). Once the trip passes TripRules and stays the same for FETCH_DEBOUNCE_MS, its query is
- * served from the cache (CACHE_TTL_MS) or searched in [source] off the main thread; a trip change drops the search in
- * flight. Without a source (no key) the fares stay [FareState.Off]. Logs `fares_requested`, `fares_ready`,
- * `fares_failed` and `fares_skipped`. Debug builds swap the source ([use]) and skip the cache ([refresh]). Main thread.
+ * The trip's fares (D27), searched when Search flights asks (D28). [search] serves the trip's query from the cache
+ * (CACHE_TTL_MS) or searches the source off the main thread, and a new search drops the one in flight. Once the trip no
+ * longer matches the one searched, the fares go back to [FareState.Idle] and [cleared] closes the fares window. Without
+ * a source (no key) they stay [FareState.Off]. Logs `fares_requested`, `fares_ready`, `fares_failed`, `fares_cleared`
+ * and `fares_skipped`. Debug builds swap the source ([use]) and search again past the cache ([refresh]). Main thread.
  */
 class FareRepository(
     private val trip: TripRepository,
@@ -53,60 +54,84 @@ class FareRepository(
     source: FareSource?,
     private val locale: () -> Locale = Locale::getDefault,
 ) {
-    private val sources = MutableStateFlow(source)
-    private val refreshes = MutableStateFlow(0)
     private val cache = FareCache()
-    private var servedRefresh = 0
+    private var searchJob: Job? = null
+
+    /** The source searches go to; null when the fares are off. */
+    var source: FareSource? = source
+        private set
 
     private val _state = MutableStateFlow<FareState>(if (source == null) FareState.Off else FareState.Idle)
     val state: StateFlow<FareState> = _state.asStateFlow()
 
-    /** The source searches go to; null when the fares are off. */
-    val source: FareSource? get() = sources.value
+    private val _cleared = MutableSharedFlow<String>(extraBufferCapacity = CLEARED_BUFFER)
+
+    /** Each clearing's reason (`trip_changed`, or `debug` when the source changes); the fares window closes. */
+    val cleared: SharedFlow<String> = _cleared
 
     fun start() {
-        if (sources.value == null) GhLog.evt("fares_skipped", "reason" to "no_key")
-        val queries =
-            trip.state
-                .map { draft -> draft.takeIf { TripRules.check(it, clock.today()) == TripCheck.Ready } }
-                .map { ready -> ready?.let { FareQuery.of(it, locale()) } }
-                .distinctUntilChanged()
+        if (source == null) GhLog.evt("fares_skipped", "reason" to "no_key")
         scope.launch {
-            combine(queries, sources, refreshes, ::Triple).collectLatest { (query, source, refresh) ->
-                serve(query, source, refresh)
+            trip.state.map(::queryFor).distinctUntilChanged().collect { current ->
+                val searched = searched() ?: return@collect
+                if (current?.cacheKey != searched.cacheKey) clear(REASON_TRIP)
             }
         }
+    }
+
+    /** Search flights (D28): the fares for [draft], which passed TripRules, from the cache or a search. */
+    fun search(draft: TripDraft) {
+        val source = source ?: return
+        val query = queryFor(draft) ?: return
+        begin(query, source, force = false)
+    }
+
+    /** Debug builds: the last search again, past the cache. */
+    fun refresh() {
+        val source = source ?: return
+        searched()?.let { begin(it, source, force = true) }
     }
 
     /** Debug builds: searches go to [source] from now on (null turns the fares off), with an empty cache. */
     fun use(source: FareSource?) {
         cache.clear()
-        sources.value = source
+        this.source = source
+        if (searched() != null) clear(REASON_DEBUG) else _state.value = idle()
     }
 
-    /** Debug builds: searches the current trip again, past the cache. */
-    fun refresh() {
-        refreshes.value += 1
+    private fun begin(query: FareQuery, source: FareSource, force: Boolean) {
+        searchJob?.cancel()
+        searchJob = scope.launch { serve(query, source, force) }
     }
 
-    private suspend fun serve(query: FareQuery?, source: FareSource?, refresh: Int) {
-        if (source == null) {
-            _state.value = FareState.Off
-            return
+    private fun queryFor(draft: TripDraft): FareQuery? =
+        draft.takeIf { TripRules.check(it, clock.today()) == TripCheck.Ready }?.let { FareQuery.of(it, locale()) }
+
+    /** The query of the fares on show, or null when none are. */
+    private fun searched(): FareQuery? =
+        when (val state = _state.value) {
+            is FareState.Loading -> state.query
+            is FareState.Ready -> state.query
+            is FareState.Failed -> state.query
+            FareState.Idle, FareState.Off -> null
         }
-        if (query == null) {
-            _state.value = FareState.Idle
-            return
-        }
-        val forced = refresh != servedRefresh
-        servedRefresh = refresh
-        val cached = if (forced) null else cache.get(query.cacheKey, clock.uptimeMs())
+
+    private fun idle(): FareState = if (source == null) FareState.Off else FareState.Idle
+
+    private fun clear(reason: String) {
+        searchJob?.cancel()
+        _state.value = idle()
+        GhLog.evt("fares_cleared", "reason" to reason)
+        _cleared.tryEmit(reason)
+    }
+
+    private suspend fun serve(query: FareQuery, source: FareSource, force: Boolean) {
+        val cached = if (force) null else cache.get(query.cacheKey, clock.uptimeMs())
         if (cached != null) {
             ready(query, cached, ms = 0, cached = true)
             return
         }
         _state.value = FareState.Loading(query)
-        delay(FareConfig.FETCH_DEBOUNCE_MS)
         val trip = query.link
         GhLog.evt(
             "fares_requested",
@@ -144,5 +169,11 @@ class FareRepository(
             "currency" to query.currency,
             "cached" to cached,
         )
+    }
+
+    private companion object {
+        const val REASON_TRIP = "trip_changed"
+        const val REASON_DEBUG = "debug"
+        const val CLEARED_BUFFER = 4
     }
 }

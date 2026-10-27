@@ -226,8 +226,9 @@ class BoundsTest {
         for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
             for ((from, to) in longest) {
                 val arc = RouteArcBuilder.arc(from, to, geometry)
-                // A long label ("SFO → SIN · 13,582 km") at 150%, under a long fare ("from MX$123,456", D27).
-                val price = LabelRequest("route_price", LabelKind.ROUTE, 9.0, arc.midpoint)
+                // A long label ("SFO → SIN · 13,582 km") at 150%, under a long fare with its code ("from MX$123,456
+                // MXN", D27, D28).
+                val price = LabelRequest("route_price", LabelKind.ROUTE, 12.0, arc.midpoint)
                 val route = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 11.0, arc.midpoint), arc.heightM, price)
                 val labels = LabelPlanner.planL0(null, null, geometry, labelScale = 1.5, route = route)
                 val cell = AtlasCell(0f, 0f, 1f, 1f)
