@@ -1564,6 +1564,24 @@ Their choices:
 
 The live search took 185 ms. SerpApi served it from its cache: the result came from an identical search made at 21:50 UTC, before this run, so the re-check cost nothing.
 
+#### Prices with their currency (the human's request, 2026-10-27)
+- **The change.** `FareFormat.money` now writes the currency's code after the amount, so a bare "$" can't be taken for another dollar or the Mexican peso:
+  - "$142 USD", "MX$2,345 MXN", and "$2,345 MXN" in Spanish (Mexico), where the peso is a bare "$";
+  - a locale that already writes the code doesn't get it twice: "CHF99", and "USD4,359" in Spanish (Mexico).
+
+  A no-break space keeps the code with the number.
+- **Where it shows:** the status line, the fares window's header and rows, and the globe's "from $…" label. All of them format through `FareFormat.money`.
+- **Tests and checks:**
+  - `FareFormatTest` now has 4 tests.
+  - BoundsTest's fare label grew from 9 to 12 em ("from MX$123,456 MXN"), and it still stays inside the volume.
+  - BUILD SUCCESSFUL. All 292 tests pass. Lint shows 0 errors and 48 warnings, as before. The design-style verifier passes, 0/0.
+
+| Check | Result | Evidence (docs/evidence/fares-window/) |
+| --- | --- | --- |
+| Fake fares | The status line reads "From $142 USD, a low price. Choose a flight to open it.". The window's header reads "From $142 USD, a low price", and its rows "$142 USD", "$231 USD", "$231 USD" and "$158 USD" | 14_currency.png, 14_currency_run.txt |
+| The globe | With the window closed and the fares kept, the route label reads "TIJ → EDI · 5,197 mi" over "from $142 USD". It's blurry at the emulator camera's distance | 15_currency_globe_label.png |
+| Errors | Empty crash buffer; no GlobeHop, StrictMode or NetworkOnMainThread lines | — |
+
 #### Deviations and findings
 - **Name.** The link builder is `GoogleFlightsItinerary`, not the plan's `GoogleFlightsLink`, because Phase 2's `GoogleFlightsLinkTest` already tests the `q=` links.
 - **The emulator's view.** The right of the bar is out of the emulator camera's view, so the captures used DBG `fares_spot default`. The headset checks the real spot.
