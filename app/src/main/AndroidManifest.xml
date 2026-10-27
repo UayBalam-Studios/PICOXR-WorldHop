@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- D27: fares from SerpApi (data/fares) need the network; nothing else in the app does. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- FR-07: makes browsers visible to resolveActivity, so link EVTs can name the handler. Not a permission. -->
     <queries>
         <intent>

@@ -2,6 +2,7 @@ package com.uaybalam.globehop.platform
 
 import android.app.Application
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.uaybalam.globehop.BuildConfig
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
@@ -9,12 +10,14 @@ import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
+import com.uaybalam.globehop.data.fares.SerpApiFareSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
+import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
@@ -61,6 +64,15 @@ class AppContainer(val app: Application) {
         return side
     }
 
+    /** Fares from SerpApi's Google Flights API (D27), off when the build has no key. Debug builds swap in a fake. */
+    val fares =
+        FareRepository(
+            trip = tripRepository,
+            clock = clock,
+            scope = mainScope,
+            source = BuildConfig.SERPAPI_API_KEY.takeIf { it.isNotEmpty() }?.let(::SerpApiFareSource),
+        )
+
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()
     val searchCoordinator = SearchCoordinator(tripRepository, recents, settings.state, clock) { linkOpener }
@@ -73,11 +85,12 @@ class AppContainer(val app: Application) {
     var launchHandled = false
 
     /**
-     * Startup, called after the debug hooks are installed (a debug build may fix today's date): the saved trip is
-     * restored as soon as trip.json is read (FR-19); once the airports load, codes they lack are cleared and the
-     * globe faces the From airport or the default focus (SP-09, FR-21).
+     * Startup, called after the debug hooks are installed (a debug build may fix today's date): the fares start
+     * following the trip (D27); the saved trip is restored as soon as trip.json is read (FR-19); once the airports
+     * load, codes they lack are cleared and the globe faces the From airport or the default focus (SP-09, FR-21).
      */
     fun start() {
+        fares.start()
         mainScope.launch {
             tripRepository.restore()
             val ready = airports.state.first { it !is AirportsState.Loading } as? AirportsState.Ready ?: return@launch

@@ -75,6 +75,21 @@ class LabelPlannerTest {
         assertEquals(listOf(LabelKind.ROUTE), LabelPlanner.planL0(null, null, geometry, route = route).map { it.request.kind })
     }
 
+    @Test
+    fun theFareSitsAcrossTheArcFromTheRouteLabel() {
+        // D27: "TIJ → CUN · 3,235 km" north of the arc and "from $142" south of it, in the same tangent plane.
+        val arc = RouteArcBuilder.arc(TestData.airport("TIJ").latLon, TestData.airport("CUN").latLon, geometry)
+        val price = LabelRequest("route_price", LabelKind.ROUTE, 5.0, arc.midpoint)
+        val withFare = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 11.0, arc.midpoint), arc.heightM, price)
+        val labels = LabelPlanner.planL0(null, null, geometry, route = withFare)
+        assertEquals(listOf("route", "route_price"), labels.map { it.request.key })
+        val (route, fare) = labels
+        val step = fare.center - route.center
+        assertEquals(-(route.heightM + 2 * 0.002), step dot route.up, 1e-9)
+        assertEquals(0.0, step dot route.right, 1e-9)
+        assertEquals(route.center dot GlobeMath.unit(arc.midpoint), fare.center dot GlobeMath.unit(arc.midpoint), 1e-9)
+    }
+
     // Caps (Phase 4): IATA labels around busy foci, and across the date line.
     private val capFoci = listOf("JFK", "LHR", "HND", "NAN").map { TestData.airport(it).latLon }
 

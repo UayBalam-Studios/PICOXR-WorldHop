@@ -11,7 +11,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | 4 — Zoom levels, all airports & labels | Done on the emulator (2026-10-25). Every level, tap-to-zoom, "Zoom in here", pans, scales, the busy rule and the idle spin pass the DBG checks with no crash; cap builds take 177–937 ms on the emulator against PERF-03's 300 ms, whose gate is the headset's. The headset checks pinches, readability and the perf gate |
 | 5 — Earth imagery & route | Done on the emulator (2026-10-25). Blue Marble tiles at every level, the TIJ → CUN arc, plane and label, the route rules and reduce motion pass the DBG checks with no crash. Two fixes came from the emulator: no decoded-tile cache (D23) and one globe texture (D26). Memory peaks at baseline + 82.5 MiB. Timings await an unlocked Mac and the headset, which also checks the imagery, the route's look and the perf gate |
 | Zoom-3D prototype (branch `zoom-3d`) | Merged into `main` by the human (PR #1, 2026-10-26). Iteration 2: every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live |
-| Search bar fidelity pass (branch `search-ui-fidelity`) | Checked on the emulator (2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
+| Search bar fidelity pass (branch `search-ui-fidelity`) | Merged into `main` by the human (PR #2, 2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
+| Fares from SerpApi (branch `fares-serpapi`) | Built and checked on the emulator (2026-10-26), first with fake fares, then with live fares for the human's trip (3 searches): the status line, a fares panel beside the bar and a fare label on the globe. The headset checks the look and that the fares match Google Flights |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1309,3 +1310,132 @@ Afterwards the human's trip (TIJ → MAD, Dec 10, no return) was restored exactl
 
 #### Next
 Say "commit" to commit this on `search-ui-fidelity`. Phase 6 follows.
+
+## Fares from SerpApi (branch `fares-serpapi`, 2026-10-26)
+
+#### Why
+The human asked whether GlobeHop could use information from the flight search.
+- PICO Browser can't give anything back to another app. On the emulator, PICO Browser 5.0.0 offers no Custom Tabs service ("No services found"), and Android keeps its pages private to it.
+- Scraping a results page in our own WebView would break the providers' terms.
+
+So the human chose SerpApi's Google Flights API. Their decisions:
+- show the trip's fares first;
+- in all builds;
+- fetched once the trip is ready;
+- with the key in an env file for now.
+
+#### D27. Fares from SerpApi (the human's decision, 2026-10-26)
+- **GlobeHop shows fares for a ready trip:**
+  - the cheapest fare and Google's price level in the status line;
+  - the best itineraries in a panel beside the bar;
+  - "from $…" across the arc from the route label.
+
+  Search flights still opens the browser to book.
+- **It overrides parts of the PRD** (the PRD file stays unchanged, as with D1–D26):
+  - principle 3 and D-06: GlobeHop now fetches and shows fares;
+  - D-23 and DATA-07: network code now lives in `data/fares`;
+  - D-29 and PRIV-01: release builds now request INTERNET, the only permission they ask for;
+  - PRIV-02/03: a ready trip's airports, dates and passengers go to SerpApi, as the About text now says, with a fares credit line;
+  - §5.6's network budget ("0 requests from app code"): one request per new ready trip.
+- **The key** comes from the git-ignored `.env` (`SERPAPI_API_KEY=…`), or else the environment, into `BuildConfig.SERPAPI_API_KEY`.
+  - An empty key turns the fares off.
+  - The key is compiled into the APK. A build that leaves the human's machine needs a small server in front of SerpApi first.
+- **Budget.** The free plan has 250 searches a month (50 an hour). GlobeHop spends one search per new ready trip: airports, dates, passengers, trip type and locale. It waits FETCH_DEBOUNCE_MS (1 s) first, then serves repeats from a 1-hour cache. SerpApi's own 1-hour cache is free too.
+
+#### Done
+- **`:core/fares`:**
+  - **`FareQuery`:** a ready trip plus the locale's currency (USD fallback), `hl` and `gl`, and a cache key.
+  - **`SerpApiFlights`:**
+    - the URL;
+    - `redacted` for logs;
+    - `parse`: best flights first, then the others, at most 8, plus `price_insights`. Missing fields read as absent, SerpApi's `error` is kept, and an unreadable body throws.
+  - **`FareCache`:** time-to-live and a size limit.
+  - **`FareFormat.money`:** whole units in the query's currency.
+  - **`config/FareConfig`.**
+  - No new dependency: `:core`'s kotlinx-serialization-json and the JDK's `HttpURLConnection`.
+- **`:app`:**
+  - **`data/fares`:** `FareSource`, `FareResponse`, `FareFailure` and `SerpApiFareSource`. The source maps 401, 429, other HTTP codes, timeouts, offline, unreadable bodies and API errors to failures, and the key is never logged.
+  - **`domain/FareRepository`:** follows the trip, debounces, caches and fetches on `Dispatchers.IO`. A trip change drops the search in flight. Its `StateFlow<FareState>` is Off, Idle, Loading, Ready or Failed.
+  - **The status line** reads "Finding fares…", then "From $142, a low price. Search opens Google Flights in your browser.". When fares are off or failed, it keeps the plain Ready line.
+  - **`FaresPanel`:** a SpatialUI `Subwindow` on the left of the bar.
+    - A header shows "Round-trip prices" or "One-way prices" and "From $142", with a progress indicator while loading.
+    - Each row is a `ListItem`: "Volaris · Nonstop", "8:05 AM – 2:40 PM · 3 h 35 m" ("+1" for an arrival the next day), then the price.
+  - **The globe:** `RouteMarker.price` becomes a second label, "from $142", which `LabelPlanner` mirrors across the arc from the route label.
+  - **The manifests:** INTERNET moved from the debug manifest into the main one. `.env` is git-ignored, and `buildFeatures.buildConfig` is on.
+  - **Debug:** `FakeFareSource` returns three made-up itineraries. DBG `fares fake|real|refresh`, and `state` adds `fares fare_lowest`.
+- **Tests:**
+  - SerpApiFlightsTest (10) reads a hand-made fixture with the documented fields (`core/src/test/resources/serpapi/google_flights_tij_cun.json`) and a trimmed live response (`google_flights_lax_kul_live.json`, from the live check);
+  - FareQueryTest (4), FareCacheTest (3), FareFormatTest (2);
+  - LabelPlannerTest gained the fare label's placement, and BoundsTest the fare label with the longest routes at 150%.
+- **Build and checks:**
+  - BUILD SUCCESSFUL, debug and release, and all 281 tests in 48 classes pass.
+  - `:app:lintDebug` has 0 errors, with its 48 warnings unchanged.
+  - The design-style verifier passes, 0/0.
+  - The debug APK is 62.5 MB.
+  - The release manifest requests INTERNET. It also declares AndroidX's signature permission for its own non-exported receivers, which isn't a request to the user.
+
+#### Emulator verification: fake fares
+`emulator-5554`, at 2 FPS. The test used the human's own trip, unchanged: LAX → KUL, Dec 16–25, 2 passengers. There was no `.env` yet.
+
+| Check | Result | Evidence (docs/evidence/fares/) |
+| --- | --- | --- |
+| No key | `fares_skipped reason=no_key`; the bar shows the plain Ready line | 01_fake_fares.txt |
+| Fake fares | DBG `fares fake` → `fares_requested from=LAX to=KUL dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD` → `fares_ready count=3 lowest=142 level=low`; `state … fares=ready fare_lowest=142` | 01_fake_fares.txt |
+| Status line | "From $142, a low price. Search opens Google Flights in your browser." | 02_bar_fake.png |
+| Panel | Header and rows render ("Round-trip prices", "From $142", "Volaris · Nonstop", times and prices). The emulator's camera shows the left side only in part | 02_bar_fake.png, 03_panel_rows.png |
+| Globe | "LAX → KUL · 8,500 mi" north of the arc, "from $142" south of it | 04_route_fare_label.png |
+| Refresh and off | `fares refresh` searches again past the cache; `fares real` with no key → `fares=off` | 01_fake_fares.txt |
+| Errors | Empty crash buffer; no GlobeHop, StrictMode or network-on-main lines | 99_errors.txt |
+
+#### Emulator verification: live fares (2026-10-26)
+The human put their key in `.env`, and the debug APK was rebuilt with it and installed. It was the same trip: LAX → KUL, round trip, Dec 16–25, 2 passengers.
+- **Searches spent: 3.** Two later re-reads with curl, for the fixture and the passenger check below, came from SerpApi's cache and cost nothing: each response's `created_at` was minutes old.
+
+| Check | Result | Evidence (docs/evidence/fares/) |
+| --- | --- | --- |
+| Live search | At launch: `fares_requested from=LAX to=KUL dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD` → `fares_ready ms=6732 count=8 lowest=2963 level=- currency=USD cached=false` | 05_live_fares.txt |
+| Status line and panel | The status line reads "From $2,963. Search opens Google Flights in your browser.", with no price level: this route came without `price_insights`. The panel's rows (only part is in view) start with China Eastern and Shanghai Airlines at $2,963, then $4,553 and $4,604 | 06_bar_live.png |
+| A new search | DBG `pax 1` → `fares_ready ms=4211 count=8 lowest=1661 cached=false` | 05_live_fares.txt |
+| The cache | DBG `pax 2` → `fares_ready ms=0 count=8 lowest=2963 cached=true`, with no request | 05_live_fares.txt |
+| One way | DBG `trip oneway` → `fares_requested … ret=- pax=2 type=ONE_WAY` → `fares_ready ms=1613 count=8 lowest=2466 cached=false` | 05_live_fares.txt |
+| Back to the trip | Switching to one way clears the return date (TripReducer). So after DBG `trip round` the trip wasn't ready until DBG `dates "2026-12-16 2026-12-25"` → `cached=true`. The human's trip is as it was | 05_live_fares.txt |
+| Wrong key | A curl request with a wrong key gets HTTP 401 and `{"error": "Invalid API key…"}`. From the code, `SerpApiFareSource` maps that to `fares_failed reason=http_401`; the app wasn't rebuilt with a wrong key to show it | — |
+| The key stays private | No line of the app log (650 lines) holds the key or names serpapi.com. No tracked or unignored file holds the key, and git ignores `.env` (`.gitignore:13`) | 07_live_errors.txt |
+| Errors | Empty crash buffer; no GlobeHop, StrictMode, NetworkOnMainThread or ANR lines | 07_live_errors.txt |
+
+#### Deviations and findings
+- **Panel side.** The emulator placed a `Subwindow` with the default placement on the bar's right, though the knowledge base says the default is left for left-to-right layouts. Settings opens on the right, so the panel asks for `SubwindowPlacement.Left`.
+- **Fare label.** Stacked above the route label, the fare label left the PANEL-mode volume (BoundsTest: the antipodal route at focus (−70, −45)). Mirrored across the arc, every case fits.
+- **Rows don't respond to taps.** Booking a specific itinerary would need SerpApi's `booking_token` calls (more searches). Search flights opens the whole search in the browser instead.
+- **One price list.** A round trip shows outbound flights priced for the whole trip. The return legs would need `departure_token` calls.
+- **Live answers** (the two LAX → KUL responses, for 2 adults and for 1):
+  - **A fare is for the whole party.** SerpApi passes on Google's price for all passengers.
+    - 13 itineraries had a price in both responses. 8 cost exactly twice as much for 2 adults; the rest cost 1.78–2.12 times as much.
+    - So "From $2,963" for 2 travelers is the total for both, $1,481.50 each. The same China Eastern flights cost $1,661 for one traveler.
+  - **No price insights for this route,** in either response. That gives `level=-`, and the status line has no "a low price".
+  - **Round-trip itineraries carry `departure_token`,** not `booking_token`, as the one-price-list note expects.
+  - **Order.** Both responses list 3–4 best flights, then the other flights by price, cheapest first. So the 8 rows kept included the cheapest fare, and "From" matched the lowest of all the response's itineraries (15 and 14).
+  - **Search time:** 1.6–6.7 s, well inside READ_TIMEOUT_MS (30 s).
+
+#### Known issues
+- **The key is in the APK.** That's fine while nothing is distributed. A server must hide it before any release.
+- **Fixtures.** `google_flights_lax_kul_live.json` is a trimmed live response: 3 best and 2 other itineraries, tokens trimmed, no key or endpoint URLs. The hand-made fixture stays for `price_insights` and a missing price.
+- **The total isn't labeled.** A fare for 2 or more travelers is the total for all of them, and neither the status line, the panel nor the globe label says so.
+- **"From" without price insights** is the cheapest of the 8 rows kept. In the live responses the cheapest was among them, but a response in another order could hide a cheaper fare past row 8.
+- **Fake times aren't real:** the fake source's arrival times ignore time zones.
+
+#### Human steps
+- [x] **Add the key.** The human added `.env` on 2026-10-26, and the debug build was rebuilt with it.
+- [x] **Live check on the emulator** (2026-10-26, 3 searches; see Emulator verification: live fares):
+  - a ready trip → `fares_ready`;
+  - the same trip again → `cached=true`;
+  - another passenger count → a new search;
+  - one way → `type=ONE_WAY` (`type=2` in the request).
+- [ ] **On the headset:**
+  - the fares match Google Flights in the browser for the same trip;
+  - the panel reads well beside the bar;
+  - "from $…" is readable on the globe.
+- [ ] **The SerpApi dashboard:** it shows the live check's 3 searches (cached re-reads are free), plus any trips you've made ready since.
+
+#### Next
+The live check passed. Say "commit" to commit on `fares-serpapi`. Open question for the human: should the fare name the party when there's more than one traveler, as in "From $2,963 for 2"?

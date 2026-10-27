@@ -65,6 +65,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         from?.let { texts[KEY_FROM] = String.format(fromFormat, it.iata) }
         to?.let { texts[KEY_TO] = String.format(toFormat, it.iata) }
         route?.let { texts[KEY_ROUTE] = it.text }
+        route?.price?.let { texts[KEY_ROUTE_PRICE] = it }
         val (plan, built) =
             MeshFactory.offMain {
                 val plan = plan(frame, index, from, to, route, texts, labelScale)
@@ -124,7 +125,10 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
 
         if (!frame.isCap) {
             val routeLabel =
-                route?.let { RouteLabel(LabelRequest(KEY_ROUTE, LabelKind.ROUTE, atlas.widthEm(it.text), it.midpoint), it.apexM) }
+                route?.let {
+                    val price = it.price?.let { text -> LabelRequest(KEY_ROUTE_PRICE, LabelKind.ROUTE, atlas.widthEm(text), it.midpoint) }
+                    RouteLabel(LabelRequest(KEY_ROUTE, LabelKind.ROUTE, atlas.widthEm(it.text), it.midpoint), it.apexM, price)
+                }
             val fromLabel = request(KEY_FROM, LabelKind.FROM, from)
             val toLabel = request(KEY_TO, LabelKind.TO, to)
             return LabelPlan(LabelPlanner.planL0(fromLabel, toLabel, geometry, labelScale, routeLabel), dropped = 0)
@@ -161,6 +165,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         const val KEY_FROM = "from"
         const val KEY_TO = "to"
         const val KEY_ROUTE = "route"
+        const val KEY_ROUTE_PRICE = "route_price"
         const val MESH_NAME = "labels"
     }
 }

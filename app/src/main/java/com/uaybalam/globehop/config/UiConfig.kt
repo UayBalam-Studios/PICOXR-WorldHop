@@ -35,6 +35,10 @@ object UiConfig {
     /** How far the panel sits in front of SearchWindow: the design guideline's depth for an Augment before its window. */
     val DATES_PANEL_LIFT = 16.dp
 
+    // The fares panel (D27): a Subwindow beside SearchWindow
+    val FARES_PADDING = 20.dp
+    val FARES_GAP = 8.dp
+
     // Suggestions (UI-02, SP-07) and the candidate list (UI-08)
     val POPUP_OFFSET = 8.dp
     val SUGGESTIONS_WIDTH = 520.dp

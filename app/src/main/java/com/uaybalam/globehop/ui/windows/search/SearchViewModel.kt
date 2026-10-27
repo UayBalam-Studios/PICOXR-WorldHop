@@ -20,6 +20,7 @@ import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripRules
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
@@ -61,6 +62,9 @@ class SearchViewModel(private val app: AppContainer) {
     val globeOpen: StateFlow<Boolean> = app.globeSession.open
     val failedUrl: StateFlow<String?> = app.searchCoordinator.failedUrl
     val globeMessages: SharedFlow<GlobeMessage> = app.globeSession.messages
+
+    /** The trip's fares (D27), for the status line and the fares panel. */
+    val fares: StateFlow<FareState> = app.fares.state
 
     private val _typing = MutableStateFlow<Typing?>(null)
     val typing: StateFlow<Typing?> = _typing.asStateFlow()

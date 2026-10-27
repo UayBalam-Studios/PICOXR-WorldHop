@@ -1,0 +1,42 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT fares_skipped reason=no_key
+EVT airport_selected field=FROM iata=LAX source=restore
+EVT airport_selected field=TO iata=KUL source=restore
+EVT trip_restored from=LAX to=KUL dep=2026-12-16 ret=2026-12-25 cleared=false
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=713
+EVT globe_focus lat=33.943 lon=-118.408 reason=default
+EVT route_shown from=LAX to=KUL km=14162.72
+EVT globe_focus lat=43.139 lon=157.425 reason=route
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=2189
+EVT globe_open_requested reason=launch
+EVT globe_opened ms=1395
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=205
+EVT probe_mesh_thread main_ms=46.64 mesh_ms=1574.10 texture_ms=983.21 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=7377 tris=23284 textures=1
+EVT plane_loaded ms=22 thread=io
+EVT plane_started
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT fares_requested from=LAX to=KUL dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD
+EVT fares_ready ms=3 count=3 lowest=142 level=low currency=USD cached=false
+EVT labels_planned level=0 count=4 dropped=0
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=LAX to=KUL active=TO trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=43.139 lon=157.425 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-26 frame_probe=false hover=false blend=false fares=ready fare_lowest=142
+EVT debug_cmd cmd=fares arg=refresh
+EVT debug_fares action=refresh
+EVT fares_requested from=LAX to=KUL dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD
+EVT fares_ready ms=1 count=3 lowest=142 level=low currency=USD cached=false
+EVT labels_planned level=0 count=3 dropped=0
+EVT debug_cmd cmd=fares arg=real
+EVT debug_fares action=real
+EVT labels_planned level=0 count=4 dropped=0
+EVT labels_planned level=0 count=3 dropped=0
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=LAX to=KUL active=TO trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=43.139 lon=157.425 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-26 frame_probe=false hover=false blend=false fares=off fare_lowest=-

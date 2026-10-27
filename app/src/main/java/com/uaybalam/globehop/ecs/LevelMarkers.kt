@@ -8,8 +8,11 @@ import com.uaybalam.globehop.core.settings.LabelScale
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The route's label at L0 (FR-17): [text] ("TIJ → CUN · 3,235 km") over the arc's [midpoint], [apexM] high. */
-data class RouteMarker(val text: String, val midpoint: LatLon, val apexM: Double)
+/**
+ * The route's label at L0 (FR-17): [text] ("TIJ → CUN · 3,235 km") over the arc's [midpoint], [apexM] high, and the
+ * trip's fare across the arc ([price], "from $142", D27) once it's in.
+ */
+data class RouteMarker(val text: String, val midpoint: LatLon, val apexM: Double, val price: String? = null)
 
 /**
  * One level's markers in [frame] (FR-13 to FR-15): the dots, the From/To pins and the labels, kept in step with
