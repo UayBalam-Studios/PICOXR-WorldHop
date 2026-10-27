@@ -1,0 +1,99 @@
+{
+  "search_metadata": {
+    "id": "fixture",
+    "status": "Success",
+    "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "TIJ",
+    "arrival_id": "CUN",
+    "outbound_date": "2026-12-10",
+    "return_date": "2026-12-17",
+    "currency": "USD",
+    "hl": "en",
+    "gl": "us"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": { "name": "General Abelardo L. Rodríguez International Airport", "id": "TIJ", "time": "2026-12-10 08:05" },
+          "arrival_airport": { "name": "Cancún International Airport", "id": "CUN", "time": "2026-12-10 14:40" },
+          "duration": 215,
+          "airplane": "Airbus A320neo",
+          "airline": "Volaris",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png",
+          "travel_class": "Economy",
+          "flight_number": "Y4 940"
+        }
+      ],
+      "total_duration": 215,
+      "price": 142,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png",
+      "booking_token": "fixture-1"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": { "name": "General Abelardo L. Rodríguez International Airport", "id": "TIJ", "time": "2026-12-10 06:00" },
+          "arrival_airport": { "name": "Mexico City International Airport", "id": "MEX", "time": "2026-12-10 11:55" },
+          "duration": 175,
+          "airline": "Aeromexico",
+          "flight_number": "AM 151"
+        },
+        {
+          "departure_airport": { "name": "Mexico City International Airport", "id": "MEX", "time": "2026-12-10 13:10" },
+          "arrival_airport": { "name": "Cancún International Airport", "id": "CUN", "time": "2026-12-10 16:35" },
+          "duration": 145,
+          "airline": "Aeromexico",
+          "flight_number": "AM 503"
+        }
+      ],
+      "layovers": [{ "duration": 75, "name": "Mexico City International Airport", "id": "MEX" }],
+      "total_duration": 395,
+      "price": 231,
+      "type": "Round trip",
+      "booking_token": "fixture-2"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": { "name": "General Abelardo L. Rodríguez International Airport", "id": "TIJ", "time": "2026-12-10 13:20" },
+          "arrival_airport": { "name": "Cancún International Airport", "id": "CUN", "time": "2026-12-10 19:55" },
+          "duration": 215,
+          "airline": "Viva",
+          "flight_number": "VB 1520"
+        }
+      ],
+      "total_duration": 215,
+      "price": 158,
+      "type": "Round trip",
+      "booking_token": "fixture-3"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": { "name": "General Abelardo L. Rodríguez International Airport", "id": "TIJ", "time": "2026-12-10 22:45" },
+          "arrival_airport": { "name": "Cancún International Airport", "id": "CUN", "time": "2026-12-11 05:20" },
+          "duration": 215,
+          "airline": "Volaris",
+          "flight_number": "Y4 948",
+          "overnight": true
+        }
+      ],
+      "total_duration": 215,
+      "type": "Round trip",
+      "booking_token": "fixture-4"
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 142,
+    "price_level": "low",
+    "typical_price_range": [180, 260],
+    "price_history": [[1789689600, 199], [1789776000, 187]]
+  }
+}

@@ -36,6 +36,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
+| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -126,6 +127,25 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 **EVT additions to §5.7 (search bar pass).**
 - `dates_panel state=open|closed reason=ok|cancel`.
 - Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"` and `show_globe` (SearchWindow's button). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
+
+**Fares (D27, 2026-10-26).**
+- **Flow.** `domain/FareRepository` follows the trip. Once it's ready (TripRules) and unchanged for FareConfig.FETCH_DEBOUNCE_MS, the query (`core/fares/FareQuery`: the trip plus the locale's currency, `hl` and `gl`) is served from `FareCache` (1 h) or searched through `data/fares/SerpApiFareSource` on `Dispatchers.IO`. `core/fares/SerpApiFlights` builds the URL and parses the response.
+- **UI.**
+  - The status line leads with the fare when Ready.
+  - `FaresPanel` is a `Subwindow` on the bar's left. The emulator put the default placement on the right, despite the docs, and Settings opens there, so ask for `SubwindowPlacement.Left`.
+  - "from $…" mirrors the route label across the arc (`RouteLabel.price`). Stacked above it, it left the PANEL volume.
+- **EVT:**
+  - `fares_requested from to dep ret pax type currency`;
+  - `fares_ready ms count lowest level currency cached`;
+  - `fares_failed reason detail ms`, where reason is `http_401`, `http_429`, `http`, `timeout`, `offline`, `parse` or `api_error`;
+  - `fares_skipped reason=no_key`.
+- **Debug builds:** DBG `fares fake|real|refresh` (`debug_fares action`); `FakeFareSource` gives three made-up itineraries without spending searches. `state` adds `fares fare_lowest`.
+- **Live answers** (LAX → KUL, 2026-10-26):
+  - A price is Google's total for all passengers. Most itineraries cost exactly twice as much for 2 adults.
+  - Some routes come without `price_insights` (`level=-`).
+  - Round-trip itineraries carry `departure_token`. `other_flights` came sorted by price, cheapest first.
+  - The same query within the hour comes from SerpApi's cache, free; `search_metadata.created_at` shows when the original search ran.
+  - A wrong key gets HTTP 401 with an `error`.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -329,7 +349,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
-  - The app has no network code (only the debug WebView probe). Results open in the browser through `LinkOpener`.
+  - Network code lives only in `data/fares` (SerpApi, D27) and the debug WebView probe. Results still open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03).
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).

@@ -2,9 +2,6 @@
 <!-- Debug builds only: DBG commands via `am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop`. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- D-29 / PRIV-01: only the Phase 1 WebView probe needs the network. Release builds declare no permissions. -->
-    <uses-permission android:name="android.permission.INTERNET" />
-
     <application>
         <receiver
             android:name=".debug.DebugCommandReceiver"

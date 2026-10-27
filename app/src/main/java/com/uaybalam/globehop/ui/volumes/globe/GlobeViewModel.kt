@@ -1,13 +1,14 @@
 package com.uaybalam.globehop.ui.volumes.globe
 
 import com.pico.spatial.core.container.SpatialViewContent
-import com.uaybalam.globehop.R
 import com.pico.spatial.core.ecs.Entity
+import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.airports.DefaultFocus
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.globe.AutoSpin
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.GlobeEffect
@@ -24,6 +25,7 @@ import com.uaybalam.globehop.core.math.Vec3
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.TripAction
+import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.FlightRunner
 import com.uaybalam.globehop.domain.LevelRunner
 import com.uaybalam.globehop.ecs.CapGroup
@@ -39,6 +41,7 @@ import com.uaybalam.globehop.ecs.TapSample
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.DebugCommand
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,7 +59,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * GlobeVolume's state holder (one per open volume). It builds the globe with L0's markers, runs the session's level
@@ -141,7 +143,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Markers, 0, start.focus), airports.index)
                 l0Markers = markers
                 val trip = app.tripRepository.state.value
-                val route = session.view.value.route?.let { routeMarker(it, units()) }
+                val route = session.view.value.route?.let { routeMarker(it, units(), app.fares.state.value) }
                 triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale, route)
             }
             GhLog.evt(
@@ -177,7 +179,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
                 val units = app.settings.state.map { it.effectiveUnits(Locale.getDefault().country) }.distinctUntilChanged()
                 val currentRoute = session.view.map { it.route }.distinctUntilChanged()
-                val routeLabel = combine(currentRoute, units) { route, unit -> route?.let { routeMarker(it, unit) } }
+                val routeLabel =
+                    combine(currentRoute, units, app.fares.state) { route, unit, fares -> route?.let { routeMarker(it, unit, fares) } }
                 combine(airportPair, scale, routeLabel, ::Triple).collect { (pair, labelScale, route) ->
                     l0Markers?.show(pair.first, pair.second, labelScale, route)
                     director.cap?.markers?.show(pair.first, pair.second, labelScale)
@@ -346,12 +349,23 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         updateTicker()
     }
 
-    /** The route's label (FR-17, FR-22): "TIJ → CUN · 3,235 km" in [unit], over the arc's midpoint. */
-    private fun routeMarker(route: Route, unit: DistanceUnit): RouteMarker {
+    /**
+     * The route's label (FR-17, FR-22): "TIJ → CUN · 3,235 km" in [unit], over the arc's midpoint, and across the arc
+     * the trip's cheapest fare once [fares] has it for these two airports (D27).
+     */
+    private fun routeMarker(route: Route, unit: DistanceUnit, fares: FareState): RouteMarker {
         val number = Geo.formatNumber(route.km, unit, Locale.getDefault())
         val distance = app.app.getString(if (unit == DistanceUnit.MI) R.string.mi else R.string.km, number)
         val text = app.app.getString(R.string.route_label, route.from.iata, route.to.iata, distance)
-        return RouteMarker(text, route.midpoint, RouteArcBuilder.heightM(route.km, geometry))
+        return RouteMarker(text, route.midpoint, RouteArcBuilder.heightM(route.km, geometry), fareText(route, fares))
+    }
+
+    private fun fareText(route: Route, fares: FareState): String? {
+        val ready = fares as? FareState.Ready ?: return null
+        val trip = ready.query.link
+        if (trip.from != route.from.iata || trip.to != route.to.iata) return null
+        val cheapest = ready.result.cheapest ?: return null
+        return app.app.getString(R.string.route_price, FareFormat.money(cheapest, ready.query.currency, Locale.getDefault()))
     }
 
     private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)

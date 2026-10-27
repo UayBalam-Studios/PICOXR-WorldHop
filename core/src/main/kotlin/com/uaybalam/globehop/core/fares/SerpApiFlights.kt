@@ -1,0 +1,113 @@
+package com.uaybalam.globehop.core.fares
+
+import com.uaybalam.globehop.core.config.FareConfig
+import com.uaybalam.globehop.core.trip.TripType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
+
+/**
+ * SerpApi's Google Flights API (D27, serpapi.com/google-flights-api): the search URL for a [FareQuery], and the
+ * response read into a [FareResult]. A round trip's search lists outbound flights priced for the whole trip, so one
+ * call gives the fares; the return legs would need `departure_token` calls, which GlobeHop doesn't make.
+ */
+object SerpApiFlights {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
+    private val KEY_PARAM = Regex("([?&])api_key=[^&]*")
+
+    /** The search URL. [apiKey] comes last, and [redacted] masks it for logs. */
+    fun url(query: FareQuery, apiKey: String): String {
+        val trip = query.link
+        val params =
+            buildList {
+                add("engine" to FareConfig.ENGINE)
+                add("departure_id" to trip.from)
+                add("arrival_id" to trip.to)
+                add("outbound_date" to trip.departure.toString())
+                trip.returnDate?.let { add("return_date" to it.toString()) }
+                add("type" to if (trip.tripType == TripType.ROUND_TRIP) ROUND_TRIP else ONE_WAY)
+                add("adults" to trip.passengers.toString())
+                add("currency" to query.currency)
+                add("hl" to query.language)
+                if (query.country.isNotEmpty()) add("gl" to query.country)
+                add("api_key" to apiKey)
+            }
+        val encoded = params.joinToString("&") { (name, value) -> name + "=" + URLEncoder.encode(value, Charsets.UTF_8) }
+        return FareConfig.ENDPOINT + "?" + encoded
+    }
+
+    /** [url] with its key masked, for logs. */
+    fun redacted(url: String): String = url.replace(KEY_PARAM, "$1api_key=REDACTED")
+
+    /**
+     * The response [body]: the best flights first, then the others, at most MAX_OPTIONS, and `price_insights`. Missing
+     * fields read as absent; SerpApi's `error` goes to [FareResult.error].
+     *
+     * @throws IllegalArgumentException when [body] isn't a JSON object.
+     */
+    fun parse(body: String): FareResult {
+        val root =
+            runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+                ?: throw IllegalArgumentException("not a JSON object")
+        val insights = root.obj("price_insights")
+        return FareResult(
+            lowestPrice = insights?.int("lowest_price"),
+            priceLevel = insights?.string("price_level")?.let(::level),
+            typicalRange =
+                insights?.array("typical_price_range")
+                    ?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }
+                    ?.takeIf { it.size == RANGE_SIZE }
+                    ?.let { (low, high) -> low..high },
+            options =
+                (root.array("best_flights") + root.array("other_flights"))
+                    .take(FareConfig.MAX_OPTIONS)
+                    .mapNotNull(::option),
+            error = root.string("error"),
+        )
+    }
+
+    private fun option(element: JsonElement): FareOption? {
+        val itinerary = element as? JsonObject ?: return null
+        val segments = itinerary.array("flights").mapNotNull { it as? JsonObject }
+        if (segments.isEmpty()) return null
+        return FareOption(
+            price = itinerary.int("price"),
+            minutes = itinerary.int("total_duration") ?: segments.sumOf { it.int("duration") ?: 0 },
+            stops = segments.size - 1,
+            airlines = segments.mapNotNull { it.string("airline") }.distinct(),
+            departure = segments.first().obj("departure_airport")?.string("time")?.let(::time),
+            arrival = segments.last().obj("arrival_airport")?.string("time")?.let(::time),
+            flightNumbers = segments.mapNotNull { it.string("flight_number") },
+        )
+    }
+
+    private fun level(text: String): PriceLevel? = PriceLevel.entries.firstOrNull { it.name.equals(text, ignoreCase = true) }
+
+    private fun time(text: String): LocalDateTime? =
+        try {
+            LocalDateTime.parse(text, TIME)
+        } catch (e: DateTimeParseException) {
+            null
+        }
+
+    private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
+
+    private fun JsonObject.array(key: String): List<JsonElement> = this[key] as? JsonArray ?: emptyList()
+
+    private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+
+    private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    private const val ROUND_TRIP = "1"
+    private const val ONE_WAY = "2"
+    private const val RANGE_SIZE = 2
+}

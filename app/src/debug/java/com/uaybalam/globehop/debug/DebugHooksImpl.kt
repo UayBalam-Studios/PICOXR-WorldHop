@@ -25,12 +25,14 @@ import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
+import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.log.GhLog
@@ -40,10 +42,10 @@ import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.DebugCommand
 import com.uaybalam.globehop.platform.DebugHooks
 import com.uaybalam.globehop.platform.SettingsSpot
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Debug builds: StrictMode (TECH-09), the DBG commands that aren't UI intents (§5.7), the fakes (FakeLinkOpener,
@@ -57,6 +59,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val probes = ProbeState()
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
     private val fakeLinks = FakeLinkOpener()
+    private val fakeFares = FakeFareSource()
+    private var realFares: FareSource? = null
     private lateinit var container: AppContainer
     private lateinit var realLinks: LinkOpener
     private var globe: GlobeHandle? = null
@@ -73,6 +77,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     override fun install(container: AppContainer) {
         this.container = container
         realLinks = container.linkOpener
+        realFares = container.fares.source
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build())
         StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
         GhLog.evt("debug_probe_results", "count" to settings.probeResults().size)
@@ -137,6 +142,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "frame_probe" -> c.globeSession.setFrameProbe(arg == ON)
             "today" -> setToday(arg) ?: ignored(command)
             "link_opener" -> setLinkOpener(arg) ?: ignored(command)
+            "fares" -> setFares(arg) ?: ignored(command)
             "provider" -> PROVIDERS[arg]?.let(c.settings::setProvider) ?: ignored(command)
             "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
             "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
@@ -295,8 +301,31 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "frame_probe" to c.globeSession.frameProbe.value,
             "hover" to hoverOn,
             "blend" to blendProbe.isOn,
+            "fares" to fareCode(c.fares.state.value),
+            "fare_lowest" to (c.fares.state.value as? FareState.Ready)?.result?.cheapest,
         )
     }
+
+    /** DBG `fares fake|real|refresh` (D27): the made-up fares, SerpApi again, or the current trip past the cache. */
+    private fun setFares(arg: String?): Unit? {
+        when (arg) {
+            FAKE -> container.fares.use(fakeFares)
+            REAL -> container.fares.use(realFares)
+            REFRESH -> container.fares.refresh()
+            else -> return null
+        }
+        GhLog.evt("debug_fares", "action" to arg)
+        return Unit
+    }
+
+    private fun fareCode(state: FareState): String =
+        when (state) {
+            FareState.Off -> "off"
+            FareState.Idle -> "idle"
+            is FareState.Loading -> "loading"
+            is FareState.Ready -> "ready"
+            is FareState.Failed -> "failed_" + state.failure.code
+        }
 
     private fun ignored(command: DebugCommand) = GhLog.evt("debug_cmd_ignored", "cmd" to command.cmd, "arg" to command.arg)
 
@@ -312,6 +341,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         const val OFF = "off"
         const val FAKE = "fake"
         const val REAL = "real"
+        const val REFRESH = "refresh"
 
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel and SettingsViewModel handle as UI intents, plus the debug

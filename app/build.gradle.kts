@@ -4,6 +4,15 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// D27: the SerpApi key for the fares, from the git-ignored .env at the repo root, else the environment. An empty key
+// turns the fares off. It's compiled into the APK, so a build that leaves this machine needs a server in front.
+val serpApiKey: String =
+    rootProject.file(".env").takeIf { it.isFile }?.readLines()
+        ?.map { it.trim() }
+        ?.firstOrNull { it.startsWith("SERPAPI_API_KEY=") }
+        ?.substringAfter('=')?.trim()?.removeSurrounding("\"")
+        ?: System.getenv("SERPAPI_API_KEY").orEmpty()
+
 android {
     namespace = "com.uaybalam.globehop"
     compileSdk = 35
@@ -17,6 +26,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
+        buildConfigField("String", "SERPAPI_API_KEY", "\"$serpApiKey\"")
     }
 
     buildTypes {
@@ -37,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     androidResources {
         noCompress += listOf("jpg", "glb")

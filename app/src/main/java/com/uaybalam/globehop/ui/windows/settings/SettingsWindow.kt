@@ -241,6 +241,7 @@ private fun AboutGroup(state: SettingsUiState) {
             )
             AboutLine(stringResource(R.string.credit_airports, state.snapshotDate))
             AboutLine(stringResource(R.string.credit_imagery))
+            AboutLine(stringResource(R.string.credit_fares))
             AboutLine(stringResource(R.string.about_privacy))
             AboutLine(stringResource(R.string.about_trademarks))
         }

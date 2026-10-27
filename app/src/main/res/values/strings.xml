@@ -89,7 +89,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation</string>
-    <string name="about_privacy">Flight results open on third-party websites. GlobeHop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">Once your trip is ready, GlobeHop sends its airports, dates and passengers to SerpApi to fetch fares from Google Flights. Flight results and booking open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. GlobeHop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -102,4 +102,30 @@
     <string name="route_label">%1$s → %2$s · %3$s</string>
     <string name="km">%1$s km</string>
     <string name="mi">%1$s mi</string>
+
+    <!-- Fares from SerpApi's Google Flights API (D27). -->
+    <string name="status_ready_finding">Finding fares… Search opens %1$s in your browser.</string>
+    <string name="status_ready_fare">From %1$s. Search opens %2$s in your browser.</string>
+    <string name="status_ready_fare_level">From %1$s, %2$s. Search opens %3$s in your browser.</string>
+    <string name="fare_level_low">a low price</string>
+    <string name="fare_level_typical">a typical price</string>
+    <string name="fare_level_high">a high price</string>
+    <string name="fares_round_trip">Round-trip prices</string>
+    <string name="fares_one_way">One-way prices</string>
+    <string name="fares_from">From %1$s</string>
+    <string name="fares_finding">Finding fares…</string>
+    <string name="fares_none">No fares found</string>
+    <string name="fare_nonstop">Nonstop</string>
+    <plurals name="fare_stops">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+    <string name="fare_row_headline">%1$s · %2$s</string>
+    <string name="fare_row_supporting">%1$s · %2$s</string>
+    <string name="fare_times">%1$s – %2$s</string>
+    <string name="fare_times_next_day">%1$s – %2$s +%3$d</string>
+    <string name="fare_duration_hm">%1$d h %2$d m</string>
+    <string name="fare_duration_m">%1$d m</string>
+    <string name="route_price">from %1$s</string>
+    <string name="credit_fares">Fares: Google Flights, through SerpApi</string>
 </resources>

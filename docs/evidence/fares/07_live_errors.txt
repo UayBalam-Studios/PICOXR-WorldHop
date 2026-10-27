@@ -1,0 +1,75 @@
+# Live fares run, emulator-5554, 2026-10-26 (pid 3795, launched 22:30)
+# pico-cli log -b crash -n 0:
+  
+# (empty: no crash)
+# App log: 650 lines; lines holding the SerpApi key: 0; lines naming serpapi.com: 0
+# GlobeHop, StrictMode, NetworkOnMainThread, FATAL or ANR lines:
+# (end)
+# Error-level lines (SDK and system noise, as in 99_errors.txt):
+--------- beginning of main
+10-26 22:30:06.646  3795  3795 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+10-26 22:30:06.649  3795  3795 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+10-26 22:30:06.649  3795  3795 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+10-26 22:30:06.936  3795  3795 E libc    : The property "ro.build.fingerprint" has a value with length 108 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-26 22:30:07.007  3795  3795 E SimpleTimeTrace: loadLibraryContext:170.873001 ms
+10-26 22:30:07.008  3795  3795 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-26 22:30:07.015  3795  3795 E SimpleTimeTrace: Bindings:7.927001 ms
+10-26 22:30:07.040  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.040  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.041  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.044  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.045  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.045  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.045  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.045  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-26 22:30:07.046  3795  3795 E SPC-glob21-SpatialContext: registerSession sess:12970367430802138896 ret:1
+10-26 22:30:07.046  3795  3795 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop-session
+10-26 22:30:07.046  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-AsyncTaskHandlerRegister: set callback success
+10-26 22:30:07.046  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.046  3795  3795 E SPC-glob21-MetricsManager: onSessionReady
+10-26 22:30:07.046  3795  3795 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-26 22:30:07.047  3795  3795 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-26 22:30:07.048  3795  3795 E SPC-glob21-Global: JobSystem::initInMainThread() can only call one time!
+10-26 22:30:07.048  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.048  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:07.048  3795  3795 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-26 22:30:07.048  3795  3795 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-26 22:30:07.049  3795  3834 E ybalam.globehop: [###][###:174]: set property persist.pxr.log.com.uaybalam.globehop failed.
+10-26 22:30:07.050  3795  3834 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+10-26 22:30:07.051  3795  3795 E SimpleTimeTrace: loadLibraryContext:0.548000 ms
+10-26 22:30:07.051  3795  3834 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-26 22:30:07.053  3795  3795 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-26 22:30:07.060  3795  3795 E SimpleTimeTrace: Bindings:9.598001 ms
+10-26 22:30:07.109  3795  3795 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-26 22:30:07.122  3795  3850 E MESA    : Failed to open rendernode: No such file or directory
+--------- beginning of system
+10-26 22:30:07.154  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:07.165  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:07.198  3795  3795 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-26 22:30:07.199  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:07.253  3795  3858 E HostConnection: process name: 3858:com.uaybalam.globehop
+10-26 22:30:07.762  3795  3850 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-26 22:30:07.762  3795  3850 E SPC-glob21-SpatialContext: registerSession sess:12970367430802108112 ret:2
+10-26 22:30:07.762  3795  3850 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop
+10-26 22:30:07.763  3795  3850 E SPC-glob21-MetricsManager: onSessionReady
+10-26 22:30:07.763  3795  3850 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-26 22:30:07.763  3795  3850 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-26 22:30:07.764  3795  3850 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-26 22:30:07.764  3795  3850 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-26 22:30:07.768  3795  3850 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 16691093315780629, linkConfigFlags: 1
+10-26 22:30:07.794  3795  3832 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-26 22:30:08.318  3795  3795 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-26 22:30:08.322  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:08.323  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:08.327  3795  3795 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-26 22:30:08.327  3795  3795 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-26 22:30:09.148  3795  3850 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 16691093315780635, linkConfigFlags: 1
+10-26 22:30:09.292  3795  3850 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 16691093315780638, linkConfigFlags: 1
+10-26 22:30:10.253  3795  3795 E SPC-glob21-IPCClientService: send async, cb is null
+10-26 22:30:11.198  3795  3850 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 16691093315780656, linkConfigFlags: 1
+10-26 22:32:04.141  3795  3850 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 16691093315780792, linkConfigFlags: 1

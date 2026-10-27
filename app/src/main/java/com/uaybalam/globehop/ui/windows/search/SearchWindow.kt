@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
  * SearchWindow (SP-01, UI-01–UI-06, UI-10), laid out as in docs/ui/02–06: the trip-type and passenger menus, the
  * recent searches, the airport fields with their suggestions, swap, the dates, Search flights, the status line and,
  * while GlobeVolume is closed, the "Show globe" button. The date buttons open the date panel (DatesPanel), and the
- * rest of the bar is disabled while it's open. It reads the app-scoped trip, so a globe pick shows here at once.
+ * rest of the bar is disabled while it's open. Once the trip is ready, its fares show beside the bar (FaresPanel, D27). It reads the app-scoped trip, so a globe pick shows here at once.
  * One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no root
  * background).
  */
@@ -84,6 +84,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val datesPassed by viewModel.datesPassed.collectAsStateWithLifecycle()
     val datesOpen by viewModel.datesOpen.collectAsStateWithLifecycle()
+    val fares by viewModel.fares.collectAsStateWithLifecycle()
     val status = viewModel.status(trip, airports, datesPassed)
     val loaded = airports is AirportsState.Ready
     val idle = !datesOpen
@@ -179,10 +180,12 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().height(UiConfig.ROW3_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatusLine(status, settings.effectiveProvider(), modifier = Modifier.weight(1f))
+            StatusLine(status, settings.effectiveProvider(), fares, modifier = Modifier.weight(1f))
             if (!globeOpen) ShowGlobeButton(enabled = idle) { viewModel.onShowGlobe(context) }
         }
     }
+
+    if (status == SearchStatus.Ready) FaresPanel(fares)
 
     if (failedUrl != null) {
         val snack = LocalSnackbarHostState.current

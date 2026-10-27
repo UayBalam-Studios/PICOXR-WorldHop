@@ -9,6 +9,9 @@ build/
 # Local configuration file (sdk path, etc)
 local.properties
 
+# Secrets: SERPAPI_API_KEY for the fares (D27)
+.env
+
 # Log/OS Files
 *.log
 .DS_Store

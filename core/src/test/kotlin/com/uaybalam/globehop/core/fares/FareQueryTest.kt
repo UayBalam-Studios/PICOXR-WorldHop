@@ -1,0 +1,50 @@
+package com.uaybalam.globehop.core.fares
+
+import com.uaybalam.globehop.core.trip.TripDraft
+import com.uaybalam.globehop.core.trip.TripType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+import java.util.Locale
+
+class FareQueryTest {
+    private val trip =
+        TripDraft(from = "TIJ", to = "CUN", departure = LocalDate.of(2026, 12, 10), returnDate = LocalDate.of(2026, 12, 17))
+
+    @Test
+    fun theLocaleSetsTheCurrencyLanguageAndCountry() {
+        val us = FareQuery.of(trip, Locale.US)
+        assertEquals(listOf("USD", "en", "us"), listOf(us.currency, us.language, us.country))
+        val mexico = FareQuery.of(trip, Locale.forLanguageTag("es-MX"))
+        assertEquals(listOf("MXN", "es", "mx"), listOf(mexico.currency, mexico.language, mexico.country))
+    }
+
+    @Test
+    fun aLocaleWithoutACountryPaysInDollars() {
+        val query = FareQuery.of(trip, Locale.ENGLISH)
+        assertEquals("USD", query.currency)
+        assertEquals("", query.country)
+    }
+
+    @Test
+    fun aOneWayTripHasNoReturnDate() {
+        assertNull(FareQuery.of(trip.copy(tripType = TripType.ONE_WAY), Locale.US).link.returnDate)
+    }
+
+    @Test
+    fun everyFieldChangesTheCacheKey() {
+        val base = FareQuery.of(trip, Locale.US)
+        assertEquals(base.cacheKey, FareQuery.of(trip, Locale.US).cacheKey)
+        for (other in listOf(
+            trip.copy(returnDate = LocalDate.of(2026, 12, 18)),
+            trip.copy(passengers = 2),
+            trip.copy(to = "MEX"),
+            trip.copy(tripType = TripType.ONE_WAY),
+        )) {
+            assertNotEquals(other.toString(), base.cacheKey, FareQuery.of(other, Locale.US).cacheKey)
+        }
+        assertNotEquals(base.cacheKey, FareQuery.of(trip, Locale.forLanguageTag("es-MX")).cacheKey)
+    }
+}
