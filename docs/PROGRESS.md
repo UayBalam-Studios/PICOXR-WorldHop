@@ -14,7 +14,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Search bar fidelity pass (branch `search-ui-fidelity`) | Merged into `main` by the human (PR #2, 2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
 | Fares from SerpApi (branch `fares-serpapi`) | Merged into `main` by the human (PR #3, 2026-10-26): fares for the human's trip in the status line, a side panel and a label on the globe, checked with fake and live fares (3 searches) |
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
-| Globe left of the bar (branch `globe-left`) | Built on the emulator (2026-10-27): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The system's logged placements confirm the spots; the headset checks them, the globe's distance and Settings over the date panel |
+| Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
+| Saved trips, Part 1 (branch `saved-trips`) | Built on the emulator (2026-10-28): each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30). Fake fares only; no searches spent. Part 2 (board 4: About and Things to do, D31) waits for the human |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1640,6 +1641,7 @@ The globe's new spot is out of the emulator camera's view: it opens about 51° l
 | Settings (D29) | Bottom (2) | 1.03 m under the bar's center, 0.50 m in front of its plane, tilted up toward the user | 1.66 m away, 41.2° down | 03_settings_below.png |
 | Settings above (DBG `settings_spot above`) | Top (1) | 1.06 m over the bar's center | 1.62 m away, 37.7° up | 06_settings_above_dates.png |
 | The fares window | Right (4) | x +1.58 m, 0.35 m in front of the bar's plane | 2.11 m away, 48.4° right | 02_placement.txt |
+| The Trips window (D30, added 2026-10-28) | Right (4) | x +1.96 m, 1.04 m in front of the bar's plane, turned toward the user | 2.08 m away, 70° right; at the bar's scale its 1440 dp span about 63°, from 38° to 102° right | saved-trips/12_placement.txt |
 
 - **Launch.** Nothing opens under the bar any more (01_launch.png).
 - **Scale.** The bar has dynamic world scale (`scaleType=1`). The globe has `scaleType=0` and keeps its real 0.70 m: its width in zoom-3d's captures matches that size.
@@ -1674,5 +1676,122 @@ The globe's new spot is out of the emulator camera's view: it opens about 51° l
 - [ ] **Zoom to Close-up:** the globe grows without meeting the bar.
 
 #### Next
-Committed on `globe-left` (2026-10-28), not pushed. The headset steps above come next.
+The human merged the branch (PR #5, 2026-10-28).
+
+## Saved trips, Part 1 (branch `saved-trips`, 2026-10-28)
+
+#### Why
+The human asked to save trips and see more about the destination: boards 3 and 4 of the mockups canvas's "Trip planner" page (2026-10-28). Their prompt, saved unchanged as `docs/prompts/saved_trips_v2.md`, is the spec. It splits the work in two:
+- **Part 1** builds board 3 without its About card and tabs.
+- **Part 2** (About, Things to do, board 4; D31) waits for the human's word and their OK on its sources.
+
+#### D30. Saved trips (the human's prompt, 2026-10-28)
+- **A saved trip is a snapshot of one fare row:** its search, the row with its segments, local times, price and logo, its price checks and a note. Prices compare only within the saved currency.
+- **Save** is a bookmark on each fare row; the row itself still opens the flight (D28).
+  - Board 2's in-app return choice isn't built: listing return flights costs a search per outbound, and D28 chose no extra searches.
+  - Book opens the same link the row opens.
+- **Saving swaps the windows:** the fares window closes and the Trips window opens in its place, with the new trip selected. The two windows share that spot, and the search bar's Trips pill opens the Trips window directly.
+- **Prices are checked only on request** (More → Refresh price), through FareRepository's cache and source.
+- **Storage:** `filesDir/saved_trips.json`.
+- **Not built:** the globe's saved trips (board 6), Compare (board 5), "Change flights" and Find dates (board 1). Saving never changes the search bar's trip.
+- **Decided here:**
+  - **No message after Save** (the human's decision, 2026-10-28, asked while planning). The New badge and "Saved just now" mark the save.
+    - FR-32's "Trip saved at {money}" and its Undo are dropped, with their two strings.
+    - These messages stay: "Trip deleted" with Undo, the price-check results, and "Already in your trips", which only DBG can reach, since a saved row's filled bookmark just opens its trip.
+  - **UI-36:** 6.1.9's snackbar takes an action (`SnackbarHostState.show(…, action, …)` returns `SnackbarResult.ActionPerformed`), so Undo uses it, with `ic_gh_check`.
+
+#### Done
+- **`:core`.**
+  - The new package `core/saved`:
+    - `SavedTrip`, `PricePoint` and `PriceCheck` (FR-30);
+    - `SavedTrips`: `sameFare`, `find`, `add` → Added, Duplicate or Full, `remove`/`restore`, `withNote` and `withCheck` (FR-31);
+    - `PriceLine` (FR-34);
+    - `ArrivalFacts.kt`: `ArrivalClock`, `CountryCurrency` and `TripNights` (FR-35);
+    - `SavedTripsCodec` over `StoreJson` (DATA-20).
+  - `core/config/SavedTripsConfig`.
+  - Tests: SavedTripsCodecTest, SavedTripsTest, PriceLineTest, ArrivalClockTest, CountryCurrencyTest and TripNightsTest, 28 in all, on a fixture with the three seeds and a one-way trip.
+- **Data and domain.**
+  - `data/store/FileSavedTripsStore`, tested in FileStoresTest.
+  - `domain/SavedTripsRepository`, shaped like RecentsRepository: an async first load, one write at a time on IO under NonCancellable, and the last delete kept for UNDO_MS.
+  - `domain/TripsSession`: the selection, the New badge, delete and undo with FR-37's selection rule, and the window's messages.
+  - `FareRepository.lookup`.
+  - `SearchCoordinator`: `saveFare`, `openSaved`, `checkSaved` and `bookSaved`.
+- **Containers.**
+  - `ContainerIds.TRIPS`.
+  - `ContainerController`'s Trips calls: `openTrips` closes the fares window and `openFares` closes Trips, and a close already on its way keeps its reason.
+  - `DebugHooks.tripsSpot`.
+  - The `trips` container in `MainApp`.
+- **UI.**
+  - `ui/windows/trips/TripsWindow` and `TripsViewModel`.
+  - The fare rows' Save or Saved button, and the "full" message.
+  - The search bar's Trips pill, a `ButtonChip` with the count badge.
+  - `ic_gh_bookmark`, `ic_gh_bookmark_filled`, `ic_gh_more` and `ic_gh_check`.
+  - The TRIPS_* sizes, `GlobeHopColors.selectedTripFill` and the §3.7 strings.
+  - FaresWindow's `FareLogo` and `flightNumbers` are now `internal`, so the Flights card reuses them.
+- **Debug.**
+  - DBG commands: `save_fare`, `trips`, `trip_select`, `trip_note`, `trip_refresh`, `trip_delete`, `trip_undo`, `trip_book`, `trips_close`, `trips_spot`, `trips_seed`, `trips_clear` and `fake_fare_shift`.
+  - `debug/TripSeeds`, and FakeFareSource's `shift`.
+  - `state` adds `saved_trips trips_window trip_selected trip_new`.
+- **Mockups.**
+  - Four canvas pages and seven images go in `docs/ui/mockups/`.
+  - `docs/ui/12_trips_saved.png` and `13_trips_things.png` are rendered at 1560×980.
+  - docs/ui/README.md gets the rows and Part 1's differences.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, debug and release; the debug APK is 63.3 MiB.
+  - All 321 tests in 56 classes pass.
+  - `:app:lintDebug` has 0 errors and the 48 warnings as before. The 4 that appeared were fixed:
+    - `LocalContextResourcesRead` (×2): resources now come from `LocalResources.current`;
+    - `PluralsCandidate` (×2): `trips_count` and `trips_full` are plurals.
+  - The design-style verifier passes, 0/0.
+
+#### Emulator verification
+- **Setup:** `emulator-5554`, fake fares, so no SerpApi searches were spent.
+- **Before the run:** DBG `today 2026-10-28`, `link_opener fake`, `fares_spot default` and `trips_clear`, then TIJ → SJD, Dec 9–16, round trip, 1 passenger.
+- **Placement:** the Trips window's own spot is out of the emulator camera's view, so the captures use DBG `trips_spot below`, which shows most of it.
+- **The log:** one stream of the whole run, with times, in `00_run.txt`.
+
+| # | Check | Result | Evidence (docs/evidence/saved-trips/) |
+| --- | --- | --- | --- |
+| 1 | Fares | `fares_ready ms=37 count=4 lowest=142`. Each row has the outline bookmark | 01_fares_save.png |
+| 2 | Save | `saved_trip_added … price=142 currency=USD flights="Y4 940"` → `saved_trip_selected index=1 source=save` → `trips_window state=open reason=save` 914 ms later (emulator, informative) → `fares_window state=closed reason=save`. The card is tagged New and reads "Saved just now", and no message shows. The bar's Trips pill reads 1 | 02_saved.png, 02_run.txt |
+| 3 | Duplicate | Search again → `trips_window state=closed reason=search`; `save_fare 1` → `saved_trip_duplicate` → `source=saved` → `trips_window state=open reason=saved` (362 ms) → `fares_window state=closed reason=saved` | 00_run.txt |
+| 4 | Seeds | `state … saved_trips=4`. Newest first: the new SJD trip, CUN "Same since Oct 22", SJD in January "↓ $16 USD since Oct 20" and PVR "↑ $22 USD since Oct 18". January's SJD shows "1 hour ahead of Tijuana" and "Mexican Peso (MXN)" | 04_sidebar.png, 10_note.png |
+| 5 | A note | `saved_trip_note id=seed-sjd chars=19` | 00_run.txt |
+| 6 | Refresh | `fake_fare_shift -16`, `trip_refresh force` → `saved_trip_checked … listed=true price=126 cheapest=126 cached=false`. The card reads $126 USD, "↓ $16 USD since Oct 28" | 06_refresh.png, 10_note.png |
+| 7 | Delete and undo | `saved_trip_deleted id=seed-cun index=2` → `saved_trip_selected … index=2 source=delete` → `saved_trip_restored … index=2` → `source=restore`, and `saved_trips=4` | 00_run.txt |
+| 8 | Book | `link_captured url=https://www.google.com/travel/flights/search?tfs=…` → `saved_trip_booked id=seed-cun link=flight ok=true handler=fake` | 00_run.txt |
+| 9 | The windows swap | Search → `fares_window state=open reason=search`, `trips_window state=closed reason=search`. Then `trips` → `trips_window state=open reason=button`, `fares_window state=closed reason=trips` | 00_run.txt |
+| 10 | Restart | `kill_now`, relaunch: `saved_trips_loaded count=4 ms=117`, and the newest trip is selected (`source=default`). January's SJD keeps "Whale tour Thursday" (Edited Oct 28), and the new trip keeps its points [142, 126] | 10_restored.png, 10_note.png, 10_run.txt |
+| 11 | A corrupt file | `x` in saved_trips.json → `store_corrupt file=saved_trips.json renamed=saved_trips.json.corrupt-1793227818894 reason=json` → `saved_trips_loaded count=0`. Both empty states show | 11_corrupt.png, 11_run.txt |
+| 12 | Placement | Right of the bar (`trips_spot right`): 2.08 m away and 70° right, turned toward the user. At the bar's scale the window is about 2.5 m wide, spanning roughly 38° to 102° right (D29's table) | 12_placement.txt, 12_trips_right.png |
+| 13 | Memory | With the Trips window open (4 trips, 4 logos): TOTAL PSS 207,977 KB, the SDK's image pool 8,288 KB and one 32 MiB `single_image_shm` region (the globe). The fares window with 3 logos measured 197,972 KB and the same pool | 13_meminfo.txt |
+| — | Errors | An empty crash buffer, and no GlobeHop exception, StrictMode, NetworkOnMainThread or ANR lines | 99_errors.txt |
+| — | The human's trip | Restored afterwards (TIJ → EDI, Dec 16–25, 2 passengers), with `today off` and `link_opener real` | 00_run.txt |
+
+#### Deviations and findings
+- **The kit wasn't supplied.** The prompt's `GlobeHop_SavedTrips_Kit_v2.zip` wasn't in the repo or Downloads, so the four pages and their images came from the canvas the human linked (version 1793226009-1226). Part 2's PH_ photos can come from board 4's six place images.
+- **`FareRepository.lookup` returns `FareLookup(response, cached)`** rather than `FareResponse?`, because `saved_trip_checked` logs whether the cache answered.
+- **A refresh also feeds the search cache.** After the forced check, a Search within the hour showed the shifted fares (`fares_ready … lowest=126 cached=true`). That follows from the shared cache the prompt chose.
+- **Seeds use country `us`,** as `FareQuery.of` writes it, not `US`.
+- **Event order:** `trips_window state=open` lands before `fares_window state=closed`, because the fares window's content leaves composition a moment after the Trips window shows.
+- **"Mexican Peso".** Android's currency names capitalize it.
+- **Notes:** typed text not saved yet is kept with its own trip and saved before the selection changes. A delete that moved the selection could otherwise have saved the text under the next trip.
+- **The first run's log was cut.** The script cleared logcat at step 12, so the rerun streamed the whole log. Both runs passed every step.
+- **Snack captures:** "Price checked" and "Trip deleted" show at the Trips window's bottom edge, below the camera's view, so the EVTs are the evidence.
+
+#### Known issues
+- **The Trips window is big, and its spot is far to the side.** 1440×860 dp at the bar's dynamic scale is about 2.5 × 1.5 m. Right of the bar it centers 70° off the user's view of the bar. The headset decides whether to shrink it or move it, for example above or below the bar (§3.12).
+- **Only one of the fares and Trips windows shows at a time;** they share the spot right of the bar (D30).
+- **Prices compare only within the saved currency.** A trip saved in USD keeps checking in USD.
+
+#### Human steps (PICO Space Pro, debug build from `saved-trips`)
+- [ ] **Save swaps the windows:** each fare row shows a Save button, and Save swaps the fares window for the Trips window in the same spot.
+- [ ] **The window's size and spot:** the 1440 × 860 dp Trips window sits comfortably right of the bar. If it doesn't, say whether to shrink it or move it, for example above the bar.
+- [ ] **Controls:** sidebar cards, Book, More, the armed Delete and Undo respond to gaze and pinch, with hover states.
+- [ ] **Notes:** pinching Notes opens the keyboard, and the note is still there after relaunching.
+- [ ] **Book:** opens Google Flights' return list for the saved outbound (round trip).
+- [ ] **Live fares** (`fares real`, one search): Save, then Refresh price within the hour, reports `cached=true` and costs nothing.
+
+#### Next
+Committed on `saved-trips` (2026-10-28), not pushed. Say "Continue with Part 2 of docs/prompts/saved_trips_v2.md" for Part 2. It starts by confirming D31's sources (SerpApi's Google Maps engine and Wikivoyage).
 

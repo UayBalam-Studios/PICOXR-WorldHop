@@ -179,6 +179,53 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - The same query within the hour comes from SerpApi's cache, free; `search_metadata.created_at` shows when the original search ran.
   - A wrong key gets HTTP 401 with an `error`.
 
+**Saved trips (D30, 2026-10-28; spec: docs/prompts/saved_trips_v2.md, Part 1).**
+- **Flow.**
+  - Each fare row's bookmark runs `SearchCoordinator.saveFare`. `SavedTripsRepository.save` returns Added, Duplicate or Full (`core/saved/SavedTrips.add`).
+  - On Added, the trip is selected and tagged New (`TripsSession`), the fares window closes (`reason=save`) and the Trips window opens in its place. There's no message after Save (the human's decision, 2026-10-28).
+  - A saved row shows the filled bookmark, which opens its trip (`reason=row`).
+  - Duplicate selects the saved trip with "Already in your trips"; Full keeps the fares window and says so.
+  - The fares and Trips windows share `beside(…)`'s right spot: `openTrips` closes the fares window (`reason=trips`), and `openFares` closes Trips (`reason=search`). A close already on its way keeps its reason.
+  - The search bar's Trips pill toggles the window (`reason=button`).
+- **A saved trip** is a snapshot of one fare row: the `FareQuery` it came from, the `FareOption`, its price points (the first is the price at save), the last check and a note.
+  - Two rows are the same flight when the trip is equal and the flight numbers match; without numbers, the airlines and local times decide (`SavedTrips.sameFare`).
+  - At most 50 trips and 30 points each (`core/config/SavedTripsConfig`).
+- **Refresh price** (More menu) calls `FareRepository.lookup(query, force)`. It uses the shared cache, unless forced, then the source on IO, and never changes the fares state or the `fares_*` EVTs. The flight is found with `sameFare`. It's disabled when the fares are off or the dates have passed.
+- **Book** opens `GoogleFlightsItinerary` (a round trip's return list), else the `q=` search, through `opener()`; `failedUrl` drives the bar's dialog.
+- **Delete** takes two taps within CONFIRM_ARM_MS. Afterwards the trip at the same index shows, else the one before it. "Trip deleted" offers Undo for UNDO_MS, and only the last delete can be undone.
+- **Notes** save NOTE_SAVE_DELAY_MS after the last keystroke, and at once when another trip is selected or the window goes.
+- **Data.** `filesDir/saved_trips.json` (never `trips.json`) goes through `:core`'s `SavedTripsCodec` over `StoreJson` and `data/store/FileSavedTripsStore` over `JsonFile` (DATA-06's rules).
+- **`:core` additions.** `saved/`: SavedTrip, SavedTrips, PriceLine, ArrivalFacts (`ArrivalClock`, `CountryCurrency`, `TripNights`) and SavedTripsCodec. This is an addition to §5.3's packages.
+  - `ArrivalClock` takes the time difference from SerpApi's local times: the gap between them less the time in the air, with no time-zone data.
+- **UI.**
+  - `ui/windows/trips/TripsWindow`, `TripsViewModel`: a 1440×860 dp Planar WindowContainer `trips`, with a 380 dp sidebar of `ListItem` cards and a `VerticalDivider`.
+  - The detail pane has the header (Book, More), the Flights card, Notes (a multi-line `TextField`) and When you land.
+  - Cards use the Settings groups' `fillTertiary`; the selected card uses `GlobeHopColors.selectedTripFill` (`activeField` at 14%).
+  - **Placement on the emulator.** Right of the bar, the Trips window centers 2.08 m away and 70° off the user's view of the bar. At the bar's dynamic scale it's about 2.5 × 1.5 m, so the camera can't show it. Captures use DBG `trips_spot below`, which shows most of it (docs/evidence/saved-trips/12_placement.txt).
+- **SpatialUI notes (6.1.9, knowledge base and `javap`).**
+  - `SnackbarHostState.show(message, description, leadingIcon, action, duration, …)` returns `SnackbarResult.ActionPerformed`, `Dismissed` or `Failure`; Undo uses its `action`.
+  - `TextField` takes `singleLine`, `minLines` and `maxLines`.
+  - `ListItem`'s padding parameter is `padding` (singular), beside `shape` and `colors`.
+  - `HorizontalDivider`/`VerticalDivider(modifier, color, thickness)` exist.
+  - A `MenuItem`'s `onClick` doesn't close its `Menu`, so the armed Delete stays open.
+  - `ButtonChip` takes `leadingIcon` and a nullable `trailingIcon`.
+  - Read resources with `LocalResources.current`; lint flags `LocalContext.current.resources` (`LocalContextResourcesRead`).
+- **EVT:**
+  - `saved_trips_loaded count ms`;
+  - `saved_trip_added id from to dep ret pax price currency flights`, `saved_trip_duplicate id` and `saved_trip_refused reason=max`;
+  - `trips_window state=open|closed reason=save|saved|row|button|search|debug|user|system`, and `fares_window … reason=save|saved|row|trips`;
+  - `saved_trip_selected id index source=save|saved|tap|debug|delete|restore|default`, with a 1-based index;
+  - `saved_trip_note id chars`, `saved_trip_deleted id index` and `saved_trip_restored id index`;
+  - `saved_trip_checked id ms listed price cheapest cached` and `saved_trip_check_failed id reason`;
+  - `saved_trip_booked id link ok handler reason`;
+  - `store_corrupt` and `store_write_failed` with `file=saved_trips.json`.
+- **Debug builds:**
+  - DBG commands:
+    - `save_fare <n>` (FaresViewModel) and `trips` (SearchViewModel);
+    - while the Trips window is open (TripsViewModel): `trip_select <n>`, `trip_note "<text>"`, `trip_refresh [force]`, `trip_delete <n>` (no arm), `trip_undo` and `trip_book`;
+    - DebugHooksImpl: `trips_close`, `trips_spot left|right|above|below|default`, `trips_seed` (`debug/TripSeeds`' three trips), `trips_clear` (`saved_trips_cleared`) and `fake_fare_shift <n>` (`debug_fares action=shift value`).
+  - `state` adds `saved_trips trips_window trip_selected trip_new`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -302,7 +349,7 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
-  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings` and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
+  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
 - **Launcher window meta-data:**
   - id `search` (Phase 1; the template had `YourPlanarWindowContainer`)

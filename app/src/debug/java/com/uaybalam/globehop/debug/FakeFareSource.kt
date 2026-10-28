@@ -15,8 +15,12 @@ import java.time.LocalDateTime
  * can be checked without spending SerpApi searches. Prices are in the query's currency. The flights use real carriers'
  * codes and Google's logo URLs (D28), so logos load and rows open links; the flights themselves are made up. The two
  * Aeromexico ones look alike but for their connecting flight, as Google lists such itineraries (TIJ → EDI, 2026-10-27).
+ * DBG `fake_fare_shift <n>` adds [shift] to every price, the lowest included, so Refresh price sees a change (D30).
  */
 class FakeFareSource : FareSource {
+    /** Added to every price; read at each fetch. */
+    @Volatile var shift = 0
+
     override fun fetch(query: FareQuery): FareResponse {
         val trip = query.link
         val day = trip.departure
@@ -28,7 +32,7 @@ class FakeFareSource : FareSource {
 
         fun option(price: Int, minutes: Int, airlines: List<String>, logo: String, segments: List<FareSegment>) =
             FareOption(
-                price = price,
+                price = price + shift,
                 minutes = minutes,
                 stops = segments.size - 1,
                 airlines = airlines,
@@ -42,7 +46,7 @@ class FakeFareSource : FareSource {
         val early = day.atTime(6, 0)
         return FareResponse.Ok(
             FareResult(
-                lowestPrice = CHEAPEST,
+                lowestPrice = CHEAPEST + shift,
                 priceLevel = PriceLevel.LOW,
                 typicalRange = TYPICAL,
                 options =

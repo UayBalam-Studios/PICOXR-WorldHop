@@ -4,27 +4,37 @@ import android.content.Context
 import com.uaybalam.globehop.core.links.FlightLinkBuilder
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.links.GoogleFlightsItinerary
+import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.links.LinkQuery
+import com.uaybalam.globehop.core.saved.PriceCheck
+import com.uaybalam.globehop.core.saved.SavedTrip
+import com.uaybalam.globehop.core.saved.SavedTrips
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.SearchDecision
 import com.uaybalam.globehop.core.trip.SearchThrottle
 import com.uaybalam.globehop.core.trip.TripCheck
 import com.uaybalam.globehop.core.trip.TripRules
+import com.uaybalam.globehop.data.fares.FareResponse
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
 import com.uaybalam.globehop.platform.ContainerController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Search flights (FR-04 → FR-06 → FR-07): checks the trip rules, ignores a repeat within SEARCH_REPEAT_MS and records
  * the search in the recents (FR-19). With fares on (D28) it searches them and opens the fares window, whose flights
  * open on Google Flights ([openFare]). Without a key it builds the Settings provider's link (Google Flights when that
- * one is turned off) and hands it to the browser, as the fares window's fallback does ([openInBrowser]). When no app
- * takes a link, [failedUrl] holds it for the UI-06 dialog. [opener] is read at each search, so debug builds can swap
- * in the fake. Main thread.
+ * one is turned off) and hands it to the browser, as the fares window's fallback does ([openInBrowser]). A fare row
+ * can be saved as a trip, which the Trips window then shows in the fares window's place (D30); a saved trip's price
+ * can be checked again and its flight booked. When no app takes a link, [failedUrl] holds it for the UI-06 dialog.
+ * [opener] is read at each use, so debug builds can swap in the fake. Main thread.
  */
 class SearchCoordinator(
     private val trip: TripRepository,
@@ -33,12 +43,20 @@ class SearchCoordinator(
     private val clock: Clock,
     private val fares: FareRepository,
     private val containers: ContainerController,
+    private val savedTrips: SavedTripsRepository,
+    private val tripsSession: TripsSession,
+    private val scope: CoroutineScope,
     private val opener: () -> LinkOpener,
 ) {
     private val throttle = SearchThrottle()
 
     private val _failedUrl = MutableStateFlow<String?>(null)
     val failedUrl: StateFlow<String?> = _failedUrl.asStateFlow()
+
+    private val _saveRefused = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+
+    /** Save was refused because this many trips are saved (FR-32); the fares window says so. */
+    val saveRefused: SharedFlow<Int> = _saveRefused
 
     fun check(): TripCheck = TripRules.check(trip.state.value, clock.today())
 
@@ -102,8 +120,130 @@ class SearchCoordinator(
         if (!result.ok) _failedUrl.value = url
     }
 
+    /**
+     * Save on fare row [index], 0-based (FR-32, D30): the row becomes a saved trip, and the Trips window takes the fares
+     * window's place with it selected and marked New. A flight saved already is selected instead, with "Already in your
+     * trips"; when the list is full the fares window stays and says so ([saveRefused]).
+     */
+    fun saveFare(context: Context, index: Int) {
+        val ready = fares.state.value as? FareState.Ready ?: return
+        val option = ready.result.options.getOrNull(index) ?: return
+        scope.launch {
+            when (val result = savedTrips.save(ready.query, option)) {
+                is SavedTrips.AddResult.Added -> {
+                    val saved = result.items.first()
+                    val link = saved.query.link
+                    GhLog.evt(
+                        "saved_trip_added",
+                        "id" to saved.id,
+                        "from" to link.from,
+                        "to" to link.to,
+                        "dep" to link.departure,
+                        "ret" to link.returnDate,
+                        "pax" to link.passengers,
+                        "price" to option.price,
+                        "currency" to saved.query.currency,
+                        "flights" to option.flightNumbers.joinToString(","),
+                    )
+                    tripsSession.select(saved.id, SOURCE_SAVE, isNew = true)
+                    showTrips(context, REASON_SAVE)
+                }
+                is SavedTrips.AddResult.Duplicate -> {
+                    GhLog.evt("saved_trip_duplicate", "id" to result.existingId)
+                    tripsSession.select(result.existingId, SOURCE_SAVED)
+                    tripsSession.post(TripsMessage.AlreadySaved)
+                    showTrips(context, REASON_SAVED)
+                }
+                SavedTrips.AddResult.Full -> {
+                    GhLog.evt("saved_trip_refused", "reason" to "max")
+                    _saveRefused.tryEmit(SavedTripsConfig.MAX_SAVED_TRIPS)
+                }
+            }
+        }
+    }
+
+    /** A saved row's filled bookmark (UI-31): its trip in the Trips window, in the fares window's place. */
+    fun openSaved(context: Context, id: String) {
+        tripsSession.select(id, SOURCE_SAVED)
+        showTrips(context, REASON_ROW)
+    }
+
+    /** Refresh price needs the fares on and dates that haven't passed (FR-38). */
+    fun canCheck(saved: SavedTrip): Boolean = fares.source != null && !datesPassed(saved)
+
+    fun datesPassed(saved: SavedTrip): Boolean = saved.query.link.departure < clock.today()
+
+    /**
+     * Refresh price on saved trip [id] (FR-38): its search again through FareRepository's cache and source, unless
+     * [force] skips the cache, so a check within CACHE_TTL_MS costs nothing. The flight is the option FR-31 calls the
+     * same flight. The check goes on the trip, and the Trips window says what it found.
+     */
+    fun checkSaved(id: String, force: Boolean = false) {
+        val saved = savedTrips.find(id) ?: return
+        if (!canCheck(saved)) return
+        scope.launch {
+            val startMs = clock.uptimeMs()
+            val lookup = fares.lookup(saved.query, force) ?: return@launch
+            val ms = clock.uptimeMs() - startMs
+            val currency = saved.query.currency
+            when (val response = lookup.response) {
+                is FareResponse.Ok -> {
+                    val price = response.result.options.firstOrNull { SavedTrips.sameFare(it, saved.fare) }?.price
+                    val cheapest = response.result.cheapest
+                    savedTrips.recordCheck(id, PriceCheck(clock.nowEpochMs(), listed = price != null, cheapest = cheapest), price)
+                    GhLog.evt(
+                        "saved_trip_checked",
+                        "id" to id,
+                        "ms" to ms,
+                        "listed" to (price != null),
+                        "price" to price,
+                        "cheapest" to cheapest,
+                        "cached" to lookup.cached,
+                    )
+                    val message = if (price != null) TripsMessage.PriceChecked(price, currency) else TripsMessage.NotListed(cheapest, currency)
+                    tellTrips(message)
+                }
+                is FareResponse.Failed -> {
+                    GhLog.evt("saved_trip_check_failed", "id" to id, "reason" to response.failure.code)
+                    tellTrips(TripsMessage.CheckFailed)
+                }
+            }
+        }
+    }
+
+    /**
+     * Book (FR-39): the saved flight on Google Flights, as its fare row opens it (a round trip's return flights, a
+     * one-way trip's booking page), else the trip's Google Flights search. Disabled once the dates have passed.
+     */
+    fun bookSaved(context: Context, saved: SavedTrip) {
+        if (datesPassed(saved)) return
+        val itinerary = GoogleFlightsItinerary.itinerary(saved.query, saved.fare)
+        val url = itinerary ?: FlightLinkBuilder.build(FlightProvider.GOOGLE_FLIGHTS, saved.query.link)
+        val result = opener().open(context, url)
+        GhLog.evt(
+            "saved_trip_booked",
+            "id" to saved.id,
+            "link" to if (itinerary != null) LINK_FLIGHT else LINK_SEARCH,
+            "ok" to result.ok,
+            "handler" to result.handler,
+            "reason" to result.reason,
+        )
+        if (!result.ok) _failedUrl.value = url
+    }
+
     fun dismissFailure() {
         _failedUrl.value = null
+    }
+
+    /** The Trips window replaces the fares window (D30); the fares window closes first, with [reason]. */
+    private fun showTrips(context: Context, reason: String) {
+        containers.closeFares(reason)
+        containers.openTrips(reason, context)
+    }
+
+    /** A check's result shows only if the Trips window still does. */
+    private fun tellTrips(message: TripsMessage) {
+        if (containers.tripsOpen.value) tripsSession.post(message)
     }
 
     private fun browse(context: Context, query: LinkQuery, provider: FlightProvider) {
@@ -118,6 +258,11 @@ class SearchCoordinator(
         const val MODE_FARES = "fares"
         const val MODE_BROWSER = "browser"
         const val REASON_SEARCH = "search"
+        const val REASON_SAVE = "save"
+        const val REASON_SAVED = "saved"
+        const val REASON_ROW = "row"
+        const val SOURCE_SAVE = "save"
+        const val SOURCE_SAVED = "saved"
         const val LINK_FLIGHT = "flight"
         const val LINK_SEARCH = "search"
     }

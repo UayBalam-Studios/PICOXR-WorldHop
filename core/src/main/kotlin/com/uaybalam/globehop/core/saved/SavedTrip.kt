@@ -1,0 +1,45 @@
+package com.uaybalam.globehop.core.saved
+
+import com.uaybalam.globehop.core.fares.FareOption
+import com.uaybalam.globehop.core.fares.FareQuery
+
+/**
+ * A saved trip (D30, FR-30): a snapshot of one fare row. [query] is the search it came from (the trip, the currency,
+ * `hl` and `gl`), and [fare] is the row as saved, with its segments, local times, price and logo. [prices] starts with
+ * the price at save, empty when the row had none, and gains a point each time Refresh price finds the flight; prices
+ * compare only within [query]'s currency. [lastCheck] is the latest Refresh price.
+ */
+data class SavedTrip(
+    val id: String,
+    val query: FareQuery,
+    val fare: FareOption,
+    val savedAtEpochMs: Long,
+    val prices: List<PricePoint>,
+    val lastCheck: PriceCheck?,
+    val note: String,
+    val noteEditedEpochMs: Long?,
+) {
+    /** The price shown for the trip: the last point, or null when it has none. */
+    val price: Int? get() = prices.lastOrNull()?.price
+
+    companion object {
+        /** A trip saved from [fare] at [nowMs], with the row's price as its first point. */
+        fun of(id: String, query: FareQuery, fare: FareOption, nowMs: Long) =
+            SavedTrip(
+                id = id,
+                query = query,
+                fare = fare,
+                savedAtEpochMs = nowMs,
+                prices = listOfNotNull(fare.price?.let { PricePoint(nowMs, it) }),
+                lastCheck = null,
+                note = "",
+                noteEditedEpochMs = null,
+            )
+    }
+}
+
+/** One price seen for a saved trip, at [epochMs]. */
+data class PricePoint(val epochMs: Long, val price: Int)
+
+/** A Refresh price (FR-38): whether the saved flight was [listed] with a price, and that search's [cheapest] fare. */
+data class PriceCheck(val epochMs: Long, val listed: Boolean, val cheapest: Int?)

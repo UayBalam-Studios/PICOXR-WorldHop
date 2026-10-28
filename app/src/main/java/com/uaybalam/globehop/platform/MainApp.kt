@@ -22,10 +22,11 @@ import com.uaybalam.globehop.ui.volumes.globe.GlobeVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
 import com.uaybalam.globehop.ui.windows.search.SearchWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
+import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
 /**
- * Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, the fares window (D28), and
- * debug-only windows.
+ * Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, the fares window (D28), the Trips
+ * window (D30), and debug-only windows.
  */
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {
@@ -121,6 +122,28 @@ fun mainApp(scope: SpatialAppScope) =
                             maxWidth = UiConfig.FARES_WIDTH,
                             minHeight = UiConfig.FARES_HEIGHT,
                             maxHeight = UiConfig.FARES_HEIGHT,
+                        )
+                )
+            }
+        }
+
+        // The Trips window (D30, SP-20): the saved trips, in the fares window's place right of SearchWindow; opening
+        // either closes the other. Debug builds can move it into the emulator's view.
+        WindowContainer(
+            id = ContainerIds.TRIPS,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(width = UiConfig.TRIPS_WIDTH, height = UiConfig.TRIPS_HEIGHT),
+            resizeType = ContainerResizeType.ContentSize,
+            placement = { beside(container.debugHooks.tripsSpot) },
+        ) {
+            AppRoot(container) {
+                TripsWindow(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = UiConfig.TRIPS_WIDTH,
+                            maxWidth = UiConfig.TRIPS_WIDTH,
+                            minHeight = UiConfig.TRIPS_HEIGHT,
+                            maxHeight = UiConfig.TRIPS_HEIGHT,
                         )
                 )
             }

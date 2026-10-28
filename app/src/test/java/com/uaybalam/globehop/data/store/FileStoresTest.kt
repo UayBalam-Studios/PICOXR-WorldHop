@@ -1,6 +1,11 @@
 package com.uaybalam.globehop.data.store
 
+import com.uaybalam.globehop.core.fares.FareOption
+import com.uaybalam.globehop.core.fares.FareQuery
+import com.uaybalam.globehop.core.fares.FareSegment
 import com.uaybalam.globehop.core.links.FlightProvider
+import com.uaybalam.globehop.core.links.LinkQuery
+import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.RecentSearch
 import com.uaybalam.globehop.core.trip.TripCodec
@@ -41,6 +46,22 @@ class FileStoresTest {
     fun aMissingFileIsAbsent() {
         assertEquals(StoreRead.Absent, FileTripStore { folder.root }.load(nowEpochMs = 1))
         assertEquals(StoreRead.Absent, FileRecentsStore { folder.root }.load(nowEpochMs = 1))
+        assertEquals(StoreRead.Absent, FileSavedTripsStore { folder.root }.load(nowEpochMs = 1))
+    }
+
+    @Test
+    fun savedTripsLoadBackAndACorruptFileIsSetAside() {
+        val dir = folder.root
+        val store = FileSavedTripsStore { dir }
+        val link = LinkQuery("TIJ", "SJD", TripType.ROUND_TRIP, LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 16), 1)
+        val query = FareQuery(link, "USD", "en", "us")
+        val fare = FareOption(142, 215, 0, listOf("Volaris"), null, null, listOf(FareSegment("TIJ", "SJD", null, "Y4", "940")))
+        val trips = listOf(SavedTrip.of("a", query, fare, nowMs = 5))
+        store.save(trips)
+        assertEquals(StoreRead.Ok(trips), store.load(nowEpochMs = 1))
+        assertEquals(listOf("saved_trips.json"), names(dir))
+        File(dir, "saved_trips.json").writeText("x")
+        assertEquals(StoreRead.Corrupt("saved_trips.json", "saved_trips.json.corrupt-9", "json"), store.load(nowEpochMs = 9))
     }
 
     @Test

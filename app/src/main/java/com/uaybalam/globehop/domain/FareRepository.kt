@@ -40,6 +40,9 @@ sealed interface FareState {
     data class Failed(val query: FareQuery, val failure: FareFailure) : FareState
 }
 
+/** A [FareRepository.lookup]'s answer, and whether it came from the cache. */
+data class FareLookup(val response: FareResponse, val cached: Boolean)
+
 /**
  * The trip's fares (D27), searched when Search flights asks (D28). [search] serves the trip's query from the cache
  * (CACHE_TTL_MS) or searches the source off the main thread, and a new search drops the one in flight. Once the trip no
@@ -84,6 +87,21 @@ class FareRepository(
         val source = source ?: return
         val query = queryFor(draft) ?: return
         begin(query, source, force = false)
+    }
+
+    /**
+     * Refresh price on a saved trip (FR-38): [query]'s fares from the shared cache, unless [force], else from the source
+     * off the main thread, keeping what it finds in the cache. It never changes [state] or logs `fares_*`, so the search
+     * bar's status, the fares window and the globe's label stay as they are. Null when the fares are off.
+     */
+    suspend fun lookup(query: FareQuery, force: Boolean = false): FareLookup? {
+        val source = source ?: return null
+        if (!force) {
+            cache.get(query.cacheKey, clock.uptimeMs())?.let { return FareLookup(FareResponse.Ok(it), cached = true) }
+        }
+        val response = withContext(Dispatchers.IO) { source.fetch(query) }
+        if (response is FareResponse.Ok) cache.put(query.cacheKey, response.result, clock.uptimeMs())
+        return FareLookup(response, cached = false)
     }
 
     /** Debug builds: the last search again, past the cache. */

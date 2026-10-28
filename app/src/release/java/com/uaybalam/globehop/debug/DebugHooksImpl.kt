@@ -20,6 +20,8 @@ class DebugHooksImpl(app: Application) : DebugHooks {
 
     override val faresSpot: WindowSpot = WindowSpot.RIGHT
 
+    override val tripsSpot: WindowSpot = WindowSpot.RIGHT
+
     override val globeBasePanel: VolumeBasePanelType? = null
 
     override fun declareContainers(scope: SpatialAppScope) = Unit

@@ -1,0 +1,7 @@
+# Saved trips runs, emulator-5554, 2026-10-28
+# Crash buffer (pico-cli log -b crash -n 0), lines naming the app:
+# (none)
+# GlobeHop exceptions, StrictMode, NetworkOnMainThread, FATAL or ANR lines (the last run's log):
+# (none)
+# The whole run's GlobeHop log (streamed): exception, FATAL or StrictMode lines
+0

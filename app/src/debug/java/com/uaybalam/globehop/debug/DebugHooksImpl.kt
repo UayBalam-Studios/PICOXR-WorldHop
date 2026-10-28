@@ -43,6 +43,7 @@ import com.uaybalam.globehop.platform.DebugCommand
 import com.uaybalam.globehop.platform.DebugHooks
 import com.uaybalam.globehop.platform.WindowSpot
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -76,6 +77,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /** DBG `fares_spot left|right|above|below|default` (D28, not persisted); read when the fares window next opens. */
     override var faresSpot = WindowSpot.RIGHT
+        private set
+
+    /** DBG `trips_spot left|right|above|below|default` (D30, not persisted); read when the Trips window next opens. */
+    override var tripsSpot = WindowSpot.RIGHT
         private set
 
     /** DBG `base_panel none|default` (zoom-3d, not persisted); read when GlobeVolume next opens. */
@@ -141,6 +146,17 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "close_globe" -> c.containers.closeGlobe(reason = "debug")
             "open_settings" -> c.containers.openSettings()
             "close_settings" -> c.containers.closeSettings()
+            "trips_close" -> c.containers.closeTrips(reason = "debug")
+            "trips_seed" -> seedTrips()
+            "trips_clear" -> {
+                c.savedTrips.replaceAll(emptyList())
+                GhLog.evt("saved_trips_cleared")
+            }
+            "fake_fare_shift" ->
+                arg?.toIntOrNull()?.let {
+                    fakeFares.shift = it
+                    GhLog.evt("debug_fares", "action" to "shift", "value" to it)
+                } ?: ignored(command)
             "focus" ->
                 parseLatLon(arg)?.let { c.globeSession.dispatch(GlobeAction.SetFocus(it, FocusReason.DEBUG)) } ?: ignored(command)
             "level" ->
@@ -161,6 +177,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "globe_spot" -> spot(arg)?.let { globeSpot = it } ?: ignored(command)
             "settings_spot" -> spot(arg)?.let { settingsSpot = it } ?: ignored(command)
             "fares_spot" -> spot(arg)?.let { faresSpot = it } ?: ignored(command)
+            "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
             "base_panel" ->
                 VolumeBasePanelType.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { type ->
                     globeBasePanel = type
@@ -269,6 +286,13 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     private fun spot(arg: String?): WindowSpot? = WindowSpot.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }
 
+    /** DBG `trips_seed`: TripSeeds' three trips join the saved ones (each once), newest first. */
+    private fun seedTrips() {
+        val saved = container.savedTrips.items.value
+        val seeds = TripSeeds.seeds(ZoneId.systemDefault()).filter { seed -> saved.none { it.id == seed.id } }
+        container.savedTrips.replaceAll((saved + seeds).sortedByDescending { it.savedAtEpochMs })
+    }
+
     private fun onOff(arg: String?): Boolean? =
         when (arg) {
             ON -> true
@@ -282,6 +306,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val trip = c.tripRepository.state.value
         val view = c.globeSession.view.value
         val prefs = c.settings.state.value
+        val trips = c.savedTrips.items.value
         GhLog.evt(
             "state",
             "from" to trip.from,
@@ -316,6 +341,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "fares" to fareCode(c.fares.state.value),
             "fare_lowest" to (c.fares.state.value as? FareState.Ready)?.result?.cheapest,
             "fares_window" to if (c.containers.faresOpen.value) "open" else "closed",
+            "saved_trips" to trips.size,
+            "trips_window" to if (c.containers.tripsOpen.value) "open" else "closed",
+            "trip_selected" to (trips.indexOfFirst { it.id == c.tripsSession.selectedId.value }.takeIf { it >= 0 }?.plus(1) ?: "-"),
+            "trip_new" to (c.tripsSession.newId.value ?: "-"),
         )
     }
 
@@ -362,13 +391,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
-         * plus the debug additions `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`.
+         * plus the debug additions `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`, and the saved
+         * trips' (D30): FaresViewModel's `save_fare`, SearchViewModel's `trips` and TripsViewModel's `trip_*`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
-                "settings_clear", "fare_open", "fares_close",
+                "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
+                "trip_delete", "trip_undo", "trip_book",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

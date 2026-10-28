@@ -1,0 +1,8 @@
+EVT store_corrupt file=saved_trips.json renamed=saved_trips.json.corrupt-1793227818894 reason=json
+EVT saved_trips_loaded count=0 ms=125
+EVT trips_window state=open reason=button
+profileInstalled
+recents.json
+saved_trips.json.corrupt-1793227818894
+trip.json
+trip.json.corrupt-1792973645250

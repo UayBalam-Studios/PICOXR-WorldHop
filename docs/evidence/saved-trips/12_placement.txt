@@ -1,0 +1,19 @@
+# The Trips window's solved pose (WorldSpaceNative): at trips_spot right (its spot, D30), default and below, 2026-10-28 16:33
+# placement: 4 = right of SearchWindow, 0 = none (the system's default), 2 = below. Then the user's head and the bar.
+trips placement=4 offset=112 position=(1.476632, 1.009118, 1.212831) rotation=(0.783630, {0.000000, -0.621228, 0.000000})
+trips placement=0 offset=112 position=(-1.998385, 1.011716, -1.378599) rotation=(0.968253, {0.000000, 0.249971, 0.000000})
+trips placement=2 offset=112 position=(-0.166722, -0.077273, 0.052333) rotation=(0.929832, {-0.315681, -0.179057, -0.060790})
+DevicePosition:vec3(-0.603152, 1.070192, 1.143489)
+trips size_px=2880x1720x1280 scaleType=0
+trips size_px=2880x1720x1280 scaleType=0
+trips size_px=2880x1720x1280 scaleType=0
+
+# The bar in this emulator session (the same launch layout; logged in the spot experiment with the same head position):
+search placement=0 position=(0.046344, 1.009118, -0.480372) rotation=(0.981959, {0.000000, -0.189095, 0.000000})
+
+# Derived (bar frame: x right, z toward the user; meters). The bar faces the user 1.75 m away at yaw -21.8 deg.
+# right (D30): x +1.96, z +1.04; 2.08 m from the user, 70 deg right of where they face the bar, turned toward them.
+#              At the bar's dynamic scale (2.2) the 1440 dp window is 2.53 m wide, about 63 deg across (38 to 102 deg right).
+# default:     x -2.23, z -0.07; 2.88 m away, 51 deg left (the spot the first captures used).
+# below:       y -1.09, z +0.57; 1.64 m away, 44 deg down, tilted up (the evidence captures' spot, DBG trips_spot below).
+# The fares window (560 dp) sits 48 deg right at 2.11 m (docs/evidence/globe-left/02_placement.txt).

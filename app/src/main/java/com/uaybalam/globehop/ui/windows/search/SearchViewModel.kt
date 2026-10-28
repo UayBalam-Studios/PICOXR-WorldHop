@@ -12,6 +12,7 @@ import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.GlobeMessage
+import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.RecentSearch
@@ -58,6 +59,8 @@ class SearchViewModel(private val app: AppContainer) {
     val datesPassed: StateFlow<Boolean> = app.tripRepository.datesPassed
     val airports: StateFlow<AirportsState> = app.airports.state
     val recents: StateFlow<List<RecentSearch>> = app.recents.items
+    val savedTrips: StateFlow<List<SavedTrip>> = app.savedTrips.items
+    val savedTripsLoaded: StateFlow<Boolean> = app.savedTrips.loaded
     val settings: StateFlow<AppSettings> = app.settings.state
     val globeOpen: StateFlow<Boolean> = app.globeSession.open
     val failedUrl: StateFlow<String?> = app.searchCoordinator.failedUrl
@@ -227,6 +230,9 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun onSettings(context: Context) = app.containers.toggleSettings(context)
 
+    /** The Trips pill (UI-30): the Trips window opens, or closes while it shows (`trips_window … reason=button`). */
+    fun onTrips(context: Context) = app.containers.toggleTrips(context)
+
     fun onRecentsOpen() {
         _recentsOpen.value = true
     }
@@ -284,6 +290,7 @@ class SearchViewModel(private val app: AppContainer) {
             "dates_panel" -> datesPanel(arg)
             "search" -> onSearch(app.containers.context())
             "show_globe" -> onShowGlobe(app.containers.context())
+            "trips" -> onTrips(app.containers.context())
             // `recent N` chooses row N; `recent menu` (a debug addition) opens the menu for screenshots.
             "recent" -> if (arg == RECENT_MENU) onRecentsOpen() else arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
         }

@@ -15,15 +15,18 @@ import com.uaybalam.globehop.data.fares.SerpApiFareSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileRecentsStore
+import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.domain.RecentsRepository
+import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
 import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TripRepository
+import com.uaybalam.globehop.domain.TripsSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,9 +80,16 @@ class AppContainer(val app: Application) {
     /** Airline logos for the fares window (D28), kept in memory and in the app's cache directory. */
     val logos = LogoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
 
+    /** Saved trips (D30): saved_trips.json, read on Dispatchers.IO at startup, and what the Trips window shows. */
+    val savedTrips = SavedTripsRepository(FileSavedTripsStore { app.filesDir }, mainScope, clock)
+    val tripsSession = TripsSession(savedTrips, mainScope)
+
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()
-    val searchCoordinator = SearchCoordinator(tripRepository, recents, settings.state, clock, fares, containers) { linkOpener }
+    val searchCoordinator =
+        SearchCoordinator(tripRepository, recents, settings.state, clock, fares, containers, savedTrips, tripsSession, mainScope) {
+            linkOpener
+        }
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)

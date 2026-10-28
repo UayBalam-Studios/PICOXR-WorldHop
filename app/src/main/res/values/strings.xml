@@ -142,4 +142,82 @@
     <string name="fare_duration_m">%1$d m</string>
     <string name="route_price">from %1$s</string>
     <string name="credit_fares">Fares: Google Flights, through SerpApi. Airline logos: Google</string>
+
+    <!-- Saved trips (D30): the search bar's Trips pill, the fares window's Save button and the Trips window -->
+    <string name="trips">Trips</string>
+    <string name="trips_cd">Saved trips, %1$d</string>
+    <string name="save_trip">Save trip</string>
+    <string name="saved_open">Saved. Open in Trips</string>
+    <plurals name="trips_full">
+        <item quantity="one">You have %1$d saved trip. Delete one to save another.</item>
+        <item quantity="other">You have %1$d saved trips. Delete one to save another.</item>
+    </plurals>
+    <plurals name="trips_count">
+        <item quantity="one">%1$d saved</item>
+        <item quantity="other">%1$d saved</item>
+    </plurals>
+    <string name="trips_empty">No saved trips yet</string>
+    <string name="trips_empty_detail">Save a flight from the fares window to see it here.</string>
+    <string name="trip_new">New</string>
+    <string name="trip_already">Already in your trips</string>
+    <string name="undo">Undo</string>
+    <string name="trip_deleted">Trip deleted</string>
+    <string name="trip_title">%1$s → %2$s</string>
+    <string name="trip_dates_round">%1$s – %2$s</string>
+    <string name="trip_dates_oneway">%1$s · One way</string>
+    <string name="trip_subtitle_round">%1$s – %2$s · %3$s · %4$s · %5$s</string>
+    <string name="trip_subtitle_oneway">%1$s · One way · %2$s · %3$s</string>
+    <plurals name="trip_nights">
+        <item quantity="one">%d night</item>
+        <item quantity="other">%d nights</item>
+    </plurals>
+    <string name="trip_price_round">%1$s round trip</string>
+    <string name="trip_price_oneway">%1$s one way</string>
+    <string name="trip_price_none">No price</string>
+    <string name="book">Book</string>
+    <string name="more_options">More options</string>
+    <string name="refresh_price">Refresh price</string>
+    <string name="delete_trip">Delete trip</string>
+    <string name="tap_again_delete">Tap again to delete</string>
+    <string name="price_checked">Price checked: %1$s</string>
+    <string name="price_not_listed_from">This flight isn\'t listed now. Fares start at %1$s.</string>
+    <string name="price_not_listed">This flight isn\'t listed now.</string>
+    <string name="price_check_failed">Couldn\'t check the price. Try again later.</string>
+    <string name="departing">Departing · %1$s</string>
+    <string name="returning">Returning · %1$s</string>
+    <string name="return_on_google">Pick your return flight on Google Flights. Book opens the return flights for this outbound.</string>
+    <string name="flight_times">%1$s → %2$s</string>
+    <string name="flight_times_next_day">%1$s → %2$s +%3$d</string>
+    <string name="flight_detail">%1$s · %2$s · %3$s · %4$s → %5$s</string>
+    <plurals name="stops_in">
+        <item quantity="one">%1$d stop in %2$s</item>
+        <item quantity="other">%1$d stops in %2$s</item>
+    </plurals>
+    <string name="notes">Notes</string>
+    <string name="notes_hint">Add a note for this trip</string>
+    <string name="notes_edited">Edited %1$s</string>
+    <string name="when_you_land">When you land</string>
+    <string name="local_time">Local time</string>
+    <plurals name="local_ahead_h">
+        <item quantity="one">%1$d hour ahead of %2$s</item>
+        <item quantity="other">%1$d hours ahead of %2$s</item>
+    </plurals>
+    <plurals name="local_behind_h">
+        <item quantity="one">%1$d hour behind %2$s</item>
+        <item quantity="other">%1$d hours behind %2$s</item>
+    </plurals>
+    <string name="local_ahead_hm">%1$d h %2$d m ahead of %3$s</string>
+    <string name="local_behind_hm">%1$d h %2$d m behind %3$s</string>
+    <string name="local_same">Same time as %1$s</string>
+    <string name="money">Money</string>
+    <string name="money_value">%1$s (%2$s)</string>
+    <string name="line_just_saved">Saved just now</string>
+    <string name="line_saved_today">Saved today</string>
+    <string name="line_saved_on">Saved %1$s</string>
+    <string name="line_down">↓ %1$s since %2$s</string>
+    <string name="line_up">↑ %1$s since %2$s</string>
+    <string name="line_same">Same since %1$s</string>
+    <string name="line_not_listed">Not listed %1$s</string>
+    <string name="line_no_price">No price</string>
+    <string name="line_dates_passed">Dates passed</string>
 </resources>

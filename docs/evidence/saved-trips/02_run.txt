@@ -1,0 +1,8 @@
+EVT debug_cmd cmd=save_fare arg=1
+EVT saved_trip_added id=62e9e17d-c743-46b7-9bc2-9c8b04904a8e from=TIJ to=SJD dep=2026-12-09 ret=2026-12-16 pax=1 price=142 currency=USD flights="Y4 940"
+EVT saved_trip_selected id=62e9e17d-c743-46b7-9bc2-9c8b04904a8e index=1 source=save
+EVT trips_window state=open reason=save
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT lifecycle container=fares state=background
+EVT fares_window state=closed reason=save

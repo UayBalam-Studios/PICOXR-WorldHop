@@ -12,7 +12,10 @@ sealed interface Decoded<out T> {
     data class Corrupt(val reason: String) : Decoded<Nothing>
 }
 
-/** The JSON rules trip.json and recents.json share (DATA-03, DATA-04, DATA-06): unknown fields are ignored. */
+/**
+ * The JSON rules trip.json, recents.json and saved_trips.json share (DATA-03, DATA-04, DATA-06, DATA-20): unknown fields
+ * are ignored.
+ */
 internal object StoreJson {
     const val VERSION = 1
 

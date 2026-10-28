@@ -1,0 +1,15 @@
+# Memory with the Trips window open (4 trips, 4 logos), emulator-5554, 2026-10-28 16:33
+trips_window_open              TOTAL_PSS=207977  native=44337  pool_rss=8288  single_image_shm=1/32768  (KB)
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    18300                          41220
+         Native Heap:    44184                          48140
+                Code:    39440                         264204
+               Stack:     2004                           2012
+            Graphics:        0                              0
+       Private Other:    63792
+              System:    32566
+             Unknown:                                   86932
+ 
+           TOTAL PSS:   200286            TOTAL RSS:   442508      TOTAL SWAP (KB):        0

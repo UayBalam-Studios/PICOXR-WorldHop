@@ -1,17 +1,20 @@
 package com.uaybalam.globehop.ui.windows.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,10 +27,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonChip
@@ -83,6 +89,8 @@ fun SearchWindow(modifier: Modifier = Modifier) {
     val failedUrl by viewModel.failedUrl.collectAsStateWithLifecycle()
     val recents by viewModel.recents.collectAsStateWithLifecycle()
     val recentsOpen by viewModel.recentsOpen.collectAsStateWithLifecycle()
+    val savedTrips by viewModel.savedTrips.collectAsStateWithLifecycle()
+    val savedTripsLoaded by viewModel.savedTripsLoaded.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val datesPassed by viewModel.datesPassed.collectAsStateWithLifecycle()
     val datesOpen by viewModel.datesOpen.collectAsStateWithLifecycle()
@@ -112,6 +120,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
             PassengersChip(trip.passengers, enabled = idle, onSelect = viewModel::onPassengers)
             Spacer(modifier = Modifier.weight(1f))
             app.debugHooks.SearchProbes()
+            TripsPill(count = savedTrips.size, enabled = idle && savedTripsLoaded) { viewModel.onTrips(context) }
             RecentMenu(
                 recents = recents,
                 open = recentsOpen,
@@ -288,6 +297,45 @@ private fun PassengersChip(count: Int, enabled: Boolean, onSelect: (Int) -> Unit
 @Composable
 private fun ChipIcon(icon: Int) {
     Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON))
+}
+
+/**
+ * The Trips pill (UI-30, docs/ui/mockups/FindDates): the bookmark, "Trips" and, once something is saved, the count in a
+ * round badge. It opens the Trips window, or closes it while it shows.
+ */
+@Composable
+private fun TripsPill(count: Int, enabled: Boolean, onClick: () -> Unit) {
+    val description = stringResource(R.string.trips_cd, count)
+    ButtonChip(
+        label = { Text(text = stringResource(R.string.trips)) },
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.semantics { contentDescription = description },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_gh_bookmark),
+                contentDescription = null,
+                modifier = Modifier.size(UiConfig.TRIPS_PILL_ICON),
+            )
+        },
+        trailingIcon = if (count > 0) ({ CountBadge(count) }) else null,
+        chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
+    )
+}
+
+/** The Trips pill's count: a 28 dp round badge on PicoTheme's fill. */
+@Composable
+private fun CountBadge(count: Int) {
+    Box(
+        modifier =
+            Modifier.defaultMinSize(minWidth = UiConfig.TRIPS_COUNT_BADGE, minHeight = UiConfig.TRIPS_COUNT_BADGE)
+                .clip(CircleShape)
+                .background(PicoTheme.colorScheme.fillSecondary)
+                .padding(horizontal = UiConfig.NEW_BADGE_PADDING),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = count.toString(), style = PicoTheme.typography.labelLarge)
+    }
 }
 
 /** A 56 dp icon button with the mockups' neutral fill: Recent, Settings, Swap. */
