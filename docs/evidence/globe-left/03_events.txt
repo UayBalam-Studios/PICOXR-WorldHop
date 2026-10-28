@@ -1,0 +1,9 @@
+10-27 22:17:42.333  7572  7572 I GlobeHop: EVT globe_closed reason=debug
+10-27 22:17:46.532  7572  7572 I GlobeHop: EVT globe_open_requested reason=button
+10-27 22:17:46.675  7572  7572 I GlobeHop: EVT globe_opened ms=143
+10-27 22:17:51.705  7572  7572 I GlobeHop: EVT globe_ready level=0 ms=5172 tris=23284 textures=1
+10-27 22:17:53.520  7572  7572 I GlobeHop: EVT globe_closed reason=debug
+10-27 22:17:57.654  7572  7572 I GlobeHop: EVT globe_open_requested reason=button
+10-27 22:17:58.689  7572  7572 I GlobeHop: EVT globe_opened ms=1035
+10-27 22:18:04.676  7572  7572 I GlobeHop: EVT globe_ready level=0 ms=7022 tris=23284 textures=1
+10-27 22:18:06.326  7572  7572 I GlobeHop: EVT state from=TIJ to=EDI active=FROM trip=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25 status=READY globe_open=true level=0 lat=59.531 lon=-77.308 anim=false transitioning=fa

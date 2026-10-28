@@ -66,11 +66,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private var globe: GlobeHandle? = null
     private var hoverOn = false
 
-    /** DBG `settings_spot left|right|above|default` (a debug addition, not persisted); read when SettingsWindow next opens. */
-    override var settingsSpot = WindowSpot.LEFT
+    /** DBG `globe_spot left|right|above|below|default` (D29, not persisted); read when GlobeVolume next opens. */
+    override var globeSpot = WindowSpot.LEFT
         private set
 
-    /** DBG `fares_spot left|right|above|default` (D28, not persisted); read when the fares window next opens. */
+    /** DBG `settings_spot left|right|above|below|default` (not persisted); read when SettingsWindow next opens. */
+    override var settingsSpot = WindowSpot.BELOW
+        private set
+
+    /** DBG `fares_spot left|right|above|below|default` (D28, not persisted); read when the fares window next opens. */
     override var faresSpot = WindowSpot.RIGHT
         private set
 
@@ -154,6 +158,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
             "kill_now" -> Process.killProcess(Process.myPid())
+            "globe_spot" -> spot(arg)?.let { globeSpot = it } ?: ignored(command)
             "settings_spot" -> spot(arg)?.let { settingsSpot = it } ?: ignored(command)
             "fares_spot" -> spot(arg)?.let { faresSpot = it } ?: ignored(command)
             "base_panel" ->

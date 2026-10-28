@@ -14,7 +14,9 @@ import com.uaybalam.globehop.platform.WindowSpot
 class DebugHooksImpl(app: Application) : DebugHooks {
     override fun install(container: AppContainer) = Unit
 
-    override val settingsSpot: WindowSpot = WindowSpot.LEFT
+    override val globeSpot: WindowSpot = WindowSpot.LEFT
+
+    override val settingsSpot: WindowSpot = WindowSpot.BELOW
 
     override val faresSpot: WindowSpot = WindowSpot.RIGHT
 

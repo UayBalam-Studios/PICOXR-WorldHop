@@ -13,7 +13,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Zoom-3D prototype (branch `zoom-3d`) | Merged into `main` by the human (PR #1, 2026-10-26). Iteration 2: every level shows the whole globe in a volume grown to fit it (0.70 → 2.12 m), the plane flies at every level, and drags and fly-tos turn the globe live |
 | Search bar fidelity pass (branch `search-ui-fidelity`) | Merged into `main` by the human (PR #2, 2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
 | Fares from SerpApi (branch `fares-serpapi`) | Merged into `main` by the human (PR #3, 2026-10-26): fares for the human's trip in the status line, a side panel and a label on the globe, checked with fake and live fares (3 searches) |
-| Fares window (branch `fares-window`) | Built on the emulator (2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
+| Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
+| Globe left of the bar (branch `globe-left`) | Built on the emulator (2026-10-27): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The system's logged placements confirm the spots; the headset checks them, the globe's distance and Settings over the date panel |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1601,7 +1602,7 @@ The live search took 185 ms. SerpApi served it from its cache: the result came f
 #### Human steps
 - [ ] **On the headset:**
   - the fares window opens right of the bar, at a size that reads well;
-  - Settings opens on the left;
+  - Settings opens on the left (D29 has since moved it below the bar);
   - the logos look right.
 - [ ] **A round-trip row** opens Google Flights' return list for that outbound, and choosing a return leads to booking.
 - [ ] **A one-way row** opens the booking page.
@@ -1610,5 +1611,68 @@ The live search took 185 ms. SerpApi served it from its cache: the result came f
 - [ ] **The SerpApi dashboard** shows this check's 2 searches.
 
 #### Next
-Say "commit" to commit on `fares-window`.
+The human merged the branch (PR #4, 2026-10-27).
+
+## Globe left of the bar (branch `globe-left`, 2026-10-27)
+
+#### Why
+The human asked for GlobeVolume to open left of the search bar instead of below it (2026-10-27). Their sketch shows the globe beside the bar's left end, at about its height, with a bar under the globe (read as the globe's toolbar).
+
+#### D29. The globe opens left of the bar; Settings opens below it (2026-10-27)
+- **GlobeVolume** opens at `Placement.left(search)`, at launch and from "Show globe". This replaces SP-02's "below SearchWindow".
+- **Settings** moves below the bar (`Placement.bottom(search)`), the spot the globe left. The globe now takes the left, where D28 put Settings, and the fares window keeps the right. The human kept Settings there (2026-10-28), after seeing that it covers the bar's date panel while both are open (Known issues).
+- **The globe's toolbar** stays under the globe (TOOLBAR_MODE unchanged).
+
+#### Done
+- **`platform/DebugHooks`:** `WindowSpot` gains BELOW, and a new `globeSpot` (always LEFT in release builds); `settingsSpot` is now always BELOW there.
+- **`platform/MainApp`:** the globe's placement goes through `beside(globeSpot)`, like Settings and the fares window; `beside` maps BELOW to `Placement.bottom`.
+- **Debug builds:** DBG `globe_spot left|right|above|below|default`, read when the globe next opens. `settings_spot` and `fares_spot` take `below`.
+- **Build and checks:** BUILD SUCCESSFUL (debug, and release compiled). All 292 tests pass. Lint shows 0 errors and 48 warnings, as before. The design-style verifier passes, 0/0.
+
+#### Emulator verification
+The globe's new spot is out of the emulator camera's view: it opens about 51° left of center, and the camera shows about ±40°. So the evidence is the system's own log. `WorldSpaceNative`'s `ContainerTransformSolverComponent` logs each container's solved position and rotation (`pico-cli log -n 0 | grep onCreateSolveTransform`; placement 1 top, 2 bottom, 3 left, 4 right). Below, positions are in the bar's frame: x right, z toward the user, in meters.
+
+| Container | Placement | Solved position | Seen from the user | Evidence (docs/evidence/globe-left/) |
+| --- | --- | --- | --- | --- |
+| SearchWindow | System default | 1.75 m in front of the user, with dynamic world scale 2.21: 2.26 × 0.48 m in the world | Its edges at 32.9° left and right | 02_placement.txt |
+| GlobeVolume (D29) | Left (3) | x −2.33 m, at the bar's height, 0.16 m behind its plane, turned 50.8° toward the user | 3.01 m away, 50.8° left. The 0.70 m volume spans ±6.6°, so it starts about 11° past the bar's edge; the Globe level's 0.56 m sphere spans 10.6° | 01_launch.png, 02_placement.txt |
+| GlobeVolume before D29 (DBG `globe_spot below`) | Bottom (2) | 1.56 m under the bar's center | 2.58 m away, 38.9° down; the sphere spans 12.4° | 02_placement.txt |
+| Settings (D29) | Bottom (2) | 1.03 m under the bar's center, 0.50 m in front of its plane, tilted up toward the user | 1.66 m away, 41.2° down | 03_settings_below.png |
+| Settings above (DBG `settings_spot above`) | Top (1) | 1.06 m over the bar's center | 1.62 m away, 37.7° up | 06_settings_above_dates.png |
+| The fares window | Right (4) | x +1.58 m, 0.35 m in front of the bar's plane | 2.11 m away, 48.4° right | 02_placement.txt |
+
+- **Launch.** Nothing opens under the bar any more (01_launch.png).
+- **Scale.** The bar has dynamic world scale (`scaleType=1`). The globe has `scaleType=0` and keeps its real 0.70 m: its width in zoom-3d's captures matches that size.
+- **The date panel and the suggestions.** With Settings open below the bar, the date panel opens behind Settings, which hides its lower rows and Cancel/OK (04_settings_below_covers_dates.png). The To field's suggestion list shows 3 rows; the 4th slips behind Settings (05_settings_below_suggestions.png). With Settings above the bar nothing is covered, but its top runs out of the emulator's view (06_settings_above_dates.png).
+- **Reopening.** "Show globe" opened it again on the left (`globe_open_requested reason=button` → `globe_ready`).
+- **The trip** was left as the human set it: TIJ → EDI, Dec 16–25, 2 passengers, From active (03_events.txt).
+- **Errors:** an empty crash buffer, and no GlobeHop exceptions, StrictMode or ANR lines (99_errors.txt).
+
+#### Findings
+- **The globe sits farther out than its size needs.** It starts about 0.7 m (11°) past the bar's edge, 3.0 m from the user, against 2.6 m under the bar before, so it looks about 15% smaller. The gap is consistent with the solver spacing the volume as if it had the bar's 2.2× scale.
+  - `Placement.left(anchor, offset)` takes an offset from the system's default spot (the log shows `placementOffset:112`). Whether a smaller or negative offset brings the globe closer isn't tested.
+- **The emulator ran slowly** in this run: the globe was ready in 5–8 s, not about 2 s. The date panel took more than 6 s to appear once, so the captures wait 12 s.
+
+#### Known issues
+- **Settings covers the bar's popups** while both are open. The date panel and the suggestion list hang below the bar, and Settings opens there, 0.5 m in front. Closing or moving Settings uncovers them.
+  - Above the bar it covers nothing, but its center sits 38° up, and its top rows (the provider list) are the farthest above eye level. Below, they're the rows closest to it.
+  - The human kept Settings below the bar (2026-10-28).
+- **The globe's spot can't be seen on the emulator.** The headset checks it.
+- **Zoom growth.** The volume grows about its center, now toward the bar's left end.
+  - By the solver's numbers, Close-up's 1.0 m sphere stays about 0.2 m clear of the bar's edge. From the user's seat, the bar may cover a thin sliver of it.
+  - This replaces zoom-3d's "grows up behind SearchWindow".
+  - Zoom-3d's "Close-up meets the emulator's floor" came from opening under the bar. The globe now opens 1.56 m higher, at the bar's height (not checked at Close-up).
+  - The fares window and a grown globe no longer share a side.
+
+#### Human steps
+- [ ] **On the headset:**
+  - the globe opens left of the bar, at its height, facing you;
+  - its toolbar shows under it;
+  - "Show globe" reopens it there.
+- [ ] **The globe's distance:** keep the system's default gap, or ask for the globe closer to the bar.
+- [x] **Settings below the bar:** the human kept it there (2026-10-28).
+- [ ] **Zoom to Close-up:** the globe grows without meeting the bar.
+
+#### Next
+Committed on `globe-left` (2026-10-28), not pushed. The headset steps above come next.
 
