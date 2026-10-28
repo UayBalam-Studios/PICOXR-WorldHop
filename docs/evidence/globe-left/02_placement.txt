@@ -1,0 +1,30 @@
+# Layout run, emulator-5554, 2026-10-27 22:17
+# Launch: SearchWindow at the system's default spot, GlobeVolume at its default (globe_spot left).
+search placement=0 offset=112 position=(0.007077, 0.954793, -0.272575) rotation=(0.995312, {0.000000, -0.096714, 0.000000})
+globe placement=3 offset=112 position=(-2.250562, 0.954793, -0.874116) rotation=(0.940728, {0.000000, 0.339161, 0.000000})
+search size_px=2560x544x1280 scaleType=1
+globe size_px=1750x1750x1750 scaleType=0
+DevicePosition:vec3(-0.329630, 1.015867, 1.443641)
+anchorContainerScale: vec3(2.205883, 2.205883, 2.205883)
+
+# Settings: its default (settings_spot below), then above (DBG settings_spot above) for comparison.
+settings placement=2 offset=112 position=(-0.088741, -0.078157, 0.215814) rotation=(0.947557, {-0.304603, -0.092074, -0.029598})
+settings placement=1 offset=112 position=(-0.082264, 2.010670, 0.182803) rotation=(0.954547, {0.281934, -0.092753, 0.027395})
+settings size_px=1440x1520x1280 scaleType=0
+settings size_px=1440x1520x1280 scaleType=0
+
+# GlobeVolume below the bar (DBG globe_spot below, the spot before D29), then at its default again.
+globe placement=2 offset=112 position=(0.057296, -0.604614, -0.528540) rotation=(0.995312, {0.000000, -0.096714, 0.000000})
+globe placement=3 offset=112 position=(-2.250562, 0.954793, -0.874116) rotation=(0.940728, {0.000000, 0.339161, 0.000000})
+
+# The fares window (DBG fares fake, then DBG search), from the first run of the same build (22:06).
+fares placement=4 offset=112 position=(1.491060, 0.954793, 0.371888) rotation=(0.884332, {0.000000, -0.466859, 0.000000})
+fares size_px=1120x1280x1280 scaleType=0
+
+# Derived (bar frame: x right, z toward the user; meters). The bar faces the user 1.75 m away at yaw -11.1 deg.
+# search:   world size 2.26 x 0.48 m (1.024 x 0.218 m at scale 2.206); its edges at 32.9 deg left and right.
+# globe:    x -2.33, y 0.00, z -0.16; 3.01 m from the user, 50.8 deg left, turned 50.8 deg toward the user.
+#           The 0.70 m volume spans +-6.6 deg; the Globe level's 0.56 m sphere spans 10.6 deg.
+# globe (below, before D29): y -1.56, z -0.26; 2.58 m from the user, 38.9 deg down; the sphere spans 12.4 deg.
+# settings: y -1.03, z +0.50; 1.66 m from the user, 41.2 deg down. Above: y +1.06, z +0.46; 1.62 m, 37.7 deg up.
+# fares:    x +1.58, z +0.35; 2.11 m from the user, 48.4 deg right.

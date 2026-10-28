@@ -47,9 +47,9 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // GlobeVolume (SP-02): a cube below SearchWindow, opened at launch and by "Show globe". zoom-3d: its side
-        // follows the zoom level (AppContainer.globeVolumeM). The properties are read each time it opens, so a volume
-        // reopened at a cap opens at that level's size.
+        // GlobeVolume (SP-02): a cube left of SearchWindow (D29), opened at launch and by "Show globe"; debug builds
+        // can move it into the emulator's view. zoom-3d: its side follows the zoom level (AppContainer.globeVolumeM).
+        // The properties are read each time it opens, so a volume reopened at a cap opens at that level's size.
         WindowContainer(
             id = ContainerIds.GLOBE,
             form = Form.Volumetric,
@@ -60,10 +60,7 @@ fun mainApp(scope: SpatialAppScope) =
                 enableMaterialBackground = false
                 volumeAlignment = VolumeAlignment.Gravity
                 defaultVolumeBasePanelType = container.debugHooks.globeBasePanel
-                placement = {
-                    containers.firstOrNull { it.id == ContainerIds.SEARCH }?.let { Placement.bottom(it) }
-                        ?: Placement.none()
-                }
+                placement = { beside(container.debugHooks.globeSpot) }
             },
         ) {
             AppRoot(container) {
@@ -85,8 +82,8 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // SettingsWindow (SP-03, UI-09): left of SearchWindow, since the fares window takes its right (D28); debug
-        // builds can move it into the emulator's view.
+        // SettingsWindow (SP-03, UI-09): below SearchWindow, since GlobeVolume takes its left (D29) and the fares
+        // window its right (D28); debug builds can move it into the emulator's view.
         WindowContainer(
             id = ContainerIds.SETTINGS,
             form = Form.Planar,
@@ -132,13 +129,14 @@ fun mainApp(scope: SpatialAppScope) =
         container.debugHooks.declareContainers(this)
     }
 
-/** A window's spot next to SearchWindow ([WindowSpot]); the system's default when SearchWindow isn't there. */
+/** A container's spot next to SearchWindow ([WindowSpot]); the system's default when SearchWindow isn't there. */
 private fun PlacementContext.beside(spot: WindowSpot): Placement {
     val search = containers.firstOrNull { it.id == ContainerIds.SEARCH } ?: return Placement.none()
     return when (spot) {
         WindowSpot.LEFT -> Placement.left(search)
         WindowSpot.RIGHT -> Placement.right(search)
         WindowSpot.ABOVE -> Placement.top(search)
+        WindowSpot.BELOW -> Placement.bottom(search)
         WindowSpot.DEFAULT -> Placement.none()
     }
 }

@@ -9,11 +9,11 @@ import com.uaybalam.globehop.ecs.GlobeHandle
 data class DebugCommand(val cmd: String, val arg: String?)
 
 /**
- * Where a window opens next to SearchWindow: SettingsWindow on its left (SP-03, D28) and the fares window on its right
- * (D28), or, in debug builds for the emulator's fixed camera, above it or at the system's default spot (DBG
+ * Where a container opens next to SearchWindow: GlobeVolume on its left (D29), SettingsWindow below it (D29) and the
+ * fares window on its right (D28), or, in debug builds for the emulator's fixed camera, elsewhere (DBG `globe_spot`,
  * `settings_spot`, `fares_spot`).
  */
-enum class WindowSpot { LEFT, RIGHT, ABOVE, DEFAULT }
+enum class WindowSpot { LEFT, RIGHT, ABOVE, BELOW, DEFAULT }
 
 /**
  * Debug-only extension points (TECH-03). `app/src/debug` installs the receiver, probes and fakes; `app/src/release`
@@ -23,8 +23,13 @@ interface DebugHooks {
     fun install(container: AppContainer)
 
     /**
-     * Where SettingsWindow opens next. DBG `settings_spot above|default` moves it from beside SearchWindow, where the
-     * emulator's fixed camera can't see it, for screenshots. Always LEFT in release builds (D28).
+     * Where GlobeVolume opens next. DBG `globe_spot below|default` moves it from beside SearchWindow, where the
+     * emulator's fixed camera may not see it, for screenshots. Always LEFT in release builds (D29).
+     */
+    val globeSpot: WindowSpot
+
+    /**
+     * Where SettingsWindow opens next; DBG `settings_spot` moves it the same way. Always BELOW in release builds (D29).
      */
     val settingsSpot: WindowSpot
 

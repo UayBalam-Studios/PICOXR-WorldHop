@@ -1,0 +1,5 @@
+# Layout runs, emulator-5554, 2026-10-27
+# Crash buffer (pico-cli log -b crash -n 0), lines naming the app:
+# (none)
+# GlobeHop exceptions, StrictMode, FATAL or ANR lines:
+# (none)
