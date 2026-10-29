@@ -1,5 +1,8 @@
 package com.uaybalam.globehop.data.store
 
+import com.uaybalam.globehop.core.destination.About
+import com.uaybalam.globehop.core.destination.Destination
+import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.fares.FareSegment
@@ -76,6 +79,25 @@ class FileStoresTest {
         // Saving again starts a fresh file next to the corrupt one.
         store.save(trip)
         assertEquals(listOf("trip.json", "trip.json.corrupt-1234"), names(dir))
+    }
+
+    @Test
+    fun destinationsLoadBackPerAirportAndLanguage() {
+        val store = FileDestinationStore { folder.root }
+        val dir = File(folder.root, "destinations")
+        val about = About("Los Cabos", "Two towns at the tip of Baja.", 23.0636, -109.6973, null, null)
+        val place = Place("Playa Chileno", "Beach", listOf("beach"), 22.9467, -109.8064, 4.7, 6420, null, null)
+        val sjd = Destination("SJD", "en", about, 5, listOf(place), 6)
+        assertEquals(StoreRead.Absent, store.load("SJD", "en", nowEpochMs = 1))
+        store.save(sjd)
+        store.save(Destination("SJD", "es"))
+        assertEquals(StoreRead.Ok(sjd), store.load("SJD", "en", nowEpochMs = 1))
+        assertEquals(listOf("SJD_en.json", "SJD_es.json"), names(dir))
+        File(dir, "SJD_es.json").writeText("x")
+        assertEquals(StoreRead.Corrupt("SJD_es.json", "SJD_es.json.corrupt-9", "json"), store.load("SJD", "es", nowEpochMs = 9))
+        // DBG `destination refresh` drops them all.
+        store.clear()
+        assertEquals(emptyList<String>(), names(dir))
     }
 
     @Test

@@ -1,0 +1,54 @@
+{
+ "_note": "Wikivoyage REST page summary for San_Jos%C3%A9_del_Cabo (en), fetched 2026-10-28 with GlobeHop's User-Agent; HTTP 200, so GlobeHop uses this endpoint (FR-41).",
+ "type": "standard",
+ "title": "San José del Cabo",
+ "displaytitle": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">San José del Cabo</span></span>",
+ "namespace": {
+  "id": 0,
+  "text": ""
+ },
+ "wikibase_item": "Q2088134",
+ "titles": {
+  "canonical": "San_José_del_Cabo",
+  "normalized": "San José del Cabo",
+  "display": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">San José del Cabo</span></span>"
+ },
+ "pageid": 31186,
+ "thumbnail": {
+  "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/San_Jos%C3%A9_del_Cabo.jpg/330px-San_Jos%C3%A9_del_Cabo.jpg?utm_source=en.wikivoyage.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 330,
+  "height": 220
+ },
+ "originalimage": {
+  "source": "https://upload.wikimedia.org/wikipedia/commons/b/b8/San_Jos%C3%A9_del_Cabo.jpg?utm_source=en.wikivoyage.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "width": 500,
+  "height": 333
+ },
+ "lang": "en",
+ "dir": "ltr",
+ "revision": "5360651",
+ "tid": "f057ff11-af48-11f1-9a82-6a8a1634bcb2",
+ "timestamp": "2026-09-13T07:58:43Z",
+ "description": "municipal seat of Los Cabos, State of Baja California Sur, Mexico",
+ "description_source": "central",
+ "coordinates": {
+  "lat": 23.0614,
+  "lon": -109.7081
+ },
+ "content_urls": {
+  "desktop": {
+   "page": "https://en.wikivoyage.org/wiki/San_Jos%C3%A9_del_Cabo",
+   "revisions": "https://en.wikivoyage.org/wiki/San_Jos%C3%A9_del_Cabo?action=history",
+   "edit": "https://en.wikivoyage.org/wiki/San_Jos%C3%A9_del_Cabo?action=edit",
+   "talk": "https://en.wikivoyage.org/wiki/Talk:San_Jos%C3%A9_del_Cabo"
+  },
+  "mobile": {
+   "page": "https://en.wikivoyage.org/wiki/San_Jos%C3%A9_del_Cabo",
+   "revisions": "https://en.wikivoyage.org/wiki/Special:History/San_Jos%C3%A9_del_Cabo",
+   "edit": "https://en.wikivoyage.org/wiki/San_Jos%C3%A9_del_Cabo?action=edit",
+   "talk": "https://en.wikivoyage.org/wiki/Talk:San_Jos%C3%A9_del_Cabo"
+  }
+ },
+ "extract": "\nSan Jose del Cabo is a city of 136,000 people (2020) in Los Cabos. Like its sister city, Cabo San Lucas, it is a major tourist destination, especially for Americans and Canadians during the high season from October to May. It is less commercial than Cabo San Lucas, and has retained its charming historic center.",
+ "extract_html": "<p>\n<b>San Jose del Cabo</b> is a city of 136,000 people (2020) in Los Cabos. Like its sister city, Cabo San Lucas, it is a major tourist destination, especially for Americans and Canadians during the high season from October to May. It is less commercial than Cabo San Lucas, and has retained its charming historic center.</p>"
+}

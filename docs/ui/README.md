@@ -57,6 +57,14 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **"Passenger"**, the app's word, rather than "traveller".
   - **City names come from the airport data:** SJD is "San José del Cabo", not "Los Cabos".
   - **Part 2 (D31)** adds the About card and the tab row. The Weather row isn't planned (D31), and neither is board 4's "See all".
+- **Destination details (Part 2, D31).** Boards 3 and 4 differ in these ways:
+  - **About** shows the city photo from the fares search, which fake fares don't have. Its name is the fares' city ("San José del Cabo"), else the Wikivoyage article's title. Its country line has the country only, not "Baja California Sur, Mexico". The credit reads "From Wikivoyage · CC BY-SA 4.0".
+  - **When you land** has no Weather row (D31). "From the airport" shows one place, the Wikivoyage article's ("San José del Cabo 10 km"), not board 3's two towns.
+  - **Things to do** shows Google Maps' places for "Things to do" near the airport, so the real list differs from board 4's six. The kind is Google's ("Tourist attraction"), without board 4's town ("Landmark · Cabo San Lucas"). The rating line adds the review count, "★ 4.8 (21,034)".
+  - **Each card line is one line** (ellipsized), so a row's cards line up; board 4's Flora Farms wraps.
+  - **The credit line** adds "through SerpApi". Board 4's "See all 40" isn't built.
+  - **The filters' segments** are 96 dp each, so the control is wider than board 4's.
+  - **Cards aren't clickable** in this pass.
 
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 4 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).

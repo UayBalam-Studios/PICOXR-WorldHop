@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.domain
 
 import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.fares.FareDestination
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.saved.PriceCheck
@@ -62,10 +63,13 @@ class SavedTripsRepository(
 
     fun find(id: String?): SavedTrip? = id?.let { wanted -> _items.value.firstOrNull { it.id == wanted } }
 
-    /** Save (FR-32): [fare] from [query]'s search becomes the newest trip, unless it's saved already or the list is full. */
-    suspend fun save(query: FareQuery, fare: FareOption): SavedTrips.AddResult {
+    /**
+     * Save (FR-32): [fare] from [query]'s search becomes the newest trip, with that search's [destination] (FR-40),
+     * unless it's saved already or the list is full.
+     */
+    suspend fun save(query: FareQuery, fare: FareOption, destination: FareDestination? = null): SavedTrips.AddResult {
         load.await()
-        val trip = SavedTrip.of(UUID.randomUUID().toString(), query, fare, clock.nowEpochMs())
+        val trip = SavedTrip.of(UUID.randomUUID().toString(), query, fare, clock.nowEpochMs(), destination)
         val result = SavedTrips.add(_items.value, trip)
         if (result is SavedTrips.AddResult.Added) commit(result.items)
         return result

@@ -3,22 +3,31 @@ package com.uaybalam.globehop.platform
 import android.app.Application
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.uaybalam.globehop.BuildConfig
+import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
+import com.uaybalam.globehop.data.destination.NetworkDestinationSource
+import com.uaybalam.globehop.data.destination.PhotoCache
+import com.uaybalam.globehop.data.destination.PhotoLoader
+import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
+import com.uaybalam.globehop.data.destination.WikivoyageSource
 import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
+import com.uaybalam.globehop.data.store.FileDestinationStore
 import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
+import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.domain.RecentsRepository
@@ -34,6 +43,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
 class AppContainer(val app: Application) {
@@ -84,12 +94,41 @@ class AppContainer(val app: Application) {
     val savedTrips = SavedTripsRepository(FileSavedTripsStore { app.filesDir }, mainScope, clock)
     val tripsSession = TripsSession(savedTrips, mainScope)
 
+    /**
+     * A saved trip's destination (D31): About from Wikivoyage, and Things to do from SerpApi's Google Maps engine with
+     * the fares' key, each kept in filesDir/destinations. Debug builds swap in a fake (DBG `destination`).
+     */
+    val destinations =
+        DestinationRepository(
+            store = FileDestinationStore { app.filesDir },
+            scope = mainScope,
+            clock = clock,
+            fares = fares,
+            source =
+                NetworkDestinationSource(
+                    WikivoyageSource(String.format(Locale.ROOT, DestinationConfig.USER_AGENT_FORMAT, BuildConfig.VERSION_NAME)),
+                    SerpApiPlacesSource(BuildConfig.SERPAPI_API_KEY),
+                ),
+            placesQuery = { app.getString(R.string.places_query) },
+        )
+
+    /** The destination's photos (FR-45): About's banner and the place cards. Debug builds swap in the bundled fakes. */
+    var photos: PhotoLoader = PhotoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
+
     /** The browser hand-off (FR-07). Debug builds swap in FakeLinkOpener with DBG `link_opener fake`. */
     var linkOpener: LinkOpener = ExternalLinkOpener()
     val searchCoordinator =
-        SearchCoordinator(tripRepository, recents, settings.state, clock, fares, containers, savedTrips, tripsSession, mainScope) {
-            linkOpener
-        }
+        SearchCoordinator(
+            tripRepository,
+            recents,
+            settings.state,
+            clock,
+            fares,
+            containers,
+            savedTrips,
+            tripsSession,
+            mainScope,
+        ) { linkOpener }
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)

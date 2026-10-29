@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.ui.windows.trips
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,15 +10,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -45,12 +55,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
+import com.pico.spatial.ui.design.CircularProgressIndicator
 import com.pico.spatial.ui.design.HorizontalDivider
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.ListItemDefaults
 import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.SegmentControl
+import com.pico.spatial.ui.design.SegmentControlDefaults
+import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.VerticalDivider
@@ -61,19 +75,31 @@ import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.pico.spatial.ui.design.windows.SnackbarResult
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.destination.About
+import com.uaybalam.globehop.core.destination.FromAirport
+import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.fares.FareOption
+import com.uaybalam.globehop.core.math.DistanceUnit
+import com.uaybalam.globehop.core.math.Geo
+import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.saved.ArrivalClock
 import com.uaybalam.globehop.core.saved.CountryCurrency
 import com.uaybalam.globehop.core.saved.PriceLine
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.saved.TripNights
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.data.destination.PhotoLoader
+import com.uaybalam.globehop.domain.DestinationState
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.TripsMessage
+import com.uaybalam.globehop.domain.TripsTab
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
@@ -84,6 +110,7 @@ import com.uaybalam.globehop.ui.windows.fares.FareLogo
 import com.uaybalam.globehop.ui.windows.fares.flightNumbers
 import com.uaybalam.globehop.ui.windows.search.ToolIcon
 import kotlinx.coroutines.delay
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -95,10 +122,11 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * The Trips window (D30, SP-20, UI-32 to UI-36; docs/ui/12): the saved trips in a sidebar, newest first, beside the
- * selected trip's Overview. The Overview has the route, dates and price with Book and More, the Flights card, Notes and
- * When you land. It takes the fares window's place right of SearchWindow. The window keeps the system glass (no root
- * background); the cards use the Settings groups' surface.
+ * The Trips window (D30, D31, SP-20, UI-32 to UI-40; docs/ui/12 and 13): the saved trips in a sidebar, newest first,
+ * beside the selected trip. Its header has the route, dates and price with Book and More, over the Overview and Things
+ * to do tabs: Overview has the Flights card, Notes, About and When you land, and Things to do the places near the
+ * destination airport. It takes the fares window's place right of SearchWindow. The window keeps the system glass (no
+ * root background); the cards use the Settings groups' surface.
  */
 @Composable
 fun TripsWindow(modifier: Modifier = Modifier) {
@@ -323,7 +351,10 @@ private fun EmptyDetail() {
     }
 }
 
-/** The selected trip (UI-32, UI-34): the header with Book and More over the Flights, Notes and When you land cards. */
+/**
+ * The selected trip (UI-32, UI-34, UI-37): the header with Book and More, the tab row, and Overview's Flights, Notes,
+ * About and When you land cards, or Things to do's places.
+ */
 @Composable
 private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsViewModel, faresOn: Boolean) {
     val context = LocalContext.current
@@ -331,6 +362,13 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
     val link = trip.query.link
     val fromCity = city(index, link.from)
     val canBook = viewModel.canBook(trip)
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val destinations by viewModel.destinations.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val destination = destinations[viewModel.destinationKey(trip)] ?: DestinationState()
+    val units = settings.effectiveUnits(locale.country)
+    val airport = index?.get(link.to)
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier =
@@ -350,22 +388,33 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
             BookButton(enabled = canBook) { viewModel.onBook(context) }
             MoreMenu(viewModel, canRefresh = faresOn && canBook)
         }
-        Row(
-            modifier =
-                Modifier.fillMaxSize()
-                    .padding(
-                        start = UiConfig.TRIPS_DETAIL_PADDING,
-                        end = UiConfig.TRIPS_DETAIL_PADDING,
-                        top = UiConfig.TRIPS_BODY_TOP,
-                        bottom = UiConfig.TRIPS_BODY_BOTTOM,
-                    ),
-            horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
-        ) {
-            Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
-                FlightsCard(trip, viewModel, locale)
-                NotesCard(trip, viewModel, locale, Modifier.weight(1f))
-            }
-            WhenYouLandCard(trip, index, fromCity, locale, Modifier.width(UiConfig.TRIPS_RIGHT_COLUMN))
+        TabRow(tab, filter, viewModel::onTab, viewModel::onFilter)
+        val body =
+            Modifier.fillMaxSize()
+                .padding(
+                    start = UiConfig.TRIPS_DETAIL_PADDING,
+                    end = UiConfig.TRIPS_DETAIL_PADDING,
+                    top = UiConfig.TRIPS_BODY_TOP,
+                    bottom = UiConfig.TRIPS_BODY_BOTTOM,
+                )
+        when (tab) {
+            TripsTab.OVERVIEW ->
+                Row(modifier = body, horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
+                        FlightsCard(trip, viewModel, locale)
+                        NotesCard(trip, viewModel, locale, Modifier.weight(1f))
+                    }
+                    // A long summary or name can make this column taller than the window; it scrolls then.
+                    Column(
+                        modifier = Modifier.width(UiConfig.TRIPS_RIGHT_COLUMN).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
+                    ) {
+                        AboutCard(trip, airport, destination, viewModel.photos)
+                        WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
+                    }
+                }
+            TripsTab.THINGS ->
+                ThingsToDo(link.to, airport, destination, filter, viewModel.placesOff(), units, locale, viewModel.photos, body)
         }
     }
 }
@@ -497,14 +546,29 @@ private fun NotesCard(trip: SavedTrip, viewModel: TripsViewModel, locale: Locale
     }
 }
 
-/** The When you land card (UI-34, FR-35): the local time against the origin's, and the destination's money. */
+/**
+ * The When you land card (UI-34, UI-39, FR-35, FR-42): the local time against the origin's, how far the guide's place
+ * is from the airport, and the destination's money.
+ */
 @Composable
-private fun WhenYouLandCard(trip: SavedTrip, index: AirportIndex?, fromCity: String, locale: Locale, modifier: Modifier) {
+private fun WhenYouLandCard(
+    trip: SavedTrip,
+    airport: Airport?,
+    about: About?,
+    fromCity: String,
+    units: DistanceUnit,
+    locale: Locale,
+) {
     val offset = ArrivalClock.offsetMinutes(trip.fare)
-    val money = index?.get(trip.query.link.to)?.countryCode?.let(CountryCurrency::code)
-    Section(modifier = modifier, gap = UiConfig.TRIPS_ROW_GAP) {
+    val km = if (airport != null && about != null) FromAirport.km(LatLon(airport.lat, airport.lon), about) else null
+    val money = airport?.countryCode?.let(CountryCurrency::code)
+    Section(modifier = Modifier.fillMaxWidth(), gap = UiConfig.TRIPS_ROW_GAP) {
         Text(text = stringResource(R.string.when_you_land), style = PicoTheme.typography.titleSmall)
         offset?.let { Fact(stringResource(R.string.local_time), localTime(it, fromCity)) }
+        if (about != null && km != null) {
+            val distance = Geo.format(km, units, locale)
+            Fact(stringResource(R.string.from_airport), stringResource(R.string.from_airport_value, about.title, distance))
+        }
         money?.let { code ->
             val name = runCatching { Currency.getInstance(code).getDisplayName(locale) }.getOrDefault(code)
             Fact(stringResource(R.string.money), stringResource(R.string.money_value, name, code))
@@ -538,6 +602,236 @@ private fun Section(
         content = content,
     )
 }
+
+/**
+ * UI-37's tab row: Overview | Things to do, and on Things to do the filters at its end (UI-40). Each control is as wide
+ * as its segments: left to itself, a SegmentControl fills the row.
+ */
+@Composable
+private fun TabRow(tab: TripsTab, filter: PlaceFilter, onTab: (TripsTab) -> Unit, onFilter: (PlaceFilter) -> Unit) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(start = UiConfig.TRIPS_DETAIL_PADDING, end = UiConfig.TRIPS_DETAIL_PADDING, top = UiConfig.TRIPS_TAB_ROW_TOP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Segments(count = TripsTab.entries.size, itemWidth = UiConfig.TRIPS_TAB_WIDTH) {
+            for (each in TripsTab.entries) {
+                Segment(each == tab, stringResource(each.label()), UiConfig.TRIPS_TAB_WIDTH) { onTab(each) }
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (tab == TripsTab.THINGS) {
+            Segments(count = PlaceFilter.entries.size, itemWidth = UiConfig.PLACE_FILTER_WIDTH) {
+                for (each in PlaceFilter.entries) {
+                    Segment(each == filter, stringResource(each.label()), UiConfig.PLACE_FILTER_WIDTH) { onFilter(each) }
+                }
+            }
+        }
+    }
+}
+
+/** A SegmentControl as wide as its [count] segments of [itemWidth]. */
+@Composable
+private fun Segments(count: Int, itemWidth: Dp, segments: @Composable RowScope.() -> Unit) {
+    val width = itemWidth * count + SegmentControlDefaults.ItemSpace * (count - 1) + SegmentControlDefaults.ContainerPadding * 2
+    SegmentControl(modifier = Modifier.width(width), content = segments)
+}
+
+/** One 56 dp segment with the mockups' selected colors, as in Settings. */
+@Composable
+private fun RowScope.Segment(selected: Boolean, label: String, width: Dp, onClick: () -> Unit) {
+    SegmentItem(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.width(width).height(UiConfig.MIN_TARGET),
+        colors =
+            SegmentControlDefaults.colors(
+                selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
+                selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+            ),
+        title = { Text(text = label) },
+    )
+}
+
+/**
+ * The About card (UI-38): the city photo from the fares search, the name and country, and Wikivoyage's summary with its
+ * credit. A progress indicator shows while About loads; without a summary the card has the photo and name, and with
+ * neither there's no card.
+ */
+@Composable
+private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationState, photos: PhotoLoader) {
+    val about = state.about
+    val imageUrl = trip.destination?.imageUrl
+    if (about == null && imageUrl == null && !state.aboutLoading) return
+    val name = trip.destination?.city ?: about?.title ?: airport?.displayCity ?: trip.query.link.to
+    val country = trip.destination?.country ?: airport?.countryName
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(UiConfig.TRIPS_CARD_CORNER))
+                .background(PicoTheme.colorScheme.fillTertiary),
+    ) {
+        imageUrl?.let { Photo(it, photos, Modifier.fillMaxWidth().height(UiConfig.TRIPS_BANNER_HEIGHT)) }
+        Column(
+            modifier = Modifier.padding(horizontal = UiConfig.TRIPS_CARD_PADDING_H, vertical = UiConfig.TRIPS_CARD_PADDING_V),
+            verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_ROW_GAP),
+        ) {
+            Column {
+                Text(text = name, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                country?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary) }
+            }
+            if (about != null) {
+                Text(
+                    text = about.extract,
+                    style = PicoTheme.typography.bodyLargeMultiline,
+                    maxLines = DestinationConfig.ABOUT_MAX_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = about.attribution ?: stringResource(R.string.about_attribution),
+                    style = PicoTheme.typography.bodySmall,
+                    color = PicoTheme.colorScheme.labelSecondary,
+                )
+            } else if (state.aboutLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(UiConfig.ICON))
+            }
+        }
+    }
+}
+
+/** A destination photo (FR-45), cropped to fill [modifier]'s box, which shows a blank fill until it loads. */
+@Composable
+private fun Photo(url: String, photos: PhotoLoader, modifier: Modifier) {
+    val photo by produceState(initialValue = photos.cached(url), url, photos) { if (value == null) value = photos.load(url) }
+    Box(modifier = modifier.background(PicoTheme.colorScheme.fillSecondary)) {
+        photo?.let {
+            Image(bitmap = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        }
+    }
+}
+
+/**
+ * Things to do (UI-40): the places near [iata]'s airport as a grid of photo cards, filtered, over their credit; or why
+ * there are none to show.
+ */
+@Composable
+private fun ThingsToDo(
+    iata: String,
+    airport: Airport?,
+    state: DestinationState,
+    filter: PlaceFilter,
+    placesOff: Boolean,
+    units: DistanceUnit,
+    locale: Locale,
+    photos: PhotoLoader,
+    modifier: Modifier,
+) {
+    val shown = filter.apply(state.places)
+    Column(modifier = modifier) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when {
+                shown.isNotEmpty() ->
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(UiConfig.PLACE_COLUMNS),
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
+                        horizontalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
+                    ) {
+                        items(shown) { place -> PlaceCard(place, airport, units, locale, photos) }
+                    }
+                state.places.isNotEmpty() -> Notice(stringResource(R.string.places_empty_filter))
+                state.placesLoaded -> Notice(stringResource(R.string.places_none, iata))
+                placesOff -> Notice(stringResource(R.string.places_off))
+                state.placesFailed -> Notice(stringResource(R.string.places_failed))
+                else -> CircularProgressIndicator()
+            }
+        }
+        if (state.places.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.places_footer, iata),
+                style = PicoTheme.typography.bodySmall,
+                color = PicoTheme.colorScheme.labelSecondary,
+                modifier = Modifier.padding(top = UiConfig.PLACE_GRID_GAP),
+            )
+        }
+    }
+}
+
+/** Why Things to do shows no places. */
+@Composable
+private fun Notice(text: String) {
+    Text(text = text, style = PicoTheme.typography.bodyLarge, color = PicoTheme.colorScheme.labelSecondary)
+}
+
+/**
+ * One place (UI-40): its photo, its name, its kind and distance from the airport, and its rating. Every line keeps its
+ * height, so a row's cards line up. Cards aren't clickable in this pass.
+ */
+@Composable
+private fun PlaceCard(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale, photos: PhotoLoader) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(UiConfig.PLACE_CARD_CORNER))
+                .background(PicoTheme.colorScheme.fillTertiary),
+    ) {
+        val photo = Modifier.fillMaxWidth().height(UiConfig.PLACE_IMAGE_HEIGHT)
+        val url = place.photoUrl
+        if (url != null) Photo(url, photos, photo) else Box(modifier = photo.background(PicoTheme.colorScheme.fillSecondary))
+        Column(
+            modifier = Modifier.padding(horizontal = UiConfig.PLACE_CARD_PADDING_H, vertical = UiConfig.PLACE_CARD_PADDING_V),
+            verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_CARD_LINE_GAP),
+        ) {
+            Text(text = place.title, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = placeMeta(place, airport, units, locale),
+                style = PicoTheme.typography.bodySmall,
+                color = PicoTheme.colorScheme.labelSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = placeRating(place, locale), style = PicoTheme.typography.bodySmall, maxLines = 1)
+        }
+    }
+}
+
+/** "Landmark · 36 km": the place's kind and its distance from the airport, or whichever is known. */
+@Composable
+private fun placeMeta(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale): String {
+    val location = place.location
+    val distance =
+        if (airport != null && location != null) {
+            Geo.format(Geo.distanceKm(LatLon(airport.lat, airport.lon), location), units, locale)
+        } else {
+            null
+        }
+    val type = place.type
+    return if (type != null && distance != null) stringResource(R.string.place_meta, type, distance) else type ?: distance.orEmpty()
+}
+
+/** "★ 4.8 (21,034)", the reviews grouped as the locale does; blank without a rating. */
+@Composable
+private fun placeRating(place: Place, locale: Locale): String {
+    val rating = place.rating ?: return ""
+    val value = String.format(locale, RATING_FORMAT, rating)
+    val reviews = place.reviews ?: return stringResource(R.string.place_rating_only, value)
+    return stringResource(R.string.place_rating, value, NumberFormat.getIntegerInstance(locale).format(reviews))
+}
+
+private fun TripsTab.label(): Int =
+    when (this) {
+        TripsTab.OVERVIEW -> R.string.tab_overview
+        TripsTab.THINGS -> R.string.tab_things
+    }
+
+private fun PlaceFilter.label(): Int =
+    when (this) {
+        PlaceFilter.ALL -> R.string.filter_all
+        PlaceFilter.BEACHES -> R.string.filter_beaches
+        PlaceFilter.FOOD -> R.string.filter_food
+        PlaceFilter.TOURS -> R.string.filter_tours
+    }
 
 /** "Wed, Dec 9 – Wed, Dec 16 · 7 nights · 1 passenger · $214 USD round trip", or the one-way form. */
 @Composable
@@ -661,3 +955,4 @@ private fun mono(text: String): AnnotatedString =
 private const val MINUTES_PER_HOUR = 60
 private const val PATTERN_DAY = "EEEMMMd"
 private const val PATTERN_SHORT_DAY = "MMMd"
+private const val RATING_FORMAT = "%.1f"

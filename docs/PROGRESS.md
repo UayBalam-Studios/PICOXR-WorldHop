@@ -15,7 +15,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Fares from SerpApi (branch `fares-serpapi`) | Merged into `main` by the human (PR #3, 2026-10-26): fares for the human's trip in the status line, a side panel and a label on the globe, checked with fake and live fares (3 searches) |
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
 | Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
-| Saved trips, Part 1 (branch `saved-trips`) | Built on the emulator (2026-10-28): each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30). Fake fares only; no searches spent. Part 2 (board 4: About and Things to do, D31) waits for the human |
+| Saved trips, Parts 1 and 2 (branch `saved-trips`) | Built on the emulator (2026-10-28). Part 1: each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30), on fake fares. Part 2: About, "From the airport" and Things to do (board 4, D31), checked with fake and live details; 2 SerpApi searches. The headset checks the window, the photos and the places |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1793,5 +1793,126 @@ The human asked to save trips and see more about the destination: boards 3 and 4
 - [ ] **Live fares** (`fares real`, one search): Save, then Refresh price within the hour, reports `cached=true` and costs nothing.
 
 #### Next
-Committed on `saved-trips` (2026-10-28), not pushed. Say "Continue with Part 2 of docs/prompts/saved_trips_v2.md" for Part 2. It starts by confirming D31's sources (SerpApi's Google Maps engine and Wikivoyage).
+Committed on `saved-trips` (2026-10-28), not pushed. Part 2 followed (below).
 
+## Saved trips, Part 2 (branch `saved-trips`, 2026-10-28)
+
+#### Why
+The human said "Continue with Part 2 of docs/prompts/saved_trips_v2.md" (2026-10-28): board 4, with About, "From the airport" and Things to do (D31). They approved both of D31's sources when asked at the start ("Approve both", 2026-10-28): SerpApi's Google Maps engine and Wikivoyage.
+
+#### D31. Destination details (approved by the human, 2026-10-28)
+- **The city photo** is the fares search's `airports[0].arrival[0]`, saved with the trip at Save. It costs no extra search.
+- **About and "From the airport"** come from Wikivoyage's page summary: free, no key, CC BY-SA 4.0, credited on the card.
+- **Things to do** comes from SerpApi's Google Maps engine around the To airport: 1 search per destination per 30 days, cached on the device. Photos come only from the hosts the live answers used.
+- **No Weather row.** None of these sources gives climate normals.
+- **The rule change:** network code lives only in `data/fares` and `data/destination`. CLAUDE.md lists the hosts, and Settings → About's privacy text and credits name the new requests (PRIV-10).
+
+#### Live answers (§4.2, 2026-10-28)
+- **Places** (`engine=google_maps`, `type=search`, `q=Things to do`, `ll=@23.1519,-109.7207,11z`, `hl=en`; 16:47 PDT, 1 search):
+  - 20 `local_results`.
+  - Photos: `serpapi_thumbnail` is on `serpapi.com` and `thumbnail` on `lh3.googleusercontent.com`. Both load without the key, and both serve 1000×1000 JPEGs of 125 KB to 2.3 MB.
+  - `type_ids` came on 1 result in 20; `types` (display names such as "Boat tour agency") came on all 20.
+  - Results within 60 km kept the API's order; two of the 20 were farther (Houston's arboretum, at 29.77, −95.45, and a turtle camp about 65 km out).
+- **Wikivoyage:** the REST summary `https://en.wikivoyage.org/api/rest_v1/page/summary/San_Jos%C3%A9_del_Cabo` answered 200, type `standard`, with an extract and coordinates (23.0614, −109.7081). So the Action API isn't used.
+- **Flights** (TIJ → SJD, Dec 9–16, round trip, 1 adult, USD, `hl=en`, `gl=us`; 17:17 PDT, 1 search):
+  - `airports` is there: the arrival is San José del Cabo, Mexico, MX, with `image` and `thumbnail` on `encrypted-tbn0.gstatic.com`.
+  - This route came without `price_insights`.
+  - Trimmed to `core/src/test/resources/serpapi/google_flights_tij_sjd_airports.json`.
+- **The FR-43 rules,** set to these ids:
+  - Food matches `restaurant`, `cafe`, `coffee`, `bakery`, `brewery`, `brewpub`, `winery`, `food` and `market`, plus `bar` as a whole word.
+  - Tour matches only `tour_agency` and `tour_operator` (as substrings, so `boat_tour_agency` counts). The prompt's bare "tour" would have made `tourist_attraction` a tour.
+
+#### Done
+- **`:core`.**
+  - `FareResult.destination` (`FareDestination`), read by `SerpApiFlights.parse` (FR-40). `SavedTrip.destination` and its optional codec field; Part 1's files still decode.
+  - The new package `core/destination`:
+    - `SerpApiPlaces` (url, `redacted`, parse, `nearby`), `WikivoyageSummary` (language, url, parse) and `PhotoUrls`;
+    - `Place`, `PlaceCategory` and `PlaceFilter` (which gained a `code`);
+    - `Destination`, `DestinationFreshness` and `FromAirport`;
+    - `DestinationCodec`.
+  - `core/config/DestinationConfig`.
+  - Tests: SerpApiPlacesTest, WikivoyageSummaryTest, PlaceCategoryTest, PlaceFilterTest, FromAirportTest, DestinationCodecTest and DestinationFreshnessTest, plus new cases in SerpApiFlightsTest and SavedTripsCodecTest. They run on the live fixtures and the fake's six places.
+- **Data and domain.**
+  - `data/destination`:
+    - `WikivoyageSource` and `SerpApiPlacesSource` over a shared `DestinationHttp`, composed by `NetworkDestinationSource` behind `DestinationSource`;
+    - `PhotoCache` behind `PhotoLoader`.
+  - `data/store/FileDestinationStore`, tested in FileStoresTest.
+  - `domain/DestinationRepository` (FR-44).
+  - `TripsSession.tab`.
+  - Save passes the search's destination to `SavedTripsRepository.save`.
+  - AppContainer wires `destinations` and `photos`.
+- **UI.**
+  - The tab row (UI-37).
+  - The About card above When you land (UI-38) and "From the airport" (UI-39).
+  - Things to do's grid, filters, credit line and states (UI-40).
+  - Settings → About's two credits and the new privacy text (PRIV-10).
+  - The UiConfig sizes and the strings.
+- **Debug.**
+  - `debug/FakeDestinationSource` and `debug/AssetPhotoLoader`, with board 4's six images as `app/src/debug/assets/fake_destination/PH_place_*.jpg`.
+  - DBG commands: `destination fake|real|off|refresh`, `trip_tab` and `places_filter`.
+  - `state` adds `trip_tab destination`.
+- **Docs.**
+  - CLAUDE.md: the network rule, the D-03 note, a stack row and the "Destination details (D31)" notes.
+  - docs/ui/README.md: board 4's differences.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, debug and release; the debug APK is 62.9 MiB.
+  - All 349 tests in 63 classes pass.
+  - `:app:lintDebug` has 0 errors and the same 48 warnings; none is new.
+  - The design-style verifier passes, 0/0.
+
+#### SerpApi searches
+2 in Part 2: the places capture (16:47 PDT) and the flights capture (17:17 PDT).
+- The app's own flights search (17:22) and places search (17:22) came within the hour of those, so SerpApi served them from its cache.
+- **SerpApi's account endpoint** (free; checked at 17:31) agrees: 10 searches used this month, 240 left. It shows 1 search in the current hour (the flights capture) and 1 in the hour before (the places capture), so the app's two searches weren't counted.
+- The human may want to check the dashboard.
+
+#### Emulator verification
+- **Setup:** `emulator-5554`. The live steps came first, to stay inside the hour of the places capture; then the fake steps.
+- **Before the run:** the human's trip.json and both preference files were kept, and put back afterwards.
+- **Captures:** after this session's emulator restart, the search bar sits mid-view. Each state is captured with the Trips window below the bar (its header, tabs and top) and, as `*_above.png`, above it (its lower part).
+- **The logs:** `00_run_live.txt` and `00_run_fake.txt`, with times.
+
+| # | Check | Result | Evidence (docs/evidence/trip-destination/) |
+| --- | --- | --- | --- |
+| 1 | Overview, fake | `destination fake`, then `trips` → `destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=213`. It loads when the window opens: the newest trip is also SJD, so selecting the January SJD seed reuses it. About reads "Los Cabos", Mexico, the sample summary and "Sample text (debug build)". When you land reads "1 hour ahead of Tijuana", "Los Cabos 10 km" and "Mexican Peso (MXN)" | 01_overview_fake.png, 01_overview_fake_above.png, 01_run.txt |
+| 2 | Things to do, fake | `trip_tab things` → `saved_trip_tab tab=things` → `destination_requested parts=places` → `destination_loaded … places=6 source=fake ms=4`, and six `photo_loaded host=asset`. Six cards with photos, kinds, km and ratings | 02_things_fake.png, 02_things_fake_above.png, 02_run.txt |
+| 3 | A filter | `places_filter value=beaches count=2`: Playa del Amor and Playa Chileno, with Beaches selected | 03_beaches.png, 03_04_run.txt |
+| 4 | Miles | `units mi`: the cards read 22, 22, 15, 22, 6 and 6 mi, and "From the airport" reads "Los Cabos 6 mi". Then `units km` | 04_things_mi.png, 04_things_mi_above.png, 04_overview_mi_above.png |
+| 5 | Memory | The six fake photos: TOTAL PSS 214,325 → 210,463 KB, and the SDK's image pool grows 1,536 KB (10,784 → 12,320 KB), far under §4.8's 16 MiB. So photos stay ARGB. On the live grid, the 250 px photos left the pool unchanged at 2,080 KB | 05_meminfo.txt |
+| 6 | Live flights and Save | `fares real`, `destination real`, TIJ → SJD, Dec 9–16, 1 passenger: `fares_ready ms=283 count=8 lowest=171 level=- cached=false`. SerpApi's cache answered: the capture took 4.2 s. `save_fare 1` → `saved_trip_added … price=171 flights="Y4 3100"` → `trips_window state=open reason=save` → `destination_requested parts=about` → `photo_loaded host=encrypted-tbn0.gstatic.com source=network bytes=77595` → `destination_loaded … about=true places=0 source=network ms=551`. The banner shows SerpApi's city photo; the name is San José del Cabo; "From the airport" reads "San José del Cabo 6 mi" (the emulator's en-US default) | 06_live_overview.png, 06_live_overview_above.png, 06_run.txt |
+| 7 | Live places | `trip_tab things` → `destination_requested parts=places` → `destination_loaded … places=12 source=network ms=269` → `photo_loaded host=serpapi.com source=network …`. Two photos failed `too_big` at the prompt's 256 KB; with 512 KB the recheck loaded both (266 and 334 KB). The grid loads the photos of the cards in view (9 of 12) | 07_live_things.png, 07_live_things_above.png, 07_run.txt, 07_photos.txt |
+| 8 | The disk cache | `kill_now`, relaunch, `trips` → `destination_loaded … about=true places=12 source=disk ms=224`, and the photos load `source=disk` in 4–12 ms. There was no `destination_requested` after the restart. `SJD_en.json` is 7,409 bytes | 08_disk.png, 08_run.txt |
+| 9 | The key | 0 occurrences in the streamed logs, the full device log, the app's files and the evidence; no unredacted `api_key=` and no places URL in any log | 99_errors.txt |
+| — | Errors | An empty crash buffer; no GlobeHop exception, StrictMode, NetworkOnMainThread or ANR lines | 99_errors.txt |
+| — | The human's files | trip.json (TIJ → EDI, Dec 16–25, 2 passengers), both preference files (units unset again; `link_opener real`, no fixed date) and no saved_trips.json, as before. They were checked equal to the copies | — |
+
+#### Deviations and findings
+- **The live photos are 1000×1000 JPEGs, not thumbnails.** Both photo fields serve the same size, 125 KB to 2.3 MB.
+  - The prompt's 256 KB cap (`PHOTO_MAX_BYTES`) fit 8 of SJD's 12 places, so it's 512 KB now, which fits 11. The 2.3 MB one shows the blank fill.
+  - A photo that's too big, answers an HTTP error or isn't an image isn't asked for again while the app runs.
+  - Each new destination downloads about 3 MB of photos once, into `cacheDir/place_photos`.
+- **A 1000 px photo decodes at `inSampleSize` 4, to 250 px.** 2 would leave 500 px, over `PHOTO_MAX_PX` (480). The headset judges whether that's sharp enough; `PHOTO_MAX_PX = 500` would give 500 px.
+- **Live SJD has no beaches or restaurants.** Google's "Things to do" near SJD are sights and tours: 6 tours and 6 sights by FR-43's rules. So Beaches and Food show "Nothing in this list for that filter." A search per filter would cost more searches (§4.9 asks the human).
+- **One interface for both sources.** `WikivoyageSource` and `SerpApiPlacesSource` (FR-41, FR-43) sit behind one `DestinationSource`, so DBG `destination` swaps both. It takes the IATA code, so the fake answers for SJD only.
+- **`destination_loaded` logs when a load read the file or got an answer,** not on every tab switch, so `source=disk` lands when the window opens.
+- **`saved_trip_tab` logs on every choice,** even of the current tab, like `settings_changed`.
+- **The fake source is never mixed with stored destinations,** and its answers aren't stored.
+- **Strings not in the prompt:** `from_airport_value` ("{title} {distance}"), `place_rating_only` (a rating without a review count) and `places_none` ("No places found near {IATA}.").
+- **Filter segments are 96 dp each,** so the control fits "Beaches"; board 4's is narrower.
+- **Each card line is one line,** ellipsized, so a row's cards line up.
+- **The emulator's DNS went stale.** The first live attempt failed with `fares_failed reason=offline detail=UnknownHostException` before any request left the emulator, so no search was spent: the emulator's network dated from 2026-10-27, before the Mac's DNS changed. Restarting the emulator fixed it.
+
+#### Known issues
+- **Beaches and Food can be empty** for a live destination (above).
+- **Photos load as the grid scrolls:** a `LazyVerticalGrid` composes only the cards in view.
+- **Part 1's window size and spot** still wait for the headset (1440 × 860 dp right of the bar).
+- **The destinations and photos cached during the run stay on the emulator** (`files/destinations`, `cache/place_photos`), as any user's would.
+
+#### Human steps (PICO Space Pro, debug build from `saved-trips`)
+- [ ] **About** (Overview): the banner, summary and credit read well, and "From the airport" makes sense for the destination.
+- [ ] **Things to do:** the photos look sharp (250 px from SerpApi's 1000 px photos), the grid scrolls without stutter, and the filters respond with hover states.
+- [ ] **The places feel useful for SJD.** Live SJD has no beaches or restaurants, so two filters are empty. If the list isn't useful, say whether to change `q`, the zoom or `PLACES_MAX_KM`.
+- [ ] **D31's sources for release:** Settings → About's privacy text and credits are right.
+
+#### Next
+Committed on `saved-trips` (2026-10-28), not pushed. Both parts of the saved-trips prompt are done.

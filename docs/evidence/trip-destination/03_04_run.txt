@@ -1,0 +1,14 @@
+EVT saved_trip_tab tab=things
+EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=4
+EVT debug_cmd cmd=places_filter arg=beaches
+EVT places_filter value=beaches count=2
+EVT debug_cmd cmd=places_filter arg=beaches
+EVT places_filter value=beaches count=2
+EVT debug_cmd cmd=places_filter arg=beaches
+EVT places_filter value=beaches count=2
+EVT debug_cmd cmd=places_filter arg=all
+EVT places_filter value=all count=6
+EVT settings_changed key=units value=MI
+EVT saved_trip_tab tab=overview
+EVT settings_changed key=units value=KM
+EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=KM recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=3 trip_new=- trip_tab=overview destination=fake

@@ -1,0 +1,23 @@
+EVT debug_cmd cmd=search arg=-
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=SJD type=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16
+EVT fares_requested from=TIJ to=SJD dep=2026-12-09 ret=2026-12-16 pax=1 type=ROUND_TRIP currency=USD
+EVT recents_saved count=8
+EVT fares_ready ms=283 count=8 lowest=171 level=- currency=USD cached=false
+EVT fares_window state=open reason=search
+EVT lifecycle container=fares state=foreground
+EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+EVT logo_loaded code=Y4 source=disk ms=3 bytes=2101
+EVT logo_loaded code=VB source=disk ms=2 bytes=1209
+EVT logo_loaded code=AM source=disk ms=1 bytes=1806
+EVT labels_planned level=0 count=4 dropped=0
+EVT debug_cmd cmd=save_fare arg=1
+EVT saved_trip_added id=99fb492d-ee03-4ebe-affd-17607f12d4d0 from=TIJ to=SJD dep=2026-12-09 ret=2026-12-16 pax=1 price=171 currency=USD flights="Y4 3100"
+EVT saved_trip_selected id=99fb492d-ee03-4ebe-affd-17607f12d4d0 index=1 source=save
+EVT trips_window state=open reason=save
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT destination_requested iata=SJD lang=en parts=about
+EVT photo_loaded host=encrypted-tbn0.gstatic.com source=network ms=198 bytes=77595
+EVT destination_loaded iata=SJD lang=en about=true places=0 source=network ms=551
+EVT lifecycle container=fares state=background
+EVT fares_window state=closed reason=save

@@ -73,6 +73,22 @@ object SerpApiFlights {
                     .take(FareConfig.MAX_OPTIONS)
                     .mapNotNull(::option),
             error = root.string("error"),
+            destination = destination(root),
+        )
+    }
+
+    /**
+     * `airports[0].arrival[0]` (D31, FR-40): the destination's city, country and image, which the search returns
+     * anyway.
+     */
+    private fun destination(root: JsonObject): FareDestination? {
+        val airport = root.array("airports").firstOrNull() as? JsonObject ?: return null
+        val arrival = airport.array("arrival").firstOrNull() as? JsonObject ?: return null
+        return FareDestination(
+            city = arrival.string("city"),
+            country = arrival.string("country"),
+            countryCode = arrival.string("country_code"),
+            imageUrl = arrival.string("image"),
         )
     }
 

@@ -37,6 +37,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
+| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -225,6 +226,50 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
     - while the Trips window is open (TripsViewModel): `trip_select <n>`, `trip_note "<text>"`, `trip_refresh [force]`, `trip_delete <n>` (no arm), `trip_undo` and `trip_book`;
     - DebugHooksImpl: `trips_close`, `trips_spot left|right|above|below|default`, `trips_seed` (`debug/TripSeeds`' three trips), `trips_clear` (`saved_trips_cleared`) and `fake_fare_shift <n>` (`debug_fares action=shift value`).
   - `state` adds `saved_trips trips_window trip_selected trip_new`.
+
+**Destination details (D31, 2026-10-28; spec: docs/prompts/saved_trips_v2.md, Part 2; sources approved by the human on 2026-10-28).**
+- **Sources.**
+  - **The city photo** is the fares search's `airports[0].arrival[0]`: `FareResult.destination` (city, country, country code, image), saved with the trip (`SavedTrip.destination`). It costs no extra search. Fake fares have none.
+  - **About** comes from Wikivoyage's REST page summary, `https://<lang>.wikivoyage.org/api/rest_v1/page/summary/<title>` (`data/destination/WikivoyageSource`). It's free, needs no key, and is sent with `User-Agent: GlobeHop/<versionName> (+https://github.com/UayBalam-Studios)`.
+    - Titles are tried in order: the fares' city, then the To airport's `displayCity`. Only a `standard` page with an extract counts; a 404 tries the next title.
+    - The language is the device's when it's in `WIKIVOYAGE_LANGUAGES`, else `en`.
+    - Redirects are followed only within the same host, at most 3.
+  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
+    - Results without coordinates or beyond 60 km are dropped; 12 are kept, in the API's order.
+    - "No results" is an empty answer, not a failure.
+  - Both sit behind `DestinationSource` (`NetworkDestinationSource`), so debug builds swap in a fake.
+- **Caching** (`domain/DestinationRepository`).
+  - A destination is keyed by the To IATA and the language, and kept in `filesDir/destinations/<IATA>_<lang>.json` (`core/destination/DestinationCodec`, `data/store/FileDestinationStore` over `JsonFile`). Each part is fresh for 30 days.
+  - About loads when a trip shows; the places only on Things to do, and never without the fares' key.
+  - One load per key runs at a time. A failed part isn't stored, and isn't asked again until the Trips window opens again.
+  - The fake's answers stay in memory and never mix with stored ones.
+- **Photos** (`data/destination/PhotoCache`, like LogoCache, behind `PhotoLoader`).
+  - Only https URLs on `PHOTO_HOSTS`, with no redirects and at most 512 KB. The live photos are 1000×1000 JPEGs of 125 KB to 2.3 MB; the prompt's 256 KB fit 8 of SJD's 12. A photo that's too big, answers an HTTP error or isn't an image isn't asked for again while the app runs.
+  - Decoded off Main with a power-of-two `inSampleSize` until the long side is ≤ 480 px, so a 1000 px photo comes out at 250 px. Decoded photos stay on the native heap, outside the SDK's image pool (docs/evidence/trip-destination/05_meminfo.txt).
+  - An LruCache of 24, and files in `cacheDir/place_photos/<sha1 of url>`.
+  - The live hosts (2026-10-28): `serpapi.com` (`serpapi_thumbnail`), `lh3.googleusercontent.com` (`thumbnail`) and `encrypted-tbn0` to `encrypted-tbn3.gstatic.com` (the city image).
+- **UI.**
+  - **The tab row** (`TripsSession.tab`, kept while the app runs): Overview | Things to do, a 2 × 156 dp SegmentControl. On Things to do, the All | Beaches | Food | Tours filter (4 × 96 dp) sits at its end; it starts at All each time the window opens.
+  - **Overview's right column** (it scrolls if it overflows): the About card above When you land.
+    - About has the 132 dp banner, the name (the fares' city, else the article's title), the country, the summary (4 lines) and "From Wikivoyage · CC BY-SA 4.0". A progress indicator shows while it loads; with neither a summary nor a photo there's no card.
+    - When you land adds "From the airport": the article's title and its distance from the To airport, in the Settings units. It's hidden under 1 km or without coordinates.
+  - **Things to do:** a 3-column `LazyVerticalGrid` of place cards, over the credit line. Each card has a 156 dp photo, the name, "{type} · {distance}" and "★ {rating} ({reviews})", each one line, so a row's cards line up. Its states are loading, failed, no key, none found and an empty filter.
+  - **Categories:** `PlaceCategory.of(typeIds)` tries beach, then food, then tour (agencies and operators only: `tourist_attraction` is a sight), else a sight (DestinationConfig's lists). Only 1 live result in 20 had `type_ids`, so ids also come from `types` ("Boat tour agency" → `boat_tour_agency`).
+  - **Settings → About** adds `credit_guides` and `credit_places`, and `about_privacy` names the new requests (PRIV-10).
+- **`:core` additions.** `destination/`: Place (PlaceCategory, PlaceFilter), PhotoUrls, SerpApiPlaces, WikivoyageSummary, Destination (DestinationFreshness, FromAirport), DestinationCodec and JsonFields; and `config/DestinationConfig`. This is an addition to §5.3's packages.
+- **EVT:**
+  - `destination_requested iata lang parts`;
+  - `destination_loaded iata lang about places source=disk|network|fake ms`, when a load read the file or got an answer;
+  - `destination_failed iata part=about|places reason`, where reason is `http_401`, `http_429`, `http`, `timeout`, `offline`, `parse`, `api_error` or `redirect`;
+  - `photo_loaded host source=network|disk ms bytes` and `photo_failed host reason`;
+  - `saved_trip_tab tab=overview|things` (on every choice) and `places_filter value count`;
+  - `store_corrupt` and `store_write_failed` with `file=destinations/<IATA>_<lang>.json`.
+- **Debug builds:**
+  - DBG `destination fake|real|off|refresh` (`debug_destination action`, not persisted):
+    - `fake` is `debug/FakeDestinationSource`, SJD only: a sample About for "Los Cabos" and six places. Its photos come through `debug/AssetPhotoLoader` from `asset://fake_destination/PH_place_*.jpg` (board 4's images); other URLs go to PhotoCache.
+    - `refresh` drops the memory and the files.
+  - DBG `trip_tab overview|things` and `places_filter all|beaches|food|tours` (TripsViewModel).
+  - `state` adds `trip_tab destination`.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -428,8 +473,14 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
-  - Network code lives only in `data/fares` (SerpApi, D27; airline logos from gstatic.com, D28) and the debug WebView probe. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`).
-  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03).
+  - Network code lives only in `data/fares` and `data/destination` (D31), and the debug WebView probe. Hosts:
+    - `serpapi.com` (D27, D31);
+    - `www.gstatic.com/flights/airline_logos/` (D28);
+    - `<lang>.wikivoyage.org` (D31);
+    - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31).
+
+    Settings → About's privacy text and credits say so. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`).
+  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28.
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
   - Picking is lat/lon math in `:core`, never per-airport entities.

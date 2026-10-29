@@ -1,0 +1,131 @@
+10-28 17:31:19.402 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:31:22.913 EVT debug_cmd cmd=units arg=km
+10-28 17:31:22.915 EVT settings_changed key=units value=KM
+10-28 17:31:23.595 EVT debug_cmd cmd=destination arg=fake
+10-28 17:31:23.596 EVT debug_destination action=fake
+10-28 17:31:23.981 EVT labels_planned level=0 count=3 dropped=0
+10-28 17:31:24.286 EVT debug_cmd cmd=trips_seed arg=-
+10-28 17:31:24.983 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:31:25.648 EVT debug_cmd cmd=trips arg=-
+10-28 17:31:26.052 EVT destination_requested iata=SJD lang=en parts=about
+10-28 17:31:26.054 EVT trips_window state=open reason=button
+10-28 17:31:26.056 EVT lifecycle container=trips state=foreground
+10-28 17:31:26.181 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:31:26.265 EVT destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=213
+10-28 17:31:27.643 EVT debug_cmd cmd=trip_tab arg=overview
+10-28 17:31:27.644 EVT saved_trip_tab tab=overview
+10-28 17:31:28.333 EVT debug_cmd cmd=trip_select arg=3
+10-28 17:31:28.334 EVT saved_trip_selected id=seed-sjd index=3 source=debug
+10-28 17:32:03.227 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:32:04.004 EVT lifecycle container=trips state=background
+10-28 17:32:04.038 EVT trips_window state=closed reason=debug
+10-28 17:32:06.729 EVT debug_cmd cmd=trips_spot arg=above
+10-28 17:32:07.450 EVT debug_cmd cmd=trips arg=-
+10-28 17:32:08.039 EVT trips_window state=open reason=button
+10-28 17:32:08.041 EVT lifecycle container=trips state=foreground
+10-28 17:32:08.190 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:32:20.385 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:32:20.996 EVT lifecycle container=trips state=background
+10-28 17:32:21.023 EVT trips_window state=closed reason=debug
+10-28 17:32:23.888 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:32:24.597 EVT debug_cmd cmd=trips arg=-
+10-28 17:32:25.034 EVT trips_window state=open reason=button
+10-28 17:32:25.036 EVT lifecycle container=trips state=foreground
+10-28 17:32:25.158 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:32:28.954 EVT debug_cmd cmd=dump_state arg=-
+10-28 17:32:28.957 EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=KM recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=3 trip_new=- trip_tab=overview destination=fake
+10-28 17:32:30.888 EVT debug_cmd cmd=trip_tab arg=things
+10-28 17:32:30.889 EVT saved_trip_tab tab=things
+10-28 17:32:30.890 EVT destination_requested iata=SJD lang=en parts=places
+10-28 17:32:30.894 EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=4
+10-28 17:32:31.081 EVT photo_loaded host=asset source=asset ms=3 bytes=35834
+10-28 17:32:31.081 EVT photo_loaded host=asset source=asset ms=5 bytes=37250
+10-28 17:32:31.081 EVT photo_loaded host=asset source=asset ms=4 bytes=39676
+10-28 17:32:31.082 EVT photo_loaded host=asset source=asset ms=4 bytes=46442
+10-28 17:32:31.084 EVT photo_loaded host=asset source=asset ms=7 bytes=39753
+10-28 17:32:31.086 EVT photo_loaded host=asset source=asset ms=9 bytes=41509
+10-28 17:32:44.756 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:32:45.598 EVT lifecycle container=trips state=background
+10-28 17:32:45.632 EVT trips_window state=closed reason=debug
+10-28 17:32:48.278 EVT debug_cmd cmd=trips_spot arg=above
+10-28 17:32:49.016 EVT debug_cmd cmd=trips arg=-
+10-28 17:32:50.028 EVT trips_window state=open reason=button
+10-28 17:32:50.030 EVT lifecycle container=trips state=foreground
+10-28 17:32:50.167 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:33:02.490 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:33:03.010 EVT lifecycle container=trips state=background
+10-28 17:33:03.038 EVT trips_window state=closed reason=debug
+10-28 17:33:06.020 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:33:06.767 EVT debug_cmd cmd=trips arg=-
+10-28 17:33:07.013 EVT trips_window state=open reason=button
+10-28 17:33:07.015 EVT lifecycle container=trips state=foreground
+10-28 17:33:07.161 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:33:09.883 EVT debug_cmd cmd=places_filter arg=beaches
+10-28 17:33:09.884 EVT places_filter value=beaches count=2
+10-28 17:33:19.767 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:33:20.599 EVT lifecycle container=trips state=background
+10-28 17:33:20.619 EVT trips_window state=closed reason=debug
+10-28 17:33:23.296 EVT debug_cmd cmd=trips_spot arg=above
+10-28 17:33:24.047 EVT debug_cmd cmd=trips arg=-
+10-28 17:33:25.018 EVT trips_window state=open reason=button
+10-28 17:33:25.023 EVT lifecycle container=trips state=foreground
+10-28 17:33:25.152 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:33:26.213 EVT debug_cmd cmd=places_filter arg=beaches
+10-28 17:33:26.214 EVT places_filter value=beaches count=2
+10-28 17:33:37.791 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:33:38.633 EVT lifecycle container=trips state=background
+10-28 17:33:38.655 EVT trips_window state=closed reason=debug
+10-28 17:33:41.356 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:33:42.148 EVT debug_cmd cmd=trips arg=-
+10-28 17:33:43.015 EVT trips_window state=open reason=button
+10-28 17:33:43.017 EVT lifecycle container=trips state=foreground
+10-28 17:33:43.138 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:33:44.325 EVT debug_cmd cmd=places_filter arg=beaches
+10-28 17:33:44.326 EVT places_filter value=beaches count=2
+10-28 17:33:47.148 EVT debug_cmd cmd=places_filter arg=all
+10-28 17:33:47.148 EVT places_filter value=all count=6
+10-28 17:33:47.930 EVT debug_cmd cmd=units arg=mi
+10-28 17:33:47.931 EVT settings_changed key=units value=MI
+10-28 17:33:48.970 EVT labels_planned level=0 count=3 dropped=0
+10-28 17:33:58.028 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:33:58.862 EVT lifecycle container=trips state=background
+10-28 17:33:58.882 EVT trips_window state=closed reason=debug
+10-28 17:34:01.601 EVT debug_cmd cmd=trips_spot arg=above
+10-28 17:34:02.429 EVT debug_cmd cmd=trips arg=-
+10-28 17:34:03.011 EVT trips_window state=open reason=button
+10-28 17:34:03.013 EVT lifecycle container=trips state=foreground
+10-28 17:34:03.132 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:34:15.916 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:34:16.752 EVT lifecycle container=trips state=background
+10-28 17:34:16.772 EVT trips_window state=closed reason=debug
+10-28 17:34:19.469 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:34:20.313 EVT debug_cmd cmd=trips arg=-
+10-28 17:34:21.015 EVT trips_window state=open reason=button
+10-28 17:34:21.017 EVT lifecycle container=trips state=foreground
+10-28 17:34:21.133 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:34:24.585 EVT debug_cmd cmd=trip_tab arg=overview
+10-28 17:34:24.585 EVT saved_trip_tab tab=overview
+10-28 17:34:34.314 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:34:35.013 EVT lifecycle container=trips state=background
+10-28 17:34:35.030 EVT trips_window state=closed reason=debug
+10-28 17:34:37.868 EVT debug_cmd cmd=trips_spot arg=above
+10-28 17:34:38.710 EVT debug_cmd cmd=trips arg=-
+10-28 17:34:39.013 EVT trips_window state=open reason=button
+10-28 17:34:39.015 EVT lifecycle container=trips state=foreground
+10-28 17:34:39.144 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:34:50.568 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:34:51.001 EVT lifecycle container=trips state=background
+10-28 17:34:51.018 EVT trips_window state=closed reason=debug
+10-28 17:34:54.119 EVT debug_cmd cmd=trips_spot arg=below
+10-28 17:34:54.994 EVT debug_cmd cmd=trips arg=-
+10-28 17:34:56.014 EVT trips_window state=open reason=button
+10-28 17:34:56.015 EVT lifecycle container=trips state=foreground
+10-28 17:34:56.114 EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-28 17:34:59.953 EVT debug_cmd cmd=units arg=km
+10-28 17:34:59.954 EVT settings_changed key=units value=KM
+10-28 17:35:00.007 EVT labels_planned level=0 count=3 dropped=0
+10-28 17:35:00.862 EVT debug_cmd cmd=dump_state arg=-
+10-28 17:35:00.863 EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=KM recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=3 trip_new=- trip_tab=overview destination=fake
+10-28 17:35:01.706 EVT debug_cmd cmd=trips_close arg=-
+10-28 17:35:02.539 EVT lifecycle container=trips state=background
+10-28 17:35:02.554 EVT trips_window state=closed reason=debug

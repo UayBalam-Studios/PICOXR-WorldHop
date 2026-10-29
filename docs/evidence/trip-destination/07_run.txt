@@ -1,0 +1,13 @@
+EVT debug_cmd cmd=trip_tab arg=things
+EVT saved_trip_tab tab=things
+EVT destination_requested iata=SJD lang=en parts=places
+EVT destination_loaded iata=SJD lang=en about=true places=12 source=network ms=269
+EVT photo_loaded host=serpapi.com source=network ms=500 bytes=250612
+EVT photo_loaded host=serpapi.com source=network ms=674 bytes=216371
+EVT photo_loaded host=serpapi.com source=network ms=861 bytes=129581
+EVT photo_loaded host=serpapi.com source=network ms=963 bytes=185709
+EVT photo_loaded host=serpapi.com source=network ms=985 bytes=254938
+EVT photo_loaded host=serpapi.com source=network ms=1073 bytes=256544
+EVT photo_loaded host=serpapi.com source=network ms=1096 bytes=224943
+EVT photo_failed host=serpapi.com reason=too_big
+EVT photo_failed host=serpapi.com reason=too_big

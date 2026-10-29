@@ -1,0 +1,277 @@
+{
+ "_note": "SerpApi google_maps, type=search, q=Things to do, ll=@23.1519,-109.7207,11z (SJD), hl=en, captured 2026-10-28 (search_metadata.created_at). Trimmed to 8 of 20 local_results in the API's order (positions 1, 2, 6, 8, 13, 15, 17, 20) and to the fields GlobeHop reads plus a few it ignores. Only result 13 has type_ids; the others have types. Result 15 is in Houston, Texas, beyond PLACES_MAX_KM. No API key in this file.",
+ "search_metadata": {
+  "id": "6ae289a9d32432fdaa0afe8f",
+  "status": "Success",
+  "created_at": "2026-10-28 23:47:53 UTC"
+ },
+ "search_parameters": {
+  "engine": "google_maps",
+  "type": "search",
+  "q": "Things to do",
+  "ll": "@23.1519,-109.7207,11z",
+  "google_domain": "google.com",
+  "hl": "en"
+ },
+ "local_results": [
+  {
+   "position": 1,
+   "title": "The Arch of Cabo San Lucas",
+   "place_id": "ChIJ5bijOCJLr4YRVSEZwU9D8yM",
+   "gps_coordinates": {
+    "latitude": 22.8760068,
+    "longitude": -109.89449809999999
+   },
+   "rating": 4.9,
+   "reviews": 13986,
+   "unclaimed_listing": true,
+   "type": "Tourist attraction",
+   "types": [
+    "Tourist attraction",
+    "Landmark"
+   ],
+   "address": "23453 Cabo San Lucas, B.C.S., Mexico",
+   "country": "Mexico",
+   "website": "https://cabopulmotravel.com/",
+   "description": "Famous arch-shaped rock formation. A well-known area landmark, this rock formation jutting out from the ocean is shaped like an arch.",
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeV5mCw-RmbUSeX-6tEgGY9wkcvC1DFKKQrfS6Cbigu1Ox5rdkrCrKlRCRfO4k8Zwb9-hLY4HCfz8KvG4IlJ4GrX5OOCw-pDgDTvMF12CBfqEklfiMjuhBE8zLlnxW34AQGzcOKmI5zkS0=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/dSNncHicHcxLUoMwAADQE6WADR3qjAsIFGvoZArVfnYS86lJoCYBOhzSvbfRcfOW7-dben9zj0Gg5XIh-l5oNjhmad951vkF7U0g7LtzgLogTTNlKvYWGzSB2rSvDTuBlS9EeV5Pio4oyjcY7y1vVqi9iiEi99h-KIss1jWqOYEquUztGsjqDJ8RnxM8lnCrX2BpTzEhf-stF_lh3G2iB5Txr0Jpft19DjIrkrnS3f24hOm-nCnBZhvPqgmfpigMQyD_paD7BToWRmQ"
+  },
+  {
+   "position": 2,
+   "title": "Pelican Rock",
+   "place_id": "ChIJLTOdDR9Lr4YRx2BAa73jaTM",
+   "gps_coordinates": {
+    "latitude": 22.8788844,
+    "longitude": -109.8983631
+   },
+   "rating": 4.7,
+   "reviews": 431,
+   "type": "Tourist attraction",
+   "types": [
+    "Tourist attraction",
+    "Sport tour agency",
+    "Tour operator",
+    "Tourist information center"
+   ],
+   "address": "North Pacific Ocean, 23450 Cabo San Lucas, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 624 226 9926",
+   "website": "https://cabo-excursions.com/",
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLeM-4dTG-gE-Tr3EahhBaCrElmZYooiJkrvQztDv5Gh52bPvdCiuPMbKYk4xZOLpMH_URQqOHjpvPyEvpAh6C4wB3AEY0T4Ovj5ouM3CCBCHdagl0ZRLgdQNMoF_pyAAOpBh1kI=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/-ENqk3icHcRNsoIgAADgE5GU2qKZtwCirOSpjS1005g6UP5AgFTvgu8M3aaZvsX3_hfWKrPyvF74My4l79vJtLqWo21HO6vl4HFdGQNq4yGEuyFuGQiafAs4Bbn2aSUEroim_VAWUl73nXbZn127cCvCxSV1DblOKbscii54lkmsWHQ-HbN7Et2US1_UKSSWJHhgH9EC5kHibqGcmE8IJlFT8R6Wx5g32S-Tm7N6IZQoLObd7ucxhxAC8b0G4weJcUS4"
+  },
+  {
+   "position": 6,
+   "title": "Buccaneer Queen",
+   "place_id": "ChIJJwF7A-RKr4YRkyHYVHBhcNM",
+   "gps_coordinates": {
+    "latitude": 22.881696599999998,
+    "longitude": -109.90763229999999
+   },
+   "rating": 4.6,
+   "reviews": 847,
+   "type": "Boat tour agency",
+   "types": [
+    "Boat tour agency",
+    "Tour operator",
+    "Tourist attraction",
+    "Travel agency",
+    "Whale watching tour agency"
+   ],
+   "address": "La Terminal de Cabo, Muelle 0, El Medano Ejidal, Marina, 23450 Cabo San Lucas, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 800 953 1463",
+   "website": "https://www.cabopirates.com/",
+   "description": "Playful pirate ship with various tours. Designed after a pirate ship, this large vessel offers whale watching, snorkeling & sunset tours.",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot",
+      "Wheelchair accessible restroom",
+      "Wheelchair accessible seating"
+     ]
+    }
+   ],
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLcr5Lnl14DV7VhfjuF6cu3ttz2Y6jRjVukl76fUJysRIG_5Ins7M7InmG6LXQd9gRRrFdpyYhKkRm8ABjKHf4OXqKe4lq3q0bIXDVA95NyYMWPGNTCWZbw4CjxrinSHEnmHAYrgTA=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/dt2ABXicHcRZUoMwAADQE7GVzXbGjxRkEdraWFn8cWwKiSEJJQlT8YYeobdxxvfx7r9E66vaWBYjronHEbNuVp1Eo9Cd0CYauYXlp1IGUhYA24GXSPqlYI4XV2FFejonAZpdrX9WbUAhreaBhUH_9rwomKcffi5UuAtzwdOgbI6XNYZQJpfr0pJigPwBbGmR9d6hmYrOY5M72ee8iSuw9vdLu6tf0v0pqt_PNy-i3_JLvGZPgmeglfgEHm-ObdsG-R8Z4g8STUV1"
+  },
+  {
+   "position": 8,
+   "title": "Gallery District, San José de Cabo",
+   "place_id": "ChIJ1W2vZZ1Qr4YRjC2fyUQluqQ",
+   "gps_coordinates": {
+    "latitude": 23.0624234,
+    "longitude": -109.69708609999999
+   },
+   "rating": 4.6,
+   "reviews": 3103,
+   "type": "Tourist attraction",
+   "types": [
+    "Tourist attraction",
+    "Art gallery"
+   ],
+   "address": "Alvaro Obregon 12, Gallery District, Centro, 23400 San José del Cabo, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 624 189 1144",
+   "description": "Hub of galleries with art walk nights. High-end galleries with paintings, sculptures, photography & jewelry, plus seasonal art walks.",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot",
+      "Wheelchair accessible restroom"
+     ]
+    }
+   ],
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLdxdXLA4m90Kn5Mww8ww2svqQMaucwWtS1HBB3Pj_tmEh-RT23VDb4trerz52ky8gCKLClqTyWchoN2z8qj5jajOEj3CMFk7p-QDe6WRQGRIU3yWNNJE_FrgVf24sLY8jz_gi79oA=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/VZ7on3icHcRLcoIwAADQE0UwAcXOuABE2woo-MGuGBrTpOETSaIRbtgj9Dad6Vu83x-m9U29WFbD0IQKQRtyV0Ri0WnS6QkWrUVlpRTAyvL9oG7j6_N6iX2nXdjbzk2M8YyB6tFnSXXHptCH6WsQoD0vdRsxkB8hOq8-HS2JHF1YDx4Nt3HY9MehwEykcPR67vKK7yKOwmRdz28gW5FZkWeb_O2EhiJN36NyLen5Czoq_vD4WNLv-UL4SzO1bRuw_zHo_gAhv0VD"
+  },
+  {
+   "position": 13,
+   "title": "Misión San José del Cabo",
+   "place_id": "ChIJ24PGlp1Qr4YRcXx2pThGhLo",
+   "gps_coordinates": {
+    "latitude": 23.0621048,
+    "longitude": -109.69562979999999
+   },
+   "rating": 4.7,
+   "reviews": 992,
+   "unclaimed_listing": true,
+   "type": "Tourist attraction",
+   "types": [
+    "Tourist attraction",
+    "Catholic church"
+   ],
+   "type_id": "tourist_attraction",
+   "type_ids": [
+    "tourist_attraction",
+    "catholic_church"
+   ],
+   "address": "Miguel Hidalgo S/N, Gallery District, Centro, 23400 San José del Cabo, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 624 142 0064",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot",
+      "Wheelchair accessible restroom"
+     ]
+    },
+    {
+     "amenities": [
+      "Restroom"
+     ]
+    }
+   ],
+   "user_review": "\"Small cathedral with a lot of history.\"",
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLegjYmxicIdtrtTtAx1wOchGloL4xG91TYLEXTus_D5F9YCACVAq9UFeGo6IpO8t9kzJqwdcwnlXcu57uo5tfCnFwjOP8UNVyyYtiUISaKMZGN5xzD9By7stzScORZLcMotZwwH_g=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/EHHCcXicHcTREoFAFADQL0o1hDXjYUWJyFBGvRhzrQ21S3ubrf7QJ_gbM87D-X5yxJeamGaR93tcSl6wWrEKpEAmsAeyNHl1UcoAZVI6e5Yh44-0bO4QXLHCGGlj6whyv5DhoPGJHafh4hTX6jx3PJK61D3SN0k85sth8IrGSJ7d6q2voEVxgtoZ1dLBmys8_Yh242R7bNsU70lwuKw3mb91mm5OZu1IYXeAaJ-FsJGYab0886m2Lcsy8v9giB-84Uei"
+  },
+  {
+   "position": 15,
+   "title": "Houston Arboretum & Nature Center",
+   "place_id": "ChIJ7eRdkTTBQIYR0-CkEgX4Gdc",
+   "gps_coordinates": {
+    "latitude": 29.7652236,
+    "longitude": -95.45207049999999
+   },
+   "rating": 4.7,
+   "reviews": 4315,
+   "type": "Tourist attraction",
+   "types": [
+    "Tourist attraction",
+    "Non-profit organization",
+    "Arboretum"
+   ],
+   "address": "4501 Woodway Dr, Houston, TX 77024",
+   "country": "United States",
+   "phone": "(713) 681-8433",
+   "website": "http://www.houstonarboretum.org/",
+   "description": "Trails & activities in natural setting. 155-acre urban green space offering nature trails, exhibits, workshops & events in various habitats.",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot",
+      "Wheelchair accessible restroom",
+      "Wheelchair accessible seating"
+     ]
+    }
+   ],
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfPbLc3WWbi8qDM0Dq6F-4gklt8uI-hcGKFkYNMGNRz5rhU1ENQrxav0XnBQgMBCkOXn0cQW4otBuRUYQnOD4lWgWcllLhjhCXOSC7KDtvzZUdvGEayoOUhCpmGfvAhVhYsdBE=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/DIcv73icHcRJDoIwFADQE1VqxCEmLiggMTKIBgvusGK_UlqlBYcDegdvY-JbvO8HjLnpuWUJGA24UlxUna5apqSppBkw1Vi8LbVGTFuOQ-omPG-OIRtRerzM7l6EvftkiWxeCzPrVghYsF7WRRwF8fY9biEb-nHaPsse55KkPCJuneQSs5TaypBumxWpTDxbUE6ZECFcwc2TnTtde6Z_H7JTH_jlSyUZuLcmOPcO7KHQJ-IvHkOMMYL_DMkfJMFFDA"
+  },
+  {
+   "position": 17,
+   "title": "Cabo Dolphins San José del Cabo",
+   "place_id": "ChIJM9hAYIxQr4YRGJHl9dpR7J4",
+   "gps_coordinates": {
+    "latitude": 23.0421782,
+    "longitude": -109.7039569
+   },
+   "rating": 4.9,
+   "reviews": 17903,
+   "type": "Tour operator",
+   "types": [
+    "Tour operator",
+    "ATV rental service",
+    "SCUBA tour agency",
+    "Tour agency",
+    "Water sports equipment rental service",
+    "Whale watching tour agency"
+   ],
+   "address": "P.º Malecon San Jose #512, Zona Hotelera, 23400 San José del Cabo, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 624 173 9528",
+   "website": "https://www.cabo-adventures.com/en/?utm_source=google&utm_medium=organic&utm_campaign=Google%20My%20Business&utm_term=Cabo%20Dolphins&utm_content=Website",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot"
+     ]
+    }
+   ],
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLerKKcVKG2fXslinPLJ1jotUY68BUjatCxTBEFy4oE57Ae_9uWRtb5IRB5NXeUhmFyXyUCHKAcEopfC7E1FQTyRjW6KQBZB3GhTVL6RK9Abm3D9gAxVuFOlVXrL0B7S7U6xXIWF=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/SCRClnicHcTbDoIgAADQLzI1U7OtBzDpgutiotRLK0aSqTTBpV_YN_Q3bZ2H8_0IrV9qZpqVcEaFlEXFO8VbJhvNGz1isjaL9qqUwZQJAHzWMW8xZhleju9UVY9mH2_sUmpy8qaQlFcd9imM0DCRkesDfgm6PNE3d51Ad0s5ETUa6EDCFQYskq976Ec2OqRDUuYePsAzdJYizWIvwQG41c4iKECfdWhXZbSNLegffeL1dJ2j-du2LMsQ_5nR_AAwSkMf"
+  },
+  {
+   "position": 20,
+   "title": "Baja Brewing",
+   "place_id": "ChIJo7JWI-NKr4YRsmCmyKU6bFg",
+   "gps_coordinates": {
+    "latitude": 22.886661,
+    "longitude": -109.9059123
+   },
+   "rating": 4.4,
+   "reviews": 1349,
+   "type": "Brewery",
+   "types": [
+    "Brewery",
+    "Breakfast restaurant",
+    "Brewpub",
+    "Live music venue",
+    "Pizza restaurant",
+    "Restaurant",
+    "Seafood restaurant"
+   ],
+   "address": "Cabo Villas Resort, Callejon del Pescador Callejón Pescadores S/N, El Medano Ejidal, 23450 Cabo San Lucas, B.C.S., Mexico",
+   "country": "Mexico",
+   "phone": "+52 624 163 7876",
+   "website": "https://www.bajabrewingcompany.com/",
+   "extensions": [
+    {
+     "accessibility": [
+      "Wheelchair accessible entrance",
+      "Wheelchair accessible parking lot"
+     ]
+    }
+   ],
+   "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLcXg1KuopkBGYQs_Ld7XH2RCCVCMgk5iUyiOjrMvpLtPN0yy7SoLgjLBLqKxMqrSQDfikHu2m--t-axAWpVKHAr3269Ca9jVSXutTsxylhPYYZ3fqHKV0oIQcTAZILtsNA4144=w1000-h1000-c-n",
+   "serpapi_thumbnail": "https://serpapi.com/images/url/yiBKnnicHcRJDoIwAADAF1XKokYTDwUTIRQVUQQuhlQoe6EtCh_0D_7GxDnM91NI2YutojSFvqCM0SYbRcYJ62TWyQVhrUJ5KgQgQkHIrFtMIqq6I-tr8xD74oGf68jWLpYVWh6tl-VtLk8V9149lucjnOd1wDCtsIkHd_IGHvj7vKztUWsBkCCd0L0PXRtxXVttrHRThUE0yquY5qY4x3Gi54PthpA5PrmixMFSHJGhGsburUIIQfGfgO4HdQdEjg"
+  }
+ ]
+}

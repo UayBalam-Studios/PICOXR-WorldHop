@@ -26,12 +26,18 @@ sealed interface TripsMessage {
     data object CheckFailed : TripsMessage
 }
 
+/** The detail pane's tabs (UI-37); [code] goes in `saved_trip_tab tab`. */
+enum class TripsTab(val code: String) {
+    OVERVIEW("overview"),
+    THINGS("things"),
+}
+
 /**
  * What the Trips window shows (D30), app-scoped: it survives the window closing, not the process. [selectedId] is the
  * trip in the detail pane; with none chosen, or after a relaunch, the newest trip shows ([ensureSelection]). [newId]
  * is the trip Save just added: it keeps the New badge until another trip is selected or the window goes (FR-33).
- * Deleting selects the trip now at the same index, else the one before it, else none (FR-37). Logs
- * `saved_trip_selected id index source`. Main thread.
+ * Deleting selects the trip now at the same index, else the one before it, else none (FR-37). [tab] stays as trips
+ * are selected (UI-37). Logs `saved_trip_selected id index source` and `saved_trip_tab tab`. Main thread.
  */
 class TripsSession(private val trips: SavedTripsRepository, private val scope: CoroutineScope) {
     private val _selectedId = MutableStateFlow<String?>(null)
@@ -39,6 +45,9 @@ class TripsSession(private val trips: SavedTripsRepository, private val scope: C
 
     private val _newId = MutableStateFlow<String?>(null)
     val newId: StateFlow<String?> = _newId.asStateFlow()
+
+    private val _tab = MutableStateFlow(TripsTab.OVERVIEW)
+    val tab: StateFlow<TripsTab> = _tab.asStateFlow()
 
     private val _messages = Channel<TripsMessage>(Channel.BUFFERED)
 
@@ -56,6 +65,12 @@ class TripsSession(private val trips: SavedTripsRepository, private val scope: C
         _newId.value = if (isNew) id else _newId.value?.takeIf { it == id }
         _selectedId.value = id
         GhLog.evt("saved_trip_selected", "id" to id, "index" to index + 1, "source" to source)
+    }
+
+    /** UI-37's tab row; logged on every choice, even of the current tab. */
+    fun selectTab(tab: TripsTab) {
+        _tab.value = tab
+        GhLog.evt("saved_trip_tab", "tab" to tab.code)
     }
 
     /** The window opened with no valid selection: the newest trip, if there's one (`source=default`). */

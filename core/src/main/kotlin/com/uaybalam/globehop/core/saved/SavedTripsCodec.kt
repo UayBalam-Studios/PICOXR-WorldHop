@@ -2,6 +2,7 @@ package com.uaybalam.globehop.core.saved
 
 import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.config.TripConfig
+import com.uaybalam.globehop.core.fares.FareDestination
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.fares.FareSegment
@@ -17,9 +18,10 @@ import java.time.LocalDateTime
 /**
  * saved_trips.json (DATA-20, pure): `{"version":1,"trips":[…]}`, newest first. Each trip holds its search (from, to,
  * tripType, passengers, departure, return, currency, language, country), its `fare` with the segments, and its
- * savedAtEpochMs, prices, lastCheck, note and noteEditedEpochMs. Dates are ISO `yyyy-MM-dd` and local times
- * `yyyy-MM-ddTHH:mm`. Unknown fields are ignored, and missing prices, lastCheck, note and noteEditedEpochMs take their
- * defaults; anything else that doesn't parse is the corrupt signal (DATA-06). At most MAX_SAVED_TRIPS trips are read.
+ * savedAtEpochMs, prices, lastCheck, note, noteEditedEpochMs and, since Part 2 (D31), its `destination`. Dates are ISO
+ * `yyyy-MM-dd` and local times `yyyy-MM-ddTHH:mm`. Unknown fields are ignored, and missing prices, lastCheck, note,
+ * noteEditedEpochMs and destination take their defaults; anything else that doesn't parse is the corrupt signal
+ * (DATA-06). At most MAX_SAVED_TRIPS trips are read.
  */
 object SavedTripsCodec {
     fun encode(items: List<SavedTrip>): String =
@@ -52,6 +54,7 @@ private data class SavedTripRecord(
     val lastCheck: PriceCheckRecord? = null,
     val note: String = "",
     val noteEditedEpochMs: Long? = null,
+    val destination: DestinationRecord? = null,
 ) {
     fun toTrip() =
         SavedTrip(
@@ -77,6 +80,7 @@ private data class SavedTripRecord(
             lastCheck = lastCheck?.let { PriceCheck(it.epochMs, it.listed, it.cheapest) },
             note = note,
             noteEditedEpochMs = noteEditedEpochMs,
+            destination = destination?.let { FareDestination(it.city, it.country, it.countryCode, it.imageUrl) },
         )
 
     companion object {
@@ -99,10 +103,20 @@ private data class SavedTripRecord(
                 lastCheck = trip.lastCheck?.let { PriceCheckRecord(it.epochMs, it.listed, it.cheapest) },
                 note = trip.note,
                 noteEditedEpochMs = trip.noteEditedEpochMs,
+                destination = trip.destination?.let { DestinationRecord(it.city, it.country, it.countryCode, it.imageUrl) },
             )
         }
     }
 }
+
+/** The search's destination (D31): its city, country and image. */
+@Serializable
+private data class DestinationRecord(
+    val city: String? = null,
+    val country: String? = null,
+    val countryCode: String? = null,
+    val imageUrl: String? = null,
+)
 
 /** The fare row as saved; its times are local at each airport. */
 @Serializable

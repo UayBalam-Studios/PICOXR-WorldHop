@@ -73,6 +73,22 @@ object UiConfig {
     val TRIPS_CARD_GAP = 14.dp
     val TRIPS_ROW_GAP = 10.dp
 
+    /**
+     * Destination details (D31, UI-37 to UI-40; docs/ui/13): the tab row under the header, with Things to do's filters at
+     * its end, About's banner, and the places grid. A filter segment fits "Beaches" in labelLarge.
+     */
+    val TRIPS_TAB_ROW_TOP = 18.dp
+    val TRIPS_TAB_WIDTH = 156.dp
+    val PLACE_FILTER_WIDTH = 96.dp
+    val TRIPS_BANNER_HEIGHT = 132.dp
+    val PLACE_IMAGE_HEIGHT = 156.dp
+    const val PLACE_COLUMNS = 3
+    val PLACE_CARD_CORNER = 20.dp
+    val PLACE_GRID_GAP = 16.dp
+    val PLACE_CARD_PADDING_H = 16.dp
+    val PLACE_CARD_PADDING_V = 14.dp
+    val PLACE_CARD_LINE_GAP = 2.dp
+
     /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
     val TRIPS_PILL_ICON = 22.dp
     val TRIPS_PILL_START = 18.dp

@@ -1,0 +1,17 @@
+# Memory around Things to do's grid, emulator-5554, 2026-10-28 17:32. Fake: six 540×360 PH_ photos decoded at
+# inSampleSize 2 (270×180). Live (part2_photos.sh, earlier): nine 1000×1000 photos in view, decoded at 4 (250×250).
+fake_overview_before_grid      TOTAL_PSS=214325  native=48516  pool_rss=10784  single_image_shm=1/32768  (KB)
+fake_things_grid_6_photos      TOTAL_PSS=210463  native=47416  pool_rss=12320  single_image_shm=1/32768  (KB)
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    17412                          40264
+         Native Heap:    47004                          50936
+                Code:    39796                         266792
+               Stack:     2256                           2268
+            Graphics:        0                              0
+       Private Other:    63520
+              System:    37967
+             Unknown:                                   90680
+ 
+           TOTAL PSS:   207955            TOTAL RSS:   450940      TOTAL SWAP (KB):        0

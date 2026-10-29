@@ -25,6 +25,8 @@ import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.data.destination.DestinationSource
+import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
@@ -50,7 +52,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Debug builds: StrictMode (TECH-09), the DBG commands that aren't UI intents (§5.7), the fakes (FakeLinkOpener,
- * the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). The search, globe
+ * FakeFareSource, FakeDestinationSource with AssetPhotoLoader, the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). The search, globe
  * and recent-search commands go to the ViewModels, which treat them like UI intents (TECH-03). Phase 3's settings
  * commands and `clear_recents` call the repositories the Settings window uses, since that window is usually closed.
  * TapProbe and its markers are no longer installed; the code stays in `probes/`.
@@ -62,6 +64,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
     private var realFares: FareSource? = null
+    private val fakeDestination = FakeDestinationSource()
+    private var realDestination: DestinationSource? = null
+    private lateinit var realPhotos: PhotoLoader
+    private lateinit var assetPhotos: PhotoLoader
     private lateinit var container: AppContainer
     private lateinit var realLinks: LinkOpener
     private var globe: GlobeHandle? = null
@@ -91,6 +97,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         this.container = container
         realLinks = container.linkOpener
         realFares = container.fares.source
+        realDestination = container.destinations.source
+        realPhotos = container.photos
+        assetPhotos = AssetPhotoLoader(app.assets, container.clock, realPhotos)
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build())
         StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
         GhLog.evt("debug_probe_results", "count" to settings.probeResults().size)
@@ -167,6 +176,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "today" -> setToday(arg) ?: ignored(command)
             "link_opener" -> setLinkOpener(arg) ?: ignored(command)
             "fares" -> setFares(arg) ?: ignored(command)
+            "destination" -> setDestination(arg) ?: ignored(command)
             "provider" -> PROVIDERS[arg]?.let(c.settings::setProvider) ?: ignored(command)
             "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
             "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
@@ -345,6 +355,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trips_window" to if (c.containers.tripsOpen.value) "open" else "closed",
             "trip_selected" to (trips.indexOfFirst { it.id == c.tripsSession.selectedId.value }.takeIf { it >= 0 }?.plus(1) ?: "-"),
             "trip_new" to (c.tripsSession.newId.value ?: "-"),
+            "trip_tab" to c.tripsSession.tab.value.code,
+            "destination" to (c.destinations.source?.name ?: OFF),
         )
     }
 
@@ -361,6 +373,32 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             else -> return null
         }
         GhLog.evt("debug_fares", "action" to arg)
+        return Unit
+    }
+
+    /**
+     * DBG `destination fake|real|off|refresh` (D31, DATA-22): FakeDestinationSource with the bundled photos, Wikivoyage
+     * and SerpApi again, no details, or the stored details dropped so they load again. Not persisted.
+     */
+    private fun setDestination(arg: String?): Unit? {
+        val c = container
+        when (arg) {
+            FAKE -> {
+                c.destinations.use(fakeDestination)
+                c.photos = assetPhotos
+            }
+            REAL -> {
+                c.destinations.use(realDestination)
+                c.photos = realPhotos
+            }
+            OFF -> {
+                c.destinations.use(null)
+                c.photos = realPhotos
+            }
+            REFRESH -> c.destinations.clear()
+            else -> return null
+        }
+        GhLog.evt("debug_destination", "action" to arg)
         return Unit
     }
 
@@ -392,14 +430,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
          * plus the debug additions `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`, and the saved
-         * trips' (D30): FaresViewModel's `save_fare`, SearchViewModel's `trips` and TripsViewModel's `trip_*`.
+         * trips' (D30, D31): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and TripsViewModel's `trip_*` and
+         * `places_filter`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
-                "trip_delete", "trip_undo", "trip_book",
+                "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

@@ -1,0 +1,15 @@
+# Destination details runs (live, then fake), emulator-5554, 2026-10-28
+# Crash buffer (pico-cli log -b crash -n 0), lines naming the app:
+# (none)
+# GlobeHop exceptions, StrictMode, NetworkOnMainThread, FATAL or ANR lines (the fake run's whole log):
+# (none)
+# Exception, FATAL or StrictMode lines in the streamed GlobeHop logs (live, fake):
+0
+0
+# The SerpApi key: occurrences in the streamed logs, the full device log, the app's files and the evidence (all 0):
+live_stream=0 fake_stream=0 device_log=0
+app_files=0 evidence=0
+# Unredacted api_key parameters (api_key= not followed by REDACTED) in the logs:
+0
+# Places search URLs in the logs (the app never logs them):
+0

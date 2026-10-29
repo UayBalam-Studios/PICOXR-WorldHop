@@ -129,7 +129,7 @@ class SearchCoordinator(
         val ready = fares.state.value as? FareState.Ready ?: return
         val option = ready.result.options.getOrNull(index) ?: return
         scope.launch {
-            when (val result = savedTrips.save(ready.query, option)) {
+            when (val result = savedTrips.save(ready.query, option, ready.result.destination)) {
                 is SavedTrips.AddResult.Added -> {
                     val saved = result.items.first()
                     val link = saved.query.link

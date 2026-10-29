@@ -1,7 +1,9 @@
 package com.uaybalam.globehop.core.saved
 
+import com.uaybalam.globehop.core.fares.FareDestination
 import com.uaybalam.globehop.core.trip.Decoded
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +53,17 @@ class SavedTripsCodecTest {
         assertNull(trip.noteEditedEpochMs)
         assertNull(trip.fare.price)
         assertEquals("", trip.query.country)
+    }
+
+    @Test
+    fun aDestinationSurvivesARoundTripAndPartOneFilesStillDecode() {
+        val destination = FareDestination("San José del Cabo", "Mexico", "MX", "https://encrypted-tbn1.gstatic.com/i")
+        val withDestination = SavedTripFixtures.sjd.copy(destination = destination)
+        assertEquals(listOf(withDestination), decoded(SavedTripsCodec.encode(listOf(withDestination))))
+        // A Part 1 file has no `destination`.
+        val partOne = SavedTripsCodec.encode(SavedTripFixtures.seeds).replace(",\"destination\":null", "")
+        assertFalse(partOne.contains("destination"))
+        assertEquals(SavedTripFixtures.seeds, decoded(partOne))
     }
 
     @Test
