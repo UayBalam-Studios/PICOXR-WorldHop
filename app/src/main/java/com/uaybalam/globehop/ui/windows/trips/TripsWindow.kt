@@ -63,6 +63,7 @@ import com.pico.spatial.ui.design.ListItemDefaults
 import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.SegmentControl
+import com.pico.spatial.ui.design.SegmentControlColors
 import com.pico.spatial.ui.design.SegmentControlDefaults
 import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Text
@@ -106,9 +107,12 @@ import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
+import com.uaybalam.globehop.ui.theme.showBrand
 import com.uaybalam.globehop.ui.windows.fares.FareLogo
 import com.uaybalam.globehop.ui.windows.fares.flightNumbers
 import com.uaybalam.globehop.ui.windows.search.ToolIcon
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
+import com.uaybalam.globehop.ui.theme.darkPanel
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
@@ -162,7 +166,7 @@ fun TripsWindow(modifier: Modifier = Modifier) {
     )
     TripsMessages(viewModel)
 
-    Row(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.TRIPS)) {
+    Row(modifier = modifier.fillMaxSize().darkPanel().probeContainerSize(ContainerIds.TRIPS)) {
         Sidebar(trips, selected?.id, newId, index, today, nowMs, viewModel::onSelect)
         VerticalDivider(modifier = Modifier.fillMaxHeight())
         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -175,7 +179,10 @@ fun TripsWindow(modifier: Modifier = Modifier) {
     }
 }
 
-/** UI-36: the window's messages as snacks. "Trip deleted" offers Undo for UNDO_MS; the others show for TRIPS_MESSAGE_MS. */
+/**
+ * UI-36: the window's messages as the brand's toasts (D33). "Trip deleted" offers Undo for UNDO_MS; the others show for
+ * TRIPS_MESSAGE_MS.
+ */
 @Composable
 private fun TripsMessages(viewModel: TripsViewModel) {
     val snack = LocalSnackbarHostState.current
@@ -197,15 +204,15 @@ private fun TripsMessages(viewModel: TripsViewModel) {
                 }
             if (message == TripsMessage.Deleted) {
                 val result =
-                    snack.show(
+                    snack.showBrand(
                         message = text,
-                        leadingIcon = { Icon(painter = painterResource(R.drawable.ic_gh_check), contentDescription = null) },
+                        icon = R.drawable.ic_gh_check,
                         action = resources.getString(R.string.undo),
                         duration = SnackbarDuration.custom(SavedTripsConfig.UNDO_MS),
                     )
                 if (result == SnackbarResult.ActionPerformed) viewModel.onUndo()
             } else {
-                snack.show(message = text, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
+                snack.showBrand(message = text, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
             }
         }
     }
@@ -270,7 +277,7 @@ private fun Sidebar(
 
 /**
  * One saved trip (UI-33): "TIJ → SJD" in DM Mono with the New chip, the cities and the dates, and at the end the price
- * over its FR-34 line. The selected card takes the accent fill.
+ * over its FR-34 line. The selected card takes the brand's selected fill (D33).
  */
 @Composable
 private fun TripCard(
@@ -309,7 +316,13 @@ private fun TripCard(
         },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(UiConfig.TRIP_CARD_LINE_GAP)) {
-                trip.price?.let { Text(text = FareFormat.money(it, trip.query.currency, locale), style = PicoTheme.typography.titleSmall) }
+                trip.price?.let {
+                    Text(
+                        text = FareFormat.money(it, trip.query.currency, locale),
+                        style = PicoTheme.typography.titleSmall,
+                        color = PicoTheme.colorScheme.labelPrimary,
+                    )
+                }
                 Text(
                     text = priceLine(PriceLine.of(trip, nowMs, today, ZoneId.systemDefault()), trip.query.currency, today, locale),
                     style = PicoTheme.typography.bodySmall,
@@ -319,22 +332,23 @@ private fun TripCard(
         },
         colors =
             ListItemDefaults.listItemColors(
-                backgroundColor = if (selected) GlobeHopColors.selectedTripFill else PicoTheme.colorScheme.fillTertiary,
+                backgroundColor = if (selected) GlobeHopColors.selectedFill else PicoTheme.colorScheme.fillTertiary,
             ),
         padding = PaddingValues(horizontal = UiConfig.TRIP_CARD_PADDING_H, vertical = UiConfig.TRIP_CARD_PADDING_V),
         shape = RoundedCornerShape(UiConfig.TRIP_CARD_CORNER),
     )
 }
 
-/** FR-33's "New" chip on the trip Save just added. */
+/** FR-33's "New" chip on the trip Save just added, in the brand's badge colors (D33). */
 @Composable
 private fun NewBadge() {
     Text(
         text = stringResource(R.string.trip_new),
         style = PicoTheme.typography.labelSmall,
+        color = GlobeHopColors.onBadge,
         modifier =
             Modifier.clip(RoundedCornerShape(UiConfig.NEW_BADGE_CORNER))
-                .background(PicoTheme.colorScheme.fillSecondary)
+                .background(GlobeHopColors.badge)
                 .padding(horizontal = UiConfig.NEW_BADGE_PADDING),
     )
 }
@@ -452,7 +466,7 @@ private fun MoreMenu(viewModel: TripsViewModel, canRefresh: Boolean) {
     // The Menu anchors to this Box, which holds only the icon (the knowledge base's anchor rule).
     Box {
         ToolIcon(icon = R.drawable.ic_gh_more, label = R.string.more_options, enabled = true, onClick = viewModel::onMore)
-        if (open) {
+        if (open) OnSystemGlass {
             Menu(onDismissRequest = viewModel::onMenuDismiss) {
                 MenuItem(
                     title = { Text(text = stringResource(R.string.refresh_price)) },
@@ -615,16 +629,26 @@ private fun TabRow(tab: TripsTab, filter: PlaceFilter, onTab: (TripsTab) -> Unit
                 .padding(start = UiConfig.TRIPS_DETAIL_PADDING, end = UiConfig.TRIPS_DETAIL_PADDING, top = UiConfig.TRIPS_TAB_ROW_TOP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val tabColors =
+            SegmentControlDefaults.colors(
+                selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
+                selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+            )
         Segments(count = TripsTab.entries.size, itemWidth = UiConfig.TRIPS_TAB_WIDTH) {
             for (each in TripsTab.entries) {
-                Segment(each == tab, stringResource(each.label()), UiConfig.TRIPS_TAB_WIDTH) { onTab(each) }
+                Segment(each == tab, stringResource(each.label()), UiConfig.TRIPS_TAB_WIDTH, tabColors) { onTab(each) }
             }
         }
         Spacer(modifier = Modifier.weight(1f))
         if (tab == TripsTab.THINGS) {
+            val filterColors =
+                SegmentControlDefaults.colors(
+                    selectedItemBackgroundColor = GlobeHopColors.filterSelected,
+                    selectedItemContentColor = PicoTheme.colorScheme.labelPrimaryLight,
+                )
             Segments(count = PlaceFilter.entries.size, itemWidth = UiConfig.PLACE_FILTER_WIDTH) {
                 for (each in PlaceFilter.entries) {
-                    Segment(each == filter, stringResource(each.label()), UiConfig.PLACE_FILTER_WIDTH) { onFilter(each) }
+                    Segment(each == filter, stringResource(each.label()), UiConfig.PLACE_FILTER_WIDTH, filterColors) { onFilter(each) }
                 }
             }
         }
@@ -638,18 +662,17 @@ private fun Segments(count: Int, itemWidth: Dp, segments: @Composable RowScope.(
     SegmentControl(modifier = Modifier.width(width), content = segments)
 }
 
-/** One 56 dp segment with the mockups' selected colors, as in Settings. */
+/**
+ * One 56 dp segment. The tabs take the selected segment's colors, as in Settings; the filters the brand's selected
+ * filter (13_trips_things, D33).
+ */
 @Composable
-private fun RowScope.Segment(selected: Boolean, label: String, width: Dp, onClick: () -> Unit) {
+private fun RowScope.Segment(selected: Boolean, label: String, width: Dp, colors: SegmentControlColors, onClick: () -> Unit) {
     SegmentItem(
         selected = selected,
         onClick = onClick,
         modifier = Modifier.width(width).height(UiConfig.MIN_TARGET),
-        colors =
-            SegmentControlDefaults.colors(
-                selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
-                selectedItemContentColor = GlobeHopColors.onSegmentSelected,
-            ),
+        colors = colors,
         title = { Text(text = label) },
     )
 }

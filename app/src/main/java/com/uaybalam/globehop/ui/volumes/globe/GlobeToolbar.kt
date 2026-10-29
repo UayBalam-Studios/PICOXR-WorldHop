@@ -21,6 +21,7 @@ import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.VerticalDivider
 import com.pico.spatial.ui.design.windows.Toolbar
+import com.pico.spatial.ui.design.windows.ToolbarDefaults
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
@@ -33,7 +34,8 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
  * 08_globe_region: zoom out, the level name, zoom in | Pick From/To | Reset. − and + step one level (FR-12); each
  * is disabled at its end of the range and while a level change or recenter runs (FR-10 busy). The Pick segment
  * shows and sets the active field (D-13); Reset returns to the Globe level facing From or the default focus. The
- * candidate list opens above the Pick segment (SP-07). Debug builds append the Phase 1 3D probe buttons.
+ * candidate list opens above the Pick segment (SP-07). Debug builds append the Phase 1 3D probe buttons. Its glass is
+ * off for the mockups' dark tint (D34), through the Toolbar's own content configuration.
  */
 @Composable
 fun GlobeToolbar(
@@ -49,7 +51,10 @@ fun GlobeToolbar(
     onZoomInHere: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Toolbar {
+    Toolbar(
+        contentConfiguration =
+            ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = GlobeHopColors.popupPanel),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
             ToolbarIcon(icon = R.drawable.ic_gh_minus, label = R.string.zoom_out, enabled = !transitioning && level > 0, onClick = onZoomOut)
             Text(

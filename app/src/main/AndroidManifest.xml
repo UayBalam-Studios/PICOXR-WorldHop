@@ -92,10 +92,11 @@
             <!-- Material background of the WindowContainer
                 "0": false, no material background
                 "1": true, uses Material.Regular as the background (default)
+                GlobeHop: "0" since D34; SearchWindow draws the mockups' dark panel instead.
              -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.materialbackground"
-                android:value="1"/>
+                android:value="0"/>
         </activity>
 
         <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />

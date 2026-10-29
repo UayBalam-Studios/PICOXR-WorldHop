@@ -13,6 +13,7 @@ import com.pico.spatial.ui.design.menu.MenuItem
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.trip.RecentSearch
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -34,7 +35,7 @@ fun RecentMenu(
     // The Menu anchors to this Box, which holds only the icon (the knowledge base's anchor rule).
     Box {
         ToolIcon(icon = R.drawable.ic_gh_clock, label = R.string.recent, enabled = enabled, onClick = onOpen)
-        if (open) {
+        if (open) OnSystemGlass {
             Menu(onDismissRequest = onDismiss) {
                 if (recents.isEmpty()) {
                     MenuItem(title = { Text(text = stringResource(R.string.no_recents)) })

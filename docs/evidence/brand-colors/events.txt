@@ -1,0 +1,136 @@
+10-29 13:30:01.880 12613 12613 I GlobeHop: EVT debug_cmd cmd=dates_panel arg=cancel
+10-29 13:30:01.880 12613 12613 I GlobeHop: EVT dates_panel state=closed reason=cancel
+10-29 13:30:04.156 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_spot arg=above
+10-29 13:30:05.477 12613 12613 I GlobeHop: EVT debug_cmd cmd=open_settings arg=""
+10-29 13:30:05.606 12613 12613 I GlobeHop: EVT settings_opened
+10-29 13:30:05.608 12613 12613 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-29 13:30:05.631 12613 12613 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-29 13:30:34.935 12613 12613 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=on
+10-29 13:30:34.937 12613 12613 I GlobeHop: EVT settings_changed key=reduce_motion value=true
+10-29 13:30:34.939 12613 12613 I GlobeHop: EVT plane_parked
+10-29 13:30:37.402 12613 12613 I GlobeHop: EVT debug_cmd cmd=reduce_motion arg=off
+10-29 13:30:37.402 12613 12613 I GlobeHop: EVT settings_changed key=reduce_motion value=false
+10-29 13:30:38.030 12613 12613 I GlobeHop: EVT plane_started
+10-29 13:30:38.655 12613 12613 I GlobeHop: EVT debug_cmd cmd=close_settings arg=""
+10-29 13:30:39.005 12613 12613 I GlobeHop: EVT lifecycle container=settings state=background
+10-29 13:30:39.014 12613 12613 I GlobeHop: EVT settings_closed
+10-29 13:30:41.912 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_spot arg=below
+10-29 13:30:43.159 12613 12613 I GlobeHop: EVT debug_cmd cmd=open_settings arg=""
+10-29 13:30:43.229 12613 12613 I GlobeHop: EVT settings_opened
+10-29 13:30:43.230 12613 12613 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-29 13:30:43.244 12613 12613 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-29 13:31:03.331 12613 12613 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=on
+10-29 13:31:03.332 12613 12613 I GlobeHop: EVT settings_changed key=auto_rotate value=true
+10-29 13:31:06.819 12613 12613 I GlobeHop: EVT debug_cmd cmd=auto_rotate arg=off
+10-29 13:31:06.819 12613 12613 I GlobeHop: EVT settings_changed key=auto_rotate value=false
+10-29 13:31:08.068 12613 12613 I GlobeHop: EVT debug_cmd cmd=close_settings arg=""
+10-29 13:31:08.419 12613 12613 I GlobeHop: EVT lifecycle container=settings state=background
+10-29 13:31:08.426 12613 12613 I GlobeHop: EVT settings_closed
+10-29 13:31:11.337 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_spot arg=above
+10-29 13:31:12.590 12613 12613 I GlobeHop: EVT debug_cmd cmd=open_settings arg=""
+10-29 13:31:12.641 12613 12613 I GlobeHop: EVT settings_opened
+10-29 13:31:12.641 12613 12613 I GlobeHop: EVT lifecycle container=settings state=foreground
+10-29 13:31:12.653 12613 12613 I GlobeHop: EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+10-29 13:31:18.874 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=end
+10-29 13:31:21.127 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_clear arg=""
+10-29 13:31:47.369 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_scroll arg=top
+10-29 13:31:49.618 12613 12613 I GlobeHop: EVT debug_cmd cmd=settings_clear arg=""
+10-29 13:32:13.526 12613 12613 I GlobeHop: EVT debug_cmd cmd=close_settings arg=""
+10-29 13:32:13.883 12613 12613 I GlobeHop: EVT lifecycle container=settings state=background
+10-29 13:32:13.892 12613 12613 I GlobeHop: EVT settings_closed
+10-29 13:32:15.780 12613 12613 I GlobeHop: EVT debug_cmd cmd=field arg=to
+10-29 13:32:15.780 12613 12613 I GlobeHop: EVT field_active field=TO reason=user
+10-29 13:32:16.287 12613 12613 I GlobeHop: EVT trip_saved
+10-29 13:32:17.040 12613 12613 I GlobeHop: EVT debug_cmd cmd=type arg=sjd
+10-29 13:32:17.175 12613 12613 I GlobeHop: EVT suggestions field=TO query=sjd count=1 first=SJD ms=13.57
+10-29 13:32:19.313 12613 12613 I GlobeHop: EVT debug_cmd cmd=suggest arg=1
+10-29 13:32:19.313 12613 12613 I GlobeHop: EVT airport_selected field=TO iata=SJD source=search
+10-29 13:32:19.314 12613 12613 I GlobeHop: EVT route_shown from=TIJ to=SJD km=1263.23
+10-29 13:32:19.422 12613 12613 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-29 13:32:19.451 12613 12613 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-29 13:32:19.738 12613 12613 I GlobeHop: EVT globe_focus lat=27.894 lon=-113.188 reason=route
+10-29 13:32:19.818 12613 12613 I GlobeHop: EVT trip_saved
+10-29 13:32:19.988 12613 12613 I GlobeHop: EVT plane_started
+10-29 13:32:22.607 12613 12613 I GlobeHop: EVT debug_cmd cmd=fares_spot arg=below
+10-29 13:32:23.857 12613 12613 I GlobeHop: EVT debug_cmd cmd=trips_spot arg=below
+10-29 13:32:25.107 12613 12613 I GlobeHop: EVT debug_cmd cmd=search arg=""
+10-29 13:32:25.108 12613 12613 I GlobeHop: EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=SJD type=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25
+10-29 13:32:25.128 12613 12613 I GlobeHop: EVT fares_requested from=TIJ to=SJD dep=2026-12-16 ret=2026-12-25 pax=2 type=ROUND_TRIP currency=USD
+10-29 13:32:25.159 12613 12613 I GlobeHop: EVT recents_saved count=8
+10-29 13:32:25.161 12613 12613 I GlobeHop: EVT fares_ready ms=32 count=4 lowest=142 level=low currency=USD cached=false
+10-29 13:32:25.183 12613 12613 I GlobeHop: EVT fares_window state=open reason=search
+10-29 13:32:25.183 12613 12613 I GlobeHop: EVT lifecycle container=fares state=foreground
+10-29 13:32:25.219 12613 12613 I GlobeHop: EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+10-29 13:32:25.245 12613 12613 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+10-29 13:32:25.245 12613 12633 I GlobeHop: EVT logo_loaded code=VB source=disk ms=2 bytes=1209
+10-29 13:32:25.245 12613 12636 I GlobeHop: EVT logo_loaded code=Y4 source=disk ms=2 bytes=2101
+10-29 13:32:25.245 12613 12634 I GlobeHop: EVT logo_loaded code=AM source=disk ms=2 bytes=1806
+10-29 13:32:38.903 12613 12613 I GlobeHop: EVT debug_cmd cmd=save_fare arg=1
+10-29 13:32:38.904 12613 12613 I GlobeHop: EVT saved_trip_added id=f774ccea-2719-420b-a5f1-7fd9c90c7efe from=TIJ to=SJD dep=2026-12-16 ret=2026-12-25 pax=2 price=142 currency=USD flights="Y4 940"
+10-29 13:32:38.904 12613 12613 I GlobeHop: EVT saved_trip_selected id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1 source=save
+10-29 13:32:38.992 12613 12613 I GlobeHop: EVT destination_requested iata=SJD lang=en parts=about
+10-29 13:32:38.993 12613 12613 I GlobeHop: EVT trips_window state=open reason=save
+10-29 13:32:38.993 12613 12613 I GlobeHop: EVT lifecycle container=trips state=foreground
+10-29 13:32:39.018 12613 12613 I GlobeHop: EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-29 13:32:39.044 12613 12613 I GlobeHop: EVT destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=51
+10-29 13:32:39.253 12613 12613 I GlobeHop: EVT lifecycle container=fares state=background
+10-29 13:32:39.257 12613 12613 I GlobeHop: EVT fares_window state=closed reason=save
+10-29 13:33:10.259 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_tab arg=things
+10-29 13:33:10.261 12613 12613 I GlobeHop: EVT saved_trip_tab tab=things
+10-29 13:33:10.263 12613 12613 I GlobeHop: EVT destination_requested iata=SJD lang=en parts=places
+10-29 13:33:10.266 12613 12613 I GlobeHop: EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=3
+10-29 13:33:10.327 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=4 bytes=35834
+10-29 13:33:10.327 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=5 bytes=39676
+10-29 13:33:10.327 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=5 bytes=41509
+10-29 13:33:10.327 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=5 bytes=39753
+10-29 13:33:10.327 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=5 bytes=37250
+10-29 13:33:10.328 12613 12613 I GlobeHop: EVT photo_loaded host=asset source=asset ms=5 bytes=46442
+10-29 13:33:13.532 12613 12613 I GlobeHop: EVT debug_cmd cmd=places_filter arg=tours
+10-29 13:33:13.533 12613 12613 I GlobeHop: EVT places_filter value=tours count=1
+10-29 13:33:29.354 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_tab arg=overview
+10-29 13:33:29.355 12613 12613 I GlobeHop: EVT saved_trip_tab tab=overview
+10-29 13:33:31.601 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_delete arg=1
+10-29 13:33:31.602 12613 12613 I GlobeHop: EVT saved_trip_deleted id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1
+10-29 13:33:31.602 12613 12613 I GlobeHop: EVT saved_trip_selected id=9c1cae50-7675-4fae-8127-964bfc82259e index=1 source=delete
+10-29 13:33:31.602 12613 12613 I GlobeHop: EVT destination_requested iata=EDI lang=en parts=about
+10-29 13:33:31.604 12613 12613 I GlobeHop: EVT destination_loaded iata=EDI lang=en about=false places=0 source=fake ms=1
+10-29 13:33:31.663 12613 13522 I GlobeHop: EVT logo_loaded code=multi source=disk ms=1 bytes=1767
+10-29 13:33:31.665 12613 12634 I GlobeHop: EVT photo_loaded host=encrypted-tbn3.gstatic.com source=disk ms=3 bytes=151189
+10-29 13:33:34.145 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_undo arg=""
+10-29 13:33:34.146 12613 12613 I GlobeHop: EVT saved_trip_restored id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1
+10-29 13:33:34.146 12613 12613 I GlobeHop: EVT saved_trip_selected id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1 source=restore
+10-29 13:33:51.007 12613 12613 I GlobeHop: EVT debug_cmd cmd=tap arg="0 -140"
+10-29 13:33:51.010 12613 12613 I GlobeHop: EVT globe_pick lat=0.000 lon=-140.000 level=0 candidates=0 result=zoom
+10-29 13:33:51.010 12613 12613 I GlobeHop: EVT globe_level from=0 to=1 lat=0.000 lon=-140.000 reason=tap
+10-29 13:33:51.010 12613 12613 I GlobeHop: EVT globe_volume m=1.02
+10-29 13:33:51.026 12613 12634 I GlobeHop: EVT region_texture_composed level=1 tiles=4 w=1412 h=1389 ms=15
+10-29 13:33:51.116 12613 12613 I GlobeHop: EVT globe_volume_size w_m=1.02 h_m=1.02
+10-29 13:33:51.203 12613 12613 I GlobeHop: EVT labels_planned level=1 count=4 dropped=3
+10-29 13:33:51.203 12613 12613 I GlobeHop: EVT cap_build level=1 prep_ms=41.15 resources_ms=79.27 markers_ms=71.24
+10-29 13:33:51.618 12613 12613 I GlobeHop: EVT globe_level_ready level=1 ms=608 tris=3238 dots=37 labels=4 main_ms=1.13 collider=sphere
+10-29 13:33:52.243 12613 12613 I GlobeHop: EVT plane_started
+10-29 13:33:53.839 12613 12613 I GlobeHop: EVT debug_cmd cmd=trips_close arg=""
+10-29 13:33:54.178 12613 12613 I GlobeHop: EVT lifecycle container=trips state=background
+10-29 13:33:54.184 12613 12613 I GlobeHop: EVT trips_window state=closed reason=debug
+10-29 13:33:56.103 12613 12613 I GlobeHop: EVT debug_cmd cmd=trips_spot arg=above
+10-29 13:33:57.348 12613 12613 I GlobeHop: EVT debug_cmd cmd=trips arg=""
+10-29 13:33:57.395 12613 12613 I GlobeHop: EVT trips_window state=open reason=button
+10-29 13:33:57.395 12613 12613 I GlobeHop: EVT lifecycle container=trips state=foreground
+10-29 13:33:57.420 12613 12613 I GlobeHop: EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+10-29 13:34:03.612 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_select arg=1
+10-29 13:34:03.612 12613 12613 I GlobeHop: EVT saved_trip_selected id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1 source=debug
+10-29 13:34:15.074 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_delete arg=1
+10-29 13:34:15.075 12613 12613 I GlobeHop: EVT saved_trip_deleted id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1
+10-29 13:34:15.075 12613 12613 I GlobeHop: EVT saved_trip_selected id=9c1cae50-7675-4fae-8127-964bfc82259e index=1 source=delete
+10-29 13:34:17.680 12613 12613 I GlobeHop: EVT debug_cmd cmd=trip_undo arg=""
+10-29 13:34:17.681 12613 12613 I GlobeHop: EVT saved_trip_restored id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1
+10-29 13:34:17.681 12613 12613 I GlobeHop: EVT saved_trip_selected id=f774ccea-2719-420b-a5f1-7fd9c90c7efe index=1 source=restore
+10-29 13:34:32.087 12613 12613 I GlobeHop: EVT debug_cmd cmd=search arg=""
+10-29 13:34:32.088 12613 12613 I GlobeHop: EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=SJD type=ROUND_TRIP pax=2 dep=2026-12-16 ret=2026-12-25
+10-29 13:34:32.109 12613 12613 I GlobeHop: EVT fares_ready ms=0 count=4 lowest=142 level=low currency=USD cached=true
+10-29 13:34:32.129 12613 12613 I GlobeHop: EVT recents_saved count=8
+10-29 13:34:32.141 12613 12613 I GlobeHop: EVT fares_window state=open reason=search
+10-29 13:34:32.141 12613 12613 I GlobeHop: EVT lifecycle container=fares state=foreground
+10-29 13:34:32.170 12613 12613 I GlobeHop: EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+10-29 13:34:32.412 12613 12613 I GlobeHop: EVT lifecycle container=trips state=background
+10-29 13:34:32.416 12613 12613 I GlobeHop: EVT trips_window state=closed reason=search

@@ -1,0 +1,65 @@
+--------- beginning of system
+10-29 13:28:33.565 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:28:33.575 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:28:33.644 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:28:33.981 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:28:33.981 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:28:33.983 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+--------- beginning of main
+10-29 13:30:05.516 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:05.523 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:05.524 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:05.528 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:05.528 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:05.635 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366756864, linkConfigFlags: 1
+10-29 13:30:39.006 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:39.029 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:43.174 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:43.177 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:43.178 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:43.181 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:30:43.181 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:30:43.247 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366756942, linkConfigFlags: 1
+10-29 13:31:08.420 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:31:08.433 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:31:12.601 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:31:12.604 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:31:12.605 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:31:12.607 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:31:12.607 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:31:12.665 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366756944, linkConfigFlags: 1
+10-29 13:32:13.884 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:13.901 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:17.247 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366756946, linkConfigFlags: 1
+10-29 13:32:25.150 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:25.152 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:25.152 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:25.154 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:25.154 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:25.223 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757057, linkConfigFlags: 1
+10-29 13:32:38.953 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:38.956 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:38.957 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:38.960 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:38.960 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:32:39.022 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757060, linkConfigFlags: 1
+10-29 13:32:39.254 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:32:39.262 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:33:31.683 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757062, linkConfigFlags: 1
+10-29 13:33:54.179 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:33:54.192 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:33:57.362 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:33:57.366 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:33:57.366 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:33:57.372 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:33:57.372 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:33:57.423 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757184, linkConfigFlags: 1
+10-29 13:34:15.170 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757186, linkConfigFlags: 1
+10-29 13:34:32.112 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:34:32.119 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:34:32.120 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:34:32.124 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:34:32.125 12613 12613 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 13:34:32.180 12613 12667 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 55476211366757188, linkConfigFlags: 1
+10-29 13:34:32.412 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 13:34:32.421 12613 12613 E SpatialPack: [main] There is no change of SpatialContainerInfo!

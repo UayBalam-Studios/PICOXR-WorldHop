@@ -32,8 +32,8 @@ fun mainApp(scope: SpatialAppScope) =
     with(scope) {
         val container = (context.applicationContext as GlobeHopApp).container
 
-        // SearchWindow (SP-01): id, Planar, 1280×272 dp, ContentSize and the glass are on the launcher in
-        // AndroidManifest.xml; the constraints pin it (min = max).
+        // SearchWindow (SP-01): id, Planar, 1280×272 dp, ContentSize and the glass (off since D34) are on the launcher
+        // in AndroidManifest.xml; the constraints pin it (min = max).
         DefaultWindowContainer {
             AppRoot(container) {
                 SearchWindow(
@@ -91,6 +91,7 @@ fun mainApp(scope: SpatialAppScope) =
             defaultSize = WindowContainerSize(width = UiConfig.SETTINGS_WIDTH, height = UiConfig.SETTINGS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
             placement = { beside(container.debugHooks.settingsSpot) },
+            enableMaterialBackground = false,
         ) {
             AppRoot(container) {
                 SettingsWindow(
@@ -113,6 +114,7 @@ fun mainApp(scope: SpatialAppScope) =
             defaultSize = WindowContainerSize(width = UiConfig.FARES_WIDTH, height = UiConfig.FARES_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
             placement = { beside(container.debugHooks.faresSpot) },
+            enableMaterialBackground = false,
         ) {
             AppRoot(container) {
                 FaresWindow(
@@ -135,6 +137,7 @@ fun mainApp(scope: SpatialAppScope) =
             defaultSize = WindowContainerSize(width = UiConfig.TRIPS_WIDTH, height = UiConfig.TRIPS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
             placement = { beside(container.debugHooks.tripsSpot) },
+            enableMaterialBackground = false,
         ) {
             AppRoot(container) {
                 TripsWindow(
@@ -164,8 +167,11 @@ private fun PlacementContext.beside(spot: WindowSpot): Placement {
     }
 }
 
-/** Every container's root: the app container for its composables and the GlobeHop theme (D3). */
+/**
+ * Every container's root: the app container for its composables and the GlobeHop theme (D3), [dark] for the windows'
+ * dark panels (D34).
+ */
 @Composable
-fun AppRoot(container: AppContainer, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAppContainer provides container) { GlobeHopTheme(content) }
+fun AppRoot(container: AppContainer, dark: Boolean = true, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAppContainer provides container) { GlobeHopTheme(dark = dark, content = content) }
 }

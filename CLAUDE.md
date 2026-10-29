@@ -201,16 +201,30 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - **UI.**
   - `ui/windows/trips/TripsWindow`, `TripsViewModel`: a 1440×860 dp Planar WindowContainer `trips`, with a 380 dp sidebar of `ListItem` cards and a `VerticalDivider`.
   - The detail pane has the header (Book, More), the Flights card, Notes (a multi-line `TextField`) and When you land.
-  - Cards use the Settings groups' `fillTertiary`; the selected card uses `GlobeHopColors.selectedTripFill` (`activeField` at 14%).
+  - Cards use the Settings groups' `fillTertiary`; the selected card uses `GlobeHopColors.selectedFill` (Eye Indigo at 55%, D33).
   - **Placement on the emulator.** Right of the bar, the Trips window centers 2.08 m away and 70° off the user's view of the bar. At the bar's dynamic scale it's about 2.5 × 1.5 m, so the camera can't show it. Captures use DBG `trips_spot below`, which shows most of it (docs/evidence/saved-trips/12_placement.txt).
 - **SpatialUI notes (6.1.9, knowledge base and `javap`).**
   - `SnackbarHostState.show(message, description, leadingIcon, action, duration, …)` returns `SnackbarResult.ActionPerformed`, `Dismissed` or `Failure`; Undo uses its `action`.
+  - **Snack colors (D33).** Both `show` overloads end with `enableBackgroundMaterial: Boolean = true` and `backgroundColor: Color? = null`. The composable overload takes `message`, `description` and `leadingIcon` as composables, and `trailingActions: @Composable SnackbarAction.() -> Unit`, whose buttons call `performAction()` or `dismiss()`. With `enableBackgroundMaterial = false` and a `backgroundColor`, the snack is opaque.
   - `TextField` takes `singleLine`, `minLines` and `maxLines`.
   - `ListItem`'s padding parameter is `padding` (singular), beside `shape` and `colors`.
   - `HorizontalDivider`/`VerticalDivider(modifier, color, thickness)` exist.
   - A `MenuItem`'s `onClick` doesn't close its `Menu`, so the armed Delete stays open.
   - `ButtonChip` takes `leadingIcon` and a nullable `trailingIcon`.
   - Read resources with `LocalResources.current`; lint flags `LocalContext.current.resources` (`LocalContextResourcesRead`).
+  - **Color APIs (D33, `javap` and the knowledge base).**
+    - `Checkbox(checked, onCheckedChange, modifier, enabled, size, colors, interactionSource)` takes `CheckBoxDefaults.checkboxColors(backgroundColor, contentColor, borderColor)`. GlobeHop passes them only to the checked box, so the others keep the native ring.
+    - `DatePickerDefaults.datePikerColors` has seven colors: `primaryContentColor`, `weekTextColor`, `inactiveDateColor`, `selectedDateBackgroundColor`, `todayBackgroundColor`, `todayTextColor` and `rangeBackgroundColor`. None sets the chosen days' numbers. On the emulator's light glass they're near-black on the chosen and range fills.
+    - `Badge`, `NumberBadge` and `BadgeDefaults.badgeColors(backgroundColor, contentColor)` exist. GlobeHop's two badges are still its own `Box` and `Text`.
+    - **On the emulator's light glass** (before D34) the native labels stay dark on `selectedFill`. The selected trip card measured `#657096` behind near-black text, about 4.3:1 (docs/evidence/brand-colors/06_trips_saved.png).
+  - **Theming facts behind D34 (`javap`, the knowledge base and an emulator test).**
+    - **One palette.** `systemColorScheme(context)` ignores the context. It returns `vibrantColorScheme()` when `isSupportVibrant()`, else `defaultColorScheme()`, and its `ColorTokens` have only `Default` (no dark variant, no `values-night`). Its labels are `Color.Vibrant` levels tuned to the system glass.
+    - **Vibrant labels stay dark** on an app-painted dark background: a test Settings window on `#1A1C21` at 78% had near-black text. Under `vibrantEffect(Vibrant.Darkest).background(Color.Vibrant)`, the whole fares window, its content included, rendered black.
+    - **`ColorScheme`** has 16 roles: fillPrimary/Secondary/Tertiary/Light, labelPrimaryLight, labelPrimary/Secondary/Tertiary/Quaternary, lightenHover/Pressed, error, alert, passable, interaction and dividerLine. It has a `copy(…)` of all 16. 6.1.9 has no accent role.
+    - **`Material`** has `None`, `Regular`, `Thick`, `Thickest` and `Thin`: glass styles, none of them dark.
+    - **Glass switches.** `WindowContainer`, the launcher's manifest, `Augment(…, cornerRadius, enableMaterialBackground, focusable, windowSizeBehaviors, content)` and `Toolbar(followViewpoints, focusable, contentConfiguration, supportingConfiguration, supportingContent, content)` can turn the glass off. For the Toolbar, `ToolbarDefaults.contentConfiguration(enableMaterial, backgroundColor, cornerSize, contentPadding, itemGap, minWidth)` takes the glass off and paints the color in its own pill, with no rim. `Menu(onDismissRequest, modifier, positionProvider, scrollState, properties, padding, cornerRadius, hasScrollIndicator, content)`, `SpatialPopup` and `AlertDialog` have no switch.
+    - **`PicoTheme`** only provides CompositionLocals (no layout node), so wrapping a Menu in `OnSystemGlass` keeps its anchor Box.
+    - **`com.pico.spatial.ui.design.LocalContentColor`** defaults to black, and PicoTheme doesn't set it. A `Text` outside a component's slot uses it.
 - **EVT:**
   - `saved_trips_loaded count ms`;
   - `saved_trip_added id from to dep ret pax price currency flights`, `saved_trip_duplicate id` and `saved_trip_refused reason=max`;
@@ -465,8 +479,23 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Use Spatial UI components and PicoTheme tokens before writing custom composables.
   - No color or size literals outside the theme and config files.
   - All 2D UI is SpatialUI (`com.pico.spatial.ui.*`) inside `PicoTheme`; never Material or Material3.
-  - **The mockups' look (D3, the human's decision 2026-10-25).** `ui/theme/GlobeHopTheme` wraps PicoTheme with Inter on every type role (DM Mono for IATA codes). The native ColorScheme is never overridden. The mockups' accents are app-owned tokens in `ui/theme/GlobeHopColors` (each annotated `// design-style: fixed-figma-color`), used directly where they apply. Windows keep the system glass: nothing is painted over it.
-  - After any Compose change run the design-style verifier, passing the D3 tokens: `bash .claude/skills/spatial-ui-design-style/scripts/verify-design-style.sh app/src --design-color searchPrimary=#2563EB --design-color activeField=#7CB0FF --design-color segmentSelected=#F5F5F7 --design-color onSegmentSelected=#16181D`.
+  - **The mockups' look (D3, the human's decision 2026-10-25).** `ui/theme/GlobeHopTheme` wraps PicoTheme with Inter on every type role (DM Mono for IATA codes). The mockups' accents are app-owned tokens in `ui/theme/GlobeHopColors` (each annotated `// design-style: fixed-figma-color`), used directly where they apply. D3 kept the native ColorScheme and the system glass; D34 replaced both for the windows (below).
+  - **Dark panels (D34, the human's decision 2026-10-29: "darken the panels", then "App dark theme").**
+    - **Glass off.** Every planar window turns PICO's glass off and draws the mockups' dark panel with `Modifier.darkPanel()` (`ui/theme/GlobeHopTheme`), clipped to `UiConfig.WINDOW_CORNER`:
+      - SearchWindow, through the manifest's `materialbackground` `"0"`;
+      - Settings, fares and Trips, through `enableMaterialBackground = false`;
+      - the date panel's Augment, through `enableMaterialBackground = false`, drawing `popupPanel`;
+      - the globe's system `Toolbar`, through `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)`.
+    - **The dark scheme.** `GlobeHopTheme(dark = true)` passes PicoTheme a dark ColorScheme: the native scheme's `copy(…)` with the mockups' light labels and translucent-white fills, each pinned with `withVibrant(Vibrant.None)`. It also provides `LocalContentColor` = its `labelPrimary`.
+    - **PICO's own glass** can't be darkened: Menus, `SpatialPopup` lists (the suggestions, the globe's candidate list) and `AlertDialog`. Content there uses `OnSystemGlass { … }` (`GlobeHopTheme(dark = false)`). A new menu, popup or dialog must be wrapped the same way, or its text turns light on light glass.
+    - **The verifier** reports exactly one error for this: R1b at `GlobeHopTheme.kt`, the scheme override, which is the human's exception. Any other finding is a real one.
+  - **The brand colors (D33, 2026-10-29).** Since D33 those accents are the Uay Balam brand colors (docs/ui/14_brand_colors.png).
+    - **The palette:** `jaguarCobalt` `#094BAB`, `eyeIndigo` `#1D3E8E`, `cobaltLight` `#5A98F2`, `bone` `#FFFFFF`, and `ink` `#000000` for the toast's text.
+    - **The roles:** `action`, `activeField`, `selectedFill`, `dateRange`, `filterSelected`, `segmentSelected`/`onSegmentSelected`, `badge`/`onBadge` and `toast`/`onToast`/`toastAccent`. Each role's comment names its board. Text on `action` and `filterSelected` is PicoTheme's `labelPrimaryLight`.
+    - **The toast:** every snack goes through `ui/theme/BrandSnack`'s `SnackbarHostState.showBrand(message, icon, action, duration)`, never `show(…)` directly.
+    - **Exact values:** the human kept the boards' values. Since D34 the windows are dark like the boards, so they read as designed. Menus and popups stay on PICO's light glass.
+    - **The panel palette (D34):** `panel` `#1A1C21` at 78%, `popupPanel` `#22242A` at 92%, `onPanel` `#F5F5F7` and `onPanelSecondary` `#EBEBF5` at 72%. There are also the fills `panelFill`, `panelCard`, `panelFillLight` and `panelFillStrong`, and `panelDivider` and `panelPressed`, all Bone at low alpha.
+  - After any Compose change run the design-style verifier, passing the brand and panel tokens: `bash .claude/skills/spatial-ui-design-style/scripts/verify-design-style.sh app/src --design-color jaguarCobalt=#094BAB --design-color eyeIndigo=#1D3E8E --design-color cobaltLight=#5A98F2 --design-color bone=#FFFFFF --design-color ink=#000000 --design-color panel=#1A1C21 --design-color popupPanel=#22242A --design-color onPanel=#F5F5F7 --design-color onPanelSecondary=#EBEBF5`. It reports the one R1b error D34 accepts.
   - `Modifier.windowConstraints` only exists inside a container's DSL scope (`WindowContainerScope`), so `MainApp` applies it and passes the modifier to each window's composable.
 - Asset loading, I/O and ML run off the main thread. SDK calls that must run on the main thread stay there.
 - Every `Entity` is created with a `TransformComponent`. Change it in place through `Entity.transform` (`ecs/Transforms.kt`), never with `components.set(TransformComponent(…))`: `set` replaces it, but the SDK's Scene Inspector logs every replacement at error level (knowledge base 6.1, "Mounting components to entities").
