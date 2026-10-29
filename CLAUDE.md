@@ -327,7 +327,10 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - **On the emulator,** the globe toolbar and the candidate list sit under the volume, out of view. `candidate_list_shown` and `state … candidates` show the list.
 
 **Phase 5 answers** (emulator, 2026-10-25; the headset confirms the imagery, the route's look and the perf gate).
-- **Plane.** `Entity.load("asset://models/PH_plane.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main. The GLB's KHR_materials_unlit colors render.
+- **Plane.** `Entity.load("asset://models/narrowbody_airliner.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main.
+  - **The airliner (D32, 2026-10-29)** is the human's model (three.js GLTFExporter r186, 7.9 MB) and replaced PH_plane.glb. Its nose points to +z and its fin to +y, as the placeholder's did. Its fuselage is 38 model units (`RouteConfig.PLANE_MODEL_LEN`), so RouteAssembler scales it by `PLANE_LEN_M / PLANE_MODEL_LEN`; `PLANE_MODEL_MIN/MAX` are its bounds at length 1 (BoundsTest).
+  - Its PBR materials, with `KHR_materials_clearcoat` and `KHR_materials_emissive_strength` (both supported, knowledge base `spatial-sdk_resource-management_model.md`), render lit, light gray, in the volume without an IBL setup. That departs from D-14's unlit plane.
+  - It has 295,972 triangles in 46 primitives: far over PERF-07's ≤ 40,000 triangles and ≤ 16 draw calls, and §6.2's ≤ 600 for the plane. The emulator held 60 FPS; the headset's perf gate decides (docs/evidence/airliner/).
 - **A replaced mesh is released.** Setting `ModelComponent.mesh` releases the mesh it replaces, unless that mesh was made global with `toGlobal()` (knowledge base `spatial-sdk_resource-management_overview.md`).
   - Swapping prebuilt MeshResources through one ModelComponent crashed: "You can't set mesh for ModelComponent with a closed MeshResource".
   - So the arc keeps one MeshResource, writes each growth step into it with `replaceWithMeshModel(model, bounds)`, then reassigns `ModelComponent.mesh` (the knowledge base's update pattern; D22).
@@ -424,7 +427,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - It writes t0/t1/t2 and manifest.json in about 7 s; `--self-test` alone checks the committed tiles.
   - The source came from the PRD's legacy URL (`https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x10800.jpg`, 29,868,040 bytes, SHA-256 `3006c58b…f5d4d4`) into the git-ignored `tools/input/basemap/`, with `curl -L --fail`.
   - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
-- Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it.
+- Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it. Since D32 the app flies `narrowbody_airliner.glb` and ships no PH_plane.glb, so only run it to bring the placeholder back.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
 
 **Emulator**

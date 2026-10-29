@@ -1916,3 +1916,43 @@ The human said "Continue with Part 2 of docs/prompts/saved_trips_v2.md" (2026-10
 
 #### Next
 Committed on `saved-trips` (2026-10-28), not pushed. Both parts of the saved-trips prompt are done.
+
+## The airliner model (branch `saved-trips`, 2026-10-29)
+
+The human asked to "Replace the current airplane model with the attached GLB": `~/Downloads/narrowbody_airliner.glb`.
+
+#### D32. The route's plane is the human's airliner (2026-10-29)
+- **The asset.** `app/src/main/assets/models/narrowbody_airliner.glb` (7,861,968 bytes, three.js GLTFExporter r186) replaces `PH_plane.glb`, which is removed. It isn't a placeholder, so it has no PH_ prefix. `.glb` was already in `noCompress`.
+- **The model.**
+  - It has no textures, animations or skins.
+  - It has 49 nodes: the airframe, two engines with fan blades, and the lights.
+  - It has 18 PBR materials, with clearcoat on the paint and glass, and emissive nav lights.
+  - Its nose points to +z and its fin to +y, as the placeholder's did.
+  - Its bounds are x ±17.57, y −3.13…8.45 and z −19.12…19.00; the fuselage runs z −19…19.
+- **Code.**
+  - `PlaneLoader.URI` now names the airliner.
+  - `RouteConfig.PLANE_MODEL_LEN` is 38.0, the fuselage length in model units, and RouteAssembler divides its scale by it, so the fuselage stays PLANE_LEN_M (35 mm) long.
+  - `PLANE_MODEL_MIN/MAX` are now the airliner's bounds at length 1, rounded outward: (−0.463, −0.083, −0.504) to (0.463, 0.223, 0.5). The fin rises 0.223 instead of 0.16, and BoundsTest still passes at every level.
+- **Departures, for the headset to judge.**
+  - **D-14's unlit plane:** the airliner is PBR. On the emulator it renders lit, light gray, with no IBL setup.
+  - **Triangle budgets:** it has 295,972 triangles in 46 primitives, against PERF-07's ≤ 40,000 visible triangles and ≤ 16 draw calls, and §6.2's ≤ 600 for the plane.
+  - **APK size:** the debug APK grew from 66 to 74 MB.
+  - **If the headset drops frames,** the way out is a lighter export of the same model, not a code change. That export would merge the meshes by material, decimate, and drop the parts invisible at 35 mm: the engine interiors, inlet liners, seams, antennas and pitot probes.
+
+### Evidence (emulator, `docs/evidence/airliner/`)
+- **Screenshots** (the globe with DBG `globe_spot default`, the human's TIJ → EDI trip):
+  - `01_route.png`: the route;
+  - `02_parked.png` and `02_parked_zoom.png`: reduce motion parks the plane under the route label;
+  - `03_flying.png` and `03_flying_zoom.png`: four frames in flight, where the airliner shows as a light silhouette along the arc.
+- **`events.txt`:** `plane_loaded ms=760 thread=io` and `ms=773` after a reopen (the placeholder took 962 ms in Phase 5), then `plane_started` and `plane_parked`.
+- **`fps.txt`:** the emulator's compositor held FPS=60–68/60 with FrmLate=0 while the plane flew.
+- **`meminfo.txt`:** TOTAL PSS 250,301 KB with SearchWindow, the globe and the route open.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings.
+  - No Compose code changed, so the design-style verifier wasn't needed.
+
+### Human checklist
+- [ ] On the headset, the airliner reads as a plane at 35 mm. It flies nose first along the arc with its fin up.
+- [ ] Its paint and lights look right under the headset's lighting: it's PBR, not unlit.
+- [ ] Frame rate while the plane flies, with `pico-cli perf`: no dropped frames (PERF-05). If frames drop, ask for a lighter export.
+- [ ] If the plane should be bigger or smaller, change PLANE_LEN_M (35 mm).

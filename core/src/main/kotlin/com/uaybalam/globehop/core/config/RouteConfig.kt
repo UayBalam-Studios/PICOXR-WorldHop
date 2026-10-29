@@ -23,17 +23,24 @@ object RouteConfig {
     const val ARC_GROW_MS = 600L
     const val ARC_GROW_STEPS = 24
 
-    /** PH_plane.glb (1.0 m long) is scaled to PLANE_LEN_M and flies From → To in PLANE_LOOP_MS, then waits PLANE_DWELL_MS. */
+    /**
+     * narrowbody_airliner.glb (D32) is scaled so its fuselage, PLANE_MODEL_LEN model units nose to tail, is PLANE_LEN_M
+     * long, and flies From → To in PLANE_LOOP_MS, then waits PLANE_DWELL_MS.
+     */
     const val PLANE_LEN_M = 0.035
+    const val PLANE_MODEL_LEN = 38.0
     const val PLANE_LOOP_MS = 5000L
     const val PLANE_DWELL_MS = 800L
 
     /** With reduce motion the plane is parked here along the arc. */
     const val PLANE_PARKED_T = 0.5
 
-    /** PH_plane.glb's extent at length 1.0 (tools/gen_placeholder_models.py): x, y, z minimum and maximum. */
-    val PLANE_MODEL_MIN = doubleArrayOf(-0.45, -0.06, -0.5)
-    val PLANE_MODEL_MAX = doubleArrayOf(0.45, 0.16, 0.5)
+    /**
+     * narrowbody_airliner.glb's extent at length 1.0 (its accessors' bounds over PLANE_MODEL_LEN, rounded outward): x, y,
+     * z minimum and maximum. Its nose points to +z and its fin to +y, as the placeholder's did.
+     */
+    val PLANE_MODEL_MIN = doubleArrayOf(-0.463, -0.083, -0.504)
+    val PLANE_MODEL_MAX = doubleArrayOf(0.463, 0.223, 0.5)
 
     /** The view flies to the route's midpoint with its latitude clamped to this. */
     const val MID_LAT_LIMIT_DEG = 60.0
