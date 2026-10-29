@@ -42,6 +42,62 @@ object UiConfig {
     val FARES_GAP = 8.dp
     val FARE_LOGO = 40.dp
 
+    // The Trips window (D30, SP-20, UI-32 to UI-35; docs/ui/12): the saved trips in a sidebar beside one trip's details
+    val TRIPS_WIDTH = 1440.dp
+    val TRIPS_HEIGHT = 860.dp
+    val TRIPS_SIDEBAR_WIDTH = 380.dp
+    val TRIPS_SIDEBAR_TOP = 24.dp
+    val TRIPS_SIDEBAR_SIDE = 16.dp
+    val TRIPS_HEADING_TOP = 4.dp
+    val TRIPS_HEADING_SIDE = 8.dp
+    val TRIPS_HEADING_BOTTOM = 10.dp
+    val TRIPS_HEADING_GAP = 10.dp
+    val TRIP_CARD_GAP = 8.dp
+    val TRIP_CARD_CORNER = 18.dp
+    val TRIP_CARD_PADDING_V = 14.dp
+    val TRIP_CARD_PADDING_H = 16.dp
+    val TRIP_CARD_LINE_GAP = 3.dp
+    val NEW_BADGE_CORNER = 10.dp
+    val NEW_BADGE_PADDING = 8.dp
+    val DIVIDER = 1.dp
+    val TRIPS_HEADER_TOP = 26.dp
+    val TRIPS_HEADER_END = 24.dp
+    val TRIPS_DETAIL_PADDING = 32.dp
+    val TRIPS_BODY_TOP = 20.dp
+    val TRIPS_BODY_BOTTOM = 28.dp
+    val TRIPS_SECTION_GAP = 20.dp
+    val TRIPS_RIGHT_COLUMN = 400.dp
+    val TRIPS_CARD_CORNER = 24.dp
+    val TRIPS_CARD_PADDING_V = 20.dp
+    val TRIPS_CARD_PADDING_H = 22.dp
+    val TRIPS_CARD_GAP = 14.dp
+    val TRIPS_ROW_GAP = 10.dp
+
+    /**
+     * Destination details (D31, UI-37 to UI-40; docs/ui/13): the tab row under the header, with Things to do's filters at
+     * its end, About's banner, and the places grid. A filter segment fits "Beaches" in labelLarge.
+     */
+    val TRIPS_TAB_ROW_TOP = 18.dp
+    val TRIPS_TAB_WIDTH = 156.dp
+    val PLACE_FILTER_WIDTH = 96.dp
+    val TRIPS_BANNER_HEIGHT = 132.dp
+    val PLACE_IMAGE_HEIGHT = 156.dp
+    const val PLACE_COLUMNS = 3
+    val PLACE_CARD_CORNER = 20.dp
+    val PLACE_GRID_GAP = 16.dp
+    val PLACE_CARD_PADDING_H = 16.dp
+    val PLACE_CARD_PADDING_V = 14.dp
+    val PLACE_CARD_LINE_GAP = 2.dp
+
+    /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
+    val TRIPS_PILL_ICON = 22.dp
+    val TRIPS_PILL_START = 18.dp
+    val TRIPS_PILL_END = 14.dp
+    val TRIPS_COUNT_BADGE = 28.dp
+
+    /** Messages without Undo in the Trips window (UI-36). */
+    const val TRIPS_MESSAGE_MS = 4000L
+
     // Suggestions (UI-02, SP-07) and the candidate list (UI-08)
     val POPUP_OFFSET = 8.dp
     val SUGGESTIONS_WIDTH = 520.dp

@@ -188,7 +188,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
                     group.addChild(it)
                 }
         }
-        val length = (RouteConfig.PLANE_LEN_M * geometry.scale * shrink).toFloat()
+        val length = (RouteConfig.PLANE_LEN_M * geometry.scale * shrink / RouteConfig.PLANE_MODEL_LEN).toFloat()
         plane?.transform?.setScaleVector(Vector3(length, length, length))
     }
 

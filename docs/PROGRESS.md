@@ -14,7 +14,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Search bar fidelity pass (branch `search-ui-fidelity`) | Merged into `main` by the human (PR #2, 2026-10-26): rounded date buttons and Search flights, a date panel that fits (an Augment, as in mockup 04), and no probe chips. The headset checks the panel's look and placement |
 | Fares from SerpApi (branch `fares-serpapi`) | Merged into `main` by the human (PR #3, 2026-10-26): fares for the human's trip in the status line, a side panel and a label on the globe, checked with fake and live fares (3 searches) |
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
-| Globe left of the bar (branch `globe-left`) | Built on the emulator (2026-10-27): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The system's logged placements confirm the spots; the headset checks them, the globe's distance and Settings over the date panel |
+| Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
+| Saved trips, Parts 1 and 2 (branch `saved-trips`) | Built on the emulator (2026-10-28). Part 1: each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30), on fake fares. Part 2: About, "From the airport" and Things to do (board 4, D31), checked with fake and live details; 2 SerpApi searches. The headset checks the window, the photos and the places |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -1640,6 +1641,7 @@ The globe's new spot is out of the emulator camera's view: it opens about 51° l
 | Settings (D29) | Bottom (2) | 1.03 m under the bar's center, 0.50 m in front of its plane, tilted up toward the user | 1.66 m away, 41.2° down | 03_settings_below.png |
 | Settings above (DBG `settings_spot above`) | Top (1) | 1.06 m over the bar's center | 1.62 m away, 37.7° up | 06_settings_above_dates.png |
 | The fares window | Right (4) | x +1.58 m, 0.35 m in front of the bar's plane | 2.11 m away, 48.4° right | 02_placement.txt |
+| The Trips window (D30, added 2026-10-28) | Right (4) | x +1.96 m, 1.04 m in front of the bar's plane, turned toward the user | 2.08 m away, 70° right; at the bar's scale its 1440 dp span about 63°, from 38° to 102° right | saved-trips/12_placement.txt |
 
 - **Launch.** Nothing opens under the bar any more (01_launch.png).
 - **Scale.** The bar has dynamic world scale (`scaleType=1`). The globe has `scaleType=0` and keeps its real 0.70 m: its width in zoom-3d's captures matches that size.
@@ -1674,5 +1676,283 @@ The globe's new spot is out of the emulator camera's view: it opens about 51° l
 - [ ] **Zoom to Close-up:** the globe grows without meeting the bar.
 
 #### Next
-Committed on `globe-left` (2026-10-28), not pushed. The headset steps above come next.
+The human merged the branch (PR #5, 2026-10-28).
 
+## Saved trips, Part 1 (branch `saved-trips`, 2026-10-28)
+
+#### Why
+The human asked to save trips and see more about the destination: boards 3 and 4 of the mockups canvas's "Trip planner" page (2026-10-28). Their prompt, saved unchanged as `docs/prompts/saved_trips_v2.md`, is the spec. It splits the work in two:
+- **Part 1** builds board 3 without its About card and tabs.
+- **Part 2** (About, Things to do, board 4; D31) waits for the human's word and their OK on its sources.
+
+#### D30. Saved trips (the human's prompt, 2026-10-28)
+- **A saved trip is a snapshot of one fare row:** its search, the row with its segments, local times, price and logo, its price checks and a note. Prices compare only within the saved currency.
+- **Save** is a bookmark on each fare row; the row itself still opens the flight (D28).
+  - Board 2's in-app return choice isn't built: listing return flights costs a search per outbound, and D28 chose no extra searches.
+  - Book opens the same link the row opens.
+- **Saving swaps the windows:** the fares window closes and the Trips window opens in its place, with the new trip selected. The two windows share that spot, and the search bar's Trips pill opens the Trips window directly.
+- **Prices are checked only on request** (More → Refresh price), through FareRepository's cache and source.
+- **Storage:** `filesDir/saved_trips.json`.
+- **Not built:** the globe's saved trips (board 6), Compare (board 5), "Change flights" and Find dates (board 1). Saving never changes the search bar's trip.
+- **Decided here:**
+  - **No message after Save** (the human's decision, 2026-10-28, asked while planning). The New badge and "Saved just now" mark the save.
+    - FR-32's "Trip saved at {money}" and its Undo are dropped, with their two strings.
+    - These messages stay: "Trip deleted" with Undo, the price-check results, and "Already in your trips", which only DBG can reach, since a saved row's filled bookmark just opens its trip.
+  - **UI-36:** 6.1.9's snackbar takes an action (`SnackbarHostState.show(…, action, …)` returns `SnackbarResult.ActionPerformed`), so Undo uses it, with `ic_gh_check`.
+
+#### Done
+- **`:core`.**
+  - The new package `core/saved`:
+    - `SavedTrip`, `PricePoint` and `PriceCheck` (FR-30);
+    - `SavedTrips`: `sameFare`, `find`, `add` → Added, Duplicate or Full, `remove`/`restore`, `withNote` and `withCheck` (FR-31);
+    - `PriceLine` (FR-34);
+    - `ArrivalFacts.kt`: `ArrivalClock`, `CountryCurrency` and `TripNights` (FR-35);
+    - `SavedTripsCodec` over `StoreJson` (DATA-20).
+  - `core/config/SavedTripsConfig`.
+  - Tests: SavedTripsCodecTest, SavedTripsTest, PriceLineTest, ArrivalClockTest, CountryCurrencyTest and TripNightsTest, 28 in all, on a fixture with the three seeds and a one-way trip.
+- **Data and domain.**
+  - `data/store/FileSavedTripsStore`, tested in FileStoresTest.
+  - `domain/SavedTripsRepository`, shaped like RecentsRepository: an async first load, one write at a time on IO under NonCancellable, and the last delete kept for UNDO_MS.
+  - `domain/TripsSession`: the selection, the New badge, delete and undo with FR-37's selection rule, and the window's messages.
+  - `FareRepository.lookup`.
+  - `SearchCoordinator`: `saveFare`, `openSaved`, `checkSaved` and `bookSaved`.
+- **Containers.**
+  - `ContainerIds.TRIPS`.
+  - `ContainerController`'s Trips calls: `openTrips` closes the fares window and `openFares` closes Trips, and a close already on its way keeps its reason.
+  - `DebugHooks.tripsSpot`.
+  - The `trips` container in `MainApp`.
+- **UI.**
+  - `ui/windows/trips/TripsWindow` and `TripsViewModel`.
+  - The fare rows' Save or Saved button, and the "full" message.
+  - The search bar's Trips pill, a `ButtonChip` with the count badge.
+  - `ic_gh_bookmark`, `ic_gh_bookmark_filled`, `ic_gh_more` and `ic_gh_check`.
+  - The TRIPS_* sizes, `GlobeHopColors.selectedTripFill` and the §3.7 strings.
+  - FaresWindow's `FareLogo` and `flightNumbers` are now `internal`, so the Flights card reuses them.
+- **Debug.**
+  - DBG commands: `save_fare`, `trips`, `trip_select`, `trip_note`, `trip_refresh`, `trip_delete`, `trip_undo`, `trip_book`, `trips_close`, `trips_spot`, `trips_seed`, `trips_clear` and `fake_fare_shift`.
+  - `debug/TripSeeds`, and FakeFareSource's `shift`.
+  - `state` adds `saved_trips trips_window trip_selected trip_new`.
+- **Mockups.**
+  - Four canvas pages and seven images go in `docs/ui/mockups/`.
+  - `docs/ui/12_trips_saved.png` and `13_trips_things.png` are rendered at 1560×980.
+  - docs/ui/README.md gets the rows and Part 1's differences.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, debug and release; the debug APK is 63.3 MiB.
+  - All 321 tests in 56 classes pass.
+  - `:app:lintDebug` has 0 errors and the 48 warnings as before. The 4 that appeared were fixed:
+    - `LocalContextResourcesRead` (×2): resources now come from `LocalResources.current`;
+    - `PluralsCandidate` (×2): `trips_count` and `trips_full` are plurals.
+  - The design-style verifier passes, 0/0.
+
+#### Emulator verification
+- **Setup:** `emulator-5554`, fake fares, so no SerpApi searches were spent.
+- **Before the run:** DBG `today 2026-10-28`, `link_opener fake`, `fares_spot default` and `trips_clear`, then TIJ → SJD, Dec 9–16, round trip, 1 passenger.
+- **Placement:** the Trips window's own spot is out of the emulator camera's view, so the captures use DBG `trips_spot below`, which shows most of it.
+- **The log:** one stream of the whole run, with times, in `00_run.txt`.
+
+| # | Check | Result | Evidence (docs/evidence/saved-trips/) |
+| --- | --- | --- | --- |
+| 1 | Fares | `fares_ready ms=37 count=4 lowest=142`. Each row has the outline bookmark | 01_fares_save.png |
+| 2 | Save | `saved_trip_added … price=142 currency=USD flights="Y4 940"` → `saved_trip_selected index=1 source=save` → `trips_window state=open reason=save` 914 ms later (emulator, informative) → `fares_window state=closed reason=save`. The card is tagged New and reads "Saved just now", and no message shows. The bar's Trips pill reads 1 | 02_saved.png, 02_run.txt |
+| 3 | Duplicate | Search again → `trips_window state=closed reason=search`; `save_fare 1` → `saved_trip_duplicate` → `source=saved` → `trips_window state=open reason=saved` (362 ms) → `fares_window state=closed reason=saved` | 00_run.txt |
+| 4 | Seeds | `state … saved_trips=4`. Newest first: the new SJD trip, CUN "Same since Oct 22", SJD in January "↓ $16 USD since Oct 20" and PVR "↑ $22 USD since Oct 18". January's SJD shows "1 hour ahead of Tijuana" and "Mexican Peso (MXN)" | 04_sidebar.png, 10_note.png |
+| 5 | A note | `saved_trip_note id=seed-sjd chars=19` | 00_run.txt |
+| 6 | Refresh | `fake_fare_shift -16`, `trip_refresh force` → `saved_trip_checked … listed=true price=126 cheapest=126 cached=false`. The card reads $126 USD, "↓ $16 USD since Oct 28" | 06_refresh.png, 10_note.png |
+| 7 | Delete and undo | `saved_trip_deleted id=seed-cun index=2` → `saved_trip_selected … index=2 source=delete` → `saved_trip_restored … index=2` → `source=restore`, and `saved_trips=4` | 00_run.txt |
+| 8 | Book | `link_captured url=https://www.google.com/travel/flights/search?tfs=…` → `saved_trip_booked id=seed-cun link=flight ok=true handler=fake` | 00_run.txt |
+| 9 | The windows swap | Search → `fares_window state=open reason=search`, `trips_window state=closed reason=search`. Then `trips` → `trips_window state=open reason=button`, `fares_window state=closed reason=trips` | 00_run.txt |
+| 10 | Restart | `kill_now`, relaunch: `saved_trips_loaded count=4 ms=117`, and the newest trip is selected (`source=default`). January's SJD keeps "Whale tour Thursday" (Edited Oct 28), and the new trip keeps its points [142, 126] | 10_restored.png, 10_note.png, 10_run.txt |
+| 11 | A corrupt file | `x` in saved_trips.json → `store_corrupt file=saved_trips.json renamed=saved_trips.json.corrupt-1793227818894 reason=json` → `saved_trips_loaded count=0`. Both empty states show | 11_corrupt.png, 11_run.txt |
+| 12 | Placement | Right of the bar (`trips_spot right`): 2.08 m away and 70° right, turned toward the user. At the bar's scale the window is about 2.5 m wide, spanning roughly 38° to 102° right (D29's table) | 12_placement.txt, 12_trips_right.png |
+| 13 | Memory | With the Trips window open (4 trips, 4 logos): TOTAL PSS 207,977 KB, the SDK's image pool 8,288 KB and one 32 MiB `single_image_shm` region (the globe). The fares window with 3 logos measured 197,972 KB and the same pool | 13_meminfo.txt |
+| — | Errors | An empty crash buffer, and no GlobeHop exception, StrictMode, NetworkOnMainThread or ANR lines | 99_errors.txt |
+| — | The human's trip | Restored afterwards (TIJ → EDI, Dec 16–25, 2 passengers), with `today off` and `link_opener real` | 00_run.txt |
+
+#### Deviations and findings
+- **The kit wasn't supplied.** The prompt's `GlobeHop_SavedTrips_Kit_v2.zip` wasn't in the repo or Downloads, so the four pages and their images came from the canvas the human linked (version 1793226009-1226). Part 2's PH_ photos can come from board 4's six place images.
+- **`FareRepository.lookup` returns `FareLookup(response, cached)`** rather than `FareResponse?`, because `saved_trip_checked` logs whether the cache answered.
+- **A refresh also feeds the search cache.** After the forced check, a Search within the hour showed the shifted fares (`fares_ready … lowest=126 cached=true`). That follows from the shared cache the prompt chose.
+- **Seeds use country `us`,** as `FareQuery.of` writes it, not `US`.
+- **Event order:** `trips_window state=open` lands before `fares_window state=closed`, because the fares window's content leaves composition a moment after the Trips window shows.
+- **"Mexican Peso".** Android's currency names capitalize it.
+- **Notes:** typed text not saved yet is kept with its own trip and saved before the selection changes. A delete that moved the selection could otherwise have saved the text under the next trip.
+- **The first run's log was cut.** The script cleared logcat at step 12, so the rerun streamed the whole log. Both runs passed every step.
+- **Snack captures:** "Price checked" and "Trip deleted" show at the Trips window's bottom edge, below the camera's view, so the EVTs are the evidence.
+
+#### Known issues
+- **The Trips window is big, and its spot is far to the side.** 1440×860 dp at the bar's dynamic scale is about 2.5 × 1.5 m. Right of the bar it centers 70° off the user's view of the bar. The headset decides whether to shrink it or move it, for example above or below the bar (§3.12).
+- **Only one of the fares and Trips windows shows at a time;** they share the spot right of the bar (D30).
+- **Prices compare only within the saved currency.** A trip saved in USD keeps checking in USD.
+
+#### Human steps (PICO Space Pro, debug build from `saved-trips`)
+- [ ] **Save swaps the windows:** each fare row shows a Save button, and Save swaps the fares window for the Trips window in the same spot.
+- [ ] **The window's size and spot:** the 1440 × 860 dp Trips window sits comfortably right of the bar. If it doesn't, say whether to shrink it or move it, for example above the bar.
+- [ ] **Controls:** sidebar cards, Book, More, the armed Delete and Undo respond to gaze and pinch, with hover states.
+- [ ] **Notes:** pinching Notes opens the keyboard, and the note is still there after relaunching.
+- [ ] **Book:** opens Google Flights' return list for the saved outbound (round trip).
+- [ ] **Live fares** (`fares real`, one search): Save, then Refresh price within the hour, reports `cached=true` and costs nothing.
+
+#### Next
+Committed on `saved-trips` (2026-10-28), not pushed. Part 2 followed (below).
+
+## Saved trips, Part 2 (branch `saved-trips`, 2026-10-28)
+
+#### Why
+The human said "Continue with Part 2 of docs/prompts/saved_trips_v2.md" (2026-10-28): board 4, with About, "From the airport" and Things to do (D31). They approved both of D31's sources when asked at the start ("Approve both", 2026-10-28): SerpApi's Google Maps engine and Wikivoyage.
+
+#### D31. Destination details (approved by the human, 2026-10-28)
+- **The city photo** is the fares search's `airports[0].arrival[0]`, saved with the trip at Save. It costs no extra search.
+- **About and "From the airport"** come from Wikivoyage's page summary: free, no key, CC BY-SA 4.0, credited on the card.
+- **Things to do** comes from SerpApi's Google Maps engine around the To airport: 1 search per destination per 30 days, cached on the device. Photos come only from the hosts the live answers used.
+- **No Weather row.** None of these sources gives climate normals.
+- **The rule change:** network code lives only in `data/fares` and `data/destination`. CLAUDE.md lists the hosts, and Settings → About's privacy text and credits name the new requests (PRIV-10).
+
+#### Live answers (§4.2, 2026-10-28)
+- **Places** (`engine=google_maps`, `type=search`, `q=Things to do`, `ll=@23.1519,-109.7207,11z`, `hl=en`; 16:47 PDT, 1 search):
+  - 20 `local_results`.
+  - Photos: `serpapi_thumbnail` is on `serpapi.com` and `thumbnail` on `lh3.googleusercontent.com`. Both load without the key, and both serve 1000×1000 JPEGs of 125 KB to 2.3 MB.
+  - `type_ids` came on 1 result in 20; `types` (display names such as "Boat tour agency") came on all 20.
+  - Results within 60 km kept the API's order; two of the 20 were farther (Houston's arboretum, at 29.77, −95.45, and a turtle camp about 65 km out).
+- **Wikivoyage:** the REST summary `https://en.wikivoyage.org/api/rest_v1/page/summary/San_Jos%C3%A9_del_Cabo` answered 200, type `standard`, with an extract and coordinates (23.0614, −109.7081). So the Action API isn't used.
+- **Flights** (TIJ → SJD, Dec 9–16, round trip, 1 adult, USD, `hl=en`, `gl=us`; 17:17 PDT, 1 search):
+  - `airports` is there: the arrival is San José del Cabo, Mexico, MX, with `image` and `thumbnail` on `encrypted-tbn0.gstatic.com`.
+  - This route came without `price_insights`.
+  - Trimmed to `core/src/test/resources/serpapi/google_flights_tij_sjd_airports.json`.
+- **The FR-43 rules,** set to these ids:
+  - Food matches `restaurant`, `cafe`, `coffee`, `bakery`, `brewery`, `brewpub`, `winery`, `food` and `market`, plus `bar` as a whole word.
+  - Tour matches only `tour_agency` and `tour_operator` (as substrings, so `boat_tour_agency` counts). The prompt's bare "tour" would have made `tourist_attraction` a tour.
+
+#### Done
+- **`:core`.**
+  - `FareResult.destination` (`FareDestination`), read by `SerpApiFlights.parse` (FR-40). `SavedTrip.destination` and its optional codec field; Part 1's files still decode.
+  - The new package `core/destination`:
+    - `SerpApiPlaces` (url, `redacted`, parse, `nearby`), `WikivoyageSummary` (language, url, parse) and `PhotoUrls`;
+    - `Place`, `PlaceCategory` and `PlaceFilter` (which gained a `code`);
+    - `Destination`, `DestinationFreshness` and `FromAirport`;
+    - `DestinationCodec`.
+  - `core/config/DestinationConfig`.
+  - Tests: SerpApiPlacesTest, WikivoyageSummaryTest, PlaceCategoryTest, PlaceFilterTest, FromAirportTest, DestinationCodecTest and DestinationFreshnessTest, plus new cases in SerpApiFlightsTest and SavedTripsCodecTest. They run on the live fixtures and the fake's six places.
+- **Data and domain.**
+  - `data/destination`:
+    - `WikivoyageSource` and `SerpApiPlacesSource` over a shared `DestinationHttp`, composed by `NetworkDestinationSource` behind `DestinationSource`;
+    - `PhotoCache` behind `PhotoLoader`.
+  - `data/store/FileDestinationStore`, tested in FileStoresTest.
+  - `domain/DestinationRepository` (FR-44).
+  - `TripsSession.tab`.
+  - Save passes the search's destination to `SavedTripsRepository.save`.
+  - AppContainer wires `destinations` and `photos`.
+- **UI.**
+  - The tab row (UI-37).
+  - The About card above When you land (UI-38) and "From the airport" (UI-39).
+  - Things to do's grid, filters, credit line and states (UI-40).
+  - Settings → About's two credits and the new privacy text (PRIV-10).
+  - The UiConfig sizes and the strings.
+- **Debug.**
+  - `debug/FakeDestinationSource` and `debug/AssetPhotoLoader`, with board 4's six images as `app/src/debug/assets/fake_destination/PH_place_*.jpg`.
+  - DBG commands: `destination fake|real|off|refresh`, `trip_tab` and `places_filter`.
+  - `state` adds `trip_tab destination`.
+- **Docs.**
+  - CLAUDE.md: the network rule, the D-03 note, a stack row and the "Destination details (D31)" notes.
+  - docs/ui/README.md: board 4's differences.
+- **Build and checks.**
+  - BUILD SUCCESSFUL, debug and release; the debug APK is 62.9 MiB.
+  - All 349 tests in 63 classes pass.
+  - `:app:lintDebug` has 0 errors and the same 48 warnings; none is new.
+  - The design-style verifier passes, 0/0.
+
+#### SerpApi searches
+2 in Part 2: the places capture (16:47 PDT) and the flights capture (17:17 PDT).
+- The app's own flights search (17:22) and places search (17:22) came within the hour of those, so SerpApi served them from its cache.
+- **SerpApi's account endpoint** (free; checked at 17:31) agrees: 10 searches used this month, 240 left. It shows 1 search in the current hour (the flights capture) and 1 in the hour before (the places capture), so the app's two searches weren't counted.
+- The human may want to check the dashboard.
+
+#### Emulator verification
+- **Setup:** `emulator-5554`. The live steps came first, to stay inside the hour of the places capture; then the fake steps.
+- **Before the run:** the human's trip.json and both preference files were kept, and put back afterwards.
+- **Captures:** after this session's emulator restart, the search bar sits mid-view. Each state is captured with the Trips window below the bar (its header, tabs and top) and, as `*_above.png`, above it (its lower part).
+- **The logs:** `00_run_live.txt` and `00_run_fake.txt`, with times.
+
+| # | Check | Result | Evidence (docs/evidence/trip-destination/) |
+| --- | --- | --- | --- |
+| 1 | Overview, fake | `destination fake`, then `trips` → `destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=213`. It loads when the window opens: the newest trip is also SJD, so selecting the January SJD seed reuses it. About reads "Los Cabos", Mexico, the sample summary and "Sample text (debug build)". When you land reads "1 hour ahead of Tijuana", "Los Cabos 10 km" and "Mexican Peso (MXN)" | 01_overview_fake.png, 01_overview_fake_above.png, 01_run.txt |
+| 2 | Things to do, fake | `trip_tab things` → `saved_trip_tab tab=things` → `destination_requested parts=places` → `destination_loaded … places=6 source=fake ms=4`, and six `photo_loaded host=asset`. Six cards with photos, kinds, km and ratings | 02_things_fake.png, 02_things_fake_above.png, 02_run.txt |
+| 3 | A filter | `places_filter value=beaches count=2`: Playa del Amor and Playa Chileno, with Beaches selected | 03_beaches.png, 03_04_run.txt |
+| 4 | Miles | `units mi`: the cards read 22, 22, 15, 22, 6 and 6 mi, and "From the airport" reads "Los Cabos 6 mi". Then `units km` | 04_things_mi.png, 04_things_mi_above.png, 04_overview_mi_above.png |
+| 5 | Memory | The six fake photos: TOTAL PSS 214,325 → 210,463 KB, and the SDK's image pool grows 1,536 KB (10,784 → 12,320 KB), far under §4.8's 16 MiB. So photos stay ARGB. On the live grid, the 250 px photos left the pool unchanged at 2,080 KB | 05_meminfo.txt |
+| 6 | Live flights and Save | `fares real`, `destination real`, TIJ → SJD, Dec 9–16, 1 passenger: `fares_ready ms=283 count=8 lowest=171 level=- cached=false`. SerpApi's cache answered: the capture took 4.2 s. `save_fare 1` → `saved_trip_added … price=171 flights="Y4 3100"` → `trips_window state=open reason=save` → `destination_requested parts=about` → `photo_loaded host=encrypted-tbn0.gstatic.com source=network bytes=77595` → `destination_loaded … about=true places=0 source=network ms=551`. The banner shows SerpApi's city photo; the name is San José del Cabo; "From the airport" reads "San José del Cabo 6 mi" (the emulator's en-US default) | 06_live_overview.png, 06_live_overview_above.png, 06_run.txt |
+| 7 | Live places | `trip_tab things` → `destination_requested parts=places` → `destination_loaded … places=12 source=network ms=269` → `photo_loaded host=serpapi.com source=network …`. Two photos failed `too_big` at the prompt's 256 KB; with 512 KB the recheck loaded both (266 and 334 KB). The grid loads the photos of the cards in view (9 of 12) | 07_live_things.png, 07_live_things_above.png, 07_run.txt, 07_photos.txt |
+| 8 | The disk cache | `kill_now`, relaunch, `trips` → `destination_loaded … about=true places=12 source=disk ms=224`, and the photos load `source=disk` in 4–12 ms. There was no `destination_requested` after the restart. `SJD_en.json` is 7,409 bytes | 08_disk.png, 08_run.txt |
+| 9 | The key | 0 occurrences in the streamed logs, the full device log, the app's files and the evidence; no unredacted `api_key=` and no places URL in any log | 99_errors.txt |
+| — | Errors | An empty crash buffer; no GlobeHop exception, StrictMode, NetworkOnMainThread or ANR lines | 99_errors.txt |
+| — | The human's files | trip.json (TIJ → EDI, Dec 16–25, 2 passengers), both preference files (units unset again; `link_opener real`, no fixed date) and no saved_trips.json, as before. They were checked equal to the copies | — |
+
+#### Deviations and findings
+- **The live photos are 1000×1000 JPEGs, not thumbnails.** Both photo fields serve the same size, 125 KB to 2.3 MB.
+  - The prompt's 256 KB cap (`PHOTO_MAX_BYTES`) fit 8 of SJD's 12 places, so it's 512 KB now, which fits 11. The 2.3 MB one shows the blank fill.
+  - A photo that's too big, answers an HTTP error or isn't an image isn't asked for again while the app runs.
+  - Each new destination downloads about 3 MB of photos once, into `cacheDir/place_photos`.
+- **A 1000 px photo decodes at `inSampleSize` 4, to 250 px.** 2 would leave 500 px, over `PHOTO_MAX_PX` (480). The headset judges whether that's sharp enough; `PHOTO_MAX_PX = 500` would give 500 px.
+- **Live SJD has no beaches or restaurants.** Google's "Things to do" near SJD are sights and tours: 6 tours and 6 sights by FR-43's rules. So Beaches and Food show "Nothing in this list for that filter." A search per filter would cost more searches (§4.9 asks the human).
+- **One interface for both sources.** `WikivoyageSource` and `SerpApiPlacesSource` (FR-41, FR-43) sit behind one `DestinationSource`, so DBG `destination` swaps both. It takes the IATA code, so the fake answers for SJD only.
+- **`destination_loaded` logs when a load read the file or got an answer,** not on every tab switch, so `source=disk` lands when the window opens.
+- **`saved_trip_tab` logs on every choice,** even of the current tab, like `settings_changed`.
+- **The fake source is never mixed with stored destinations,** and its answers aren't stored.
+- **Strings not in the prompt:** `from_airport_value` ("{title} {distance}"), `place_rating_only` (a rating without a review count) and `places_none` ("No places found near {IATA}.").
+- **Filter segments are 96 dp each,** so the control fits "Beaches"; board 4's is narrower.
+- **Each card line is one line,** ellipsized, so a row's cards line up.
+- **The emulator's DNS went stale.** The first live attempt failed with `fares_failed reason=offline detail=UnknownHostException` before any request left the emulator, so no search was spent: the emulator's network dated from 2026-10-27, before the Mac's DNS changed. Restarting the emulator fixed it.
+
+#### Known issues
+- **Beaches and Food can be empty** for a live destination (above).
+- **Photos load as the grid scrolls:** a `LazyVerticalGrid` composes only the cards in view.
+- **Part 1's window size and spot** still wait for the headset (1440 × 860 dp right of the bar).
+- **The destinations and photos cached during the run stay on the emulator** (`files/destinations`, `cache/place_photos`), as any user's would.
+
+#### Human steps (PICO Space Pro, debug build from `saved-trips`)
+- [ ] **About** (Overview): the banner, summary and credit read well, and "From the airport" makes sense for the destination.
+- [ ] **Things to do:** the photos look sharp (250 px from SerpApi's 1000 px photos), the grid scrolls without stutter, and the filters respond with hover states.
+- [ ] **The places feel useful for SJD.** Live SJD has no beaches or restaurants, so two filters are empty. If the list isn't useful, say whether to change `q`, the zoom or `PLACES_MAX_KM`.
+- [ ] **D31's sources for release:** Settings → About's privacy text and credits are right.
+
+#### Next
+Committed on `saved-trips` (2026-10-28), not pushed. Both parts of the saved-trips prompt are done.
+
+## The airliner model (branch `saved-trips`, 2026-10-29)
+
+The human asked to "Replace the current airplane model with the attached GLB": `~/Downloads/narrowbody_airliner.glb`.
+
+#### D32. The route's plane is the human's airliner (2026-10-29)
+- **The asset.** `app/src/main/assets/models/narrowbody_airliner.glb` (7,861,968 bytes, three.js GLTFExporter r186) replaces `PH_plane.glb`, which is removed. It isn't a placeholder, so it has no PH_ prefix. `.glb` was already in `noCompress`.
+- **The model.**
+  - It has no textures, animations or skins.
+  - It has 49 nodes: the airframe, two engines with fan blades, and the lights.
+  - It has 18 PBR materials, with clearcoat on the paint and glass, and emissive nav lights.
+  - Its nose points to +z and its fin to +y, as the placeholder's did.
+  - Its bounds are x ±17.57, y −3.13…8.45 and z −19.12…19.00; the fuselage runs z −19…19.
+- **Code.**
+  - `PlaneLoader.URI` now names the airliner.
+  - `RouteConfig.PLANE_MODEL_LEN` is 38.0, the fuselage length in model units, and RouteAssembler divides its scale by it, so the fuselage stays PLANE_LEN_M (35 mm) long.
+  - `PLANE_MODEL_MIN/MAX` are now the airliner's bounds at length 1, rounded outward: (−0.463, −0.083, −0.504) to (0.463, 0.223, 0.5). The fin rises 0.223 instead of 0.16, and BoundsTest still passes at every level.
+- **Departures, for the headset to judge.**
+  - **D-14's unlit plane:** the airliner is PBR. On the emulator it renders lit, light gray, with no IBL setup.
+  - **Triangle budgets:** it has 295,972 triangles in 46 primitives, against PERF-07's ≤ 40,000 visible triangles and ≤ 16 draw calls, and §6.2's ≤ 600 for the plane.
+  - **APK size:** the debug APK grew from 66 to 74 MB.
+  - **If the headset drops frames,** the way out is a lighter export of the same model, not a code change. That export would merge the meshes by material, decimate, and drop the parts invisible at 35 mm: the engine interiors, inlet liners, seams, antennas and pitot probes.
+
+### Evidence (emulator, `docs/evidence/airliner/`)
+- **Screenshots** (the globe with DBG `globe_spot default`, the human's TIJ → EDI trip):
+  - `01_route.png`: the route;
+  - `02_parked.png` and `02_parked_zoom.png`: reduce motion parks the plane under the route label;
+  - `03_flying.png` and `03_flying_zoom.png`: four frames in flight, where the airliner shows as a light silhouette along the arc.
+- **`events.txt`:** `plane_loaded ms=760 thread=io` and `ms=773` after a reopen (the placeholder took 962 ms in Phase 5), then `plane_started` and `plane_parked`.
+- **`fps.txt`:** the emulator's compositor held FPS=60–68/60 with FrmLate=0 while the plane flew.
+- **`meminfo.txt`:** TOTAL PSS 250,301 KB with SearchWindow, the globe and the route open.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings.
+  - No Compose code changed, so the design-style verifier wasn't needed.
+
+### Human checklist
+- [ ] On the headset, the airliner reads as a plane at 35 mm. It flies nose first along the arc with its fin up.
+- [ ] Its paint and lights look right under the headset's lighting: it's PBR, not unlit.
+- [ ] Frame rate while the plane flies, with `pico-cli perf`: no dropped frames (PERF-05). If frames drop, ask for a lighter export.
+- [ ] If the plane should be bigger or smaller, change PLANE_LEN_M (35 mm).

@@ -1,6 +1,14 @@
 package com.uaybalam.globehop.data.store
 
+import com.uaybalam.globehop.core.destination.About
+import com.uaybalam.globehop.core.destination.Destination
+import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.fares.FareOption
+import com.uaybalam.globehop.core.fares.FareQuery
+import com.uaybalam.globehop.core.fares.FareSegment
 import com.uaybalam.globehop.core.links.FlightProvider
+import com.uaybalam.globehop.core.links.LinkQuery
+import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.RecentSearch
 import com.uaybalam.globehop.core.trip.TripCodec
@@ -41,6 +49,22 @@ class FileStoresTest {
     fun aMissingFileIsAbsent() {
         assertEquals(StoreRead.Absent, FileTripStore { folder.root }.load(nowEpochMs = 1))
         assertEquals(StoreRead.Absent, FileRecentsStore { folder.root }.load(nowEpochMs = 1))
+        assertEquals(StoreRead.Absent, FileSavedTripsStore { folder.root }.load(nowEpochMs = 1))
+    }
+
+    @Test
+    fun savedTripsLoadBackAndACorruptFileIsSetAside() {
+        val dir = folder.root
+        val store = FileSavedTripsStore { dir }
+        val link = LinkQuery("TIJ", "SJD", TripType.ROUND_TRIP, LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 16), 1)
+        val query = FareQuery(link, "USD", "en", "us")
+        val fare = FareOption(142, 215, 0, listOf("Volaris"), null, null, listOf(FareSegment("TIJ", "SJD", null, "Y4", "940")))
+        val trips = listOf(SavedTrip.of("a", query, fare, nowMs = 5))
+        store.save(trips)
+        assertEquals(StoreRead.Ok(trips), store.load(nowEpochMs = 1))
+        assertEquals(listOf("saved_trips.json"), names(dir))
+        File(dir, "saved_trips.json").writeText("x")
+        assertEquals(StoreRead.Corrupt("saved_trips.json", "saved_trips.json.corrupt-9", "json"), store.load(nowEpochMs = 9))
     }
 
     @Test
@@ -55,6 +79,25 @@ class FileStoresTest {
         // Saving again starts a fresh file next to the corrupt one.
         store.save(trip)
         assertEquals(listOf("trip.json", "trip.json.corrupt-1234"), names(dir))
+    }
+
+    @Test
+    fun destinationsLoadBackPerAirportAndLanguage() {
+        val store = FileDestinationStore { folder.root }
+        val dir = File(folder.root, "destinations")
+        val about = About("Los Cabos", "Two towns at the tip of Baja.", 23.0636, -109.6973, null, null)
+        val place = Place("Playa Chileno", "Beach", listOf("beach"), 22.9467, -109.8064, 4.7, 6420, null, null)
+        val sjd = Destination("SJD", "en", about, 5, listOf(place), 6)
+        assertEquals(StoreRead.Absent, store.load("SJD", "en", nowEpochMs = 1))
+        store.save(sjd)
+        store.save(Destination("SJD", "es"))
+        assertEquals(StoreRead.Ok(sjd), store.load("SJD", "en", nowEpochMs = 1))
+        assertEquals(listOf("SJD_en.json", "SJD_es.json"), names(dir))
+        File(dir, "SJD_es.json").writeText("x")
+        assertEquals(StoreRead.Corrupt("SJD_es.json", "SJD_es.json.corrupt-9", "json"), store.load("SJD", "es", nowEpochMs = 9))
+        // DBG `destination refresh` drops them all.
+        store.clear()
+        assertEquals(emptyList<String>(), names(dir))
     }
 
     @Test

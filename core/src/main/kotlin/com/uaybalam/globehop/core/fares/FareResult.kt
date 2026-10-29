@@ -37,13 +37,23 @@ data class FareOption(
         get() = segments.mapNotNull { segment -> segment.carrier?.let { carrier -> segment.number?.let { "$carrier $it" } } }
 }
 
-/** A fare search's answer: Google's price summary and the itineraries, best first, or SerpApi's [error]. */
+/**
+ * The destination as the fares search returns it (D31, FR-40): the arrival airport's [city], [country] and
+ * [countryCode], and Google's [imageUrl] of the city, which About's banner shows. Any of them can be missing.
+ */
+data class FareDestination(val city: String?, val country: String?, val countryCode: String?, val imageUrl: String?)
+
+/**
+ * A fare search's answer: Google's price summary and the itineraries, best first, or SerpApi's [error]. [destination]
+ * comes with the search at no extra cost (D31).
+ */
 data class FareResult(
     val lowestPrice: Int?,
     val priceLevel: PriceLevel?,
     val typicalRange: IntRange?,
     val options: List<FareOption>,
     val error: String? = null,
+    val destination: FareDestination? = null,
 ) {
     /** The cheapest fare: Google's lowest price, else the cheapest itinerary's. */
     val cheapest: Int? get() = lowestPrice ?: options.mapNotNull { it.price }.minOrNull()

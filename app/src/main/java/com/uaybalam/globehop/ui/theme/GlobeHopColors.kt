@@ -22,6 +22,9 @@ object GlobeHopColors {
     /** The days between the chosen departure and return in the date panel: [searchPrimary] at 30% (04_search_dates). */
     val dateRange = searchPrimary.copy(alpha = DATE_RANGE_ALPHA)
 
+    /** The selected saved trip's card in the Trips window: [activeField] at 14% (12_trips_saved). */
+    val selectedTripFill = activeField.copy(alpha = SELECTED_TRIP_ALPHA)
+
     /** The selected segment in the globe toolbar's Pick control (07_globe_pick). */
     val segmentSelected = Color(0xFFF5F5F7) // design-style: fixed-figma-color mockup selected segment
 
@@ -30,4 +33,5 @@ object GlobeHopColors {
 
     private const val ARMED_FILL_ALPHA = 0.16f
     private const val DATE_RANGE_ALPHA = 0.30f
+    private const val SELECTED_TRIP_ALPHA = 0.14f
 }

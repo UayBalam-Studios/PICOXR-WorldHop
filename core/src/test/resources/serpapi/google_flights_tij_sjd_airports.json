@@ -1,0 +1,189 @@
+{
+  "_note": "A live SerpApi google_flights response (TIJ -> SJD, Dec 9-16, 1 adult, USD, hl=en, gl=us; 2026-10-29 00:17 UTC), trimmed for GlobeHop's tests (saved trips, Part 2, D31): airports, and the first best and first other itinerary, with tokens and endpoint URLs removed. This route came without price_insights. The arrival's image and thumbnail are on encrypted-tbn0.gstatic.com. It never held the API key.",
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-10-29 00:17:58 UTC",
+    "processed_at": "2026-10-29 00:17:58 UTC",
+    "total_time_taken": 4.16
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "us",
+    "type": "1",
+    "departure_id": "TIJ",
+    "arrival_id": "SJD",
+    "outbound_date": "2026-12-09",
+    "return_date": "2026-12-16",
+    "adults": 1,
+    "currency": "USD"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Tijuana International Airport",
+            "id": "TIJ",
+            "time": "2026-12-09 09:00"
+          },
+          "arrival_airport": {
+            "name": "Los Cabos International Airport",
+            "id": "SJD",
+            "time": "2026-12-09 12:10"
+          },
+          "duration": 130,
+          "airplane": "Airbus A321neo",
+          "airline": "Volaris",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png",
+          "travel_class": "Economy",
+          "flight_number": "Y4 3100",
+          "legroom": "28 in",
+          "extensions": [
+            "Below average legroom (28 in)",
+            "Stream media to your device",
+            "Carbon emissions estimate: 86 kg"
+          ]
+        }
+      ],
+      "total_duration": 130,
+      "carbon_emissions": {
+        "this_flight": 86000,
+        "typical_for_this_route": 93000,
+        "difference_percent": -8
+      },
+      "price": 171,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Tijuana International Airport",
+            "id": "TIJ",
+            "time": "2026-12-09 14:33"
+          },
+          "arrival_airport": {
+            "name": "Monterrey International Airport",
+            "id": "MTY",
+            "time": "2026-12-09 19:17"
+          },
+          "duration": 164,
+          "airplane": "Airbus A321",
+          "airline": "Viva",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/VB.png",
+          "travel_class": "Economy",
+          "flight_number": "VB 4085",
+          "legroom": "28 in",
+          "extensions": [
+            "Below average legroom (28 in)",
+            "Stream media to your device",
+            "Carbon emissions estimate: 143 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        },
+        {
+          "departure_airport": {
+            "name": "Monterrey International Airport",
+            "id": "MTY",
+            "time": "2026-12-10 06:33"
+          },
+          "arrival_airport": {
+            "name": "Los Cabos International Airport",
+            "id": "SJD",
+            "time": "2026-12-10 07:35"
+          },
+          "duration": 122,
+          "airplane": "Airbus A321",
+          "airline": "Viva",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/VB.png",
+          "travel_class": "Economy",
+          "flight_number": "VB 4324",
+          "legroom": "28 in",
+          "extensions": [
+            "Below average legroom (28 in)",
+            "Stream media to your device",
+            "Carbon emissions estimate: 98 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 676,
+          "name": "Monterrey International Airport",
+          "id": "MTY"
+        }
+      ],
+      "total_duration": 962,
+      "carbon_emissions": {
+        "this_flight": 242000,
+        "typical_for_this_route": 93000,
+        "difference_percent": 160
+      },
+      "price": 347,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/VB.png"
+    }
+  ],
+  "airports": [
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "TIJ",
+            "name": "Tijuana International Airport"
+          },
+          "city": "Tijuana",
+          "country": "Mexico",
+          "country_code": "MX",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4vT8i_jsreeHeTvjSIzfUDgIWgmlcMwsXUdtVodYQxOYF_L3WhRB_z93fCS2NYMDYcs6KR4UMfgovJg",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRcdgqG8jX3w-54KqYQhWd0ErKhl3t1N_i6I_Fg7dHe7tr8UAL2AOwJr0NUBx70KGb-1rEMWpdeo36pKGcQGwB_RV-kmacZA_HiQHa7aEg"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "SJD",
+            "name": "Los Cabos International Airport"
+          },
+          "city": "San José del Cabo",
+          "country": "Mexico",
+          "country_code": "MX",
+          "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcSs_gg5nuABeQIunBB3NktSrCMFwR7Ww8fvE0oVe4a9jDClF9kCuhpLhhDtqNS-XUOfyng84J4h4maw",
+          "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmVEVz3wuSGYjRdh5cK8CpQXeLqCEnh_PYmARjw90Htp5uoGSHO1L5cvPZH3_cxsCL06jovJkk5bWEkMEVfbv4sboMkYROz6np0_wjr8o"
+        }
+      ]
+    },
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "SJD",
+            "name": "Los Cabos International Airport"
+          },
+          "city": "San José del Cabo",
+          "country": "Mexico",
+          "country_code": "MX",
+          "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcSs_gg5nuABeQIunBB3NktSrCMFwR7Ww8fvE0oVe4a9jDClF9kCuhpLhhDtqNS-XUOfyng84J4h4maw",
+          "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmVEVz3wuSGYjRdh5cK8CpQXeLqCEnh_PYmARjw90Htp5uoGSHO1L5cvPZH3_cxsCL06jovJkk5bWEkMEVfbv4sboMkYROz6np0_wjr8o"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "TIJ",
+            "name": "Tijuana International Airport"
+          },
+          "city": "Tijuana",
+          "country": "Mexico",
+          "country_code": "MX",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4vT8i_jsreeHeTvjSIzfUDgIWgmlcMwsXUdtVodYQxOYF_L3WhRB_z93fCS2NYMDYcs6KR4UMfgovJg",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRcdgqG8jX3w-54KqYQhWd0ErKhl3t1N_i6I_Fg7dHe7tr8UAL2AOwJr0NUBx70KGb-1rEMWpdeo36pKGcQGwB_RV-kmacZA_HiQHa7aEg"
+        }
+      ]
+    }
+  ]
+}

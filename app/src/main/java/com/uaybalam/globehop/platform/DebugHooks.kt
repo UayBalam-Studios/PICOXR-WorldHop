@@ -9,9 +9,9 @@ import com.uaybalam.globehop.ecs.GlobeHandle
 data class DebugCommand(val cmd: String, val arg: String?)
 
 /**
- * Where a container opens next to SearchWindow: GlobeVolume on its left (D29), SettingsWindow below it (D29) and the
- * fares window on its right (D28), or, in debug builds for the emulator's fixed camera, elsewhere (DBG `globe_spot`,
- * `settings_spot`, `fares_spot`).
+ * Where a container opens next to SearchWindow: GlobeVolume on its left (D29), SettingsWindow below it (D29), and the
+ * fares window (D28) or the Trips window (D30) on its right, or, in debug builds for the emulator's fixed camera,
+ * elsewhere (DBG `globe_spot`, `settings_spot`, `fares_spot`, `trips_spot`).
  */
 enum class WindowSpot { LEFT, RIGHT, ABOVE, BELOW, DEFAULT }
 
@@ -35,6 +35,9 @@ interface DebugHooks {
 
     /** Where the fares window opens next (D28); DBG `fares_spot` moves it the same way. Always RIGHT in release builds. */
     val faresSpot: WindowSpot
+
+    /** Where the Trips window opens next (D30); DBG `trips_spot` moves it the same way. Always RIGHT in release builds. */
+    val tripsSpot: WindowSpot
 
     /**
      * GlobeVolume's base panel when it next opens (zoom-3d): DBG `base_panel none|default` tells the system's panel

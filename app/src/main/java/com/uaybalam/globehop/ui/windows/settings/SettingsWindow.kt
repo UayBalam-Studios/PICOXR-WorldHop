@@ -216,7 +216,7 @@ private fun RecentsGroup(state: SettingsUiState, onClear: () -> Unit) {
     }
 }
 
-/** "About": the app and version, the data credits, the privacy line and the trademarks (PRIV-03). */
+/** "About": the app and version, the data credits, the privacy line and the trademarks (PRIV-03, PRIV-10). */
 @Composable
 private fun AboutGroup(state: SettingsUiState) {
     Group(R.string.about) {
@@ -242,6 +242,8 @@ private fun AboutGroup(state: SettingsUiState) {
             AboutLine(stringResource(R.string.credit_airports, state.snapshotDate))
             AboutLine(stringResource(R.string.credit_imagery))
             AboutLine(stringResource(R.string.credit_fares))
+            AboutLine(stringResource(R.string.credit_guides))
+            AboutLine(stringResource(R.string.credit_places))
             AboutLine(stringResource(R.string.about_privacy))
             AboutLine(stringResource(R.string.about_trademarks))
         }

@@ -1,0 +1,10 @@
+EVT saved_trips_loaded count=4 ms=117
+EVT saved_trip_selected id=62e9e17d-c743-46b7-9bc2-9c8b04904a8e index=1 source=default
+EVT trips_window state=open reason=button
+EVT saved_trip_selected id=seed-sjd index=3 source=debug
+EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=3 trip_new=-
+# saved_trips.json on the device after the restart: trips and the note
+TIJ -> SJD 2026-12-09 note="" points=[142, 126]
+TIJ -> CUN 2026-12-10 note="" points=[312, 312]
+TIJ -> SJD 2027-01-13 note="Whale tour Thursday" points=[214, 198]
+TIJ -> PVR 2026-12-09 note="" points=[234, 256]

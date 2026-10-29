@@ -1,0 +1,28 @@
+EVT debug_cmd cmd=trips arg=-
+EVT destination_requested iata=SJD lang=en parts=about
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=213
+EVT debug_cmd cmd=trip_tab arg=overview
+EVT saved_trip_tab tab=overview
+EVT debug_cmd cmd=trip_select arg=3
+EVT saved_trip_selected id=seed-sjd index=3 source=debug
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=above
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=KM recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=3 trip_new=- trip_tab=overview destination=fake

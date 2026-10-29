@@ -1,0 +1,16 @@
+EVT photo_loaded host=encrypted-tbn0.gstatic.com source=disk ms=4 bytes=77595
+EVT destination_loaded iata=SJD lang=en about=true places=12 source=disk ms=212
+EVT saved_trip_tab tab=things
+EVT photo_loaded host=serpapi.com source=disk ms=10 bytes=216371
+EVT photo_loaded host=serpapi.com source=disk ms=11 bytes=250612
+EVT photo_loaded host=serpapi.com source=disk ms=13 bytes=129581
+EVT photo_loaded host=serpapi.com source=disk ms=21 bytes=254938
+EVT photo_loaded host=serpapi.com source=disk ms=23 bytes=256544
+EVT photo_loaded host=serpapi.com source=disk ms=18 bytes=185709
+EVT photo_loaded host=serpapi.com source=disk ms=19 bytes=224943
+EVT photo_loaded host=serpapi.com source=network ms=355 bytes=265792
+EVT photo_loaded host=serpapi.com source=network ms=356 bytes=334399
+EVT saved_trip_tab tab=overview
+EVT saved_trip_tab tab=things
+# photo_ lines after Overview and back:
+0

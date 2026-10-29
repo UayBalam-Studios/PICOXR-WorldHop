@@ -1,0 +1,35 @@
+EVT plane_loaded ms=995 thread=io
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=99fb492d-ee03-4ebe-affd-17607f12d4d0 index=1 source=default
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT plane_started
+EVT logo_loaded code=Y4 source=disk ms=1 bytes=2101
+EVT photo_loaded host=encrypted-tbn0.gstatic.com source=disk ms=4 bytes=77595
+EVT destination_loaded iata=SJD lang=en about=true places=12 source=disk ms=224
+EVT debug_cmd cmd=trip_tab arg=things
+EVT saved_trip_tab tab=things
+EVT photo_loaded host=serpapi.com source=disk ms=6 bytes=256544
+EVT photo_loaded host=serpapi.com source=disk ms=8 bytes=216371
+EVT photo_loaded host=serpapi.com source=disk ms=8 bytes=254938
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=224943
+EVT photo_loaded host=serpapi.com source=disk ms=12 bytes=250612
+EVT photo_loaded host=serpapi.com source=disk ms=11 bytes=129581
+EVT photo_loaded host=serpapi.com source=disk ms=12 bytes=185709
+EVT photo_failed host=serpapi.com reason=too_big
+EVT photo_failed host=serpapi.com reason=too_big
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SJD active=TO trip=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16 status=READY globe_open=true level=0 lat=27.894 lon=-113.188 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-10-28 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=1 trips_window=open trip_selected=1 trip_new=- trip_tab=things destination=network
+# destination_requested lines since the restart (none means no request was sent):
+0
+# The stored destination, summarized:
+total 28
+drwx------ 2 u0_a92 u0_a92 4096 2026-10-28 17:22 .
+drwxrwx--x 3 u0_a92 u0_a92 4096 2026-10-28 17:23 ..
+-rw------- 1 u0_a92 u0_a92 7409 2026-10-28 17:22 SJD_en.json
+iata SJD lang en about.title San José del Cabo coords 23.0614 -109.7081
+places 12 ['The Arch of Cabo San Lucas', 'Pelican Rock', '#CABO Sign', 'Cabo Day Trips - Things to do in Cabo San Lucas and San José del Cabo', 'Things to do Cabo', 'Buccaneer Queen', 'Mt. Solmar', 'Gallery District, San José de Cabo', 'Cabo Dolphins Cabo San Lucas', 'Cabo Shark Dive', 'Wild Canyon Adventures', 'Misión San José del Cabo']
+# Photo files in cacheDir/place_photos:
+8

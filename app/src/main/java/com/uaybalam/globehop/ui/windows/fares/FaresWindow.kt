@@ -15,12 +15,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,15 +36,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.CircularProgressIndicator
+import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.IconButton
+import com.pico.spatial.ui.design.IconButtonDefaults
 import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
+import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.fares.FareResult
+import com.uaybalam.globehop.core.saved.SavedTrips
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.data.fares.FareFailure
 import com.uaybalam.globehop.data.fares.LogoCache
@@ -51,6 +60,7 @@ import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -75,10 +85,20 @@ fun FaresWindow(modifier: Modifier = Modifier) {
     }
     val fares by viewModel.fares.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val savedTrips by viewModel.savedTrips.collectAsStateWithLifecycle()
     val locale = Locale.getDefault()
     val provider = stringResource(settings.effectiveProvider().nameRes())
 
     ContainerLifecycle(container = ContainerIds.FARES, onShown = app.containers::onFaresShown, onGone = app.containers::onFaresGone)
+    // FR-32: a full list refuses Save, and this window says so.
+    val snack = LocalSnackbarHostState.current
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.saveRefused.collect { count ->
+            val message = resources.getQuantityString(R.plurals.trips_full, count, count)
+            snack.show(message = message, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.FARES).padding(UiConfig.FARES_PADDING),
@@ -93,7 +113,22 @@ fun FaresWindow(modifier: Modifier = Modifier) {
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
                         itemsIndexed(state.result.options) { index, option ->
-                            FareRow(option, state.query.currency, locale, viewModel.logos) { viewModel.onFare(context, index) }
+                            val saved = SavedTrips.find(savedTrips, state.query, option)
+                            FareRow(
+                                option = option,
+                                currency = state.query.currency,
+                                locale = locale,
+                                logos = viewModel.logos,
+                                saved = saved != null,
+                                onOpen = { viewModel.onFare(context, index) },
+                                onSave = {
+                                    if (saved != null) {
+                                        viewModel.onOpenSaved(context, saved.id)
+                                    } else {
+                                        viewModel.onSave(context, index)
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -157,11 +192,19 @@ private fun failureRes(failure: FareFailure): Int =
 
 /**
  * One itinerary: its logo, "Volaris · Nonstop", "8:05 AM – 2:40 PM · 3 h 35 m" over its flight numbers in DM Mono (D3),
- * and "$142"; a click opens it. The flight numbers tell apart look-alike itineraries, which Google lists separately when
- * only a connecting flight differs.
+ * then "$142" and Save (UI-31); a click on the row opens the flight. The flight numbers tell apart look-alike
+ * itineraries, which Google lists separately when only a connecting flight differs.
  */
 @Composable
-private fun FareRow(option: FareOption, currency: String, locale: Locale, logos: LogoCache, onOpen: () -> Unit) {
+private fun FareRow(
+    option: FareOption,
+    currency: String,
+    locale: Locale,
+    logos: LogoCache,
+    saved: Boolean,
+    onOpen: () -> Unit,
+    onSave: () -> Unit,
+) {
     val stops =
         if (option.stops == 0) {
             stringResource(R.string.fare_nonstop)
@@ -187,19 +230,51 @@ private fun FareRow(option: FareOption, currency: String, locale: Locale, logos:
             }
         },
         leadingContent = { FareLogo(option.logoUrl, logos) },
-        trailingContent = { option.price?.let { Text(text = FareFormat.money(it, currency, locale)) } },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
+                option.price?.let { Text(text = FareFormat.money(it, currency, locale)) }
+                SaveButton(saved, onSave)
+            }
+        },
     )
 }
 
-/** "AM 179, AF 175, AF 1886" in DM Mono, like the IATA codes elsewhere (D3). */
-private fun flightNumbers(option: FareOption): AnnotatedString =
+/** UI-31: the outline bookmark saves the row; a saved row's filled one, in the accent, opens its trip. */
+@Composable
+private fun SaveButton(saved: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        size = IconButtonDefaults.iconButtonSize(UiConfig.MIN_TARGET),
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                containerColor = PicoTheme.colorScheme.fillSecondary,
+                contentColor = PicoTheme.colorScheme.labelPrimary,
+            ),
+    ) {
+        if (saved) {
+            Icon(
+                painter = painterResource(R.drawable.ic_gh_bookmark_filled),
+                contentDescription = stringResource(R.string.saved_open),
+                tint = GlobeHopColors.activeField,
+            )
+        } else {
+            Icon(painter = painterResource(R.drawable.ic_gh_bookmark), contentDescription = stringResource(R.string.save_trip))
+        }
+    }
+}
+
+/** "AM 179, AF 175, AF 1886" in DM Mono, like the IATA codes elsewhere (D3); the Trips window shows them too. */
+internal fun flightNumbers(option: FareOption): AnnotatedString =
     buildAnnotatedString {
         withStyle(SpanStyle(fontFamily = GlobeHopFonts.mono)) { append(option.flightNumbers.joinToString(", ")) }
     }
 
-/** The airline's logo once LogoCache has it; a blank of the same size until then, or when there's none. */
+/**
+ * The airline's logo once LogoCache has it; a blank of the same size until then, or when there's none. The Trips
+ * window's Flights card shows it too.
+ */
 @Composable
-private fun FareLogo(url: String?, logos: LogoCache) {
+internal fun FareLogo(url: String?, logos: LogoCache) {
     val logo by produceState(initialValue = url?.let(logos::cached), url) { value = url?.let { logos.load(it) } }
     val bitmap = logo
     if (bitmap != null) {

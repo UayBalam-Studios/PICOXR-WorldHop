@@ -1,0 +1,2 @@
+10-29 12:12:48.655  1257  1721 I PxrMetric: FPS=70/60,MTP=36.91ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=1.47ms,FrmGpu=2.24ms,FrmTime=19.36ms,ATWGPU=0.00ms,VsyncDelay=2,GPU=0%/0Mhz,GPUTemp=0.0C,LayerCnt=2,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=6535,Skip=0
+10-29 12:12:49.656  1257  1721 I PxrMetric: FPS=66/60,MTP=33.96ms,AppSW=off,FrmEarly=0,FrmLate=0,FrmCpu=1.27ms,FrmGpu=2.12ms,FrmTime=17.52ms,ATWGPU=0.00ms,VsyncDelay=2,GPU=0%/0Mhz,GPUTemp=0.0C,LayerCnt=2,Stuck=0,Pkg=com.pico.spatial.runtime,FrmId=6602,Skip=0

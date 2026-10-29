@@ -1,0 +1,26 @@
+EVT debug_cmd cmd=trip_tab arg=things
+EVT saved_trip_tab tab=things
+EVT destination_requested iata=SJD lang=en parts=places
+EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=4
+EVT photo_loaded host=asset source=asset ms=3 bytes=35834
+EVT photo_loaded host=asset source=asset ms=5 bytes=37250
+EVT photo_loaded host=asset source=asset ms=4 bytes=39676
+EVT photo_loaded host=asset source=asset ms=4 bytes=46442
+EVT photo_loaded host=asset source=asset ms=7 bytes=39753
+EVT photo_loaded host=asset source=asset ms=9 bytes=41509
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=above
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69

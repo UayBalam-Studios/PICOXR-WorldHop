@@ -37,6 +37,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
+| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -179,6 +180,97 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - The same query within the hour comes from SerpApi's cache, free; `search_metadata.created_at` shows when the original search ran.
   - A wrong key gets HTTP 401 with an `error`.
 
+**Saved trips (D30, 2026-10-28; spec: docs/prompts/saved_trips_v2.md, Part 1).**
+- **Flow.**
+  - Each fare row's bookmark runs `SearchCoordinator.saveFare`. `SavedTripsRepository.save` returns Added, Duplicate or Full (`core/saved/SavedTrips.add`).
+  - On Added, the trip is selected and tagged New (`TripsSession`), the fares window closes (`reason=save`) and the Trips window opens in its place. There's no message after Save (the human's decision, 2026-10-28).
+  - A saved row shows the filled bookmark, which opens its trip (`reason=row`).
+  - Duplicate selects the saved trip with "Already in your trips"; Full keeps the fares window and says so.
+  - The fares and Trips windows share `beside(…)`'s right spot: `openTrips` closes the fares window (`reason=trips`), and `openFares` closes Trips (`reason=search`). A close already on its way keeps its reason.
+  - The search bar's Trips pill toggles the window (`reason=button`).
+- **A saved trip** is a snapshot of one fare row: the `FareQuery` it came from, the `FareOption`, its price points (the first is the price at save), the last check and a note.
+  - Two rows are the same flight when the trip is equal and the flight numbers match; without numbers, the airlines and local times decide (`SavedTrips.sameFare`).
+  - At most 50 trips and 30 points each (`core/config/SavedTripsConfig`).
+- **Refresh price** (More menu) calls `FareRepository.lookup(query, force)`. It uses the shared cache, unless forced, then the source on IO, and never changes the fares state or the `fares_*` EVTs. The flight is found with `sameFare`. It's disabled when the fares are off or the dates have passed.
+- **Book** opens `GoogleFlightsItinerary` (a round trip's return list), else the `q=` search, through `opener()`; `failedUrl` drives the bar's dialog.
+- **Delete** takes two taps within CONFIRM_ARM_MS. Afterwards the trip at the same index shows, else the one before it. "Trip deleted" offers Undo for UNDO_MS, and only the last delete can be undone.
+- **Notes** save NOTE_SAVE_DELAY_MS after the last keystroke, and at once when another trip is selected or the window goes.
+- **Data.** `filesDir/saved_trips.json` (never `trips.json`) goes through `:core`'s `SavedTripsCodec` over `StoreJson` and `data/store/FileSavedTripsStore` over `JsonFile` (DATA-06's rules).
+- **`:core` additions.** `saved/`: SavedTrip, SavedTrips, PriceLine, ArrivalFacts (`ArrivalClock`, `CountryCurrency`, `TripNights`) and SavedTripsCodec. This is an addition to §5.3's packages.
+  - `ArrivalClock` takes the time difference from SerpApi's local times: the gap between them less the time in the air, with no time-zone data.
+- **UI.**
+  - `ui/windows/trips/TripsWindow`, `TripsViewModel`: a 1440×860 dp Planar WindowContainer `trips`, with a 380 dp sidebar of `ListItem` cards and a `VerticalDivider`.
+  - The detail pane has the header (Book, More), the Flights card, Notes (a multi-line `TextField`) and When you land.
+  - Cards use the Settings groups' `fillTertiary`; the selected card uses `GlobeHopColors.selectedTripFill` (`activeField` at 14%).
+  - **Placement on the emulator.** Right of the bar, the Trips window centers 2.08 m away and 70° off the user's view of the bar. At the bar's dynamic scale it's about 2.5 × 1.5 m, so the camera can't show it. Captures use DBG `trips_spot below`, which shows most of it (docs/evidence/saved-trips/12_placement.txt).
+- **SpatialUI notes (6.1.9, knowledge base and `javap`).**
+  - `SnackbarHostState.show(message, description, leadingIcon, action, duration, …)` returns `SnackbarResult.ActionPerformed`, `Dismissed` or `Failure`; Undo uses its `action`.
+  - `TextField` takes `singleLine`, `minLines` and `maxLines`.
+  - `ListItem`'s padding parameter is `padding` (singular), beside `shape` and `colors`.
+  - `HorizontalDivider`/`VerticalDivider(modifier, color, thickness)` exist.
+  - A `MenuItem`'s `onClick` doesn't close its `Menu`, so the armed Delete stays open.
+  - `ButtonChip` takes `leadingIcon` and a nullable `trailingIcon`.
+  - Read resources with `LocalResources.current`; lint flags `LocalContext.current.resources` (`LocalContextResourcesRead`).
+- **EVT:**
+  - `saved_trips_loaded count ms`;
+  - `saved_trip_added id from to dep ret pax price currency flights`, `saved_trip_duplicate id` and `saved_trip_refused reason=max`;
+  - `trips_window state=open|closed reason=save|saved|row|button|search|debug|user|system`, and `fares_window … reason=save|saved|row|trips`;
+  - `saved_trip_selected id index source=save|saved|tap|debug|delete|restore|default`, with a 1-based index;
+  - `saved_trip_note id chars`, `saved_trip_deleted id index` and `saved_trip_restored id index`;
+  - `saved_trip_checked id ms listed price cheapest cached` and `saved_trip_check_failed id reason`;
+  - `saved_trip_booked id link ok handler reason`;
+  - `store_corrupt` and `store_write_failed` with `file=saved_trips.json`.
+- **Debug builds:**
+  - DBG commands:
+    - `save_fare <n>` (FaresViewModel) and `trips` (SearchViewModel);
+    - while the Trips window is open (TripsViewModel): `trip_select <n>`, `trip_note "<text>"`, `trip_refresh [force]`, `trip_delete <n>` (no arm), `trip_undo` and `trip_book`;
+    - DebugHooksImpl: `trips_close`, `trips_spot left|right|above|below|default`, `trips_seed` (`debug/TripSeeds`' three trips), `trips_clear` (`saved_trips_cleared`) and `fake_fare_shift <n>` (`debug_fares action=shift value`).
+  - `state` adds `saved_trips trips_window trip_selected trip_new`.
+
+**Destination details (D31, 2026-10-28; spec: docs/prompts/saved_trips_v2.md, Part 2; sources approved by the human on 2026-10-28).**
+- **Sources.**
+  - **The city photo** is the fares search's `airports[0].arrival[0]`: `FareResult.destination` (city, country, country code, image), saved with the trip (`SavedTrip.destination`). It costs no extra search. Fake fares have none.
+  - **About** comes from Wikivoyage's REST page summary, `https://<lang>.wikivoyage.org/api/rest_v1/page/summary/<title>` (`data/destination/WikivoyageSource`). It's free, needs no key, and is sent with `User-Agent: GlobeHop/<versionName> (+https://github.com/UayBalam-Studios)`.
+    - Titles are tried in order: the fares' city, then the To airport's `displayCity`. Only a `standard` page with an extract counts; a 404 tries the next title.
+    - The language is the device's when it's in `WIKIVOYAGE_LANGUAGES`, else `en`.
+    - Redirects are followed only within the same host, at most 3.
+  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
+    - Results without coordinates or beyond 60 km are dropped; 12 are kept, in the API's order.
+    - "No results" is an empty answer, not a failure.
+  - Both sit behind `DestinationSource` (`NetworkDestinationSource`), so debug builds swap in a fake.
+- **Caching** (`domain/DestinationRepository`).
+  - A destination is keyed by the To IATA and the language, and kept in `filesDir/destinations/<IATA>_<lang>.json` (`core/destination/DestinationCodec`, `data/store/FileDestinationStore` over `JsonFile`). Each part is fresh for 30 days.
+  - About loads when a trip shows; the places only on Things to do, and never without the fares' key.
+  - One load per key runs at a time. A failed part isn't stored, and isn't asked again until the Trips window opens again.
+  - The fake's answers stay in memory and never mix with stored ones.
+- **Photos** (`data/destination/PhotoCache`, like LogoCache, behind `PhotoLoader`).
+  - Only https URLs on `PHOTO_HOSTS`, with no redirects and at most 512 KB. The live photos are 1000×1000 JPEGs of 125 KB to 2.3 MB; the prompt's 256 KB fit 8 of SJD's 12. A photo that's too big, answers an HTTP error or isn't an image isn't asked for again while the app runs.
+  - Decoded off Main with a power-of-two `inSampleSize` until the long side is ≤ 480 px, so a 1000 px photo comes out at 250 px. Decoded photos stay on the native heap, outside the SDK's image pool (docs/evidence/trip-destination/05_meminfo.txt).
+  - An LruCache of 24, and files in `cacheDir/place_photos/<sha1 of url>`.
+  - The live hosts (2026-10-28): `serpapi.com` (`serpapi_thumbnail`), `lh3.googleusercontent.com` (`thumbnail`) and `encrypted-tbn0` to `encrypted-tbn3.gstatic.com` (the city image).
+- **UI.**
+  - **The tab row** (`TripsSession.tab`, kept while the app runs): Overview | Things to do, a 2 × 156 dp SegmentControl. On Things to do, the All | Beaches | Food | Tours filter (4 × 96 dp) sits at its end; it starts at All each time the window opens.
+  - **Overview's right column** (it scrolls if it overflows): the About card above When you land.
+    - About has the 132 dp banner, the name (the fares' city, else the article's title), the country, the summary (4 lines) and "From Wikivoyage · CC BY-SA 4.0". A progress indicator shows while it loads; with neither a summary nor a photo there's no card.
+    - When you land adds "From the airport": the article's title and its distance from the To airport, in the Settings units. It's hidden under 1 km or without coordinates.
+  - **Things to do:** a 3-column `LazyVerticalGrid` of place cards, over the credit line. Each card has a 156 dp photo, the name, "{type} · {distance}" and "★ {rating} ({reviews})", each one line, so a row's cards line up. Its states are loading, failed, no key, none found and an empty filter.
+  - **Categories:** `PlaceCategory.of(typeIds)` tries beach, then food, then tour (agencies and operators only: `tourist_attraction` is a sight), else a sight (DestinationConfig's lists). Only 1 live result in 20 had `type_ids`, so ids also come from `types` ("Boat tour agency" → `boat_tour_agency`).
+  - **Settings → About** adds `credit_guides` and `credit_places`, and `about_privacy` names the new requests (PRIV-10).
+- **`:core` additions.** `destination/`: Place (PlaceCategory, PlaceFilter), PhotoUrls, SerpApiPlaces, WikivoyageSummary, Destination (DestinationFreshness, FromAirport), DestinationCodec and JsonFields; and `config/DestinationConfig`. This is an addition to §5.3's packages.
+- **EVT:**
+  - `destination_requested iata lang parts`;
+  - `destination_loaded iata lang about places source=disk|network|fake ms`, when a load read the file or got an answer;
+  - `destination_failed iata part=about|places reason`, where reason is `http_401`, `http_429`, `http`, `timeout`, `offline`, `parse`, `api_error` or `redirect`;
+  - `photo_loaded host source=network|disk ms bytes` and `photo_failed host reason`;
+  - `saved_trip_tab tab=overview|things` (on every choice) and `places_filter value count`;
+  - `store_corrupt` and `store_write_failed` with `file=destinations/<IATA>_<lang>.json`.
+- **Debug builds:**
+  - DBG `destination fake|real|off|refresh` (`debug_destination action`, not persisted):
+    - `fake` is `debug/FakeDestinationSource`, SJD only: a sample About for "Los Cabos" and six places. Its photos come through `debug/AssetPhotoLoader` from `asset://fake_destination/PH_place_*.jpg` (board 4's images); other URLs go to PhotoCache.
+    - `refresh` drops the memory and the files.
+  - DBG `trip_tab overview|things` and `places_filter all|beaches|food|tours` (TripsViewModel).
+  - `state` adds `trip_tab destination`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -235,7 +327,10 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - **On the emulator,** the globe toolbar and the candidate list sit under the volume, out of view. `candidate_list_shown` and `state … candidates` show the list.
 
 **Phase 5 answers** (emulator, 2026-10-25; the headset confirms the imagery, the route's look and the perf gate).
-- **Plane.** `Entity.load("asset://models/PH_plane.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main. The GLB's KHR_materials_unlit colors render.
+- **Plane.** `Entity.load("asset://models/narrowbody_airliner.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main.
+  - **The airliner (D32, 2026-10-29)** is the human's model (three.js GLTFExporter r186, 7.9 MB) and replaced PH_plane.glb. Its nose points to +z and its fin to +y, as the placeholder's did. Its fuselage is 38 model units (`RouteConfig.PLANE_MODEL_LEN`), so RouteAssembler scales it by `PLANE_LEN_M / PLANE_MODEL_LEN`; `PLANE_MODEL_MIN/MAX` are its bounds at length 1 (BoundsTest).
+  - Its PBR materials, with `KHR_materials_clearcoat` and `KHR_materials_emissive_strength` (both supported, knowledge base `spatial-sdk_resource-management_model.md`), render lit, light gray, in the volume without an IBL setup. That departs from D-14's unlit plane.
+  - It has 295,972 triangles in 46 primitives: far over PERF-07's ≤ 40,000 triangles and ≤ 16 draw calls, and §6.2's ≤ 600 for the plane. The emulator held 60 FPS; the headset's perf gate decides (docs/evidence/airliner/).
 - **A replaced mesh is released.** Setting `ModelComponent.mesh` releases the mesh it replaces, unless that mesh was made global with `toGlobal()` (knowledge base `spatial-sdk_resource-management_overview.md`).
   - Swapping prebuilt MeshResources through one ModelComponent crashed: "You can't set mesh for ModelComponent with a closed MeshResource".
   - So the arc keeps one MeshResource, writes each growth step into it with `replaceWithMeshModel(model, bounds)`, then reassigns `ModelComponent.mesh` (the knowledge base's update pattern; D22).
@@ -302,7 +397,7 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
-  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings` and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
+  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
 - **Launcher window meta-data:**
   - id `search` (Phase 1; the template had `YourPlanarWindowContainer`)
@@ -332,7 +427,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - It writes t0/t1/t2 and manifest.json in about 7 s; `--self-test` alone checks the committed tiles.
   - The source came from the PRD's legacy URL (`https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x10800.jpg`, 29,868,040 bytes, SHA-256 `3006c58b…f5d4d4`) into the git-ignored `tools/input/basemap/`, with `curl -L --fail`.
   - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
-- Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it.
+- Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it. Since D32 the app flies `narrowbody_airliner.glb` and ships no PH_plane.glb, so only run it to bring the placeholder back.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
 
 **Emulator**
@@ -381,8 +476,14 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
-  - Network code lives only in `data/fares` (SerpApi, D27; airline logos from gstatic.com, D28) and the debug WebView probe. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`).
-  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03).
+  - Network code lives only in `data/fares` and `data/destination` (D31), and the debug WebView probe. Hosts:
+    - `serpapi.com` (D27, D31);
+    - `www.gstatic.com/flights/airline_logos/` (D28);
+    - `<lang>.wikivoyage.org` (D31);
+    - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31).
+
+    Settings → About's privacy text and credits say so. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`).
+  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28.
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
   - Picking is lat/lon math in `:core`, never per-airport entities.

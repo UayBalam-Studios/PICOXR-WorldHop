@@ -111,6 +111,30 @@ class SerpApiFlightsTest {
     }
 
     @Test
+    fun theDestinationComesFromTheAirports() {
+        // TIJ → SJD, Dec 9–16, 1 adult (SerpApi, 2026-10-29 UTC, trimmed): airports[0].arrival[0].
+        val live = checkNotNull(javaClass.getResource("/serpapi/google_flights_tij_sjd_airports.json")).readText()
+        val result = SerpApiFlights.parse(live)
+        assertEquals(
+            FareDestination(
+                "San José del Cabo",
+                "Mexico",
+                "MX",
+                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcSs_gg5nuABeQIunBB3NktSrCMFwR7Ww8fvE0oVe4a9jDClF9kCuhpLhhDtqNS-XUOfyng84J4h4maw",
+            ),
+            result.destination,
+        )
+        assertEquals(listOf(171, 347), result.options.map { it.price })
+        // This route came without price insights.
+        assertNull(result.lowestPrice)
+        assertNull(result.priceLevel)
+        // The two older fixtures were trimmed before `airports` was read.
+        assertNull(SerpApiFlights.parse(fixture()).destination)
+        val laxKul = checkNotNull(javaClass.getResource("/serpapi/google_flights_lax_kul_live.json")).readText()
+        assertNull(SerpApiFlights.parse(laxKul).destination)
+    }
+
+    @Test
     fun aLiveRoundTripResponse() {
         // LAX → KUL, Dec 16–25, 2 adults (SerpApi, 2026-10-26, trimmed): round trips carry departure tokens, and this
         // route came without price insights.
