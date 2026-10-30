@@ -8,6 +8,9 @@ object UiConfig {
     val SEARCH_WIDTH = 1280.dp
     val SEARCH_HEIGHT = 272.dp
     val SEARCH_PADDING = 24.dp
+
+    /** The windows' corner, the mockups' 32 dp: their dark panels are clipped to it (D34). */
+    val WINDOW_CORNER = 32.dp
     val ROW_GAP = 16.dp
     val ROW1_HEIGHT = 56.dp
     val ROW2_HEIGHT = 88.dp
@@ -94,6 +97,7 @@ object UiConfig {
     val TRIPS_PILL_START = 18.dp
     val TRIPS_PILL_END = 14.dp
     val TRIPS_COUNT_BADGE = 28.dp
+    val TRIPS_COUNT_GAP = 8.dp
 
     /** Messages without Undo in the Trips window (UI-36). */
     const val TRIPS_MESSAGE_MS = 4000L

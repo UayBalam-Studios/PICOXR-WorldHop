@@ -35,6 +35,7 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.darkPanel
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -53,7 +54,7 @@ sealed interface DatesPanelCommand {
  * The date panel (UI-04, FR-05, docs/ui/04): "Select dates" over the range being picked ("Departure" over the date
  * on a one-way trip), the month grid, then Cancel and OK. SpatialUI caps a dialog at its window's height minus
  * 64 dp, which leaves 208 dp in the 272 dp SearchWindow, so the panel is an Augment instead: its own small system
- * window on the system glass, in front of the bar and hanging below it. A round trip picks a range, one way a single
+ * window, its glass off for the mockups' dark popup tint (D34), in front of the bar and hanging below it. A round trip picks a range, one way a single
  * date. OK confirms through [onConfirm] (FR-05's rules apply in TripRules); [commands] lets debug builds pick and
  * confirm without taps.
  */
@@ -97,7 +98,7 @@ fun DatesPanel(
     }
     val colors =
         DatePickerDefaults.datePikerColors(
-            selectedDateBackgroundColor = GlobeHopColors.searchPrimary,
+            selectedDateBackgroundColor = GlobeHopColors.action,
             rangeBackgroundColor = GlobeHopColors.dateRange,
         )
     val header = HeaderStyle.Navigation(yearSwitchable = false)
@@ -106,9 +107,13 @@ fun DatesPanel(
         alignment = AugmentContentAlignment.TopCenter,
         offset = DpOffset3D(0.dp, UiConfig.DATES_PANEL_DROP, UiConfig.DATES_PANEL_LIFT),
         cornerRadius = UiConfig.DATES_PANEL_CORNER,
+        enableMaterialBackground = false,
     ) {
         Column(
-            modifier = Modifier.width(UiConfig.DATES_PANEL_WIDTH).padding(UiConfig.DATES_PANEL_PADDING),
+            modifier =
+                Modifier.width(UiConfig.DATES_PANEL_WIDTH)
+                    .darkPanel(UiConfig.DATES_PANEL_CORNER, GlobeHopColors.popupPanel)
+                    .padding(UiConfig.DATES_PANEL_PADDING),
             verticalArrangement = Arrangement.spacedBy(UiConfig.DATES_PANEL_GAP),
         ) {
             Column {
@@ -158,7 +163,7 @@ fun DatesPanel(
                     onClick = ::confirm,
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = GlobeHopColors.searchPrimary,
+                            containerColor = GlobeHopColors.action,
                             contentColor = PicoTheme.colorScheme.labelPrimaryLight,
                         ),
                 ) {

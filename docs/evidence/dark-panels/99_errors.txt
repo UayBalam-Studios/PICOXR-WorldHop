@@ -1,0 +1,133 @@
+--------- beginning of main
+10-29 14:12:57.610 19805 19805 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+10-29 14:12:57.611 19805 19805 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+10-29 14:12:57.611 19805 19805 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+10-29 14:12:57.744 19805 19805 E libc    : The property "ro.build.fingerprint" has a value with length 108 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+10-29 14:12:57.776 19805 19805 E SimpleTimeTrace: loadLibraryContext:98.815002 ms
+10-29 14:12:57.776 19805 19805 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-29 14:12:57.779 19805 19805 E SimpleTimeTrace: Bindings:3.681000 ms
+10-29 14:12:57.794 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.794 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.795 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.797 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.797 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.797 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.797 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.797 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-29 14:12:57.798 19805 19805 E SPC-glob21-SpatialContext: registerSession sess:12970367416962999200 ret:1
+10-29 14:12:57.798 19805 19805 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop-session
+10-29 14:12:57.798 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-AsyncTaskHandlerRegister: set callback success
+10-29 14:12:57.798 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.798 19805 19805 E SPC-glob21-MetricsManager: onSessionReady
+10-29 14:12:57.798 19805 19805 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-29 14:12:57.799 19805 19805 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-29 14:12:57.799 19805 19805 E SPC-glob21-Global: JobSystem::initInMainThread() can only call one time!
+10-29 14:12:57.799 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.799 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:12:57.799 19805 19805 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-29 14:12:57.799 19805 19805 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-29 14:12:57.799 19805 19837 E ybalam.globehop: [###][###:174]: set property persist.pxr.log.com.uaybalam.globehop failed.
+10-29 14:12:57.800 19805 19805 E SimpleTimeTrace: loadLibraryContext:0.229000 ms
+10-29 14:12:57.800 19805 19837 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+10-29 14:12:57.801 19805 19837 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-29 14:12:57.802 19805 19805 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+10-29 14:12:57.806 19805 19805 E SimpleTimeTrace: Bindings:5.299000 ms
+10-29 14:12:57.828 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:12:57.833 19805 19853 E MESA    : Failed to open rendernode: No such file or directory
+--------- beginning of system
+10-29 14:12:57.836 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:12:57.841 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:12:57.852 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:12:57.852 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:12:57.882 19805 19857 E HostConnection: process name: 19857:com.uaybalam.globehop
+10-29 14:12:58.321 19805 19853 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+10-29 14:12:58.321 19805 19853 E SPC-glob21-SpatialContext: registerSession sess:12970367416963016960 ret:2
+10-29 14:12:58.321 19805 19853 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop
+10-29 14:12:58.321 19805 19853 E SPC-glob21-MetricsManager: onSessionReady
+10-29 14:12:58.321 19805 19853 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+10-29 14:12:58.321 19805 19853 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+10-29 14:12:58.321 19805 19853 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+10-29 14:12:58.321 19805 19853 E SPC-glob21-MetricsManager: onSessionPostBegin
+10-29 14:12:58.323 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236373, linkConfigFlags: 1
+10-29 14:12:58.332 19805 19834 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+10-29 14:12:58.863 19805 19819 E ActivityThread: Acitivty Timeout reason : [topResumeLossTimeout] 	at android.os.MessageQueue.nativePollOnce(Native Method)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at android.os.MessageQueue.nextLegacy(MessageQueue.java:904)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at android.os.MessageQueue.next(MessageQueue.java:1016)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at android.os.Looper.loopOnce(Looper.java:225)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at android.os.Looper.loop(Looper.java:384)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at android.app.ActivityThread.main(ActivityThread.java:10342)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at java.lang.reflect.Method.invoke(Native Method)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:621)
+10-29 14:12:58.863 19805 19819 E ActivityThread: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:946)
+10-29 14:12:59.068 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:12:59.073 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:12:59.074 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:12:59.079 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:12:59.079 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:00.137 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236380, linkConfigFlags: 1
+10-29 14:13:01.100 19805 19805 E SPC-glob21-IPCClientService: send async, cb is null
+10-29 14:13:02.107 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236396, linkConfigFlags: 1
+10-29 14:13:27.833 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:13:27.846 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:27.856 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:27.866 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:13:27.867 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:28.712 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236660, linkConfigFlags: 1
+10-29 14:13:44.305 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:13:44.330 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:44.333 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:44.343 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:13:44.343 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:13:47.808 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236808, linkConfigFlags: 1
+10-29 14:13:48.154 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:13:48.462 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:14:44.295 19805 19818 E ActivityThread: Acitivty Timeout reason : [pauseTimeout] 	at androidx.compose.runtime.internal.SnapshotThreadLocal.get(SnapshotThreadLocal.kt:39)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.runtime.snapshots.SnapshotKt.currentSnapshot(Snapshot.kt:1279)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.runtime.snapshots.Snapshot$Companion.getCurrent(Snapshot.kt:293)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.runtime.snapshots.SnapshotKt.current(Snapshot.kt:2504)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:343)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.ui.platform.LazyWindowInfo.setWindowFocused(AndroidWindowInfo.android.kt:165)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at androidx.compose.ui.platform.AndroidComposeView.onWindowFocusChanged(AndroidComposeView.android.kt:1381)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.View.dispatchWindowFocusChanged(View.java:16982)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewGroup.dispatchWindowFocusChanged(ViewGroup.java:1534)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewGroup.dispatchWindowFocusChanged(ViewGroup.java:1538)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewGroup.dispatchWindowFocusChanged(ViewGroup.java:1538)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewGroup.dispatchWindowFocusChanged(ViewGroup.java:1538)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewGroup.dispatchWindowFocusChanged(ViewGroup.java:1538)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewRootImpl.dispatchFocusEvent(ViewRootImpl.java:5016)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewRootImpl.handleWindowFocusChanged(ViewRootImpl.java:4920)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewRootImpl.-$$Nest$mhandleWindowFocusChanged(Unknown Source:0)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewRootImpl$ViewRootHandler.handleMessageImpl(ViewRootImpl.java:7299)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.view.ViewRootImpl$ViewRootHandler.handleMessage(ViewRootImpl.java:7209)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.os.Looper.loopOnce(Looper.java:284)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.os.Looper.loop(Looper.java:384)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at android.app.ActivityThread.main(ActivityThread.java:10342)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at java.lang.reflect.Method.invoke(Native Method)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:621)
+10-29 14:14:44.295 19805 19818 E ActivityThread: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:946)
+10-29 14:14:44.313 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:14:44.387 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:14:47.035 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:14:47.113 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:14:47.117 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:14:47.152 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:14:47.153 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:14:47.799 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236811, linkConfigFlags: 1
+10-29 14:15:01.101 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236813, linkConfigFlags: 1
+10-29 14:15:07.040 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:15:08.089 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:15:10.193 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:15:10.201 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:15:10.203 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:15:10.212 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:15:10.212 19805 19805 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+10-29 14:15:11.265 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147236815, linkConfigFlags: 1
+10-29 14:15:23.105 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:15:23.173 19805 19805 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+10-29 14:17:03.080 19805 19853 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 87105961147237044, linkConfigFlags: 1

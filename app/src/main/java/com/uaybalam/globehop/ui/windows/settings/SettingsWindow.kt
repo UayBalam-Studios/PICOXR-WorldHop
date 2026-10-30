@@ -33,6 +33,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.design.CheckBoxDefaults
 import com.pico.spatial.ui.design.Checkbox
 import com.pico.spatial.ui.design.HorizontalDivider
 import com.pico.spatial.ui.design.Icon
@@ -58,12 +59,14 @@ import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.darkPanel
 
 /**
  * SettingsWindow (SP-03, UI-09), laid out as in docs/ui/10–11: a fixed title over a scrolling column of groups,
  * 24 dp apart: the provider, the globe's switches and label size, the distance unit, Clear recent searches, and About
  * (PRIV-03). A group's rows share one rounded surface in a native fill role, split by dividers and with no border
- * (verifier R10); the window keeps the system glass. Changes apply at once (FR-20).
+ * (verifier R10); the window draws the mockups' dark panel instead of PICO's glass (D34). Changes apply at once
+ * (FR-20).
  */
 @Composable
 fun SettingsWindow(modifier: Modifier = Modifier) {
@@ -83,7 +86,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
         onShown = app.containers::onSettingsShown,
         onGone = app.containers::onSettingsGone,
     )
-    Column(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.SETTINGS)) {
+    Column(modifier = modifier.fillMaxSize().darkPanel().probeContainerSize(ContainerIds.SETTINGS)) {
         Text(
             text = stringResource(R.string.settings),
             modifier =
@@ -138,7 +141,8 @@ private fun Group(caption: Int, content: @Composable ColumnScope.() -> Unit) {
 /**
  * "Search flights with": one row per enabled provider, a single choice. 6.1.9's Option is a filled chip that
  * centers its content, so the rows are ListItems led by the round Checkbox, PICO's own single-choice pattern
- * (sample_material_light); the whole row selects (D12).
+ * (sample_material_light); the whole row selects (D12). The chosen one is the brand's Cobalt Light (10_settings, D33);
+ * the others keep the native look.
  */
 @Composable
 private fun ProviderGroup(state: SettingsUiState, onSelect: (FlightProvider) -> Unit) {
@@ -153,7 +157,22 @@ private fun ProviderGroup(state: SettingsUiState, onSelect: (FlightProvider) -> 
                     Modifier.fillMaxWidth()
                         .height(UiConfig.SETTINGS_ROW_HEIGHT)
                         .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(provider) }),
-                leadingContent = { Checkbox(checked = selected, onCheckedChange = { onSelect(provider) }) },
+                leadingContent = {
+                    Checkbox(
+                        checked = selected,
+                        onCheckedChange = { onSelect(provider) },
+                        colors =
+                            if (selected) {
+                                CheckBoxDefaults.checkboxColors(
+                                    backgroundColor = GlobeHopColors.activeField,
+                                    contentColor = GlobeHopColors.bone,
+                                    borderColor = GlobeHopColors.activeField,
+                                )
+                            } else {
+                                CheckBoxDefaults.checkboxColors()
+                            },
+                    )
+                },
             )
         }
     }
@@ -191,8 +210,8 @@ private fun DistanceGroup(units: DistanceUnit, onUnits: (DistanceUnit) -> Unit) 
 }
 
 /**
- * "Recent searches": two taps clear them (FR-20). Armed, the row reads "Tap again to clear" on the mockups' faint
- * accent with an accent icon; with no recents it's disabled.
+ * "Recent searches": two taps clear them (FR-20). Armed, the row reads "Tap again to clear" on the brand's selected
+ * fill, its icon in the row's own color (11_settings_end); with no recents it's disabled.
  */
 @Composable
 private fun RecentsGroup(state: SettingsUiState, onClear: () -> Unit) {
@@ -208,7 +227,7 @@ private fun RecentsGroup(state: SettingsUiState, onClear: () -> Unit) {
             leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_trash), contentDescription = null) },
             colors =
                 if (armed) {
-                    ListItemDefaults.listItemColors(backgroundColor = GlobeHopColors.armedFill, leadingColor = GlobeHopColors.activeField)
+                    ListItemDefaults.listItemColors(backgroundColor = GlobeHopColors.selectedFill)
                 } else {
                     ListItemDefaults.listItemColors()
                 },
@@ -255,7 +274,7 @@ private fun AboutLine(text: String) {
     Text(text = text, style = PicoTheme.typography.bodyLargeMultiline, color = PicoTheme.colorScheme.labelSecondary)
 }
 
-/** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the mockups' blue when on. */
+/** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the brand's action when on. */
 @Composable
 private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
@@ -265,7 +284,7 @@ private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit)
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
-                colors = SwitchDefaults.switchColors(checkedTrackColor = GlobeHopColors.searchPrimary),
+                colors = SwitchDefaults.switchColors(checkedTrackColor = GlobeHopColors.action),
             )
         },
     )

@@ -73,6 +73,9 @@ class SearchViewModel(private val app: AppContainer) {
     val typing: StateFlow<Typing?> = _typing.asStateFlow()
     private var searchJob: Job? = null
 
+    /** The airport field that has the keyboard focus, if any. */
+    private var focusedField: Field? = null
+
     private val _recentsOpen = MutableStateFlow(false)
     val recentsOpen: StateFlow<Boolean> = _recentsOpen.asStateFlow()
 
@@ -83,6 +86,10 @@ class SearchViewModel(private val app: AppContainer) {
     /** DBG `dates_panel pick|ok` for the open panel, which holds the picker's state (TECH-03). */
     private val _datesPanelCommands = MutableSharedFlow<DatesPanelCommand>(extraBufferCapacity = DATES_COMMAND_BUFFER)
     val datesPanelCommands: SharedFlow<DatesPanelCommand> = _datesPanelCommands
+
+    /** DBG `field_focus from|to`: focuses the field as a pinch would, so key events reach it (debug builds). */
+    private val _focusRequests = MutableSharedFlow<Field>(extraBufferCapacity = 1)
+    val focusRequests: SharedFlow<Field> = _focusRequests
 
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
@@ -121,17 +128,19 @@ class SearchViewModel(private val app: AppContainer) {
 
     /**
      * The field got or lost focus. Getting it makes the field active and starts a fresh query; losing it with nothing
-     * typed shows the airport again.
+     * typed, or with no list showing, shows the airport again. A showing list stays, so a pinch on one of its rows
+     * still chooses it.
      */
     fun onFieldFocus(field: Field, focused: Boolean) {
         val typing = _typing.value
+        focusedField = if (focused) field else focusedField.takeIf { it != field }
         if (focused) {
             onFieldTapped(field)
             if (typing?.field != field) {
                 searchJob?.cancel()
                 _typing.value = Typing(field, query = "", suggestions = null)
             }
-        } else if (typing?.field == field && typing.query.isBlank()) {
+        } else if (typing?.field == field && (typing.query.isBlank() || typing.suggestions == null)) {
             onDismissSuggestions()
         }
     }
@@ -171,6 +180,20 @@ class SearchViewModel(private val app: AppContainer) {
         val suggestions = typing.suggestions ?: app.airports.search?.search(typing.query) ?: return
         val top = suggestions.firstOrNull() ?: return
         if (top.score == AirportSearch.SCORE_IATA || suggestions.size == 1) choose(field, top.airport)
+    }
+
+    /**
+     * The popup's own dismissal, a tap outside it. While its field keeps the focus, as when the keyboard is outside
+     * the popup, only the list hides: the typed text stays and the next key searches again.
+     */
+    fun onSuggestionsDismissed() {
+        val typing = _typing.value ?: return
+        if (typing.field == focusedField) {
+            searchJob?.cancel()
+            _typing.value = typing.copy(suggestions = null)
+        } else {
+            onDismissSuggestions()
+        }
     }
 
     /** The popup closed without a choice: the field shows its airport again. */
@@ -276,6 +299,7 @@ class SearchViewModel(private val app: AppContainer) {
         val arg = command.arg?.trim()
         when (command.cmd) {
             "field" -> field(arg)?.let(::onFieldTapped)
+            "field_focus" -> field(arg)?.let(_focusRequests::tryEmit)
             "type" -> if (arg != null) onQueryChange(trip.value.active, arg)
             "suggest" -> arg?.toIntOrNull()?.let { onSuggestionChosen(it - 1) }
             "clear" -> field(arg)?.let(::onClear)

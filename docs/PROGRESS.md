@@ -1956,3 +1956,143 @@ The human asked to "Replace the current airplane model with the attached GLB": `
 - [ ] Its paint and lights look right under the headset's lighting: it's PBR, not unlit.
 - [ ] Frame rate while the plane flies, with `pico-cli perf`: no dropped frames (PERF-05). If frames drop, ask for a lighter export.
 - [ ] If the plane should be bigger or smaller, change PLANE_LEN_M (35 mm).
+
+## Brand colors (branch `dark-panels`, 2026-10-29)
+
+The human asked to "update the color scheme. Use the color scheme from the mockups", linking the "GlobeHop Mockups" canvas.
+
+#### D33. The mockups' brand colors (2026-10-29)
+- **The source.** The canvas (version 1793304199-022a) gained a "Brand colors — from the Uay Balam logo" board, and every board moved to its colors. Diffing each board against `docs/ui/mockups/` showed that only color values changed: no layout, copy or globe image.
+- **The colors:**
+  - Jaguar Cobalt `#094BAB` for actions;
+  - Eye Indigo `#1D3E8E` at 55–85% for selected cards, rows, filters and the date range;
+  - Cobalt Light `#5A98F2` for accents on the glass;
+  - Bone `#FFFFFF` with Jaguar Cobalt text for selected segments, chosen dates, badges and the toast.
+
+  As the board says, "Text and window glass stay PicoTheme-native", which is D3's rule.
+- **The human's decisions** (asked at planning):
+  - **"Exact mockup values" on any glass.** The boards are drawn on dark glass; the emulator's system glass is light.
+  - **"All snacks"** become the white brand toast.
+- **The app.** `ui/theme/GlobeHopColors` holds the palette, plus `ink` `#000000` for the toast's text, and roles over it:
+
+  | Role | Value | Used by |
+  | --- | --- | --- |
+  | `action` | Jaguar Cobalt | <ul><li>Search flights when ready</li><li>The date panel's OK and chosen days</li><li>Copy link</li><li>Switches that are on</li></ul> |
+  | `activeField` | Cobalt Light | <ul><li>The active field's globe icon</li><li>A saved fare's bookmark</li><li>The armed Delete icon</li><li>The chosen provider's checkbox</li></ul> |
+  | `selectedFill` | Eye Indigo at 55% | The selected trip card and the armed Clear row, whose icon is no longer the accent |
+  | `dateRange` | Eye Indigo at 85% | The days between the chosen dates |
+  | `filterSelected` | Eye Indigo at 80%, under PicoTheme's `labelPrimaryLight` | The chosen Things to do filter |
+  | `segmentSelected` / `onSegmentSelected` | Bone / Jaguar Cobalt | The Pick control, the Settings segments and the Trips tabs |
+  | `badge` / `onBadge` | Bone / Jaguar Cobalt | The Trips count and New |
+  | `toast` / `onToast` / `toastAccent` | Bone / ink / Jaguar Cobalt | Every snack, through `ui/theme/BrandSnack.showBrand` |
+
+  `showBrand` uses the composable `show` overload with `enableBackgroundMaterial = false` and `backgroundColor`. Its action is a transparent `Button` that calls `performAction()`. The callers are Trip deleted with Undo, the price checks, "Already in your trips", the full-list refusal, "No airports here" and "Link copied".
+- **Unchanged:** the native ColorScheme (verifier R1b), the window glass, and the globe's 3D colors (UI-11), since the boards' globe images didn't change.
+
+### Known differences and the light glass
+- **The chosen dates** stay Jaguar Cobalt circles. Board 04 draws them white with cobalt numbers, but `DatePickerColors` has no color for those numbers. Its seven colors are listed in CLAUDE.md.
+- **No outlines or glow rings.** The verifier forbids app-authored borders (R10). This covers the Cobalt Light outlines of the selected cards and armed row, and the glow on Search flights and OK.
+- **The provider rows** keep PICO's round `Checkbox`, now Cobalt Light with a white check when chosen, instead of 10's ring and dot.
+- **On the emulator's light glass** (measured on the captures):
+  - **The date panel is the weak spot.** PICO draws the numbers near-black on the chosen days (Jaguar Cobalt) and the range (Eye Indigo at 85%), about 2:1. This wasn't among the contrast caveats given to the human at planning.
+  - **The selected trip card** measured `#657096` behind near-black text, about 4.3:1.
+  - **Cobalt Light icons** are about 2.3:1.
+- **Mockups.**
+  - The 15 boards in `docs/ui/mockups/` were refreshed from the canvas, `BrandColors.dc.html` and its logo were added, and `canvas.json` follows the canvas's layout for the 16 boards kept.
+  - All 13 PNGs were rendered again, and `14_brand_colors.png` is new.
+  - TripsSpace, TripCompare and TripsGlobe aren't built and stay out.
+
+### Evidence (emulator, `docs/evidence/brand-colors/`)
+- **Setup:** the human's `files/` and `shared_prefs/` were backed up, then checked byte for byte after the restore. The run used fake fares and the fake destination, so it spent no SerpApi searches.
+- **Captures:**
+  - `01_search_ready.png`: Search flights in Jaguar Cobalt, the Trips count in Bone and Cobalt, and the active field's globe icon in Cobalt Light.
+  - `02_dates.png`: the date panel with Dec 16–25.
+  - `03_settings.png`: the Label size and Units segments, and the armed "Tap again to clear" row. `04_settings_top.png`: the chosen provider's checkbox, and Auto-rotate turned on.
+  - `05_fares.png` then `09_fares_saved.png`: the fares window before and after a save, with the saved row's bookmark in Cobalt Light.
+  - `06_trips_saved.png`: the selected card, New, and the Overview tab. `07_trips_things.png`: Things to do with Tours chosen.
+  - `08_toast_undo.png`: the white "Trip deleted · Undo" toast. DBG `trips_spot above` puts the Trips window's bottom, where snacks show, in view.
+- **Logs:**
+  - `events.txt` holds the run's EVTs.
+  - `99_errors.txt` has 65 lines. All are system noise: SpatialPack, SYS_DEFAULT_LOG and SurfaceComposerClient. There was no crash.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings.
+  - The verifier passed with the brand tokens (`verifier.txt`).
+- **Not captured:**
+  - The globe toolbar's Pick control: the toolbar sits under the volume, out of the emulator's view.
+  - "No airports here": a tap on open ocean at the Globe level zooms in rather than showing it.
+
+### Human checklist
+- [ ] On the headset, the brand colors read as on `docs/ui/14_brand_colors.png`. The windows there may be dark glass rather than the emulator's light glass.
+- [ ] **The date panel's numbers** on the chosen days and the range are readable. On the emulator they're about 2:1; if they're too faint, ask for the date panel's fills to be lightened.
+- [ ] The white toast with Undo works: Delete a trip, then Undo.
+- [ ] The Pick control in the globe toolbar shows the selected segment in Bone with Cobalt text.
+
+## Dark panels (branch `dark-panels`, 2026-10-29)
+
+After the brand colors, the human sent board 3 beside a capture of the light Trips window: "The current UIs color scheme is not following the mockups at all. I need you do actually darken the panels". Asked how to get light text on dark panels, they chose "App dark theme".
+
+#### D34. The windows are dark, like the boards (2026-10-29)
+- **Why a theme override.** PICO 6.1.9 has no dark palette:
+  - `systemColorScheme` ignores its context and returns the vibrant scheme. Its `ColorTokens` have only `Default`, and there's no `values-night`.
+  - Its vibrant labels stay dark on an app-painted dark background. A test Settings window on `#1A1C21` at 78% had near-black text.
+
+  So GlobeHopTheme passes PicoTheme a dark scheme: the native scheme's `copy(…)` with the boards' light labels and translucent-white fills, pinned with `withVibrant(Vibrant.None)`. The status colors stay native. This overrides the native ColorScheme, which D3 and the design-style verifier's R1b forbid; the human accepted it, and the verifier reports that one error.
+- **The windows.**
+  - SearchWindow (manifest `materialbackground` `"0"`), Settings, fares and Trips (`enableMaterialBackground = false`) turn PICO's glass off.
+  - They draw `Modifier.darkPanel()`: `panel`, `#1A1C21` at 78%, clipped to 32 dp.
+  - The date panel's Augment does the same with `popupPanel`, `#22242A` at 92%.
+- **PICO's own glass.** Menus and `AlertDialog` have no glass switch, so they stay light. Their content uses `OnSystemGlass` (the native colors). The `SpatialPopup` lists stay light too. That was thought to be forced, but SpatialPopup has `disableMaterialBackground` (found later the same day, "Typing and fare prices").
+- **The globe toolbar** (the human's follow-up, "fix the color scheme of the globe UI"). The system `Toolbar` does have a switch: `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)` gives it the dark tint in its own pill. A first try painted a dark pill over the glass and left a light rim. The globe volume now uses the dark theme, and its candidate list stays on PICO's glass through `OnSystemGlass`.
+- **Saved trips' prices** are `labelPrimary`, white, like the boards. In the card's trailing slot they had ListItem's dimmer trailing color.
+- **Default text color.** PicoTheme leaves `LocalContentColor` black, which only components' slots replace. A plain `Text`, such as the "Trips" header, the trip title and the fares header, drew black on the dark panels. GlobeHopTheme now provides its `labelPrimary`.
+- **D33's light-glass caveats** (Cobalt Light icons at about 2.3:1, the date panel's numbers at about 2:1) no longer apply to the windows. The accents now sit on the dark panels they were drawn for.
+
+### Evidence (emulator, `docs/evidence/dark-panels/`)
+- **Setup:** the human's `files/` and `shared_prefs/` were backed up and restored, then checked: TIJ → EDI and 1 saved trip. Fares and the destination were fake, so no SerpApi searches were spent.
+- **Captures:**
+  - `01_search.png`: the search bar, dark with light text and translucent fields, with Search flights in Jaguar Cobalt and the Trips count in Bone.
+  - `02_settings.png`: Settings, with the chosen provider in Cobalt Light.
+  - `04_recent_menu.png`: the Recent menu on PICO's light glass with dark text.
+  - `10_globe_toolbar.png`: the dark globe toolbar. `11_trip_prices.png`: white prices on the saved trips.
+  - `06_fares.png`: the fares window. `07_trips.png`: the Trips window, with the selected card in Eye Indigo, New, the Bone tab, the cards and When you land. `08_things.png`: Things to do with its filter row.
+- **Logs:** `events.txt` holds the run's EVTs. `99_errors.txt` holds only system startup noise. There was no crash.
+- **Not seen on the emulator.** Partway through, the emulator's camera moved to a new spot, where the date panel (`03_dates.png`) and snacks no longer showed. That held with the glass on and with the previous, light date panel too, so it isn't D34; the date panel had shown before the camera moved. `05_suggestions.png` shows "can" typed but no popup.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings.
+  - The verifier, with the brand and panel tokens, reports 1 error, R1b at `GlobeHopTheme.kt`: D34's accepted override (`verifier.txt`).
+
+### Human checklist
+- [ ] On the headset, the windows read like the boards: dark panels with light text. Say if 78% is too see-through; the panels have no blur.
+- [ ] The date panel is dark with white numbers. The chosen days are Jaguar Cobalt and the range is Eye Indigo.
+- [ ] The white toast shows after a Delete, with Undo.
+- [ ] Menus, the suggestion list and the candidate list are on PICO's light glass with dark text. They're readable, but they don't match the boards' dark popups.
+- [ ] The globe toolbar under the volume is dark, with the Pick segment in Bone and Cobalt.
+
+## Typing and fare prices (branch `dark-panels`, 2026-10-29)
+
+After `dark-panels` was pushed, the human sent the fares window's prices, small and gray, and asked to "fix the font on the flight results". They also reported a bug: "when trying to type an airline, I can type a single key and then it gets blocked".
+
+- **The typing bug** (in the airport fields since Phase 2).
+  - **Cause.** SpatialPopup is focusable by default: `javap` of 6.1.9's `SpatialPopupDefaults` gives `PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = false)`. So once the first letter's suggestions showed, the popup's window took the key focus from the field, and the keyboard's later keys went to the popup.
+  - **Why the emulator runs missed it.** DBG `type` sets the query without the keyboard.
+  - **The fix.**
+    - The suggestion list passes `PopupProperties(focusable = false, clippingEnabled = false)`. A tap outside it still closes it.
+    - The popup's own dismissal (`onSuggestionsDismissed`) now only hides the list while the field keeps the focus, and the typed text stays. That covers the headset keyboard, which sits outside the popup. Otherwise the field would show its airport again, and the next key would land after "Tijuana (TIJ)".
+    - A field that loses the focus with no list showing shows its airport again. A showing list stays, so a pinch on one of its rows still chooses it.
+- **Reproduced and checked on the emulator** with real key events. The new debug-only DBG `field_focus from|to` focuses a field, with the globe closed: while the globe is open, its toolbar's window has the key focus (CLAUDE.md, Commands).
+  - **Before:** after `input text t`, the focus moved to the popup's window (`dumpsys window`), and "i" and "j" logged nothing.
+  - **After:** `t`, `ti` and `tij` each logged `suggestions`, and the focus stayed on SearchWindow. Enter then chose TIJ (`airport_selected source=search`).
+- **The fare prices.** Each row's price is `titleSmall` in `labelPrimary`, white and SemiBold, like the PickFlights board (Inter 600 20/26) and the saved trips' cards. In the ListItem's trailing slot it had the slot's smaller, dimmer text.
+- **Found in passing.** SpatialPopup has `disableMaterialBackground` (knowledge base `spatial-ui_spatial-window-related_spatialpopup.md`), so the suggestion and candidate lists could be dark like the boards. They're unchanged. CLAUDE.md said SpatialPopup had no glass switch; it's corrected.
+
+### Evidence (emulator, `docs/evidence/dark-panels/`)
+- `12_typing.png`: "tij" typed in From with real key events, and the list (TIJ, RTI) open under it.
+- `13_fare_prices.png`: the fares window (fake fares, DBG `fares_spot below`) with white SemiBold prices.
+- **Setup:** the human's `files/` and `shared_prefs/` were backed up first, restored after, and compared byte for byte. No SerpApi searches were spent.
+- **Checks:** `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings. The verifier still reports only D34's R1b at `GlobeHopTheme.kt`.
+
+### Human checklist
+- [ ] On the headset, type a whole airport name in From and in To. Every letter lands, and the list updates as you type.
+- [ ] Pinching a key on the keyboard doesn't close the list for good: the next letter brings it back, with your text kept.
+- [ ] Pinching a row in the list chooses that airport.
+- [ ] The fares window's prices read white and bold, like the saved trips' prices.

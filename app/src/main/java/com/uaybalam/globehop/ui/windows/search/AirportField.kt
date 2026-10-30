@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -40,6 +42,7 @@ fun AirportField(
     onTextChange: (String) -> Unit,
     onClear: () -> Unit,
     onImeSearch: () -> Unit,
+    focusRequester: FocusRequester,
     popup: @Composable () -> Unit,
 ) {
     Box(modifier = Modifier.width(UiConfig.FIELD_WIDTH).height(UiConfig.ROW2_HEIGHT)) {
@@ -47,7 +50,7 @@ fun AirportField(
             value = text,
             onValueChange = onTextChange,
             onSearch = { onImeSearch() },
-            modifier = Modifier.fillMaxSize().onFocusChanged { onFocusChange(it.isFocused) },
+            modifier = Modifier.fillMaxSize().focusRequester(focusRequester).onFocusChanged { onFocusChange(it.isFocused) },
             placeholder = { Text(text = hint) },
             leadingContent = {
                 if (active) {

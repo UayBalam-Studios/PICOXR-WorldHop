@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +63,9 @@ import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.showBrand
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
+import com.uaybalam.globehop.ui.theme.darkPanel
 import kotlinx.coroutines.launch
 
 /**
@@ -70,8 +74,8 @@ import kotlinx.coroutines.launch
  * while GlobeVolume is closed, the "Show globe" button. The date buttons open the date panel (DatesPanel), and the
  * rest of the bar is disabled while it's open. With fares on, Search flights shows them in the fares window to the
  * bar's right (D28); without, it opens the browser. It reads the app-scoped trip, so a globe pick shows here at once.
- * One-line messages, the globe's included, show as snacks here (SP-07). The window keeps the system glass (no root
- * background).
+ * One-line messages, the globe's included, show as snacks here (SP-07). Its glass is off, and it draws the mockups'
+ * dark panel (D34).
  */
 @Composable
 fun SearchWindow(modifier: Modifier = Modifier) {
@@ -102,11 +106,14 @@ fun SearchWindow(modifier: Modifier = Modifier) {
     ContainerLifecycle(container = ContainerIds.SEARCH)
     LaunchedEffect(Unit) { viewModel.onFirstComposition(context) }
     GlobeMessages(viewModel)
+    val fieldFocus = remember { Field.entries.associateWith { FocusRequester() } }
+    LaunchedEffect(viewModel) { viewModel.focusRequests.collect { fieldFocus.getValue(it).requestFocus() } }
 
     Column(
         modifier =
             modifier
                 .fillMaxSize()
+                .darkPanel()
                 .probeContainerSize(ContainerIds.SEARCH)
                 .padding(UiConfig.SEARCH_PADDING),
         verticalArrangement = Arrangement.spacedBy(UiConfig.ROW_GAP),
@@ -165,10 +172,11 @@ fun SearchWindow(modifier: Modifier = Modifier) {
                     onTextChange = { viewModel.onQueryChange(field, it) },
                     onClear = { viewModel.onClear(field) },
                     onImeSearch = { viewModel.onImeSearch(field) },
+                    focusRequester = fieldFocus.getValue(field),
                 ) {
                     val suggestions = editing?.suggestions
                     if (editing != null && suggestions != null && editing.query.isNotBlank()) {
-                        SuggestionList(editing.query, suggestions, viewModel::onSuggestionChosen, viewModel::onDismissSuggestions)
+                        SuggestionList(editing.query, suggestions, viewModel::onSuggestionChosen, viewModel::onSuggestionsDismissed)
                     }
                     if (field == Field.FROM) app.debugHooks.FromFieldProbe()
                 }
@@ -205,7 +213,7 @@ fun SearchWindow(modifier: Modifier = Modifier) {
         BrowserFailureDialog(
             onCopyLink = {
                 viewModel.onCopyLink(context)
-                scope.launch { snack.show(message = copied) }
+                scope.launch { snack.showBrand(message = copied) }
             },
             onClose = viewModel::onDismissFailure,
         )
@@ -221,7 +229,7 @@ private fun GlobeMessages(viewModel: SearchViewModel) {
         viewModel.globeMessages.collect { message ->
             when (message) {
                 GlobeMessage.NO_AIRPORTS_HERE ->
-                    snack.show(message = noAirports, duration = SnackbarDuration.custom(UiConfig.NO_AIRPORTS_SNACK_MS))
+                    snack.showBrand(message = noAirports, duration = SnackbarDuration.custom(UiConfig.NO_AIRPORTS_SNACK_MS))
             }
         }
     }
@@ -240,7 +248,7 @@ private fun TripTypeChip(tripType: TripType, enabled: Boolean, onSelect: (TripTy
             trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
             chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
         )
-        if (open) {
+        if (open) OnSystemGlass {
             Menu(onDismissRequest = { open = false }) {
                 for (type in TripType.entries) {
                     MenuItem(
@@ -278,7 +286,7 @@ private fun PassengersChip(count: Int, enabled: Boolean, onSelect: (Int) -> Unit
             trailingIcon = { ChipIcon(R.drawable.ic_gh_chevron_down) },
             chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
         )
-        if (open) {
+        if (open) OnSystemGlass {
             Menu(onDismissRequest = { open = false }) {
                 for (n in TripConfig.MIN_PASSENGERS..TripConfig.MAX_PASSENGERS) {
                     MenuItem(
@@ -318,23 +326,24 @@ private fun TripsPill(count: Int, enabled: Boolean, onClick: () -> Unit) {
                 modifier = Modifier.size(UiConfig.TRIPS_PILL_ICON),
             )
         },
-        trailingIcon = if (count > 0) ({ CountBadge(count) }) else null,
+        trailingIcon = if (count > 0) ({ CountBadge(count, Modifier.padding(start = UiConfig.TRIPS_COUNT_GAP)) }) else null,
         chipSize = ChipsDefaults.chipSize(height = UiConfig.MIN_TARGET),
     )
 }
 
-/** The Trips pill's count: a 28 dp round badge on PicoTheme's fill. */
+/** The Trips pill's count: a 28 dp round badge in the brand's badge colors (D33). */
 @Composable
-private fun CountBadge(count: Int) {
+private fun CountBadge(count: Int, modifier: Modifier = Modifier) {
     Box(
         modifier =
-            Modifier.defaultMinSize(minWidth = UiConfig.TRIPS_COUNT_BADGE, minHeight = UiConfig.TRIPS_COUNT_BADGE)
+            modifier
+                .defaultMinSize(minWidth = UiConfig.TRIPS_COUNT_BADGE, minHeight = UiConfig.TRIPS_COUNT_BADGE)
                 .clip(CircleShape)
-                .background(PicoTheme.colorScheme.fillSecondary)
+                .background(GlobeHopColors.badge)
                 .padding(horizontal = UiConfig.NEW_BADGE_PADDING),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = count.toString(), style = PicoTheme.typography.labelLarge)
+        Text(text = count.toString(), style = PicoTheme.typography.labelLarge, color = GlobeHopColors.onBadge)
     }
 }
 
@@ -356,7 +365,7 @@ internal fun ToolIcon(icon: Int, label: Int, enabled: Boolean, onClick: () -> Un
 }
 
 /**
- * Search flights (UI-06): the mockups' primary blue once the trip is Ready; neutral while disabled. The arrow that
+ * Search flights (UI-06): the brand's Jaguar Cobalt once the trip is Ready; neutral while disabled. The arrow that
  * marks a link out shows only when Search opens the browser ([external], fares off); with fares on it opens the fares
  * window (D28).
  */
@@ -370,7 +379,7 @@ private fun SearchFlightsButton(ready: Boolean, enabled: Boolean, external: Bool
         colors =
             if (ready) {
                 ButtonDefaults.buttonColors(
-                    containerColor = GlobeHopColors.searchPrimary,
+                    containerColor = GlobeHopColors.action,
                     contentColor = PicoTheme.colorScheme.labelPrimaryLight,
                 )
             } else {

@@ -62,6 +62,8 @@ import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
+import com.uaybalam.globehop.ui.theme.showBrand
+import com.uaybalam.globehop.ui.theme.darkPanel
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
@@ -71,8 +73,8 @@ import java.util.Locale
  * The fares window (D28), right of SearchWindow and opened by Search flights: the route, the trip type and its
  * cheapest fare, then one row per itinerary with its airline's logo (LogoCache). A row opens that itinerary on Google
  * Flights: a round trip's outbound with its return flights, or a one-way trip's booking page. While the search runs it
- * shows progress; with no fares or a failure it offers the Settings provider's site instead. The window keeps the
- * system glass (no root background).
+ * shows progress; with no fares or a failure it offers the Settings provider's site instead. The window draws the
+ * mockups' dark panel instead of PICO's glass (D34).
  */
 @Composable
 fun FaresWindow(modifier: Modifier = Modifier) {
@@ -96,12 +98,12 @@ fun FaresWindow(modifier: Modifier = Modifier) {
     LaunchedEffect(viewModel) {
         viewModel.saveRefused.collect { count ->
             val message = resources.getQuantityString(R.plurals.trips_full, count, count)
-            snack.show(message = message, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
+            snack.showBrand(message = message, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
         }
     }
 
     Column(
-        modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.FARES).padding(UiConfig.FARES_PADDING),
+        modifier = modifier.fillMaxSize().darkPanel().probeContainerSize(ContainerIds.FARES).padding(UiConfig.FARES_PADDING),
         verticalArrangement = Arrangement.spacedBy(UiConfig.FARES_GAP),
     ) {
         when (val state = fares) {
@@ -193,7 +195,8 @@ private fun failureRes(failure: FareFailure): Int =
 /**
  * One itinerary: its logo, "Volaris · Nonstop", "8:05 AM – 2:40 PM · 3 h 35 m" over its flight numbers in DM Mono (D3),
  * then "$142" and Save (UI-31); a click on the row opens the flight. The flight numbers tell apart look-alike
- * itineraries, which Google lists separately when only a connecting flight differs.
+ * itineraries, which Google lists separately when only a connecting flight differs. The price is set like the
+ * mockups' (PickFlights, a trip card): the title role in the primary label, not the ListItem's dim trailing text.
  */
 @Composable
 private fun FareRow(
@@ -232,7 +235,13 @@ private fun FareRow(
         leadingContent = { FareLogo(option.logoUrl, logos) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
-                option.price?.let { Text(text = FareFormat.money(it, currency, locale)) }
+                option.price?.let {
+                    Text(
+                        text = FareFormat.money(it, currency, locale),
+                        style = PicoTheme.typography.titleSmall,
+                        color = PicoTheme.colorScheme.labelPrimary,
+                    )
+                }
                 SaveButton(saved, onSave)
             }
         },

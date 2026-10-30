@@ -3,13 +3,47 @@
   "attachments": {},
   "boards": {
     "FindDates.dc.html": {
-      "h": 860,
-      "title": "1 · Find the cheapest dates",
-      "w": 1400,
+      "page": "trips",
       "x": 0,
-      "y": 5400
+      "y": 1400,
+      "w": 1400,
+      "h": 860,
+      "title": "1 · Find the cheapest dates"
+    },
+    "PickFlights.dc.html": {
+      "page": "trips",
+      "x": 1480,
+      "y": 1400,
+      "w": 1240,
+      "h": 980,
+      "title": "2 · Pick flights and save the trip"
+    },
+    "TripsWindowSaved.dc.html": {
+      "page": "trips",
+      "x": 2800,
+      "y": 1400,
+      "w": 1560,
+      "h": 980,
+      "title": "3 · Save turns the window into Trips, new trip selected"
+    },
+    "TripsWindowThings.dc.html": {
+      "page": "trips",
+      "x": 0,
+      "y": 2780,
+      "w": 1560,
+      "h": 980,
+      "title": "4 · Trips window — Things to do"
+    },
+    "BrandColors.dc.html": {
+      "page": "trips",
+      "x": 1680,
+      "y": 0,
+      "w": 1360,
+      "h": 1000,
+      "title": "Brand colors — from the Uay Balam logo"
     },
     "GlobePick.dc.html": {
+      "page": "search",
       "h": 1160,
       "title": "Globe — Which airport? at Globe level",
       "w": 1600,
@@ -17,6 +51,7 @@
       "y": 2700
     },
     "GlobeRegion.dc.html": {
+      "page": "search",
       "h": 1160,
       "title": "Globe — Region level over London",
       "w": 1600,
@@ -24,6 +59,7 @@
       "y": 2700
     },
     "GlobeRoute.dc.html": {
+      "page": "search",
       "h": 1160,
       "title": "Globe — route TIJ → CUN",
       "w": 1000,
@@ -31,20 +67,15 @@
       "y": 2700
     },
     "Main.dc.html": {
+      "page": "search",
       "h": 1000,
       "title": "In your space — ready to search",
       "w": 1600,
       "x": 0,
       "y": 0
     },
-    "PickFlights.dc.html": {
-      "h": 980,
-      "title": "2 · Pick flights and save the trip",
-      "w": 1240,
-      "x": 1480,
-      "y": 5400
-    },
     "SearchDates.dc.html": {
+      "page": "search",
       "h": 900,
       "title": "Search bar — choosing dates",
       "w": 1400,
@@ -52,6 +83,7 @@
       "y": 1400
     },
     "SearchReady.dc.html": {
+      "page": "search",
       "h": 420,
       "title": "Search bar — ready",
       "w": 1400,
@@ -59,6 +91,7 @@
       "y": 1400
     },
     "SearchRecent.dc.html": {
+      "page": "search",
       "h": 860,
       "title": "Search bar — recent searches",
       "w": 1400,
@@ -66,6 +99,7 @@
       "y": 1400
     },
     "SearchStart.dc.html": {
+      "page": "search",
       "h": 420,
       "title": "Search bar — first launch",
       "w": 1400,
@@ -73,6 +107,7 @@
       "y": 1400
     },
     "SearchTyping.dc.html": {
+      "page": "search",
       "h": 860,
       "title": "Search bar — typing a destination",
       "w": 1400,
@@ -80,6 +115,7 @@
       "y": 1400
     },
     "Settings.dc.html": {
+      "page": "search",
       "h": 960,
       "title": "Settings — top",
       "w": 920,
@@ -87,25 +123,12 @@
       "y": 4260
     },
     "SettingsEnd.dc.html": {
+      "page": "search",
       "h": 960,
       "title": "Settings — end of scroll",
       "w": 920,
       "x": 1000,
       "y": 4260
-    },
-    "TripsWindowSaved.dc.html": {
-      "h": 980,
-      "title": "3 · Save turns the window into Trips, new trip selected",
-      "w": 1560,
-      "x": 2800,
-      "y": 5400
-    },
-    "TripsWindowThings.dc.html": {
-      "h": 980,
-      "title": "4 · Trips window — Things to do",
-      "w": 1560,
-      "x": 4440,
-      "y": 5400
     }
   },
   "createdOnFiles": {
@@ -114,10 +137,28 @@
   },
   "designSystems": [],
   "launch": {
-    "view": "canvas"
+    "view": "canvas",
+    "page": "trips"
   },
   "notes": {
+    "t_plan": {
+      "page": "trips",
+      "kind": "title1",
+      "maxW": 4360,
+      "text": "Plan and save a trip",
+      "x": 0,
+      "y": 1160
+    },
+    "t_saved": {
+      "page": "trips",
+      "kind": "title1",
+      "maxW": 4080,
+      "text": "Saved trip",
+      "x": 0,
+      "y": 2540
+    },
     "t_globe": {
+      "page": "search",
       "kind": "title1",
       "maxW": 4360,
       "text": "Globe volume",
@@ -126,6 +167,7 @@
       "y": 2460
     },
     "t_search": {
+      "page": "search",
       "kind": "title1",
       "maxW": 7320,
       "text": "Search bar",
@@ -134,6 +176,7 @@
       "y": 1160
     },
     "t_settings": {
+      "page": "search",
       "kind": "title1",
       "maxW": 1920,
       "text": "Settings window",
@@ -157,8 +200,18 @@
     "FindDates.dc.html",
     "PickFlights.dc.html",
     "TripsWindowSaved.dc.html",
-    "TripsWindowThings.dc.html"
+    "TripsWindowThings.dc.html",
+    "BrandColors.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "trips",
+      "name": "Trip planner"
+    },
+    {
+      "id": "search",
+      "name": "Search and hand-off (v1)"
+    }
+  ],
   "title": "GlobeHop Mockups"
 }

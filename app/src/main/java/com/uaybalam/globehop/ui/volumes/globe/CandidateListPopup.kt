@@ -27,12 +27,13 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.globe.CandidateList
 import com.uaybalam.globehop.ui.common.AirportRow
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
 
 /**
  * "Which airport?" (UI-08, D-12, SP-07): a SpatialPopup above GlobeToolbar listing up to 5 airports nearest the
  * pinch, in distance order, then a footer as in 08_globe_region: "Zoom in here" (one level in, centered on the
  * pinch; not at Close-up, and disabled while a level change runs) and Cancel. Choosing a row selects that airport
- * into the active field.
+ * into the active field. The popup is on PICO's own glass, so it keeps the native colors (D34).
  */
 @Composable
 fun CandidateListPopup(
@@ -41,7 +42,7 @@ fun CandidateListPopup(
     onChoose: (Int) -> Unit,
     onZoomInHere: () -> Unit,
     onCancel: () -> Unit,
-) {
+) = OnSystemGlass {
     SpatialPopup(
         onDismissRequest = onCancel,
         popupPositionProvider =

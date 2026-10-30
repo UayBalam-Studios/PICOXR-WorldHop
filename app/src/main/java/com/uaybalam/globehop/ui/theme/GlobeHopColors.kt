@@ -3,35 +3,116 @@ package com.uaybalam.globehop.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * The mockups' accent colors (docs/ui/mockups, D3) as app-owned tokens. Text and fills on the window glass keep
- * PicoTheme's native roles; only these accents come from the mockups.
+ * The mockups' colors as app-owned tokens: the brand accents (docs/ui/mockups/BrandColors, from the Uay Balam logo;
+ * D3, D33) and, since D34, the dark panels the boards are drawn on. GlobeHopTheme builds the dark color scheme from
+ * the panel tokens; content on PICO's own glass (menus, popups, dialogs, the globe toolbar) keeps the native roles.
  */
 object GlobeHopColors {
-    /** "Search flights" when the trip is ready (05_search_ready). */
-    val searchPrimary = Color(0xFF2563EB) // design-style: fixed-figma-color mockup primary button
+    /** Jaguar Cobalt: actions, under white text (8.1:1). */
+    val jaguarCobalt = Color(0xFF094BAB) // design-style: fixed-figma-color brand Jaguar Cobalt
+
+    /** Eye Indigo: selected cards, rows and filters, and the date range, at 55–85%. */
+    val eyeIndigo = Color(0xFF1D3E8E) // design-style: fixed-figma-color brand Eye Indigo
+
+    /** Cobalt Light: accents on the glass. */
+    val cobaltLight = Color(0xFF5A98F2) // design-style: fixed-figma-color brand Cobalt Light
+
+    /** Bone: the light ground of selected segments, badges and the toast, under [jaguarCobalt]. */
+    val bone = Color(0xFFFFFFFF) // design-style: fixed-figma-color brand Bone
+
+    /** The toast's text on [bone] (12_trips_saved). */
+    val ink = Color(0xFF000000) // design-style: fixed-figma-color mockup toast text
 
     /**
-     * The active airport field's outline and "on globe" icon (02_search_start); in Settings, the armed "Clear recent
-     * searches" icon (11_settings_end).
+     * Search flights when the trip is ready (05_search_ready), the date panel's OK and chosen dates (04_search_dates),
+     * the failure dialog's Copy link, and a switch that's on (10_settings).
      */
-    val activeField = Color(0xFF7CB0FF) // design-style: fixed-figma-color mockup active field outline
+    val action = jaguarCobalt
 
-    /** The armed "Clear recent searches" row: [activeField] at 16% (11_settings_end). */
-    val armedFill = activeField.copy(alpha = ARMED_FILL_ALPHA)
+    /**
+     * The active airport field's "on globe" icon (02_search_start), a saved fare's bookmark (PickFlights) and the armed
+     * Delete icon (12_trips_saved).
+     */
+    val activeField = cobaltLight
 
-    /** The days between the chosen departure and return in the date panel: [searchPrimary] at 30% (04_search_dates). */
-    val dateRange = searchPrimary.copy(alpha = DATE_RANGE_ALPHA)
+    /** The selected saved trip's card (12_trips_saved) and the armed "Clear recent searches" row (11_settings_end). */
+    val selectedFill = eyeIndigo.copy(alpha = SELECTED_FILL_ALPHA)
 
-    /** The selected saved trip's card in the Trips window: [activeField] at 14% (12_trips_saved). */
-    val selectedTripFill = activeField.copy(alpha = SELECTED_TRIP_ALPHA)
+    /** The days between the chosen departure and return in the date panel (04_search_dates). */
+    val dateRange = eyeIndigo.copy(alpha = DATE_RANGE_ALPHA)
 
-    /** The selected segment in the globe toolbar's Pick control (07_globe_pick). */
-    val segmentSelected = Color(0xFFF5F5F7) // design-style: fixed-figma-color mockup selected segment
+    /** The selected Things to do filter (13_trips_things), under PicoTheme's light label. */
+    val filterSelected = eyeIndigo.copy(alpha = FILTER_SELECTED_ALPHA)
+
+    /** The selected segment: the globe toolbar's Pick control (07_globe_pick), Settings and the Trips tabs. */
+    val segmentSelected = bone
 
     /** Text on [segmentSelected]. */
-    val onSegmentSelected = Color(0xFF16181D) // design-style: fixed-figma-color mockup selected segment text
+    val onSegmentSelected = jaguarCobalt
 
-    private const val ARMED_FILL_ALPHA = 0.16f
-    private const val DATE_RANGE_ALPHA = 0.30f
-    private const val SELECTED_TRIP_ALPHA = 0.14f
+    /** The Trips pill's count and a new trip's "New" (12_trips_saved). */
+    val badge = bone
+
+    /** Text on [badge]. */
+    val onBadge = jaguarCobalt
+
+    /** Every snack (12_trips_saved's toast): opaque, without the glass. */
+    val toast = bone
+
+    /** A snack's message. */
+    val onToast = ink
+
+    /** A snack's icon and action. */
+    val toastAccent = jaguarCobalt
+
+    /** A window's dark panel in place of PICO's glass (D34): the mockups' window tint. */
+    val panel = Color(0xFF1A1C21).copy(alpha = PANEL_ALPHA) // design-style: fixed-figma-color mockup window tint
+
+    /** The date panel's tint, as the mockups' popups (03_search_typing, 04_search_dates). */
+    val popupPanel = Color(0xFF22242A).copy(alpha = POPUP_PANEL_ALPHA) // design-style: fixed-figma-color mockup popup tint
+
+    /** Text on the panels. */
+    val onPanel = Color(0xFFF5F5F7) // design-style: fixed-figma-color mockup text on dark glass
+
+    /** Secondary text on the panels: captions, supporting lines and the status line. */
+    val onPanelSecondary = Color(0xFFEBEBF5).copy(alpha = SECONDARY_ALPHA) // design-style: fixed-figma-color mockup secondary text on dark glass
+
+    /** Disabled text on the panels. */
+    val onPanelTertiary = onPanelSecondary.copy(alpha = TERTIARY_ALPHA)
+
+    /** The faintest text on the panels. */
+    val onPanelQuaternary = onPanelSecondary.copy(alpha = QUATERNARY_ALPHA)
+
+    /** A strong fill on the panels, for PICO's primary fills. */
+    val panelFillStrong = bone.copy(alpha = FILL_STRONG_ALPHA)
+
+    /** The panels' neutral fill: buttons, chips and fields. */
+    val panelFill = bone.copy(alpha = FILL_ALPHA)
+
+    /** The panels' card fill: cards, groups and sections. */
+    val panelCard = bone.copy(alpha = CARD_ALPHA)
+
+    /** The panels' light fill: selected and hovered rows. */
+    val panelFillLight = bone.copy(alpha = FILL_LIGHT_ALPHA)
+
+    /** Dividers on the panels. */
+    val panelDivider = bone.copy(alpha = DIVIDER_ALPHA)
+
+    /** The pressed overlay on the panels; hover uses [panelFill]. */
+    val panelPressed = bone.copy(alpha = PRESSED_ALPHA)
+
+    private const val SELECTED_FILL_ALPHA = 0.55f
+    private const val DATE_RANGE_ALPHA = 0.85f
+    private const val FILTER_SELECTED_ALPHA = 0.80f
+    private const val PANEL_ALPHA = 0.78f
+    private const val POPUP_PANEL_ALPHA = 0.92f
+    private const val SECONDARY_ALPHA = 0.72f
+    private const val TERTIARY_ALPHA = 0.38f
+    private const val QUATERNARY_ALPHA = 0.18f
+    private const val FILL_STRONG_ALPHA = 0.22f
+    private const val FILL_ALPHA = 0.08f
+    private const val CARD_ALPHA = 0.06f
+    private const val FILL_LIGHT_ALPHA = 0.13f
+    private const val DIVIDER_ALPHA = 0.08f
+    private const val PRESSED_ALPHA = 0.14f
 }
