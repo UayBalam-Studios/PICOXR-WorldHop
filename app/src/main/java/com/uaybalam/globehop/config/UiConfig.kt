@@ -97,6 +97,7 @@ object UiConfig {
     val TRIPS_PILL_START = 18.dp
     val TRIPS_PILL_END = 14.dp
     val TRIPS_COUNT_BADGE = 28.dp
+    val TRIPS_COUNT_GAP = 8.dp
 
     /** Messages without Undo in the Trips window (UI-36). */
     const val TRIPS_MESSAGE_MS = 4000L

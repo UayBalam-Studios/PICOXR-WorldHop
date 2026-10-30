@@ -101,6 +101,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 - `Menu(onDismissRequest) { MenuItem(title = …, onClick = …) }` anchors to its direct parent `Box`. `AlertDialog` (`design.windows`) has `title`, `content` and `buttons` slots.
 - `ListItem` has no click parameter: rows use `Modifier.clickable`. `Text` takes an `AnnotatedString` (DM Mono IATA codes in rows).
 - `VerticalPlacement.above(offset)` anchors a `SpatialPopup` above its parent (the candidate list over the toolbar).
+- **A SpatialPopup is focusable by default.** `javap` of 6.1.9's `SpatialPopupDefaults` shows `PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = false)`. So a popup beside a text field takes the key focus as soon as it shows, and the field gets no more keys: on the headset only the first letter typed. The suggestion list passes `properties = PopupProperties(focusable = false, clippingEnabled = false)`.
 - ECS: `ModelComponent.mesh` is settable and `Entity.enabled` hides an entity, so meshes swap in place without replacing components.
 
 **EVT additions to §5.7 (Phase 2).** `globe_focus reason=default` (the startup DefaultFocus), `airports_failed reason ms` (F6), and in debug builds `debug_settings link_opener today` at launch.
@@ -127,7 +128,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 
 **EVT additions to §5.7 (search bar pass).**
 - `dates_panel state=open|closed reason=ok|cancel`.
-- Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"` and `show_globe` (SearchWindow's button). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
+- Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"`, `show_globe` (SearchWindow's button) and `field_focus from|to` (focuses a field for key events; Commands, "Real typing"). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
 
 **Fares (D27, 2026-10-26; the fares window, D28, 2026-10-27).**
 - **Flow.** Fares load only when Search flights runs (D28):
@@ -222,7 +223,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
     - **Vibrant labels stay dark** on an app-painted dark background: a test Settings window on `#1A1C21` at 78% had near-black text. Under `vibrantEffect(Vibrant.Darkest).background(Color.Vibrant)`, the whole fares window, its content included, rendered black.
     - **`ColorScheme`** has 16 roles: fillPrimary/Secondary/Tertiary/Light, labelPrimaryLight, labelPrimary/Secondary/Tertiary/Quaternary, lightenHover/Pressed, error, alert, passable, interaction and dividerLine. It has a `copy(…)` of all 16. 6.1.9 has no accent role.
     - **`Material`** has `None`, `Regular`, `Thick`, `Thickest` and `Thin`: glass styles, none of them dark.
-    - **Glass switches.** `WindowContainer`, the launcher's manifest, `Augment(…, cornerRadius, enableMaterialBackground, focusable, windowSizeBehaviors, content)` and `Toolbar(followViewpoints, focusable, contentConfiguration, supportingConfiguration, supportingContent, content)` can turn the glass off. For the Toolbar, `ToolbarDefaults.contentConfiguration(enableMaterial, backgroundColor, cornerSize, contentPadding, itemGap, minWidth)` takes the glass off and paints the color in its own pill, with no rim. `Menu(onDismissRequest, modifier, positionProvider, scrollState, properties, padding, cornerRadius, hasScrollIndicator, content)`, `SpatialPopup` and `AlertDialog` have no switch.
+    - **Glass switches.** `WindowContainer`, the launcher's manifest, `Augment(…, cornerRadius, enableMaterialBackground, focusable, windowSizeBehaviors, content)` and `Toolbar(followViewpoints, focusable, contentConfiguration, supportingConfiguration, supportingContent, content)` can turn the glass off. For the Toolbar, `ToolbarDefaults.contentConfiguration(enableMaterial, backgroundColor, cornerSize, contentPadding, itemGap, minWidth)` takes the glass off and paints the color in its own pill, with no rim. `SpatialPopup(onDismissRequest, modifier, popupPositionProvider, cornerRadius, defaultMinWidth, defaultMinHeight, disableMaterialBackground, properties, content)` has one too (knowledge base `spatial-ui_spatial-window-related_spatialpopup.md`): `disableMaterialBackground = true` drops its glass and the modifier draws the background. GlobeHop doesn't use it yet. `Menu(onDismissRequest, modifier, positionProvider, scrollState, properties, padding, cornerRadius, hasScrollIndicator, content)` and `AlertDialog` have no switch.
     - **`PicoTheme`** only provides CompositionLocals (no layout node), so wrapping a Menu in `OnSystemGlass` keeps its anchor Box.
     - **`com.pico.spatial.ui.design.LocalContentColor`** defaults to black, and PicoTheme doesn't set it. A `Text` outside a component's slot uses it.
 - **EVT:**
@@ -463,6 +464,11 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). Its dependencies aren't installed yet; `pico-cli perf doctor install --all` installs them (ask the human first).
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
+- **Real typing.** DBG `type` sets the query without the keyboard. To type with key events:
+  - DBG `close_globe` first: while the globe is open its toolbar's window has the key focus (`pico-cli shell "dumpsys window | grep mCurrentFocus"`), and Tab never reaches SearchWindow.
+  - Then DBG `field_focus from|to` focuses a field, as a pinch would.
+  - `pico-cli shell "input text <letters>"` types into it; `input keyevent KEYCODE_ENTER` is the keyboard's search action.
+  - Each key logs `suggestions … query=…` after the debounce.
 - Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.globehop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.globehop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
 - Logcat's ring buffer wraps during long runs, so a script that counts EVT lines should clear it first (`pico-cli shell "logcat -b all -c"`).
 - Memory (PERF-08): `pico-cli shell "dumpsys meminfo com.uaybalam.globehop" --device emulator-5554`. To see the SDK's image memory by name in debug builds, take the pid from `pico-cli shell "pidof com.uaybalam.globehop"` and run `pico-cli shell "run-as com.uaybalam.globehop cat /proc/<pid>/smaps" --device emulator-5554`, then sum `Rss` per `spatial_image_shm` / `single_image_shm` mapping.
@@ -487,7 +493,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
       - the date panel's Augment, through `enableMaterialBackground = false`, drawing `popupPanel`;
       - the globe's system `Toolbar`, through `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)`.
     - **The dark scheme.** `GlobeHopTheme(dark = true)` passes PicoTheme a dark ColorScheme: the native scheme's `copy(…)` with the mockups' light labels and translucent-white fills, each pinned with `withVibrant(Vibrant.None)`. It also provides `LocalContentColor` = its `labelPrimary`.
-    - **PICO's own glass** can't be darkened: Menus, `SpatialPopup` lists (the suggestions, the globe's candidate list) and `AlertDialog`. Content there uses `OnSystemGlass { … }` (`GlobeHopTheme(dark = false)`). A new menu, popup or dialog must be wrapped the same way, or its text turns light on light glass.
+    - **PICO's own glass** can't be darkened for Menus and `AlertDialog`. The `SpatialPopup` lists (the suggestions, the globe's candidate list) stay on it too, though SpatialPopup could turn it off (`disableMaterialBackground`). Content there uses `OnSystemGlass { … }` (`GlobeHopTheme(dark = false)`). A new menu, popup or dialog must be wrapped the same way, or its text turns light on light glass.
     - **The verifier** reports exactly one error for this: R1b at `GlobeHopTheme.kt`, the scheme override, which is the human's exception. Any other finding is a real one.
   - **The brand colors (D33, 2026-10-29).** Since D33 those accents are the Uay Balam brand colors (docs/ui/14_brand_colors.png).
     - **The palette:** `jaguarCobalt` `#094BAB`, `eyeIndigo` `#1D3E8E`, `cobaltLight` `#5A98F2`, `bone` `#FFFFFF`, and `ink` `#000000` for the toast's text.

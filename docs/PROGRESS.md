@@ -2041,7 +2041,7 @@ After the brand colors, the human sent board 3 beside a capture of the light Tri
   - SearchWindow (manifest `materialbackground` `"0"`), Settings, fares and Trips (`enableMaterialBackground = false`) turn PICO's glass off.
   - They draw `Modifier.darkPanel()`: `panel`, `#1A1C21` at 78%, clipped to 32 dp.
   - The date panel's Augment does the same with `popupPanel`, `#22242A` at 92%.
-- **PICO's own glass.** Menus, `SpatialPopup` lists and `AlertDialog` have no glass switch, so they stay light. Their content uses `OnSystemGlass` (the native colors).
+- **PICO's own glass.** Menus and `AlertDialog` have no glass switch, so they stay light. Their content uses `OnSystemGlass` (the native colors). The `SpatialPopup` lists stay light too. That was thought to be forced, but SpatialPopup has `disableMaterialBackground` (found later the same day, "Typing and fare prices").
 - **The globe toolbar** (the human's follow-up, "fix the color scheme of the globe UI"). The system `Toolbar` does have a switch: `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)` gives it the dark tint in its own pill. A first try painted a dark pill over the glass and left a light rim. The globe volume now uses the dark theme, and its candidate list stays on PICO's glass through `OnSystemGlass`.
 - **Saved trips' prices** are `labelPrimary`, white, like the boards. In the card's trailing slot they had ListItem's dimmer trailing color.
 - **Default text color.** PicoTheme leaves `LocalContentColor` black, which only components' slots replace. A plain `Text`, such as the "Trips" header, the trip title and the fares header, drew black on the dark panels. GlobeHopTheme now provides its `labelPrimary`.
@@ -2067,3 +2067,32 @@ After the brand colors, the human sent board 3 beside a capture of the light Tri
 - [ ] The white toast shows after a Delete, with Undo.
 - [ ] Menus, the suggestion list and the candidate list are on PICO's light glass with dark text. They're readable, but they don't match the boards' dark popups.
 - [ ] The globe toolbar under the volume is dark, with the Pick segment in Bone and Cobalt.
+
+## Typing and fare prices (branch `dark-panels`, 2026-10-29)
+
+After `dark-panels` was pushed, the human sent the fares window's prices, small and gray, and asked to "fix the font on the flight results". They also reported a bug: "when trying to type an airline, I can type a single key and then it gets blocked".
+
+- **The typing bug** (in the airport fields since Phase 2).
+  - **Cause.** SpatialPopup is focusable by default: `javap` of 6.1.9's `SpatialPopupDefaults` gives `PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = false)`. So once the first letter's suggestions showed, the popup's window took the key focus from the field, and the keyboard's later keys went to the popup.
+  - **Why the emulator runs missed it.** DBG `type` sets the query without the keyboard.
+  - **The fix.**
+    - The suggestion list passes `PopupProperties(focusable = false, clippingEnabled = false)`. A tap outside it still closes it.
+    - The popup's own dismissal (`onSuggestionsDismissed`) now only hides the list while the field keeps the focus, and the typed text stays. That covers the headset keyboard, which sits outside the popup. Otherwise the field would show its airport again, and the next key would land after "Tijuana (TIJ)".
+    - A field that loses the focus with no list showing shows its airport again. A showing list stays, so a pinch on one of its rows still chooses it.
+- **Reproduced and checked on the emulator** with real key events. The new debug-only DBG `field_focus from|to` focuses a field, with the globe closed: while the globe is open, its toolbar's window has the key focus (CLAUDE.md, Commands).
+  - **Before:** after `input text t`, the focus moved to the popup's window (`dumpsys window`), and "i" and "j" logged nothing.
+  - **After:** `t`, `ti` and `tij` each logged `suggestions`, and the focus stayed on SearchWindow. Enter then chose TIJ (`airport_selected source=search`).
+- **The fare prices.** Each row's price is `titleSmall` in `labelPrimary`, white and SemiBold, like the PickFlights board (Inter 600 20/26) and the saved trips' cards. In the ListItem's trailing slot it had the slot's smaller, dimmer text.
+- **Found in passing.** SpatialPopup has `disableMaterialBackground` (knowledge base `spatial-ui_spatial-window-related_spatialpopup.md`), so the suggestion and candidate lists could be dark like the boards. They're unchanged. CLAUDE.md said SpatialPopup had no glass switch; it's corrected.
+
+### Evidence (emulator, `docs/evidence/dark-panels/`)
+- `12_typing.png`: "tij" typed in From with real key events, and the list (TIJ, RTI) open under it.
+- `13_fare_prices.png`: the fares window (fake fares, DBG `fares_spot below`) with white SemiBold prices.
+- **Setup:** the human's `files/` and `shared_prefs/` were backed up first, restored after, and compared byte for byte. No SerpApi searches were spent.
+- **Checks:** `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 349 tests, 0 lint errors and the same 48 warnings. The verifier still reports only D34's R1b at `GlobeHopTheme.kt`.
+
+### Human checklist
+- [ ] On the headset, type a whole airport name in From and in To. Every letter lands, and the list updates as you type.
+- [ ] Pinching a key on the keyboard doesn't close the list for good: the next letter brings it back, with your text kept.
+- [ ] Pinching a row in the list chooses that airport.
+- [ ] The fares window's prices read white and bold, like the saved trips' prices.

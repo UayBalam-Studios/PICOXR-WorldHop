@@ -195,7 +195,8 @@ private fun failureRes(failure: FareFailure): Int =
 /**
  * One itinerary: its logo, "Volaris · Nonstop", "8:05 AM – 2:40 PM · 3 h 35 m" over its flight numbers in DM Mono (D3),
  * then "$142" and Save (UI-31); a click on the row opens the flight. The flight numbers tell apart look-alike
- * itineraries, which Google lists separately when only a connecting flight differs.
+ * itineraries, which Google lists separately when only a connecting flight differs. The price is set like the
+ * mockups' (PickFlights, a trip card): the title role in the primary label, not the ListItem's dim trailing text.
  */
 @Composable
 private fun FareRow(
@@ -234,7 +235,13 @@ private fun FareRow(
         leadingContent = { FareLogo(option.logoUrl, logos) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
-                option.price?.let { Text(text = FareFormat.money(it, currency, locale)) }
+                option.price?.let {
+                    Text(
+                        text = FareFormat.money(it, currency, locale),
+                        style = PicoTheme.typography.titleSmall,
+                        color = PicoTheme.colorScheme.labelPrimary,
+                    )
+                }
                 SaveButton(saved, onSave)
             }
         },
