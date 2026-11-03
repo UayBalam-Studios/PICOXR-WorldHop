@@ -2096,3 +2096,14 @@ After `dark-panels` was pushed, the human sent the fares window's prices, small 
 - [ ] Pinching a key on the keyboard doesn't close the list for good: the next letter brings it back, with your text kept.
 - [ ] Pinching a row in the list chooses that airport.
 - [ ] The fares window's prices read white and bold, like the saved trips' prices.
+
+## About's summary scrolls (branch `about-scroll`, 2026-11-03)
+
+The human asked to "allow scrolling on the wikivoyage text", then to use the spare space under When you land, then for a fade that shows there's more.
+- **Scroll.** About's summary sits in a box about six lines tall (`UiConfig.ABOUT_SUMMARY_MAX_HEIGHT`, 168 dp) with a vertical scroll and a `ScrollIndicator`. It was cut at 4 lines with an ellipsis; `DestinationConfig.ABOUT_MAX_LINES` is gone. The right column still scrolls, and a drag on the summary scrolls the summary first.
+- **Fade.** `ui/theme/fadingEdges` fades the top edge while the text can scroll back and the bottom while it can scroll on, over `ABOUT_SUMMARY_FADE` (28 dp). It's an alpha mask (`BlendMode.DstIn` over an offscreen layer), so it fades the text itself, not a painted band. A summary that fits has no fade.
+- **Evidence** (`docs/evidence/dark-panels/`): `15_about_scroll.png` (six lines beside the Flights card and Notes) and `16_about_fade.png` (the last line fading). The emulator can't drag, so the scroll and the top fade are headset checks.
+- **Checks:** builds, unit tests, 0 lint errors (the same 48 warnings), and the verifier's only error is D34's R1b.
+
+### Human checklist
+- [ ] On the headset, a drag on a long summary scrolls it, and the top edge fades once it's scrolled.

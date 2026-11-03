@@ -92,6 +92,13 @@ object UiConfig {
     val PLACE_CARD_PADDING_V = 14.dp
     val PLACE_CARD_LINE_GAP = 2.dp
 
+    /** About's summary: about six lines show, filling the right column beside When you land; a longer one scrolls. */
+    val ABOUT_SUMMARY_MAX_HEIGHT = 168.dp
+    val SCROLL_INDICATOR_GAP = 12.dp
+
+    /** How far the summary's edge fades while there's more of it above or below. */
+    val ABOUT_SUMMARY_FADE = 28.dp
+
     /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
     val TRIPS_PILL_ICON = 22.dp
     val TRIPS_PILL_START = 18.dp

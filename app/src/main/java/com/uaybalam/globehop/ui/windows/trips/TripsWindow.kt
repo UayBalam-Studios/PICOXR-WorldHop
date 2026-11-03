@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +68,7 @@ import com.pico.spatial.ui.design.SegmentControl
 import com.pico.spatial.ui.design.SegmentControlColors
 import com.pico.spatial.ui.design.SegmentControlDefaults
 import com.pico.spatial.ui.design.SegmentItem
+import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.VerticalDivider
@@ -79,7 +82,6 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.AirportsState
-import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.destination.About
 import com.uaybalam.globehop.core.destination.FromAirport
@@ -113,6 +115,7 @@ import com.uaybalam.globehop.ui.windows.fares.flightNumbers
 import com.uaybalam.globehop.ui.windows.search.ToolIcon
 import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
+import com.uaybalam.globehop.ui.theme.fadingEdges
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
@@ -678,6 +681,28 @@ private fun RowScope.Segment(selected: Boolean, label: String, width: Dp, colors
 }
 
 /**
+ * Wikivoyage's summary in a box about six lines tall that scrolls when the summary is longer (the human's request,
+ * 2026-11-03; it was cut at four lines with an ellipsis). The column around it scrolls too: a drag on the summary
+ * scrolls the summary first. While there's more above or below, that edge fades out, so the text shows it scrolls.
+ */
+@Composable
+private fun AboutSummary(text: String) {
+    val scroll = rememberScrollState()
+    Box(modifier = Modifier.fillMaxWidth().heightIn(max = UiConfig.ABOUT_SUMMARY_MAX_HEIGHT)) {
+        Text(
+            text = text,
+            style = PicoTheme.typography.bodyLargeMultiline,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .fadingEdges(scroll, UiConfig.ABOUT_SUMMARY_FADE)
+                    .verticalScroll(scroll)
+                    .padding(end = UiConfig.SCROLL_INDICATOR_GAP),
+        )
+        ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
+    }
+}
+
+/**
  * The About card (UI-38): the city photo from the fares search, the name and country, and Wikivoyage's summary with its
  * credit. A progress indicator shows while About loads; without a summary the card has the photo and name, and with
  * neither there's no card.
@@ -705,12 +730,7 @@ private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationStat
                 country?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary) }
             }
             if (about != null) {
-                Text(
-                    text = about.extract,
-                    style = PicoTheme.typography.bodyLargeMultiline,
-                    maxLines = DestinationConfig.ABOUT_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AboutSummary(about.extract)
                 Text(
                     text = about.attribution ?: stringResource(R.string.about_attribution),
                     style = PicoTheme.typography.bodySmall,

@@ -19,9 +19,6 @@ object DestinationConfig {
     const val DESTINATION_TTL_DAYS = 30L
     const val DESTINATION_DIR = "destinations"
 
-    /** About's summary shows at most this many lines. */
-    const val ABOUT_MAX_LINES = 4
-
     /** Wikivoyage editions asked in the device's language; any other language asks English. */
     val WIKIVOYAGE_LANGUAGES = setOf("en", "es", "de", "fr", "it", "pt", "nl", "pl", "ru", "zh", "ja", "sv", "fi")
     const val WIKIVOYAGE_FALLBACK = "en"
