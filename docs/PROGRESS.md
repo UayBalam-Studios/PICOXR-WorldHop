@@ -2107,3 +2107,92 @@ The human asked to "allow scrolling on the wikivoyage text", then to use the spa
 
 ### Human checklist
 - [ ] On the headset, a drag on a long summary scrolls it, and the top edge fades once it's scrolled.
+
+## Dynamic place categories (branch `place-categories`, 2026-11-04)
+
+The human: "Beaches and Tours almost never show any results. So the categories need to be dynamic and we should only support a set list of categories. If the list of things to do doesn't have a category we don't show it." Asked about the set and the look, they chose:
+- **the broad set** (Food, Museums, Landmarks, Parks, Beaches, Tours, Shopping, Nightlife, Entertainment, Hotels, Transit);
+- **"Keep the segment control"**: text segments, All first, at the end of the tab row.
+
+#### D35. Things to do offers only the categories its places are in (2026-11-04)
+- **The catalog** is `core/destination/PlaceCategory`, in that order, each with a `CategoryRule` in `DestinationConfig`.
+  - Ids match as substrings, tokens as a whole `_`-separated word, and excludes veto an id.
+  - Where a substring caught the wrong ids, the word became a token: "convent" is in "convention_center", "market" in "marketing_agency" and "mall" in "small_engine_repair".
+- **A place is in each category it matches,** with two refinements found on the cached live answers:
+  - **Amenities.** Food, Shopping and Nightlife count only for a place in no other category. Edinburgh's Dynamic Earth lists a cafe and a gift shop beside "science_museum", and Tuxtla's jade museum a jewelry store; both are only Museums. A brewery with live music stays Food and Nightlife.
+  - **Excludes.** Landmarks exclude museums ("archaeological_museum"), and Entertainment excludes suppliers (a shark dive's "amusement_ride_supplier").
+- **Ranking.** `PlaceCategory.ranked(places)` drops empty categories and puts the most places first; ties keep the catalog order.
+- **The filter** (`ui/windows/trips/PlaceFilters`) shows All, then as many ranked categories as fit beside the tabs; the ones left out have the fewest places. With no category there's no filter.
+  - A chosen category the trip doesn't offer shows as All. So the "Nothing in this list for that filter." notice is gone.
+  - The filter still starts at All each time the window opens.
+- **Still one search per destination,** with no change to the stored files. Categories come from the stored type ids, so cached destinations get them without loading again.
+- **New EVT** `places_categories iata ranked shown`. DBG `places_filter` takes `all` and the 11 codes.
+
+#### Findings
+- **SegmentControl shares its width equally** among its items, whatever their own widths (CLAUDE.md said "share", but not that it ignores the item widths).
+  - The first build sized each segment to its label, and TGZ's "Museums" was clipped to "Muse" while "All" had room to spare.
+  - Every filter segment now takes the widest shown label's width plus 18 dp a side, and the fitting counts with that width.
+- **A photo bug from Part 2.** TripsWindow's `Photo` used `produceState(cached(url), url)` and loaded only while its value was empty. `produceState` keeps one state across url changes, so a grid cell that got another place kept the last photo: Edinburgh's castle stayed on LAX's cards after switching trips. A filter moves places between cells all the time. The state is now keyed by the url (`remember(url)` and `LaunchedEffect(url)`); About's banner uses the same composable.
+- **What the cached live destinations offer now:**
+  - **TGZ:** Parks 6, Museums 5. It had no beaches, food or tours, and Part 2's filter showed none.
+  - **SJD:** Tours 6, Landmarks 2, Parks 2, Museums 1.
+  - **EDI:** Museums 5, Parks 4, Landmarks 2.
+  - **LAX:** Entertainment 5, Parks 4, Museums 2, Food 1, Shopping 1. Shopping doesn't fit beside the tabs at Entertainment's width.
+
+  `LiveCategoriesTest` keeps all four.
+
+#### Done
+- **`:core`.**
+  - `PlaceCategory` (11 entries, `of`, `fromCode`, `ranked`), `CategoryRule`, `RankedCategory`, `PlaceFilter` (now a class over a category) and `Place.categories`.
+  - DestinationConfig's 11 rules replace BEACH_IDS, FOOD_IDS, FOOD_TOKENS and TOUR_IDS.
+- **App.**
+  - `PlaceFilters.kt`: `rememberPlaceFilterRow`, which measures the labels in `SegmentControlDefaults.Small.textStyle()`; `fittingCount`; and the labels.
+  - **TripsWindow:**
+    - `BoxWithConstraints` around the tab row and the body;
+    - the tab row's dynamic filter;
+    - `Segments` takes the segments' widths;
+    - `Segment` takes a content padding and a text style;
+    - the empty-filter notice removed;
+    - the `Photo` fix.
+  - `TripsViewModel.onCategoriesShown`.
+  - The 8 new strings, without `places_empty_filter`.
+  - UiConfig: `PLACE_FILTER_PADDING_H` and `TRIPS_FILTER_GAP` replace `PLACE_FILTER_WIDTH`.
+- **The fake and the fixtures.** Flora Farms is a farm restaurant and a gift shop, so the fake ranks Beaches 2, then Food, Museums, Landmarks, Tours and Shopping.
+- **Tests.**
+  - New:
+    - PlaceCategoryTest: one type per category, the traps, places in several categories, amenities and codes;
+    - PlaceFilterTest: the fake's ranking and codes;
+    - LiveCategoriesTest: TGZ, EDI, LAX and SJD;
+    - PlaceFiltersTest: `fittingCount`.
+  - Changed: SerpApiPlacesTest checks the live answer's categories and its ranking.
+- **Docs.**
+  - CLAUDE.md: the tab row, Categories, the EVT, DBG, the SegmentControl note and the photo note.
+  - docs/ui/README.md: board 13.
+
+### Evidence (emulator, `docs/evidence/place-categories/`)
+- **Setup.**
+  - The human's `files/` (trip, recents, saved trips, the four cached destinations) and both preference files were backed up. They were put back after the run and compared byte for byte.
+  - No SerpApi search was spent: the live destinations came from the disk cache, and the seeds' CUN and PVR weren't opened.
+- **Captures** (DBG `trips_spot default` turns the window's right side toward the camera; each `*_filter.png` is a zoom on the filter row):
+  - `01_tgz.png`, `01_tgz_filter.png`: All | Parks | Museums.
+  - `02_lax.png`, `02_lax_filter.png`: All | Entertainment | Parks | Museums | Food.
+  - `03_edi.png`, `03_edi_filter.png`: All | Museums | Parks | Landmarks.
+  - `04_lax_parks.png`: Parks chosen, with the parks' cards and their own photos.
+  - `05_lax_shopping_not_shown.png`: `places_filter shopping`, which LAX doesn't show, keeps All and every card.
+  - `06_sjd_live.png`, `06_sjd_live_filter.png`: SJD's cached live places, All | Tours | Landmarks | Parks | Museums.
+  - `07_sjd_fake.png`, `07_sjd_fake_filter.png`: the fake, All | Beaches | Food | Museums | Landmarks | Tours, with Shopping left out.
+  - `08_fake_museums.png`: Museums chosen, `count=1`.
+- **Logs:**
+  - `01_05_run.txt`: the live destinations' and filters' EVTs.
+  - `events.txt`: the seeded and fake steps.
+  - `99_errors.txt`: no app error and an empty crash buffer. The key appears in no log.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test` passed: 363 tests in 65 classes.
+  - A fresh `:app:lintDebug` had 0 errors and the same 48 warnings, none in the changed files.
+  - The verifier, with the brand and panel tokens, reports only D34's R1b at `GlobeHopTheme.kt`.
+
+### Human checklist
+- [ ] **On the headset,** the filter beside the tabs reads well: All, then the trip's categories, all at one width.
+- [ ] **Pinching a category** filters the grid; pinching All shows everything again.
+- [ ] **The categories make sense** for your trips (TGZ: Parks and Museums). Say if a category is missing, or if a place lands in the wrong one.
+- [ ] **Each card shows its own photo** after switching trips and filters.

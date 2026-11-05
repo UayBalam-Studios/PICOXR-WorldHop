@@ -18,7 +18,7 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `10_settings.png` | Settings — top | SettingsWindow (720×760) at the top of its scroll: provider, Globe switches, Label size, Distance | UI-09, FR-20, SP-03 | 3 (placeholder in 1) |
 | `11_settings_end.png` | Settings — end of scroll | Clear recent searches armed ("Tap again to clear"), and About with the credits | UI-09, FR-20, PRIV-03 | 3 |
 | `12_trips_saved.png` | 3 · Save turns the window into Trips, new trip selected | The Trips window (1440×860): the sidebar with 4 saved trips, the new TIJ → SJD selected and tagged New, each with its price line. Tijuana → Los Cabos's Overview has Book and More, the Flights card, Notes, About Los Cabos and When you land, and "Trip saved at $214" with Undo | D30, SP-20, UI-30 to UI-36, FR-30 to FR-39 (About: D31) | Saved trips Part 1 (About and tabs: Part 2) |
-| `13_trips_things.png` | 4 · Trips window — Things to do | The same window on Things to do: the All, Beaches, Food and Tours filters and six place cards with photos, kinds, distances and ratings | D31, UI-37, UI-40, FR-43 | Saved trips Part 2 |
+| `13_trips_things.png` | 4 · Trips window — Things to do | The same window on Things to do: the All, Beaches, Food and Tours filters (in the app, the trip's own categories) and six place cards with photos, kinds, distances and ratings | D31, UI-37, UI-40, FR-43 | Saved trips Part 2 |
 | `14_brand_colors.png` | Brand colors — from the Uay Balam logo | The studio logo, the four brand colors with their uses and contrast, and a strip of them in use: Search flights, the Pick control, a selected trip card, a switch and a date range | D3, D33 | Brand colors |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
@@ -82,7 +82,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **Things to do** shows Google Maps' places for "Things to do" near the airport, so the real list differs from board 4's six. The kind is Google's ("Tourist attraction"), without board 4's town ("Landmark · Cabo San Lucas"). The rating line adds the review count, "★ 4.8 (21,034)".
   - **Each card line is one line** (ellipsized), so a row's cards line up; board 4's Flora Farms wraps.
   - **The credit line** adds "through SerpApi". Board 4's "See all 40" isn't built.
-  - **The filters' segments** are 96 dp each, so the control is wider than board 4's.
+  - **The filters come from the places** (2026-11-04). Board 4's fixed All, Beaches, Food and Tours became All, then the categories the trip's places are in, from Food, Museums, Landmarks, Parks, Beaches, Tours, Shopping, Nightlife, Entertainment, Hotels and Transit. The one with the most places comes first, and only as many as fit beside the tabs are shown. All the segments share the widest label's width, where board 4 sizes each to its label: SegmentControl shares its width equally.
   - **Cards aren't clickable** in this pass.
 
 ## `mockups/`

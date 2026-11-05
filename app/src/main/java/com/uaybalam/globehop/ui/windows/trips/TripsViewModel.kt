@@ -5,7 +5,9 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.destination.PlaceCategory
 import com.uaybalam.globehop.core.destination.PlaceFilter
+import com.uaybalam.globehop.core.destination.RankedCategory
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.data.destination.PhotoLoader
@@ -63,6 +65,9 @@ class TripsViewModel(private val app: AppContainer) {
 
     private val _filter = MutableStateFlow(PlaceFilter.ALL)
     val filter: StateFlow<PlaceFilter> = _filter.asStateFlow()
+
+    /** The last `places_categories`, so each change logs once. */
+    private var categoriesLogged: Triple<String, List<RankedCategory>, List<PlaceCategory>>? = null
 
     private val _menuOpen = MutableStateFlow(false)
     val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
@@ -180,11 +185,30 @@ class TripsViewModel(private val app: AppContainer) {
     /** UI-37's tabs. */
     fun onTab(tab: TripsTab) = app.tripsSession.selectTab(tab)
 
-    /** UI-40's filters: `places_filter value count`, the count being the selected trip's places the filter shows. */
+    /**
+     * UI-40's filters: `places_filter value count`, the count being the selected trip's places the filter shows. A
+     * category the trip's filter doesn't offer (DBG `places_filter`) shows as All.
+     */
     fun onFilter(filter: PlaceFilter) {
         _filter.value = filter
         val places = selected()?.let { destinations.value[destinationKey(it)]?.places }.orEmpty()
         GhLog.evt("places_filter", "value" to filter.code, "count" to filter.apply(places).size)
+    }
+
+    /**
+     * Things to do's filter for the trip that shows (UI-40): `places_categories iata ranked shown`, once per change.
+     * [ranked] has every category the trip's places are in, with how many; [shown], the ones that fit beside the tabs.
+     */
+    fun onCategoriesShown(iata: String, ranked: List<RankedCategory>, shown: List<PlaceCategory>) {
+        val logged = Triple(iata, ranked, shown)
+        if (logged == categoriesLogged) return
+        categoriesLogged = logged
+        GhLog.evt(
+            "places_categories",
+            "iata" to iata,
+            "ranked" to ranked.joinToString(",") { "${it.category.code}:${it.count}" }.ifEmpty { null },
+            "shown" to shown.joinToString(",") { it.code }.ifEmpty { null },
+        )
     }
 
     fun destinationKey(trip: SavedTrip): DestinationKey = app.destinations.key(trip)

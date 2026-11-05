@@ -227,10 +227,19 @@
          PLACES_MAX_KM. -->
     <string name="tab_overview">Overview</string>
     <string name="tab_things">Things to do</string>
+    <!-- Things to do's categories (the human's set, 2026-11-04): the filter offers those the trip's places are in. -->
     <string name="filter_all">All</string>
-    <string name="filter_beaches">Beaches</string>
     <string name="filter_food">Food</string>
+    <string name="filter_museums">Museums</string>
+    <string name="filter_landmarks">Landmarks</string>
+    <string name="filter_parks">Parks</string>
+    <string name="filter_beaches">Beaches</string>
     <string name="filter_tours">Tours</string>
+    <string name="filter_shopping">Shopping</string>
+    <string name="filter_nightlife">Nightlife</string>
+    <string name="filter_entertainment">Entertainment</string>
+    <string name="filter_hotels">Hotels</string>
+    <string name="filter_transit">Transit</string>
     <!-- Sent to SerpApi as the places search (FR-43): a translation changes the search. -->
     <string name="places_query">Things to do</string>
     <string name="about_attribution">From Wikivoyage · CC BY-SA 4.0</string>
@@ -242,7 +251,6 @@
     <string name="places_footer">Distances from %1$s · places, photos and ratings from Google Maps, through SerpApi</string>
     <string name="places_failed">Couldn\'t load places. They\'ll load the next time you open this trip.</string>
     <string name="places_off">Places use GlobeHop\'s fares service, which is off in this build.</string>
-    <string name="places_empty_filter">Nothing in this list for that filter.</string>
     <string name="places_none">No places found near %1$s.</string>
     <string name="credit_guides">Travel guides: Wikivoyage (CC BY-SA 4.0)</string>
     <string name="credit_places">Places, photos and ratings: Google Maps, through SerpApi</string>

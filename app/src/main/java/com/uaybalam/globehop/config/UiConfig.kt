@@ -78,11 +78,13 @@ object UiConfig {
 
     /**
      * Destination details (D31, UI-37 to UI-40; docs/ui/13): the tab row under the header, with Things to do's filters at
-     * its end, About's banner, and the places grid. A filter segment fits "Beaches" in labelLarge.
+     * its end, About's banner, and the places grid. Every filter segment is as wide as the widest shown label plus
+     * PLACE_FILTER_PADDING_H a side (the board's `padding: 0 18px`), and the filter keeps TRIPS_FILTER_GAP from the tabs.
      */
     val TRIPS_TAB_ROW_TOP = 18.dp
     val TRIPS_TAB_WIDTH = 156.dp
-    val PLACE_FILTER_WIDTH = 96.dp
+    val PLACE_FILTER_PADDING_H = 18.dp
+    val TRIPS_FILTER_GAP = 16.dp
     val TRIPS_BANNER_HEIGHT = 132.dp
     val PLACE_IMAGE_HEIGHT = 156.dp
     const val PLACE_COLUMNS = 3
