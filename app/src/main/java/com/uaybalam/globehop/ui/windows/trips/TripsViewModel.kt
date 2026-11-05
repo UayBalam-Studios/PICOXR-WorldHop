@@ -5,6 +5,7 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.destination.PlaceCategory
 import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.destination.RankedCategory
@@ -42,8 +43,8 @@ import kotlinx.coroutines.launch
  * The note is saved NOTE_SAVE_DELAY_MS after the last keystroke, and at once when another trip is selected or the
  * window goes (FR-36). The selected trip's destination loads as it shows (D31): About at once, the places on Things
  * to do, whose filter starts at All each time the window opens. DBG `trip_select`, `trip_note`, `trip_refresh`,
- * `trip_delete`, `trip_undo`, `trip_book`, `trip_tab` and `places_filter` arrive here like UI intents (TECH-03). Main
- * thread.
+ * `trip_delete`, `trip_undo`, `trip_book`, `trip_tab`, `places_filter` and `place_open` arrive here like UI intents
+ * (TECH-03). Main thread.
  */
 class TripsViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -144,6 +145,13 @@ class TripsViewModel(private val app: AppContainer) {
     /** Book (FR-39): the saved flight on Google Flights. */
     fun onBook(context: Context) {
         selected()?.let { app.searchCoordinator.bookSaved(context, it) }
+    }
+
+    /** A Things to do card (D36): the place on Google Maps in the browser. */
+    fun onOpenPlace(context: Context, place: Place) {
+        val trip = selected() ?: return
+        val places = destinations.value[destinationKey(trip)]?.places.orEmpty()
+        app.searchCoordinator.openPlace(context, trip.query.link.to, place, places.indexOf(place) + 1)
     }
 
     fun canBook(trip: SavedTrip): Boolean = !app.searchCoordinator.datesPassed(trip)
@@ -260,8 +268,13 @@ class TripsViewModel(private val app: AppContainer) {
             "trip_book" -> onBook(app.containers.context())
             "trip_tab" -> TripsTab.entries.firstOrNull { it.code == arg }?.let(::onTab)
             "places_filter" -> PlaceFilter.of(arg)?.let(::onFilter)
+            // `place_open N` opens the trip's Nth place, in the API's order as All shows them.
+            "place_open" -> arg?.toIntOrNull()?.let(::placeAt)?.let { onOpenPlace(app.containers.context(), it) }
         }
     }
+
+    /** The selected trip's place [n], 1-based, or null. */
+    private fun placeAt(n: Int): Place? = selected()?.let { destinations.value[destinationKey(it)]?.places?.getOrNull(n - 1) }
 
     private companion object {
         const val SOURCE_TAP = "tap"

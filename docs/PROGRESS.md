@@ -2196,3 +2196,49 @@ The human: "Beaches and Tours almost never show any results. So the categories n
 - [ ] **Pinching a category** filters the grid; pinching All shows everything again.
 - [ ] **The categories make sense** for your trips (TGZ: Parks and Museums). Say if a category is missing, or if a place lands in the wrong one.
 - [ ] **Each card shows its own photo** after switching trips and filters.
+
+## Things to do opens Google Maps (branch `place-categories`, 2026-11-04)
+
+The human: "In the same place-categories branch I want the things to do elements to be clickable. Once they're clicked they'll open a browser window with google maps."
+
+#### D36. A place card opens the place on Google Maps (2026-11-04)
+- **The whole card is a button.** It has PICO's hover highlight (`spatialHoverEffect()`, since the card is the app's own composable) and the link-out arrow at the end of its name, as on Book.
+- **The link** (`core/links/GoogleMapsPlace`) is Google's Maps URLs search action, which needs no key: `https://www.google.com/maps/search/?api=1&query=<name>&query_place_id=<place id>`.
+  - Every live place has Google's `place_id`; all 48 cached for TGZ, SJD, EDI and LAX do.
+  - Without an id (the debug fake's places) it opens at `<lat>,<lon>`, else searches for the name.
+  - `place_opened link` says which: `place`, `location` or `name`.
+- **Opening** goes through `SearchCoordinator.openPlace` and `opener()`, as Book does. When no app takes the link, the bar's Copy link dialog shows.
+- **D-03 still holds.** The link opens google.com/maps in the browser, like the Google Flights links. The app requests and draws nothing from Google Maps.
+- **The privacy text** now reads "Flights, booking and places open on third-party websites".
+- **New EVT** `place_opened iata index link ok handler reason`, and DBG `place_open <n>`.
+
+#### Done
+- **`:core`:** `GoogleMapsPlace` and `MapsLink`, `LinkConfig.GOOGLE_MAPS_SEARCH_BASE`, and GoogleMapsPlaceTest (4 tests: a live place by id, a fake by coordinates, by name, encoding).
+- **App:**
+  - `SearchCoordinator.openPlace`;
+  - `TripsViewModel.onOpenPlace` and DBG `place_open`, which is in DebugHooksImpl's command list;
+  - `PlaceCard`, clickable with the hover effect and the arrow, with `ThingsToDo` taking `onOpen`;
+  - the strings `place_open` ("Open on Google Maps") and `about_privacy`.
+- **Docs:** CLAUDE.md (Things to do, the EVT, DBG, the network rule, the D-03 note) and docs/ui/README.md (board 4's cards).
+
+### Evidence (emulator, `docs/evidence/place-maps/`)
+- **Setup.** The human's `files/` and both preference files were backed up, then restored and compared byte for byte; `link_opener` is back to `real`. No SerpApi search was spent: TGZ came from the disk cache.
+- **The exact links** (DBG `link_opener fake`, TGZ):
+  - `place_open 1` → `link_captured url=https://www.google.com/maps/search/?api=1&query=Museo+del+%C3%81mbar&query_place_id=ChIJO5YoIRRF7YURN-jBXKjXR34`, then `place_opened iata=TGZ index=1 link=place ok=true handler=fake`.
+  - `place_open 5` → El Arcotete with its place id.
+- **The browser** (`link_opener real`):
+  - `place_open 2` → `place_opened iata=TGZ index=2 link=place ok=true handler=com.picoxr.browser`, with PICO Browser's window in focus.
+  - `02_browser.png` and `02_browser_address.png` show its address bar with the `…place_id=ChIJCVZucPHY7IU…` link. The rest of the window was out of the camera's view. The browser was closed afterwards.
+- **The cards:** `01_cards.png` and `01_cards_arrow.png`, with the arrow at the end of each card's name.
+- **Logs:**
+  - `events.txt`: the run's EVTs.
+  - `99_errors.txt`: only the system's startup lines, no GlobeHop exception, and an empty crash buffer. The key appears in no log.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test` passed: 367 tests in 66 classes.
+  - A fresh `:app:lintDebug` had 0 errors and the same 48 warnings, none in the changed files.
+  - The verifier reports only D34's R1b.
+
+### Human checklist
+- [ ] **On the headset,** a pinch on a place card opens that place on Google Maps in PICO Browser.
+- [ ] **The card highlights on hover,** and the arrow reads as "opens outside".
+- [ ] **Google Maps loads the place** (its name, photos and reviews) in PICO Browser, not just a search.

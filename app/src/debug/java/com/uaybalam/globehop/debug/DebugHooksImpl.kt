@@ -430,15 +430,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
          * plus the debug additions `field_focus`, `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`,
-         * and the saved trips' (D30, D31): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and TripsViewModel's
-         * `trip_*` and `places_filter`.
+         * and the saved trips' (D30, D31, D36): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and TripsViewModel's
+         * `trip_*`, `places_filter` and `place_open`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
-                "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter",
+                "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

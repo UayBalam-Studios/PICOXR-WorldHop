@@ -4,7 +4,9 @@ import android.content.Context
 import com.uaybalam.globehop.core.links.FlightLinkBuilder
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.links.GoogleFlightsItinerary
+import com.uaybalam.globehop.core.links.GoogleMapsPlace
 import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.links.LinkQuery
 import com.uaybalam.globehop.core.saved.PriceCheck
 import com.uaybalam.globehop.core.saved.SavedTrip
@@ -224,6 +226,25 @@ class SearchCoordinator(
             "saved_trip_booked",
             "id" to saved.id,
             "link" to if (itinerary != null) LINK_FLIGHT else LINK_SEARCH,
+            "ok" to result.ok,
+            "handler" to result.handler,
+            "reason" to result.reason,
+        )
+        if (!result.ok) _failedUrl.value = url
+    }
+
+    /**
+     * A Things to do card (D36): the place on Google Maps in the browser, by its place id when it has one. [index] is
+     * its 1-based place in [iata]'s list. When no app takes the link, the bar's dialog offers to copy it, as for Book.
+     */
+    fun openPlace(context: Context, iata: String, place: Place, index: Int) {
+        val url = GoogleMapsPlace.url(place)
+        val result = opener().open(context, url)
+        GhLog.evt(
+            "place_opened",
+            "iata" to iata,
+            "index" to index,
+            "link" to GoogleMapsPlace.kind(place).code,
             "ok" to result.ok,
             "handler" to result.handler,
             "reason" to result.reason,

@@ -83,7 +83,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **Each card line is one line** (ellipsized), so a row's cards line up; board 4's Flora Farms wraps.
   - **The credit line** adds "through SerpApi". Board 4's "See all 40" isn't built.
   - **The filters come from the places** (2026-11-04). Board 4's fixed All, Beaches, Food and Tours became All, then the categories the trip's places are in, from Food, Museums, Landmarks, Parks, Beaches, Tours, Shopping, Nightlife, Entertainment, Hotels and Transit. The one with the most places comes first, and only as many as fit beside the tabs are shown. All the segments share the widest label's width, where board 4 sizes each to its label: SegmentControl shares its width equally.
-  - **Cards aren't clickable** in this pass.
+  - **A card opens the place on Google Maps** in the browser (D36). Board 4 doesn't say what a card does. The app's cards add the link-out arrow at the end of the name, as on Book, and PICO's hover highlight.
 
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).

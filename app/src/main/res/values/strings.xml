@@ -89,7 +89,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation</string>
-    <string name="about_privacy">When you search, GlobeHop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. All of it is kept on this device. Flights and booking open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">When you search, GlobeHop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. All of it is kept on this device. Flights, booking and places open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. GlobeHop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -248,6 +248,8 @@
     <string name="place_meta">%1$s · %2$s</string>
     <string name="place_rating">★ %1$s (%2$s)</string>
     <string name="place_rating_only">★ %1$s</string>
+    <!-- A Things to do card's click label (D36): the card opens the place on Google Maps in the browser. -->
+    <string name="place_open">Open on Google Maps</string>
     <string name="places_footer">Distances from %1$s · places, photos and ratings from Google Maps, through SerpApi</string>
     <string name="places_failed">Couldn\'t load places. They\'ll load the next time you open this trip.</string>
     <string name="places_off">Places use GlobeHop\'s fares service, which is off in this build.</string>

@@ -269,22 +269,24 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - **Overview's right column** (it scrolls if it overflows): the About card above When you land.
     - About has the 132 dp banner, the name (the fares' city, else the article's title), the country, the summary and "From Wikivoyage · CC BY-SA 4.0". The summary sits in a box about six lines tall (`ABOUT_SUMMARY_MAX_HEIGHT`) that scrolls, with a ScrollIndicator; while there's more above or below, that edge fades out (`ui/theme/fadingEdges`, an alpha mask). A progress indicator shows while it loads; with neither a summary nor a photo there's no card.
     - When you land adds "From the airport": the article's title and its distance from the To airport, in the Settings units. It's hidden under 1 km or without coordinates.
-  - **Things to do:** a 3-column `LazyVerticalGrid` of place cards, over the credit line. Each card has a 156 dp photo, the name, "{type} · {distance}" and "★ {rating} ({reviews})", each one line, so a row's cards line up. Its states are loading, failed, no key and none found.
+  - **Things to do:** a 3-column `LazyVerticalGrid` of place cards, over the credit line. Each card has a 156 dp photo, the name, "{type} · {distance}" and "★ {rating} ({reviews})", each one line, so a row's cards line up. Its states are loading, failed, no key and none found. A card opens the place on Google Maps in the browser (D36, the human's request 2026-11-04): `core/links/GoogleMapsPlace` builds the Maps URLs search link, `https://www.google.com/maps/search/?api=1&query=<name>&query_place_id=<place id>` (every live place has Google's `place_id`), else `query=<lat>,<lon>`, else the name; `SearchCoordinator.openPlace` opens it through `opener()`, and a failure shows the bar's Copy link dialog, as for Book. The card has PICO's hover highlight (`spatialHoverEffect()`, it's the app's own composable) and the link-out arrow at the end of its name.
   - **Categories** (the human's set, 2026-11-04): Food, Museums, Landmarks, Parks, Beaches, Tours, Shopping, Nightlife, Entertainment, Hotels and Transit, in that catalog order. `PlaceCategory.of(typeIds)` gives every category one of a place's ids matches, by DestinationConfig's `CategoryRule`s: ids match as substrings, tokens as a whole `_`-separated word, and excludes veto an id ("amusement_park" isn't a park). A place can be in several (Baja Brewing is Food and Nightlife), but Food, Shopping and Nightlife are amenities: they count only for a place in no other category, so a museum with a cafe and a gift shop is a Museum (Edinburgh's Dynamic Earth). Landmarks exclude museums ("archaeological_museum"). A place that's only a `tourist_attraction` is in none, so it shows under All only. Tours match agencies and operators only. Only 1 live result in 20 had `type_ids`, so ids also come from `types` ("Boat tour agency" → `boat_tour_agency`). The stored places keep their ids, so cached destinations get the categories without loading again.
   - **Settings → About** adds `credit_guides` and `credit_places`, and `about_privacy` names the new requests (PRIV-10).
-- **`:core` additions.** `destination/`: Place (PlaceCategory, CategoryRule, RankedCategory, PlaceFilter), PhotoUrls, SerpApiPlaces, WikivoyageSummary, Destination (DestinationFreshness, FromAirport), DestinationCodec and JsonFields; and `config/DestinationConfig`. This is an addition to §5.3's packages.
+- **`:core` additions.** `destination/`: Place (PlaceCategory, CategoryRule, RankedCategory, PlaceFilter); in `links/`, GoogleMapsPlace (MapsLink, D36), PhotoUrls, SerpApiPlaces, WikivoyageSummary, Destination (DestinationFreshness, FromAirport), DestinationCodec and JsonFields; and `config/DestinationConfig`. This is an addition to §5.3's packages.
 - **EVT:**
   - `destination_requested iata lang parts`;
   - `destination_loaded iata lang about places source=disk|network|fake ms`, when a load read the file or got an answer;
   - `destination_failed iata part=about|places reason`, where reason is `http_401`, `http_429`, `http`, `timeout`, `offline`, `parse`, `api_error` or `redirect`;
   - `photo_loaded host source=network|disk ms bytes` and `photo_failed host reason`;
   - `saved_trip_tab tab=overview|things` (on every choice), `places_filter value count`, and `places_categories iata ranked shown` (the trip's categories with their counts, `tours:3,landmarks:2`, and the ones the filter shows; once per change);
+  - `place_opened iata index link=place|location|name ok handler reason` (D36), `index` 1-based in the trip's places; the URL isn't logged;
   - `store_corrupt` and `store_write_failed` with `file=destinations/<IATA>_<lang>.json`.
 - **Debug builds:**
   - DBG `destination fake|real|off|refresh` (`debug_destination action`, not persisted):
     - `fake` is `debug/FakeDestinationSource`, SJD only: a sample About for "Los Cabos" and six places. Its photos come through `debug/AssetPhotoLoader` from `asset://fake_destination/PH_place_*.jpg` (board 4's images); other URLs go to PhotoCache.
     - `refresh` drops the memory and the files.
   - DBG `trip_tab overview|things` and `places_filter all|food|museums|landmarks|parks|beaches|tours|shopping|nightlife|entertainment|hotels|transit` (TripsViewModel). A category the trip doesn't offer logs its count, and the grid stays on All.
+  - DBG `place_open <n>` (TripsViewModel, D36): the trip's nth place, in the API's order as All shows them. With DBG `link_opener fake`, `link_captured url` shows the exact link.
   - `state` adds `trip_tab destination`.
 
 **Phase 3 memory.**
@@ -518,8 +520,8 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
     - `<lang>.wikivoyage.org` (D31);
     - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31).
 
-    Settings → About's privacy text and credits say so. Flights and results open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`).
-  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28.
+    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`).
+  - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
   - Picking is lat/lon math in `:core`, never per-airport entities.

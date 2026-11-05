@@ -80,6 +80,7 @@ import com.pico.spatial.ui.design.VerticalDivider
 import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.pico.spatial.ui.design.windows.SnackbarResult
 import com.uaybalam.globehop.R
@@ -451,7 +452,18 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                             }
                         }
                     TripsTab.THINGS ->
-                        ThingsToDo(link.to, airport, destination, shown, viewModel.placesOff(), units, locale, viewModel.photos, body)
+                        ThingsToDo(
+                            iata = link.to,
+                            airport = airport,
+                            state = destination,
+                            filter = shown,
+                            placesOff = viewModel.placesOff(),
+                            units = units,
+                            locale = locale,
+                            photos = viewModel.photos,
+                            onOpen = { viewModel.onOpenPlace(context, it) },
+                            modifier = body,
+                        )
                 }
             }
         }
@@ -816,6 +828,7 @@ private fun ThingsToDo(
     units: DistanceUnit,
     locale: Locale,
     photos: PhotoLoader,
+    onOpen: (Place) -> Unit,
     modifier: Modifier,
 ) {
     val shown = filter.apply(state.places)
@@ -829,7 +842,7 @@ private fun ThingsToDo(
                         verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
                         horizontalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
                     ) {
-                        items(shown) { place -> PlaceCard(place, airport, units, locale, photos) }
+                        items(shown) { place -> PlaceCard(place, airport, units, locale, photos) { onOpen(place) } }
                     }
                 state.placesLoaded -> Notice(stringResource(R.string.places_none, iata))
                 placesOff -> Notice(stringResource(R.string.places_off))
@@ -855,16 +868,27 @@ private fun Notice(text: String) {
 }
 
 /**
- * One place (UI-40): its photo, its name, its kind and distance from the airport, and its rating. Every line keeps its
- * height, so a row's cards line up. Cards aren't clickable in this pass.
+ * One place (UI-40): its photo, its name with the link-out arrow, its kind and distance from the airport, and its
+ * rating. Every line keeps its height, so a row's cards line up. The card opens the place on Google Maps (D36), with
+ * PICO's hover highlight.
  */
 @Composable
-private fun PlaceCard(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale, photos: PhotoLoader) {
+private fun PlaceCard(
+    place: Place,
+    airport: Airport?,
+    units: DistanceUnit,
+    locale: Locale,
+    photos: PhotoLoader,
+    onOpen: () -> Unit,
+) {
+    val openLabel = stringResource(R.string.place_open)
     Column(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(UiConfig.PLACE_CARD_CORNER))
-                .background(PicoTheme.colorScheme.fillTertiary),
+                .spatialHoverEffect()
+                .background(PicoTheme.colorScheme.fillTertiary)
+                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen),
     ) {
         val photo = Modifier.fillMaxWidth().height(UiConfig.PLACE_IMAGE_HEIGHT)
         val url = place.photoUrl
@@ -873,7 +897,21 @@ private fun PlaceCard(place: Place, airport: Airport?, units: DistanceUnit, loca
             modifier = Modifier.padding(horizontal = UiConfig.PLACE_CARD_PADDING_H, vertical = UiConfig.PLACE_CARD_PADDING_V),
             verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_CARD_LINE_GAP),
         ) {
-            Text(text = place.title, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
+                Text(
+                    text = place.title,
+                    style = PicoTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_gh_arrow_up_right),
+                    contentDescription = null,
+                    tint = PicoTheme.colorScheme.labelSecondary,
+                    modifier = Modifier.size(UiConfig.SMALL_ICON),
+                )
+            }
             Text(
                 text = placeMeta(place, airport, units, locale),
                 style = PicoTheme.typography.bodySmall,
