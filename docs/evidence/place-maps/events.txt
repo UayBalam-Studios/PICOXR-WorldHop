@@ -1,0 +1,61 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=LAX source=restore
+EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=3 ms=684
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=2124
+EVT launch_window_shown elapsed_ms=2808
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=LAX km=205.35
+EVT globe_focus lat=33.244 lon=-117.683 reason=route
+EVT globe_opened ms=520
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=215
+EVT probe_mesh_thread main_ms=63.10 mesh_ms=349.11 texture_ms=897.54 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=3019 tris=23284 textures=1
+EVT plane_loaded ms=1570 thread=io
+EVT plane_started
+EVT debug_cmd cmd=link_opener arg=fake
+EVT debug_cmd cmd=trips_spot arg=default
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=31bb7c12-0ef6-42cd-8e21-5d419dc04ebd index=1 source=default
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT logo_loaded code=AM source=disk ms=2 bytes=1806
+EVT photo_loaded host=encrypted-tbn1.gstatic.com source=disk ms=9 bytes=177341
+EVT destination_loaded iata=LAX lang=en about=true places=12 source=disk ms=526
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=b2a5164f-1d9b-4a93-8997-b8f96aad2f6b index=2 source=debug
+EVT destination_loaded iata=TGZ lang=en about=true places=12 source=disk ms=9
+EVT logo_loaded code=VB source=disk ms=1 bytes=1209
+EVT photo_loaded host=encrypted-tbn3.gstatic.com source=disk ms=10 bytes=196358
+EVT debug_cmd cmd=trip_tab arg=things
+EVT saved_trip_tab tab=things
+EVT places_categories iata=TGZ ranked=parks:6,museums:5 shown=parks,museums
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=84146
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=132808
+EVT photo_loaded host=serpapi.com source=disk ms=9 bytes=318038
+EVT photo_loaded host=serpapi.com source=disk ms=6 bytes=108450
+EVT photo_loaded host=serpapi.com source=disk ms=11 bytes=395319
+EVT photo_loaded host=serpapi.com source=disk ms=17 bytes=207653
+EVT photo_loaded host=serpapi.com source=disk ms=13 bytes=232562
+EVT photo_loaded host=serpapi.com source=disk ms=13 bytes=297303
+EVT photo_loaded host=serpapi.com source=disk ms=14 bytes=469845
+EVT debug_cmd cmd=place_open arg=1
+EVT link_captured url=https://www.google.com/maps/search/?api=1&query=Museo+del+%C3%81mbar&query_place_id=ChIJO5YoIRRF7YURN-jBXKjXR34
+EVT place_opened iata=TGZ index=1 link=place ok=true handler=fake reason=-
+EVT debug_cmd cmd=place_open arg=5
+EVT link_captured url=https://www.google.com/maps/search/?api=1&query=El+Arcotete&query_place_id=ChIJW9Zx_lZa7YURO5RnXHgWXBc
+EVT place_opened iata=TGZ index=5 link=place ok=true handler=fake reason=-
+EVT debug_cmd cmd=link_opener arg=real
+EVT debug_cmd cmd=place_open arg=2
+EVT place_opened iata=TGZ index=2 link=place ok=true handler=com.picoxr.browser reason=-

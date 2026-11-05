@@ -1,0 +1,33 @@
+EVT debug_cmd cmd=trips_seed arg=-
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=FROM trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=true level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-04 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=6 trips_window=open trip_selected=1 trip_new=- trip_tab=things destination=network
+EVT debug_cmd cmd=places_filter arg=all
+EVT places_filter value=all count=12
+EVT debug_cmd cmd=trip_select arg=5
+EVT saved_trip_selected id=seed-sjd index=5 source=debug
+EVT destination_loaded iata=SJD lang=en about=true places=12 source=disk ms=3
+EVT places_categories iata=SJD ranked=tours:6,landmarks:2,parks:2,museums:1 shown=tours,landmarks,parks,museums
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=129581
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=250612
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=256544
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=224943
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=254938
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=185709
+EVT photo_loaded host=serpapi.com source=disk ms=6 bytes=216371
+EVT photo_loaded host=serpapi.com source=disk ms=13 bytes=334399
+EVT photo_loaded host=serpapi.com source=disk ms=19 bytes=265792
+EVT debug_cmd cmd=destination arg=fake
+EVT debug_destination action=fake
+EVT destination_requested iata=SJD lang=en parts=about,places
+EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=5
+EVT places_categories iata=SJD ranked=beaches:2,food:1,museums:1,landmarks:1,tours:1,shopping:1 shown=beaches,food,museums,landmarks,tours
+EVT photo_loaded host=asset source=asset ms=15 bytes=46442
+EVT photo_loaded host=asset source=asset ms=15 bytes=39753
+EVT photo_loaded host=asset source=asset ms=16 bytes=39676
+EVT photo_loaded host=asset source=asset ms=16 bytes=41509
+EVT photo_loaded host=asset source=asset ms=16 bytes=37250
+EVT photo_loaded host=asset source=asset ms=16 bytes=35834
+EVT debug_cmd cmd=places_filter arg=museums
+EVT places_filter value=museums count=1
+EVT debug_cmd cmd=places_filter arg=hotels
+EVT places_filter value=hotels count=0

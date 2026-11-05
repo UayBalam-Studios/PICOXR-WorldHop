@@ -1,0 +1,26 @@
+Live destinations from the disk cache (no SerpApi searches), emulator-5554, 2026-11-04, Trips window at DBG trips_spot default.
+
+TGZ (trip 2):
+EVT destination_loaded iata=TGZ lang=en about=true places=12 source=disk ms=194
+EVT places_categories iata=TGZ ranked=parks:6,museums:5 shown=parks,museums
+
+LAX (trip 1):
+EVT destination_loaded iata=LAX lang=en about=true places=12 source=disk ms=650
+EVT places_categories iata=LAX ranked=entertainment:5,parks:4,museums:2,food:1,shopping:1 shown=entertainment,parks,museums,food
+(Shopping, the last ranked, doesn't fit beside the tabs at Entertainment's width.)
+
+EDI (trip 3):
+EVT destination_loaded iata=EDI lang=en about=true places=12 source=disk ms=128
+EVT places_categories iata=EDI ranked=museums:5,parks:4,landmarks:2 shown=museums,parks,landmarks
+
+Filters on LAX:
+EVT places_filter value=parks count=4          (04_lax_parks.png: Parks selected, the parks' cards)
+EVT places_filter value=shopping count=1       (05_lax_shopping_not_shown.png: not offered, so All stays selected with all 12)
+EVT places_filter value=hotels count=0
+EVT places_filter value=all count=12
+
+The first build gave each segment its label's width; SegmentControl shares its width equally among its items, so
+"Museums" was clipped to "Muse" (TGZ). The segments now all take the widest label's width.
+
+Before the Photo fix, switching EDI -> LAX and filtering left Edinburgh's castle photo on LAX cards (produceState kept
+the old bitmap and loaded only while it had none); after it, each card shows its own photo (04, 05).

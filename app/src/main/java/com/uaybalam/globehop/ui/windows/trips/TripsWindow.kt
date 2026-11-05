@@ -5,7 +5,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,6 +52,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -66,12 +71,16 @@ import com.pico.spatial.ui.design.SegmentControl
 import com.pico.spatial.ui.design.SegmentControlColors
 import com.pico.spatial.ui.design.SegmentControlDefaults
 import com.pico.spatial.ui.design.SegmentItem
+import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.itemContentPadding
+import com.pico.spatial.ui.design.textStyle
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.VerticalDivider
 import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.pico.spatial.ui.design.windows.SnackbarResult
 import com.uaybalam.globehop.R
@@ -79,11 +88,11 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.AirportsState
-import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.destination.About
 import com.uaybalam.globehop.core.destination.FromAirport
 import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.destination.PlaceCategory
 import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.fares.FareOption
@@ -113,6 +122,7 @@ import com.uaybalam.globehop.ui.windows.fares.flightNumbers
 import com.uaybalam.globehop.ui.windows.search.ToolIcon
 import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
+import com.uaybalam.globehop.ui.theme.fadingEdges
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
@@ -402,33 +412,60 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
             BookButton(enabled = canBook) { viewModel.onBook(context) }
             MoreMenu(viewModel, canRefresh = faresOn && canBook)
         }
-        TabRow(tab, filter, viewModel::onTab, viewModel::onFilter)
-        val body =
-            Modifier.fillMaxSize()
-                .padding(
-                    start = UiConfig.TRIPS_DETAIL_PADDING,
-                    end = UiConfig.TRIPS_DETAIL_PADDING,
-                    top = UiConfig.TRIPS_BODY_TOP,
-                    bottom = UiConfig.TRIPS_BODY_BOTTOM,
-                )
-        when (tab) {
-            TripsTab.OVERVIEW ->
-                Row(modifier = body, horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
-                        FlightsCard(trip, viewModel, locale)
-                        NotesCard(trip, viewModel, locale, Modifier.weight(1f))
-                    }
-                    // A long summary or name can make this column taller than the window; it scrolls then.
-                    Column(
-                        modifier = Modifier.width(UiConfig.TRIPS_RIGHT_COLUMN).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
-                    ) {
-                        AboutCard(trip, airport, destination, viewModel.photos)
-                        WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
-                    }
+        // Things to do's filter offers only the categories the trip's places are in, as many as fit beside the tabs
+        // (UI-40). A chosen one this trip doesn't offer shows as All.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val ranked = remember(destination.places) { PlaceCategory.ranked(destination.places) }
+            val room = maxWidth - UiConfig.TRIPS_DETAIL_PADDING * 2 - tabsWidth() - UiConfig.TRIPS_FILTER_GAP
+            val filters = rememberPlaceFilterRow(ranked, room)
+            val shown = if (filter.category == null || filter.category in filters.categories) filter else PlaceFilter.ALL
+            if (tab == TripsTab.THINGS && destination.places.isNotEmpty()) {
+                LaunchedEffect(link.to, ranked, filters) { viewModel.onCategoriesShown(link.to, ranked, filters.categories) }
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                TabRow(tab, shown, filters, viewModel::onTab, viewModel::onFilter)
+                val body =
+                    Modifier.fillMaxSize()
+                        .padding(
+                            start = UiConfig.TRIPS_DETAIL_PADDING,
+                            end = UiConfig.TRIPS_DETAIL_PADDING,
+                            top = UiConfig.TRIPS_BODY_TOP,
+                            bottom = UiConfig.TRIPS_BODY_BOTTOM,
+                        )
+                when (tab) {
+                    TripsTab.OVERVIEW ->
+                        Row(modifier = body, horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
+                            ) {
+                                FlightsCard(trip, viewModel, locale)
+                                NotesCard(trip, viewModel, locale, Modifier.weight(1f))
+                            }
+                            // A long summary or name can make this column taller than the window; it scrolls then.
+                            Column(
+                                modifier = Modifier.width(UiConfig.TRIPS_RIGHT_COLUMN).fillMaxHeight().verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
+                            ) {
+                                AboutCard(trip, airport, destination, viewModel.photos)
+                                WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
+                            }
+                        }
+                    TripsTab.THINGS ->
+                        ThingsToDo(
+                            iata = link.to,
+                            airport = airport,
+                            state = destination,
+                            filter = shown,
+                            placesOff = viewModel.placesOff(),
+                            units = units,
+                            locale = locale,
+                            photos = viewModel.photos,
+                            onOpen = { viewModel.onOpenPlace(context, it) },
+                            modifier = body,
+                        )
                 }
-            TripsTab.THINGS ->
-                ThingsToDo(link.to, airport, destination, filter, viewModel.placesOff(), units, locale, viewModel.photos, body)
+            }
         }
     }
 }
@@ -617,12 +654,16 @@ private fun Section(
     )
 }
 
+/** The tabs' SegmentControl: both tabs and its gaps. */
+private fun tabsWidth(): Dp = segmentsWidth(List(TripsTab.entries.size) { UiConfig.TRIPS_TAB_WIDTH })
+
 /**
- * UI-37's tab row: Overview | Things to do, and on Things to do the filters at its end (UI-40). Each control is as wide
- * as its segments: left to itself, a SegmentControl fills the row.
+ * UI-37's tab row: Overview | Things to do, and on Things to do the filters at its end (UI-40): All, then [filters]'
+ * categories, as wide as the widest label needs. Each control is as wide as its segments: left to itself, a
+ * SegmentControl fills the row, and it shares its width equally among its items.
  */
 @Composable
-private fun TabRow(tab: TripsTab, filter: PlaceFilter, onTab: (TripsTab) -> Unit, onFilter: (PlaceFilter) -> Unit) {
+private fun TabRow(tab: TripsTab, filter: PlaceFilter, filters: PlaceFilterRow, onTab: (TripsTab) -> Unit, onFilter: (PlaceFilter) -> Unit) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -634,47 +675,87 @@ private fun TabRow(tab: TripsTab, filter: PlaceFilter, onTab: (TripsTab) -> Unit
                 selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
                 selectedItemContentColor = GlobeHopColors.onSegmentSelected,
             )
-        Segments(count = TripsTab.entries.size, itemWidth = UiConfig.TRIPS_TAB_WIDTH) {
+        val tabWidths = List(TripsTab.entries.size) { UiConfig.TRIPS_TAB_WIDTH }
+        Segments(tabWidths) {
             for (each in TripsTab.entries) {
                 Segment(each == tab, stringResource(each.label()), UiConfig.TRIPS_TAB_WIDTH, tabColors) { onTab(each) }
             }
         }
         Spacer(modifier = Modifier.weight(1f))
-        if (tab == TripsTab.THINGS) {
+        if (tab == TripsTab.THINGS && filters.categories.isNotEmpty()) {
             val filterColors =
                 SegmentControlDefaults.colors(
                     selectedItemBackgroundColor = GlobeHopColors.filterSelected,
                     selectedItemContentColor = PicoTheme.colorScheme.labelPrimaryLight,
                 )
-            Segments(count = PlaceFilter.entries.size, itemWidth = UiConfig.PLACE_FILTER_WIDTH) {
-                for (each in PlaceFilter.entries) {
-                    Segment(each == filter, stringResource(each.label()), UiConfig.PLACE_FILTER_WIDTH, filterColors) { onFilter(each) }
+            val padding = PaddingValues(horizontal = UiConfig.PLACE_FILTER_PADDING_H)
+            val each = filters.filters
+            Segments(List(each.size) { filters.itemWidth }) {
+                for (item in each) {
+                    Segment(item == filter, stringResource(item.label()), filters.itemWidth, filterColors, padding, placeFilterStyle()) {
+                        onFilter(item)
+                    }
                 }
             }
         }
     }
 }
 
-/** A SegmentControl as wide as its [count] segments of [itemWidth]. */
+/** A SegmentControl's width for segments of [widths]: theirs, its gaps and its padding. */
+private fun segmentsWidth(widths: List<Dp>): Dp =
+    widths.fold(SegmentControlDefaults.ContainerPadding * 2) { sum, width -> sum + width } + SegmentControlDefaults.ItemSpace * (widths.size - 1)
+
+/** A SegmentControl as wide as its segments of [widths]. */
 @Composable
-private fun Segments(count: Int, itemWidth: Dp, segments: @Composable RowScope.() -> Unit) {
-    val width = itemWidth * count + SegmentControlDefaults.ItemSpace * (count - 1) + SegmentControlDefaults.ContainerPadding * 2
-    SegmentControl(modifier = Modifier.width(width), content = segments)
+private fun Segments(widths: List<Dp>, segments: @Composable RowScope.() -> Unit) {
+    SegmentControl(modifier = Modifier.width(segmentsWidth(widths)), content = segments)
 }
 
 /**
  * One 56 dp segment. The tabs take the selected segment's colors, as in Settings; the filters the brand's selected
- * filter (13_trips_things, D33).
+ * filter (13_trips_things, D33), and the [contentPadding] and [textStyle] their widths were measured with.
  */
 @Composable
-private fun RowScope.Segment(selected: Boolean, label: String, width: Dp, colors: SegmentControlColors, onClick: () -> Unit) {
+private fun RowScope.Segment(
+    selected: Boolean,
+    label: String,
+    width: Dp,
+    colors: SegmentControlColors,
+    contentPadding: PaddingValues = SegmentControlDefaults.Small.itemContentPadding(),
+    textStyle: TextStyle = SegmentControlDefaults.Small.textStyle(),
+    onClick: () -> Unit,
+) {
     SegmentItem(
         selected = selected,
         onClick = onClick,
         modifier = Modifier.width(width).height(UiConfig.MIN_TARGET),
+        textStyle = textStyle,
         colors = colors,
-        title = { Text(text = label) },
+        title = { Text(text = label, maxLines = 1) },
+        contentPadding = contentPadding,
     )
+}
+
+/**
+ * Wikivoyage's summary in a box about six lines tall that scrolls when the summary is longer (the human's request,
+ * 2026-11-03; it was cut at four lines with an ellipsis). The column around it scrolls too: a drag on the summary
+ * scrolls the summary first. While there's more above or below, that edge fades out, so the text shows it scrolls.
+ */
+@Composable
+private fun AboutSummary(text: String) {
+    val scroll = rememberScrollState()
+    Box(modifier = Modifier.fillMaxWidth().heightIn(max = UiConfig.ABOUT_SUMMARY_MAX_HEIGHT)) {
+        Text(
+            text = text,
+            style = PicoTheme.typography.bodyLargeMultiline,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .fadingEdges(scroll, UiConfig.ABOUT_SUMMARY_FADE)
+                    .verticalScroll(scroll)
+                    .padding(end = UiConfig.SCROLL_INDICATOR_GAP),
+        )
+        ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
+    }
 }
 
 /**
@@ -705,12 +786,7 @@ private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationStat
                 country?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary) }
             }
             if (about != null) {
-                Text(
-                    text = about.extract,
-                    style = PicoTheme.typography.bodyLargeMultiline,
-                    maxLines = DestinationConfig.ABOUT_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                AboutSummary(about.extract)
                 Text(
                     text = about.attribution ?: stringResource(R.string.about_attribution),
                     style = PicoTheme.typography.bodySmall,
@@ -726,9 +802,13 @@ private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationStat
 /** A destination photo (FR-45), cropped to fill [modifier]'s box, which shows a blank fill until it loads. */
 @Composable
 private fun Photo(url: String, photos: PhotoLoader, modifier: Modifier) {
-    val photo by produceState(initialValue = photos.cached(url), url, photos) { if (value == null) value = photos.load(url) }
+    // The state is the url's own: a grid cell that gets another place (a filter, another trip) mustn't keep the last
+    // photo, which produceState's single state would, since it loads only while it has none.
+    val photo = remember(url, photos) { mutableStateOf(photos.cached(url)) }
+    LaunchedEffect(url, photos) { if (photo.value == null) photo.value = photos.load(url) }
+    val bitmap = photo.value
     Box(modifier = modifier.background(PicoTheme.colorScheme.fillSecondary)) {
-        photo?.let {
+        bitmap?.let {
             Image(bitmap = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
     }
@@ -736,7 +816,7 @@ private fun Photo(url: String, photos: PhotoLoader, modifier: Modifier) {
 
 /**
  * Things to do (UI-40): the places near [iata]'s airport as a grid of photo cards, filtered, over their credit; or why
- * there are none to show.
+ * there are none to show. The filter only offers categories with places, so a filtered grid is never empty.
  */
 @Composable
 private fun ThingsToDo(
@@ -748,6 +828,7 @@ private fun ThingsToDo(
     units: DistanceUnit,
     locale: Locale,
     photos: PhotoLoader,
+    onOpen: (Place) -> Unit,
     modifier: Modifier,
 ) {
     val shown = filter.apply(state.places)
@@ -761,9 +842,8 @@ private fun ThingsToDo(
                         verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
                         horizontalArrangement = Arrangement.spacedBy(UiConfig.PLACE_GRID_GAP),
                     ) {
-                        items(shown) { place -> PlaceCard(place, airport, units, locale, photos) }
+                        items(shown) { place -> PlaceCard(place, airport, units, locale, photos) { onOpen(place) } }
                     }
-                state.places.isNotEmpty() -> Notice(stringResource(R.string.places_empty_filter))
                 state.placesLoaded -> Notice(stringResource(R.string.places_none, iata))
                 placesOff -> Notice(stringResource(R.string.places_off))
                 state.placesFailed -> Notice(stringResource(R.string.places_failed))
@@ -788,16 +868,27 @@ private fun Notice(text: String) {
 }
 
 /**
- * One place (UI-40): its photo, its name, its kind and distance from the airport, and its rating. Every line keeps its
- * height, so a row's cards line up. Cards aren't clickable in this pass.
+ * One place (UI-40): its photo, its name with the link-out arrow, its kind and distance from the airport, and its
+ * rating. Every line keeps its height, so a row's cards line up. The card opens the place on Google Maps (D36), with
+ * PICO's hover highlight.
  */
 @Composable
-private fun PlaceCard(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale, photos: PhotoLoader) {
+private fun PlaceCard(
+    place: Place,
+    airport: Airport?,
+    units: DistanceUnit,
+    locale: Locale,
+    photos: PhotoLoader,
+    onOpen: () -> Unit,
+) {
+    val openLabel = stringResource(R.string.place_open)
     Column(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(UiConfig.PLACE_CARD_CORNER))
-                .background(PicoTheme.colorScheme.fillTertiary),
+                .spatialHoverEffect()
+                .background(PicoTheme.colorScheme.fillTertiary)
+                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen),
     ) {
         val photo = Modifier.fillMaxWidth().height(UiConfig.PLACE_IMAGE_HEIGHT)
         val url = place.photoUrl
@@ -806,7 +897,21 @@ private fun PlaceCard(place: Place, airport: Airport?, units: DistanceUnit, loca
             modifier = Modifier.padding(horizontal = UiConfig.PLACE_CARD_PADDING_H, vertical = UiConfig.PLACE_CARD_PADDING_V),
             verticalArrangement = Arrangement.spacedBy(UiConfig.PLACE_CARD_LINE_GAP),
         ) {
-            Text(text = place.title, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
+                Text(
+                    text = place.title,
+                    style = PicoTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_gh_arrow_up_right),
+                    contentDescription = null,
+                    tint = PicoTheme.colorScheme.labelSecondary,
+                    modifier = Modifier.size(UiConfig.SMALL_ICON),
+                )
+            }
             Text(
                 text = placeMeta(place, airport, units, locale),
                 style = PicoTheme.typography.bodySmall,
@@ -846,14 +951,6 @@ private fun TripsTab.label(): Int =
     when (this) {
         TripsTab.OVERVIEW -> R.string.tab_overview
         TripsTab.THINGS -> R.string.tab_things
-    }
-
-private fun PlaceFilter.label(): Int =
-    when (this) {
-        PlaceFilter.ALL -> R.string.filter_all
-        PlaceFilter.BEACHES -> R.string.filter_beaches
-        PlaceFilter.FOOD -> R.string.filter_food
-        PlaceFilter.TOURS -> R.string.filter_tours
     }
 
 /** "Wed, Dec 9 – Wed, Dec 16 · 7 nights · 1 passenger · $214 USD round trip", or the one-way form. */

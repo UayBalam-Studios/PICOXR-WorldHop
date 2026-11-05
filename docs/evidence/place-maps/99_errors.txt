@@ -1,0 +1,43 @@
+== app errors (pico-cli app logcat -l E)
+11-04 18:41:26.277 21408 21408 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+11-04 18:41:26.278 21408 21408 E SPC-glob21-MetricsManager: onSessionPostBegin
+11-04 18:41:26.283 21408 21451 E ybalam.globehop: [###][###:174]: set property persist.pxr.log.com.uaybalam.globehop failed.
+11-04 18:41:26.284 21408 21408 E SimpleTimeTrace: loadLibraryContext:1.915000 ms
+11-04 18:41:26.287 21408 21451 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+11-04 18:41:26.290 21408 21451 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+11-04 18:41:26.291 21408 21408 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+11-04 18:41:26.311 21408 21408 E SimpleTimeTrace: Bindings:27.039001 ms
+11-04 18:41:26.425 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:26.486 21408 21466 E MESA    : Failed to open rendernode: No such file or directory
+11-04 18:41:26.568 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:26.597 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:26.653 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:26.656 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:26.711 21408 21474 E HostConnection: process name: 21474:com.uaybalam.globehop
+11-04 18:41:27.834 21408 21466 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+11-04 18:41:27.834 21408 21466 E SPC-glob21-SpatialContext: registerSession sess:12970367427801154208 ret:2
+11-04 18:41:27.834 21408 21466 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop
+11-04 18:41:27.834 21408 21466 E SPC-glob21-MetricsManager: onSessionReady
+11-04 18:41:27.834 21408 21466 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+11-04 18:41:27.836 21408 21466 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+11-04 18:41:27.837 21408 21466 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+11-04 18:41:27.837 21408 21466 E SPC-glob21-MetricsManager: onSessionPostBegin
+11-04 18:41:27.839 21408 21450 E PXR-HWUI: [###][###:62]: find configname: spruntime.input value is null, please check it!
+11-04 18:41:27.860 21408 21466 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 94154651020034069, linkConfigFlags: 1
+11-04 18:41:28.143 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:28.155 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:28.157 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:28.172 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:28.172 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:28.664 21408 21466 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 94154651020034076, linkConfigFlags: 1
+11-04 18:41:28.914 21408 21408 E SPC-glob21-IPCClientService: send async, cb is null
+11-04 18:41:28.946 21408 21466 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 94154651020034080, linkConfigFlags: 1
+11-04 18:41:35.546 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:35.567 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:35.568 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:35.577 21408 21408 E SpatialPack: [main] There is no change of SpatialContainerInfo!
+11-04 18:41:35.578 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+11-04 18:41:36.093 21408 21466 E ybalam.globehop: SurfaceComposerClient linkEntity entityId: 94154651020034558, linkConfigFlags: 1
+11-04 18:42:35.084 21408 21408 E SYS_DEFAULT_LOG: class android.app.ISysMonitorFwFactory$12|IRecoverActions|setCurActivity|SYS_DEFAULT_FUN_CONTENT
+== crash buffer
+

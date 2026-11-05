@@ -41,10 +41,20 @@ class SerpApiPlacesTest {
         assertEquals(13_986, arch.reviews)
         // Only the mission came with type_ids; they win over its types.
         assertEquals(listOf("tourist_attraction", "catholic_church"), places[4].typeIds)
+        // The arch and the mission are landmarks, the gallery district a museum, the arboretum a park, Baja Brewing food
+        // and nightlife, and the three tour sellers tours.
         assertEquals(
-            listOf(PlaceCategory.SIGHT, PlaceCategory.TOUR, PlaceCategory.TOUR, PlaceCategory.SIGHT, PlaceCategory.SIGHT, PlaceCategory.SIGHT) +
-                listOf(PlaceCategory.TOUR, PlaceCategory.FOOD),
-            places.map { it.category },
+            listOf(
+                setOf(PlaceCategory.LANDMARKS),
+                setOf(PlaceCategory.TOURS),
+                setOf(PlaceCategory.TOURS),
+                setOf(PlaceCategory.MUSEUMS),
+                setOf(PlaceCategory.LANDMARKS),
+                setOf(PlaceCategory.PARKS),
+                setOf(PlaceCategory.TOURS),
+                setOf(PlaceCategory.FOOD, PlaceCategory.NIGHTLIFE),
+            ),
+            places.map { it.categories },
         )
     }
 
@@ -56,6 +66,17 @@ class SerpApiPlacesTest {
         assertFalse(nearby.any { it.title.startsWith("Houston") })
         assertEquals("The Arch of Cabo San Lucas", nearby.first().title)
         assertEquals("Baja Brewing", nearby.last().title)
+        // What Things to do offers for them: Tours first, then Landmarks, then the catalog's order.
+        assertEquals(
+            listOf(
+                RankedCategory(PlaceCategory.TOURS, 3),
+                RankedCategory(PlaceCategory.LANDMARKS, 2),
+                RankedCategory(PlaceCategory.FOOD, 1),
+                RankedCategory(PlaceCategory.MUSEUMS, 1),
+                RankedCategory(PlaceCategory.NIGHTLIFE, 1),
+            ),
+            PlaceCategory.ranked(nearby),
+        )
     }
 
     @Test

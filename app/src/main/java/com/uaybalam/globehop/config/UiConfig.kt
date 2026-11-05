@@ -78,11 +78,13 @@ object UiConfig {
 
     /**
      * Destination details (D31, UI-37 to UI-40; docs/ui/13): the tab row under the header, with Things to do's filters at
-     * its end, About's banner, and the places grid. A filter segment fits "Beaches" in labelLarge.
+     * its end, About's banner, and the places grid. Every filter segment is as wide as the widest shown label plus
+     * PLACE_FILTER_PADDING_H a side (the board's `padding: 0 18px`), and the filter keeps TRIPS_FILTER_GAP from the tabs.
      */
     val TRIPS_TAB_ROW_TOP = 18.dp
     val TRIPS_TAB_WIDTH = 156.dp
-    val PLACE_FILTER_WIDTH = 96.dp
+    val PLACE_FILTER_PADDING_H = 18.dp
+    val TRIPS_FILTER_GAP = 16.dp
     val TRIPS_BANNER_HEIGHT = 132.dp
     val PLACE_IMAGE_HEIGHT = 156.dp
     const val PLACE_COLUMNS = 3
@@ -91,6 +93,13 @@ object UiConfig {
     val PLACE_CARD_PADDING_H = 16.dp
     val PLACE_CARD_PADDING_V = 14.dp
     val PLACE_CARD_LINE_GAP = 2.dp
+
+    /** About's summary: about six lines show, filling the right column beside When you land; a longer one scrolls. */
+    val ABOUT_SUMMARY_MAX_HEIGHT = 168.dp
+    val SCROLL_INDICATOR_GAP = 12.dp
+
+    /** How far the summary's edge fades while there's more of it above or below. */
+    val ABOUT_SUMMARY_FADE = 28.dp
 
     /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
     val TRIPS_PILL_ICON = 22.dp
