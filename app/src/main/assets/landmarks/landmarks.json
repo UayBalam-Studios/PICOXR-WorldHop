@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "destinations": {
+    "SEA": [
+      {
+        "id": "space-needle",
+        "name": "Space Needle",
+        "model": "models/SpaceNeedle.glb",
+        "heightM": 2.0,
+        "scale": 0.010846,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "TIJ": [
+      {
+        "id": "tijuana-arch",
+        "name": "Tijuana Arch",
+        "model": "models/TijuanaArch.glb",
+        "heightM": 2.0,
+        "scale": 0.666667,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ]
+  }
+}

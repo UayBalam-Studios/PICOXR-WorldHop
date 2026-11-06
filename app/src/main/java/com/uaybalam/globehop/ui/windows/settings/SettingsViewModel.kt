@@ -75,6 +75,8 @@ class SettingsViewModel(private val app: AppContainer) {
 
     fun onReduceMotion(on: Boolean) = app.settings.setReduceMotion(on)
 
+    fun onLandmarks(on: Boolean) = app.settings.setLandmarks(on)
+
     fun onLabelScale(scale: LabelScale) = app.settings.setLabelScale(scale)
 
     fun onUnits(units: DistanceUnit) = app.settings.setUnits(units)

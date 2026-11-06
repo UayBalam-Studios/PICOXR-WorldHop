@@ -1,0 +1,34 @@
+Trip landmarks on emulator-5554, 2026-11-05 (debug build; no SerpApi searches; the human's data backed up and restored).
+
+Launch:
+EVT landmarks_loaded destinations=2 landmarks=2 ms=3
+
+SEA (DBG trips, then landmarks_show SEA; no saved trip goes to SEA):
+EVT trips_window state=open reason=button
+EVT debug_landmarks destination=SEA
+EVT landmarks_shown iata=SEA count=1 source=debug
+EVT landmarks_stage state=open result=allowed
+EVT lifecycle container=landmarks state=foreground
+EVT landmark_loaded iata=SEA id=space-needle ms=74 thread=io          (01_sea_needle.png)
+
+TIJ in the same Stage (landmarks_show TIJ):
+EVT debug_landmarks destination=TIJ
+EVT landmarks_shown iata=TIJ count=1 source=debug
+EVT landmark_loaded iata=TIJ id=tijuana-arch ms=269 thread=io         (02_tij_arch.png)
+
+The switch (landmarks off, then on):
+EVT settings_changed key=landmarks value=false
+EVT landmarks_hidden reason=switch
+EVT lifecycle container=landmarks state=background
+EVT landmarks_stage state=closed reason=switch                        (after CLOSE_DELAY_MS)
+EVT state … landmarks=false landmarks_stage=closed landmarks_shown=-
+EVT settings_changed key=landmarks value=true
+EVT landmarks_shown iata=TIJ count=1 source=debug
+EVT landmarks_stage state=open result=allowed
+EVT landmark_loaded iata=TIJ id=tijuana-arch ms=271 thread=io
+
+Closing the Trips window (trips_close):
+EVT landmarks_hidden reason=window
+EVT trips_window state=closed reason=debug
+EVT landmarks_stage state=closed reason=window
+EVT state … landmarks=true landmarks_stage=closed landmarks_shown=-

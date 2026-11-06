@@ -41,6 +41,8 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
     val labelScale: LabelScale = LabelScale.DEFAULT,
     val units: DistanceUnit? = null,
+    /** Trip landmarks in the room (D37): on until the user turns them off. */
+    val landmarks: Boolean = true,
 ) {
     /** The provider Search uses: the stored one, unless LinkConfig turned it off (FR-06). */
     fun effectiveProvider(flags: Map<FlightProvider, Boolean> = LinkConfig.ENABLED): FlightProvider =

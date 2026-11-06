@@ -41,6 +41,8 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
 
     fun setUnits(units: DistanceUnit) = set(UNITS, units) { it.copy(units = units) }
 
+    fun setLandmarks(on: Boolean) = set(LANDMARKS, on) { it.copy(landmarks = on) }
+
     private fun set(key: String, value: Any, change: (AppSettings) -> AppSettings) {
         scope.launch {
             loaded.await()
@@ -58,5 +60,6 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
         const val REDUCE_MOTION = "reduce_motion"
         const val LABEL_SCALE = "label_scale"
         const val UNITS = "units"
+        const val LANDMARKS = "landmarks"
     }
 }

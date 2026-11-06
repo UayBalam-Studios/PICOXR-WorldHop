@@ -2242,3 +2242,115 @@ The human: "In the same place-categories branch I want the things to do elements
 - [ ] **On the headset,** a pinch on a place card opens that place on Google Maps in PICO Browser.
 - [ ] **The card highlights on hover,** and the arrow reads as "opens outside".
 - [ ] **Google Maps loads the place** (its name, photos and reviews) in PICO Browser, not just a search.
+
+## Trip landmarks in your room (branch `sergio/3dLandmarks`, 2026-11-05)
+
+The human: "I want to start adding props whenever we open a saved trip. For example, if I open a trip to the Seattle airport destination I want the space needle and potentially other iconic landmarks of the destination to render in the room in full space XR. I also want this to be accompanies by a content editor that can open in web locally. This content editor tool should allow me to add one or multiple landmarks for the destination I pick." They supplied two Blender exports, SpaceNeedle.glb and TijuanaArch.glb. Asked, they chose:
+- **auto, with an off switch:** the landmarks show by themselves, and Settings can turn them off;
+- **repo only:** the editor saves into the app's assets, and a rebuild shows the change;
+- **miniatures around you:** about 2 m tall, on the floor a few meters away.
+
+#### D37. A saved trip's landmarks stand in your room (2026-11-05)
+- **When.**
+  - **Showing.** GlobeHop opens the `landmarks` Stage in the Mixed style while three things hold:
+    - the Trips window shows a trip;
+    - the trip's destination (`query.link.to`) has landmarks;
+    - Settings → Trips → "Landmarks in your room" is on (the default).
+  - **Changing and closing.** Picking another trip swaps the props. The Stage closes 1.5 s (`CLOSE_DELAY_MS`) after they stop showing, so clicking through trips doesn't flicker in and out of Full Space.
+  - **The system.** A Stage the system refused or closed itself isn't asked for again until other landmarks show.
+- **PRD D-07** ("No Stage or Full Space") no longer holds for this feature.
+  - **Full Space.** While the Stage is open the app is in Full Space: other apps go to the background, and GlobeHop's windows stay.
+  - **Lighting.** Mixed keeps passthrough on and lights the props from the room, so there's no skybox or IBL.
+- **Where.** Each landmark stands where the manifest puts it: meters on the floor around the spot you stood on when the Stage opened, with a turn about the vertical and a uniform scale. The two committed ones stand 2 m tall at (0.9, 0, −3): 3 m ahead and a little to the right.
+- **Content.**
+  - **The manifest.** `app/src/main/assets/landmarks/landmarks.json`, with the models beside it in `models/`. SEA has the Space Needle, and TIJ has the Tijuana Arch, for return trips. The models carry no PH_ prefix, because they're the human's.
+  - **The rules** are in `:core`'s `LandmarkCodec`, mirrored by the editor:
+    - IATA keys;
+    - at most 6 landmarks per destination;
+    - unique slug ids and non-blank names;
+    - `models/<name>.glb`;
+    - finite numbers: scale above 0, heightM within 0.05–500, and each coordinate within ±300 m.
+  - **A broken manifest** turns the feature off (`landmarks_failed`), and a model that won't load is skipped (`landmark_load_failed`).
+- **The editor** (`tools/landmark_editor/`) is a local page at http://127.0.0.1:8770, on Python's standard library.
+  - **Destinations.** Pick one by city, airport or code, then add, remove or reorder its landmarks (up to 6).
+  - **Models.** Upload GLBs, or drop them on the page. Each model's facts and warnings show, and an unused model can be deleted.
+  - **Placing.** Set each landmark's name, model, height, position and turn by typing, or with a move or turn gizmo in a three.js preview of the Stage's floor frame. The preview shows you at the origin and a box where the windows open.
+  - **Saving.** Every change is checked by the server. Save writes the manifest in the repo's format.
+
+#### Findings
+- **The emulator opened the Mixed Stage** (`result=allowed`). The knowledge base doesn't list a Stage among the emulator's limits.
+  - The needle loaded on IO in 74 ms, and the arch in 269–271 ms.
+- **The needle drew over the search bar on the emulator.** The knowledge base says a window's content always draws in front of the Stage. This goes on the headset checklist.
+- **Unsupported glTF extension.** The Space Needle uses `KHR_materials_specular`, which isn't in the SDK's supported list, so the headset ignores it. That may change the look of its glass (one material at 20% alpha).
+- **The default spot sits behind the windows.** The editor's "Your eyes" view shows that from where you stand, (0.9, 0, −3) is behind where the windows open (the search bar about 1.75 m ahead). The window box is approximate (D29's placement); the human may want to move the landmarks to the side.
+- **The editor's own run found two bugs,** both fixed:
+  - a save left the manifest at mode 0600 (mkstemp's); writes now keep the file's mode;
+  - a name of spaces showed as an empty label.
+- **Not exercised on the emulator:**
+  - the trip-driven path, because no saved trip goes to SEA or TIJ (`LandmarkPlanTest` covers the decision);
+  - a Stage the system refuses or closes.
+
+#### Done
+- **`:core`.**
+  - `landmarks/`:
+    - `Landmark` and `LandmarkCatalog`;
+    - `LandmarkCodec` and `LandmarkManifest`;
+    - `LandmarkPlan` (`ShownLandmarks`, `LandmarksHidden`, `LandmarkDecision`).
+  - `config/LandmarkConfig` and `AppSettings.landmarks`.
+  - Tests: LandmarkCodecTest (7) and LandmarkPlanTest (3).
+- **App.**
+  - **Assets:** the manifest and the two GLBs, adding 2.77 MB to the APK.
+  - **Loading and the switch:**
+    - `data/landmarks/AssetLandmarkRepository`;
+    - the `landmarks` pref in PrefsSettingsStore, and `SettingsRepository.setLandmarks`;
+    - Settings' Trips group with "Landmarks in your room" (`settings_trips`, `landmarks_in_room`).
+  - **The Stage:**
+    - `ContainerIds.LANDMARKS`;
+    - `ContainerController.openLandmarks`, `closeLandmarks`, `onLandmarksGone` and `landmarksOpen`;
+    - the `landmarks` Stage in MainApp.
+  - **Deciding and drawing:**
+    - `domain/LandmarkDirector`, started by AppContainer;
+    - `ui/stage/LandmarksStage`;
+    - `ecs/LandmarkProps` and `ecs/LandmarkLoader`.
+  - **Debug builds:** DBG `landmarks on|off` and `landmarks_show <IATA>|auto`. `state` reports `landmarks landmarks_stage landmarks_shown`.
+  - **Test:** BundledLandmarksTest decodes the committed manifest and checks each GLB.
+- **The editor.**
+  - `landmark_editor.py`: the server, the API, the rules, the GLB reader and a self-test of 15 tests.
+  - `web/`: index.html, editor.css, editor.js and preview.js.
+  - README.md.
+- **Docs:** CLAUDE.md's "Trip landmarks (D37)" section, the entry chain, and Commands → Tools.
+
+### Evidence (`docs/evidence/trip-landmarks/`)
+- **The app, on emulator-5554, in a debug build.**
+  - **Setup.** The human's data was backed up and put back byte for byte, and no SerpApi search was spent.
+  - **Logs and captures:**
+    - `01_04_run.txt`: the catalog, SEA through DBG `landmarks_show SEA`, the swap to TIJ, the switch off and on, and `trips_close`.
+    - `01_sea_needle.png` and `02_tij_arch.png`: the Space Needle and the Tijuana Arch standing in the emulator's room.
+    - `events.txt`: the run's EVTs.
+    - `99_errors.txt`: no app error, and an empty crash buffer.
+- **The editor** (`editor_run.txt`).
+  - **The browser run,** on a scratch copy of the assets:
+    - search, a new height, a drag and typed values, then Save (a 4-line diff);
+    - an upload, Add landmark, a blank name blocking Save, then Remove;
+    - deleting a model (the in-use one refused with 409), and Revert;
+    - a forged Host refused with 403.
+  - **Captures:**
+    - `editor_01_sea.png` and `editor_02_tij.png`: the repo's own manifest;
+    - `editor_03_two_landmarks.png`: two landmarks on the scratch copy.
+  - **The repo's manifest** was never written: its SHA-1 was the same before and after.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test` passed: 378 tests in 69 classes.
+  - A fresh `:app:lintDebug` had 0 errors and the same 48 warnings.
+  - The verifier reports only D34's R1b.
+  - The editor's `--self-test`: 15 tests OK.
+
+### Human checklist
+- [ ] **Run the editor** (`python3 -I tools/landmark_editor/landmark_editor.py`), pick spots and heights you like for SEA and TIJ, and save. Then rebuild and reinstall.
+- [ ] **On the headset,** open a saved trip to SEA or TIJ. Saving one costs a SerpApi search; in a debug build, DBG `landmarks_show SEA` with the Trips window open also works.
+  - The landmark stands on your floor at its height, lit by your room, with passthrough on.
+- [ ] **Full Space** starts when the landmarks show and ends about 1.5 s after you close the Trips window or pick a trip without landmarks. Switching between two trips with landmarks swaps them without leaving it.
+- [ ] **Settings → Trips → "Landmarks in your room"** off removes them, and on brings them back.
+- [ ] **Your windows draw in front of the landmarks.** On the emulator, the needle drew over the search bar.
+- [ ] **Book, or a Things to do card,** opens the browser while the landmarks show. Say what happens: does the browser come up, and does the Stage close?
+- [ ] **The Space Needle's glass** still looks right without `KHR_materials_specular`.
+- [ ] **It stays smooth** with the needle (35,108 triangles) or the arch (43,396). If not, run `pico-cli perf`.
