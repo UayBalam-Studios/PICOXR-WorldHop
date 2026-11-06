@@ -2286,9 +2286,18 @@ The human: "I want to start adding props whenever we open a saved trip. For exam
 - **The editor's own run found two bugs,** both fixed:
   - a save left the manifest at mode 0600 (mkstemp's); writes now keep the file's mode;
   - a name of spaces showed as an empty label.
-- **Not exercised on the emulator:**
-  - the trip-driven path, because no saved trip goes to SEA or TIJ (`LandmarkPlanTest` covers the decision);
-  - a Stage the system refuses or closes.
+- **The trip-driven path ran on 2026-11-05,** after the Cowork skill added Griffith Observatory to LAX, BUR, LGB, ONT and SNA (`03_trip_path.txt`, `03_lax_griffith_trip.png`).
+  - **The trips:** the human's saved TIJ → SEA and TIJ → LAX trips.
+  - **SEA:** opening the Trips window selected the SEA trip (`landmarks_shown iata=SEA source=trip`), and the Stage opened (`allowed`).
+  - **LAX:** selecting the LAX trip swapped in the observatory (`landmark_loaded iata=LAX id=griffith-observatory ms=288 thread=io`).
+  - **Draw order:** the search bar drew in front of it, as the knowledge base says. The needle had drawn over the bar in the first run.
+- **Griffith Observatory is wide, not tall.** It's 37.5 units tall but about 114 × 122 across, and it includes its grounds (lawns, trees, lamp posts).
+  - At the standard 2 m height it's about 6.1 × 6.5 m across.
+  - Centered at (0.9, 0, −3), its plaza reaches under where the user stands.
+  - Its 83,346 triangles and 33 draw calls are under the 100,000-triangle warning.
+  - **Resized** at the human's request ("Shrink it to fit within 3m") at all five airports: heightM 0.92 and scale 0.0245532. It's now 2.80 × 3.00 m across and stays 1.5 m clear of the user (`04_lax_griffith_fit3.png`).
+  - **The skill's default** is still 2 m tall, which suits tall landmarks but not wide ones.
+- **Not exercised:** a Stage the system refuses or closes.
 
 #### Done
 - **`:core`.**
@@ -2382,11 +2391,13 @@ The human: "Create a skill I can run from Claude Cowork that takes a GLB and add
   4. runs `add` with the standard setup, using options only when asked;
   5. runs the self-test;
   6. reports what was added, the model's warnings in plain words, the rebuild, and the editor for fine-tuning.
-- **The package:** `build/skills/globehop-add-landmark.skill` (git-ignored), sent for installing.
+- **The package:** `build/skills/globehop-add-landmark.zip`, git-ignored. The same file is also there as `.skill`.
 - **Docs:** CLAUDE.md (the editor's command line, the skill, Commands → Tools) and the tool's README.
 
 #### Findings
-- **Installing in Cowork.** The Desktop app's local skill folder is a cache of the account's skills that the app downloads again, so a copied folder doesn't last. The durable path is uploading the package, or the file card's Save skill.
+- **Installing in Cowork.** The Desktop app's local skill folder is a cache of the account's skills that the app downloads again, so a copied folder doesn't last. Uploading the zip is the only durable path.
+  - **No install button.** A file card in the Claude Code desktop app has no Save skill button.
+  - **Seen on 2026-11-05.** After the `.skill` file was sent, the human couldn't find the skill in Cowork. The cache's manifest listed their seven own skills, without this one.
 - **A landmark belongs to an airport,** not a city, so Paris needs both CDG and ORY. The skill asks which ones.
 - **Packaging.** The skill-creator's packager needs PyYAML, which no local Python has. The frontmatter was checked against the same rules, and the package zipped with the standard library.
 
@@ -2400,6 +2411,6 @@ The human: "Create a skill I can run from Claude Cowork that takes a GLB and add
 - **Checks:** the self-test passes (26 tests). The repo's manifest and models are unchanged.
 
 ### Human checklist
-- [ ] **Install the skill:** click Save skill on the file card, or upload `build/skills/globehop-add-landmark.skill` under Settings → Capabilities → Skills.
+- [ ] **Install the skill:** upload `build/skills/globehop-add-landmark.zip` in the Claude app under Settings → Capabilities → Skills → Upload skill, check that it's switched on, then start a new Cowork session.
 - [ ] **In Cowork,** give Claude access to the PICOXR-WorldHop folder, attach a GLB, and ask something like "add this as a landmark for Paris".
 - [ ] **Check the result** in the editor, then rebuild and reinstall the app to see it in the room.

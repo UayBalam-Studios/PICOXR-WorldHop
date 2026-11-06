@@ -1,6 +1,50 @@
 {
   "version": 1,
   "destinations": {
+    "BUR": [
+      {
+        "id": "griffith-observatory",
+        "name": "Griffith Observatory",
+        "model": "models/GriffithObservatory.glb",
+        "heightM": 0.92,
+        "scale": 0.0245532,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "LAX": [
+      {
+        "id": "griffith-observatory",
+        "name": "Griffith Observatory",
+        "model": "models/GriffithObservatory.glb",
+        "heightM": 0.92,
+        "scale": 0.0245532,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "LGB": [
+      {
+        "id": "griffith-observatory",
+        "name": "Griffith Observatory",
+        "model": "models/GriffithObservatory.glb",
+        "heightM": 0.92,
+        "scale": 0.0245532,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "ONT": [
+      {
+        "id": "griffith-observatory",
+        "name": "Griffith Observatory",
+        "model": "models/GriffithObservatory.glb",
+        "heightM": 0.92,
+        "scale": 0.0245532,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
     "SEA": [
       {
         "id": "space-needle",
@@ -8,6 +52,17 @@
         "model": "models/SpaceNeedle.glb",
         "heightM": 2.0,
         "scale": 0.010846,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "SNA": [
+      {
+        "id": "griffith-observatory",
+        "name": "Griffith Observatory",
+        "model": "models/GriffithObservatory.glb",
+        "heightM": 0.92,
+        "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
         "yawDeg": 0.0
       }

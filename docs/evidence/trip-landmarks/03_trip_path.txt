@@ -1,0 +1,31 @@
+The trip-driven path, emulator-5554, 2026-11-05: a debug build with the Griffith Observatory the Cowork skill added (LAX, BUR, LGB, ONT, SNA), and the human's saved trips (1 TIJ -> SEA, 2 TIJ -> LAX, 3 TIJ -> TGZ, 4 TIJ -> EDI). No SerpApi searches; DBG trips, then trip_select 2.
+
+18:44:55.023  3162  3162 I GlobeHop: EVT app_started
+18:44:55.060  3162  3186 I GlobeHop: EVT landmarks_loaded destinations=7 landmarks=7 ms=13
+18:44:55.181  3162  3162 I GlobeHop: EVT saved_trips_loaded count=4 ms=143
+18:45:54.033  3162  3162 I GlobeHop: EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+18:45:54.035  3162  3162 I GlobeHop: EVT landmarks_shown iata=SEA count=1 source=trip
+18:45:54.049  3162  3162 I GlobeHop: EVT trips_window state=open reason=button
+18:45:54.710  3162  3162 I GlobeHop: EVT landmarks_stage state=open result=allowed
+18:45:54.724  3162  3162 I GlobeHop: EVT saved_trip_selected id=31bb7c12-0ef6-42cd-8e21-5d419dc04ebd index=2 source=debug
+18:45:54.724  3162  3162 I GlobeHop: EVT landmarks_shown iata=LAX count=1 source=trip
+18:45:54.948  3162  3162 I GlobeHop: EVT lifecycle container=landmarks state=foreground
+18:45:55.277  3162  3162 I GlobeHop: EVT landmark_loaded iata=LAX id=griffith-observatory ms=288 thread=io
+
+03_lax_griffith_trip.png: the observatory after it loaded (2 m tall, about 6.1 x 6.5 m across), behind the search bar, with the Trips window on the right.
+Errors: no GlobeHop error, an empty crash buffer.
+
+Resized to fit within 3 m (the human's request), 2026-11-05: at all five airports, heightM 0.92 and scale 0.0245532, so 2.80 x 3.00 m across and 0.92 m tall, clear of where the user stands by 1.5 m. A rebuild, reinstall and the same steps:
+
+18:54:39.356  4668  4697 I GlobeHop: EVT landmarks_loaded destinations=7 landmarks=7 ms=10
+18:54:40.407  4668  4668 I GlobeHop: EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+18:54:40.408  4668  4668 I GlobeHop: EVT landmarks_shown iata=SEA count=1 source=trip
+18:54:40.418  4668  4668 I GlobeHop: EVT trips_window state=open reason=button
+18:54:40.558  4668  4668 I GlobeHop: EVT landmarks_stage state=open result=allowed
+18:54:40.588  4668  4668 I GlobeHop: EVT lifecycle container=landmarks state=foreground
+18:54:40.651  4668  4668 I GlobeHop: EVT saved_trip_selected id=31bb7c12-0ef6-42cd-8e21-5d419dc04ebd index=2 source=debug
+18:54:40.651  4668  4668 I GlobeHop: EVT landmarks_shown iata=LAX count=1 source=trip
+18:54:40.725  4668  4668 I GlobeHop: EVT landmark_loaded iata=SEA id=space-needle ms=107 thread=io
+18:54:40.895  4668  4668 I GlobeHop: EVT landmark_loaded iata=LAX id=griffith-observatory ms=168 thread=io
+
+04_lax_griffith_fit3.png: the whole observatory on its hill, on the floor beside the Trips window (the LAX trip selected). No GlobeHop error, an empty crash buffer.

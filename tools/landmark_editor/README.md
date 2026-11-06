@@ -68,15 +68,22 @@ python3 -I tools/landmark_editor/landmark_editor.py find paris
 4. runs the self-test;
 5. reports the model's warnings and the next steps.
 
-**Installing it.** Install it once in your Claude account: package it, then upload the package in the Claude app under **Settings → Capabilities → Skills → Upload skill**.
+**Installing it.** Install it once in your Claude account:
+1. Package it:
 
-```bash
-mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.skill globehop-add-landmark -x '*.DS_Store')
-```
+   ```bash
+   mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.zip globehop-add-landmark -x '*.DS_Store')
+   ```
 
-The package is a zip holding `globehop-add-landmark/SKILL.md`. The Desktop app's local skill folder is a cache of your account's skills, so copying files there doesn't last.
+2. Upload the zip in the Claude app under **Settings → Capabilities → Skills → Upload skill**, and check that it's switched on there.
+3. Start a new Cowork session, because skills load when a session starts.
 
-**In Cowork,** give Claude access to the PICOXR-WorldHop folder, because the skill writes into the repo. Re-upload the package after you change `SKILL.md`.
+Notes:
+- **Only the upload installs it.** A file card in the Claude Code desktop app doesn't offer to install a skill.
+- **The package** is a zip holding `globehop-add-landmark/SKILL.md`.
+- **No shortcut through the local folder.** The Desktop app's local skill folder is a cache of your account's skills, so copying files there doesn't last.
+
+**In Cowork,** give Claude access to the PICOXR-WorldHop folder, because the skill writes into the repo. After you change `SKILL.md`, package it and upload it again.
 
 ## What it checks
 

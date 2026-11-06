@@ -491,7 +491,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Its rules mirror `:core`'s `LandmarkCodec`, so change both.
   - `add "<file>.glb" --iata CDG[,ORY]` adds a landmark the way the editor does. Its options: `--name`, `--id`, `--height`, `--position=x,y,z`, `--yaw`, `--model-name`, `--replace`, `--any-airport`, `--dry-run` and `--json`. It exits 1 with the problems when it adds nothing.
   - `find <code, city or airport>` lists GlobeHop's airports.
-  - Package the Cowork skill for upload (Settings → Capabilities → Skills): `mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.skill globehop-add-landmark -x '*.DS_Store')`.
+  - Package the Cowork skill: `mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.zip globehop-add-landmark -x '*.DS_Store')`. Then upload the zip in the Claude app (Settings → Capabilities → Skills → Upload skill) and start a new Cowork session. A file card here doesn't install a skill.
   - For captures, add `--use-angle=swiftshader --enable-unsafe-swiftshader` to docs/ui/README.md's headless Chrome command (and drop `--disable-gpu`), so WebGL draws.
 
 **Emulator**
