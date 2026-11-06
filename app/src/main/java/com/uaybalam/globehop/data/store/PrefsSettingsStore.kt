@@ -9,8 +9,8 @@ import com.uaybalam.globehop.core.settings.LabelScale
 
 /**
  * The Settings choices in SharedPreferences `globehop_prefs` (DATA-05): `provider`, `auto_rotate`, `reduce_motion`,
- * `label_scale` (a float) and `units` (absent until the user picks one, D-22). A missing or unreadable value is the
- * default. Blocking: every call, the first `getSharedPreferences` included, runs on Dispatchers.IO, so StrictMode
+ * `label_scale` (a float), `units` (absent until the user picks one, D-22) and `landmarks` (D37). A missing or
+ * unreadable value is the default. Blocking: every call, the first `getSharedPreferences` included, runs on Dispatchers.IO, so StrictMode
  * sees no disk access on Main.
  */
 class PrefsSettingsStore(private val context: Context) {
@@ -24,6 +24,7 @@ class PrefsSettingsStore(private val context: Context) {
             reduceMotion = read(defaults.reduceMotion) { prefs.getBoolean(REDUCE_MOTION, defaults.reduceMotion) },
             labelScale = LabelScale.of(read(defaults.labelScale.factor.toFloat()) { prefs.getFloat(LABEL_SCALE, defaults.labelScale.factor.toFloat()) }.toDouble()),
             units = read(null) { prefs.getString(UNITS, null) }?.let(::unit),
+            landmarks = read(defaults.landmarks) { prefs.getBoolean(LANDMARKS, defaults.landmarks) },
         )
     }
 
@@ -34,6 +35,7 @@ class PrefsSettingsStore(private val context: Context) {
                 .putBoolean(AUTO_ROTATE, settings.autoRotate)
                 .putBoolean(REDUCE_MOTION, settings.reduceMotion)
                 .putFloat(LABEL_SCALE, settings.labelScale.factor.toFloat())
+                .putBoolean(LANDMARKS, settings.landmarks)
         val units = settings.units
         if (units == null) editor.remove(UNITS) else editor.putString(UNITS, units.name)
         editor.commit()
@@ -58,5 +60,6 @@ class PrefsSettingsStore(private val context: Context) {
         const val REDUCE_MOTION = "reduce_motion"
         const val LABEL_SCALE = "label_scale"
         const val UNITS = "units"
+        const val LANDMARKS = "landmarks"
     }
 }

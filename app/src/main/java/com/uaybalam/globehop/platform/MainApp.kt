@@ -10,6 +10,7 @@ import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.Placement
 import com.pico.spatial.ui.foundation.dsl.PlacementContext
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.Stage
 import com.pico.spatial.ui.foundation.dsl.VolumeAlignment
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
@@ -17,6 +18,7 @@ import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.ui.stage.LandmarksStage
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
 import com.uaybalam.globehop.ui.volumes.globe.GlobeVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
@@ -26,7 +28,7 @@ import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
 /**
  * Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, the fares window (D28), the Trips
- * window (D30), and debug-only windows.
+ * window (D30), the landmarks Stage (D37), and debug-only windows.
  */
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {
@@ -150,6 +152,12 @@ fun mainApp(scope: SpatialAppScope) =
                         )
                 )
             }
+        }
+
+        // The landmarks Stage (D37): a trip's landmarks in the room. LandmarkDirector opens it in the Mixed style while the
+        // Trips window shows a trip whose destination has some, which puts the app in Full Space.
+        Stage(id = ContainerIds.LANDMARKS) {
+            AppRoot(container) { LandmarksStage() }
         }
 
         container.debugHooks.declareContainers(this)

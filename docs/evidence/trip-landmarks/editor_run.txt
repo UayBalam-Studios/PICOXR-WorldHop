@@ -1,0 +1,70 @@
+Landmark editor (D37, Part B), 2026-11-05.
+Server: python3 -I tools/landmark_editor/landmark_editor.py. Browser run: the built-in browser at 1024x768.
+Captures: headless Chrome at 1600x1000 with software WebGL.
+
+Self-test: 15 tests, OK. They cover:
+- the rules and the repo format;
+- GLB facts;
+- the API, and the Host check;
+- the committed manifest: its rules, its models, scales within 1%, and the file already in the editor's format.
+
+The models' facts (the editor's GLB reader):
+- SpaceNeedle.glb: 1,730,720 bytes, 35,108 triangles, 11 primitives, 11 materials, 1 node.
+  184.40 m tall, x/z within ±24.4, base at y = 0. Uses KHR_materials_specular,
+  which gives the warning "The headset ignores KHR_materials_specular."
+- TijuanaArch.glb: 1,036,976 bytes, 43,396 triangles, 20 primitives, 12 materials, 16 nodes.
+  3.00 m tall, 2.21 x 0.29 m, base at y = 0. No warnings.
+
+The browser run, on a scratch copy of the assets (--assets <scratchpad>/editor-test/assets --port 8771):
+ 1. Loading.
+    - The page loaded with no console messages. SEA and TIJ were listed.
+    - #SEA/space-needle selected the needle: 2.0 m at (0.9, 0, -3).
+    - The preview showed you, the windows' box and the needle.
+ 2. Search "Seattle": SEA (1 landmark) first, then BFI, LKE and PAE.
+ 3. Height 3.
+    - Scale 0.016269 (3 / 184.4), and the label read "Space Needle · 3.0 m".
+    - The status read "Unsaved changes"; Save and Revert were enabled.
+ 4. A drag on the move gizmo's floor plane.
+    - x and z snapped to (0.45, -1.55).
+    - Facts: "1.61 m, 16° right", footprint 0.79 x 0.79 m.
+ 5. x 1.2, z -3.2 and turn -25.
+    - Facts: "3.42 m, 21° right".
+    - The Turn gizmo shows only the vertical ring.
+ 6. Save.
+    - The file differed from the repo's only in the 4 lines heightM, scale, position and yawDeg.
+      The formatting was kept.
+    - Found and fixed: the saved file came out 0600 (mkstemp's mode). Writes now keep the file's
+      mode, and new files get 0644 (the API test checks both).
+ 7. Upload "Arch Copy.glb" through the page's file input.
+    - The server stored it as Arch_Copy.glb and read its facts.
+    - The models list flagged it "Unused, but it still ships in the APK", with a delete button.
+ 8. Add landmark → Arch Copy.
+    - id arch-copy, 2 m (scale 0.666667), at the first free spot (-0.9, 0, -3).
+    - "2 of 6 landmarks · 78,504 triangles".
+ 9. A blank name.
+    - "Blank" under the field and a red dot on its row.
+    - "1 problem to fix before saving", and Save disabled.
+    - Found and fixed: a name of spaces showed as an empty label. Names are now trimmed wherever
+      they're shown.
+10. Name "Tijuana Arch (copy)".
+    - The id followed: tijuana-arch-copy.
+    - Save wrote both SEA landmarks.
+11. Remove, in the confirmation dialog, then Save. The selection moved to the needle.
+12. Deleting models.
+    - DELETE /api/models/SpaceNeedle.glb → 409 "SpaceNeedle.glb is used by a saved landmark".
+    - Delete Arch_Copy.glb, in the confirmation dialog → the file left the folder.
+13. A new destination and Revert.
+    - Search "CDG", then Enter: Paris (CDG) showed as "new", 0 of 6 landmarks.
+    - Add landmark → Tijuana Arch.
+    - Revert, in the confirmation dialog: nothing was written, and CDG showed as "new" again.
+14. A PUT /api/manifest with "Host: rebound.example:8771" → 403.
+
+Captures:
+- editor_01_sea.png: the repo's SEA, with the Space Needle selected. The editor served the repo's
+  own assets; loading the page only reads them.
+- editor_02_tij.png: the repo's TIJ, with the Tijuana Arch selected. Its sign faces you at a 0° turn.
+- editor_03_two_landmarks.png: the scratch copy with a second SEA landmark, the arch model at 1.5 m
+  turned 30°, to show two at once. It never reached the repo.
+
+The repo's landmarks.json was never written. Its SHA-1 was a6ce4b28194c592cb1bdfdf7913538f1abc15aa6
+before and after.

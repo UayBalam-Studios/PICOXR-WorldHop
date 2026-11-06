@@ -110,6 +110,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                 ProviderGroup(state, viewModel::onProvider)
                 GlobeGroup(state, viewModel)
                 DistanceGroup(state.units, viewModel::onUnits)
+                TripsGroup(state, viewModel::onLandmarks)
                 RecentsGroup(state, viewModel::onClearRecents)
                 AboutGroup(state)
             }
@@ -206,6 +207,17 @@ private fun DistanceGroup(units: DistanceUnit, onUnits: (DistanceUnit) -> Unit) 
             Segment(selected = units == DistanceUnit.KM, label = stringResource(R.string.units_km), onClick = { onUnits(DistanceUnit.KM) })
             Segment(selected = units == DistanceUnit.MI, label = stringResource(R.string.units_mi), onClick = { onUnits(DistanceUnit.MI) })
         }
+    }
+}
+
+/**
+ * "Trips": Landmarks in your room (D37), a saved trip's landmarks around you in Full Space while the Trips window
+ * shows it.
+ */
+@Composable
+private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
+    Group(R.string.settings_trips) {
+        SwitchRow(R.string.landmarks_in_room, state.settings.landmarks, onLandmarks)
     }
 }
 

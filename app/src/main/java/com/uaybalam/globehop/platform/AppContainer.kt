@@ -19,6 +19,8 @@ import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
 import com.uaybalam.globehop.data.destination.WikivoyageSource
 import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
+import com.uaybalam.globehop.data.landmarks.AssetLandmarkRepository
+import com.uaybalam.globehop.data.landmarks.LandmarkSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileDestinationStore
@@ -30,6 +32,7 @@ import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
+import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
@@ -132,6 +135,10 @@ class AppContainer(val app: Application) {
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
+
+    /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
+    val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
+    val landmarkDirector = LandmarkDirector(landmarks.catalog, settings.state, containers, savedTrips, tripsSession, debugCommands, mainScope)
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
     /** SearchWindow emits `launch_window_shown` and opens the globe once per process start (SP-02). */
@@ -145,6 +152,7 @@ class AppContainer(val app: Application) {
      */
     fun start() {
         fares.start()
+        landmarkDirector.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             tripRepository.restore()

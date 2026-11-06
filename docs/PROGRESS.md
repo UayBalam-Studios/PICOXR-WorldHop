@@ -2242,3 +2242,175 @@ The human: "In the same place-categories branch I want the things to do elements
 - [ ] **On the headset,** a pinch on a place card opens that place on Google Maps in PICO Browser.
 - [ ] **The card highlights on hover,** and the arrow reads as "opens outside".
 - [ ] **Google Maps loads the place** (its name, photos and reviews) in PICO Browser, not just a search.
+
+## Trip landmarks in your room (branch `sergio/3dLandmarks`, 2026-11-05)
+
+The human: "I want to start adding props whenever we open a saved trip. For example, if I open a trip to the Seattle airport destination I want the space needle and potentially other iconic landmarks of the destination to render in the room in full space XR. I also want this to be accompanies by a content editor that can open in web locally. This content editor tool should allow me to add one or multiple landmarks for the destination I pick." They supplied two Blender exports, SpaceNeedle.glb and TijuanaArch.glb. Asked, they chose:
+- **auto, with an off switch:** the landmarks show by themselves, and Settings can turn them off;
+- **repo only:** the editor saves into the app's assets, and a rebuild shows the change;
+- **miniatures around you:** about 2 m tall, on the floor a few meters away.
+
+#### D37. A saved trip's landmarks stand in your room (2026-11-05)
+- **When.**
+  - **Showing.** GlobeHop opens the `landmarks` Stage in the Mixed style while three things hold:
+    - the Trips window shows a trip;
+    - the trip's destination (`query.link.to`) has landmarks;
+    - Settings → Trips → "Landmarks in your room" is on (the default).
+  - **Changing and closing.** Picking another trip swaps the props. The Stage closes 1.5 s (`CLOSE_DELAY_MS`) after they stop showing, so clicking through trips doesn't flicker in and out of Full Space.
+  - **The system.** A Stage the system refused or closed itself isn't asked for again until other landmarks show.
+- **PRD D-07** ("No Stage or Full Space") no longer holds for this feature.
+  - **Full Space.** While the Stage is open the app is in Full Space: other apps go to the background, and GlobeHop's windows stay.
+  - **Lighting.** Mixed keeps passthrough on and lights the props from the room, so there's no skybox or IBL.
+- **Where.** Each landmark stands where the manifest puts it: meters on the floor around the spot you stood on when the Stage opened, with a turn about the vertical and a uniform scale. The two committed ones stand 2 m tall at (0.9, 0, −3): 3 m ahead and a little to the right.
+- **Content.**
+  - **The manifest.** `app/src/main/assets/landmarks/landmarks.json`, with the models beside it in `models/`. SEA has the Space Needle, and TIJ has the Tijuana Arch, for return trips. The models carry no PH_ prefix, because they're the human's.
+  - **The rules** are in `:core`'s `LandmarkCodec`, mirrored by the editor:
+    - IATA keys;
+    - at most 6 landmarks per destination;
+    - unique slug ids and non-blank names;
+    - `models/<name>.glb`;
+    - finite numbers: scale above 0, heightM within 0.05–500, and each coordinate within ±300 m.
+  - **A broken manifest** turns the feature off (`landmarks_failed`), and a model that won't load is skipped (`landmark_load_failed`).
+- **The editor** (`tools/landmark_editor/`) is a local page at http://127.0.0.1:8770, on Python's standard library.
+  - **Destinations.** Pick one by city, airport or code, then add, remove or reorder its landmarks (up to 6).
+  - **Models.** Upload GLBs, or drop them on the page. Each model's facts and warnings show, and an unused model can be deleted.
+  - **Placing.** Set each landmark's name, model, height, position and turn by typing, or with a move or turn gizmo in a three.js preview of the Stage's floor frame. The preview shows you at the origin and a box where the windows open.
+  - **Saving.** Every change is checked by the server. Save writes the manifest in the repo's format.
+
+#### Findings
+- **The emulator opened the Mixed Stage** (`result=allowed`). The knowledge base doesn't list a Stage among the emulator's limits.
+  - The needle loaded on IO in 74 ms, and the arch in 269–271 ms.
+- **The needle drew over the search bar on the emulator.** The knowledge base says a window's content always draws in front of the Stage. This goes on the headset checklist.
+- **Unsupported glTF extension.** The Space Needle uses `KHR_materials_specular`, which isn't in the SDK's supported list, so the headset ignores it. That may change the look of its glass (one material at 20% alpha).
+- **The default spot sits behind the windows.** The editor's "Your eyes" view shows that from where you stand, (0.9, 0, −3) is behind where the windows open (the search bar about 1.75 m ahead). The window box is approximate (D29's placement); the human may want to move the landmarks to the side.
+- **The editor's own run found two bugs,** both fixed:
+  - a save left the manifest at mode 0600 (mkstemp's); writes now keep the file's mode;
+  - a name of spaces showed as an empty label.
+- **The trip-driven path ran on 2026-11-05,** after the Cowork skill added Griffith Observatory to LAX, BUR, LGB, ONT and SNA (`03_trip_path.txt`, `03_lax_griffith_trip.png`).
+  - **The trips:** the human's saved TIJ → SEA and TIJ → LAX trips.
+  - **SEA:** opening the Trips window selected the SEA trip (`landmarks_shown iata=SEA source=trip`), and the Stage opened (`allowed`).
+  - **LAX:** selecting the LAX trip swapped in the observatory (`landmark_loaded iata=LAX id=griffith-observatory ms=288 thread=io`).
+  - **Draw order:** the search bar drew in front of it, as the knowledge base says. The needle had drawn over the bar in the first run.
+- **Griffith Observatory is wide, not tall.** It's 37.5 units tall but about 114 × 122 across, and it includes its grounds (lawns, trees, lamp posts).
+  - At the standard 2 m height it's about 6.1 × 6.5 m across.
+  - Centered at (0.9, 0, −3), its plaza reaches under where the user stands.
+  - Its 83,346 triangles and 33 draw calls are under the 100,000-triangle warning.
+  - **Resized** at the human's request ("Shrink it to fit within 3m") at all five airports: heightM 0.92 and scale 0.0245532. It's now 2.80 × 3.00 m across and stays 1.5 m clear of the user (`04_lax_griffith_fit3.png`).
+  - **The skill's default** is still 2 m tall, which suits tall landmarks but not wide ones.
+- **Not exercised:** a Stage the system refuses or closes.
+
+#### Done
+- **`:core`.**
+  - `landmarks/`:
+    - `Landmark` and `LandmarkCatalog`;
+    - `LandmarkCodec` and `LandmarkManifest`;
+    - `LandmarkPlan` (`ShownLandmarks`, `LandmarksHidden`, `LandmarkDecision`).
+  - `config/LandmarkConfig` and `AppSettings.landmarks`.
+  - Tests: LandmarkCodecTest (7) and LandmarkPlanTest (3).
+- **App.**
+  - **Assets:** the manifest and the two GLBs, adding 2.77 MB to the APK.
+  - **Loading and the switch:**
+    - `data/landmarks/AssetLandmarkRepository`;
+    - the `landmarks` pref in PrefsSettingsStore, and `SettingsRepository.setLandmarks`;
+    - Settings' Trips group with "Landmarks in your room" (`settings_trips`, `landmarks_in_room`).
+  - **The Stage:**
+    - `ContainerIds.LANDMARKS`;
+    - `ContainerController.openLandmarks`, `closeLandmarks`, `onLandmarksGone` and `landmarksOpen`;
+    - the `landmarks` Stage in MainApp.
+  - **Deciding and drawing:**
+    - `domain/LandmarkDirector`, started by AppContainer;
+    - `ui/stage/LandmarksStage`;
+    - `ecs/LandmarkProps` and `ecs/LandmarkLoader`.
+  - **Debug builds:** DBG `landmarks on|off` and `landmarks_show <IATA>|auto`. `state` reports `landmarks landmarks_stage landmarks_shown`.
+  - **Test:** BundledLandmarksTest decodes the committed manifest and checks each GLB.
+- **The editor.**
+  - `landmark_editor.py`: the server, the API, the rules, the GLB reader and a self-test of 15 tests.
+  - `web/`: index.html, editor.css, editor.js and preview.js.
+  - README.md.
+- **Docs:** CLAUDE.md's "Trip landmarks (D37)" section, the entry chain, and Commands → Tools.
+
+### Evidence (`docs/evidence/trip-landmarks/`)
+- **The app, on emulator-5554, in a debug build.**
+  - **Setup.** The human's data was backed up and put back byte for byte, and no SerpApi search was spent.
+  - **Logs and captures:**
+    - `01_04_run.txt`: the catalog, SEA through DBG `landmarks_show SEA`, the swap to TIJ, the switch off and on, and `trips_close`.
+    - `01_sea_needle.png` and `02_tij_arch.png`: the Space Needle and the Tijuana Arch standing in the emulator's room.
+    - `events.txt`: the run's EVTs.
+    - `99_errors.txt`: no app error, and an empty crash buffer.
+- **The editor** (`editor_run.txt`).
+  - **The browser run,** on a scratch copy of the assets:
+    - search, a new height, a drag and typed values, then Save (a 4-line diff);
+    - an upload, Add landmark, a blank name blocking Save, then Remove;
+    - deleting a model (the in-use one refused with 409), and Revert;
+    - a forged Host refused with 403.
+  - **Captures:**
+    - `editor_01_sea.png` and `editor_02_tij.png`: the repo's own manifest;
+    - `editor_03_two_landmarks.png`: two landmarks on the scratch copy.
+  - **The repo's manifest** was never written: its SHA-1 was the same before and after.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test` passed: 378 tests in 69 classes.
+  - A fresh `:app:lintDebug` had 0 errors and the same 48 warnings.
+  - The verifier reports only D34's R1b.
+  - The editor's `--self-test`: 15 tests OK.
+
+### Human checklist
+- [ ] **Run the editor** (`python3 -I tools/landmark_editor/landmark_editor.py`), pick spots and heights you like for SEA and TIJ, and save. Then rebuild and reinstall.
+- [ ] **On the headset,** open a saved trip to SEA or TIJ. Saving one costs a SerpApi search; in a debug build, DBG `landmarks_show SEA` with the Trips window open also works.
+  - The landmark stands on your floor at its height, lit by your room, with passthrough on.
+- [ ] **Full Space** starts when the landmarks show and ends about 1.5 s after you close the Trips window or pick a trip without landmarks. Switching between two trips with landmarks swaps them without leaving it.
+- [ ] **Settings → Trips → "Landmarks in your room"** off removes them, and on brings them back.
+- [ ] **Your windows draw in front of the landmarks.** On the emulator, the needle drew over the search bar.
+- [ ] **Book, or a Things to do card,** opens the browser while the landmarks show. Say what happens: does the browser come up, and does the Stage close?
+- [ ] **The Space Needle's glass** still looks right without `KHR_materials_specular`.
+- [ ] **It stays smooth** with the needle (35,108 triangles) or the arch (43,396). If not, run `pico-cli perf`.
+
+## A Cowork skill that adds landmarks (branch `sergio/3dLandmarks`, 2026-11-05)
+
+The human: "Create a skill I can run from Claude Cowork that takes a GLB and adds it to the project with the same configuration you used for the current landmarks."
+
+#### Done
+- **`add` and `find` in the landmark tool** (`landmark_editor.py`), so the rules and the file's format stay in one place.
+  - **`add "<file>.glb" --iata CDG[,ORY]`** is the editor's Add landmark, from the command line:
+    - the model is copied in under a safe name, or reused when the identical file is there;
+    - the landmark is named from the file, 2 m tall with its scale from the model's height, at the first free floor spot, and unturned;
+    - every rule is checked before anything is written.
+
+    Options change the name, id, height, position, turn or model file name. `--replace` swaps in a different model with the same name; its landmarks keep their heights.
+  - **`find`** lists GlobeHop's airports by code, city or airport name, with each one's landmark count.
+  - **The defaults** moved into `landmark_editor.py` (`DEFAULT_HEIGHT_M`, `SLOTS`, `SLOT_GAP_M`). The page reads them from `/api/info`, so the editor and `add` place a new landmark the same way.
+  - **File modes.** Setting a written file's mode is now best effort, so a shared folder that ignores modes (a Cowork session's) doesn't fail a save.
+  - **11 new tests:**
+    - the naming the editor and `add` share, and the numbers;
+    - `add`: its defaults, the next spot, one model for several airports, options, refusals that write nothing, a full destination, a flat model, replacing a model, a dry run, and the command line.
+
+    The self-test now runs 26.
+- **The skill** `globehop-add-landmark`, in `tools/landmark_editor/skill/globehop-add-landmark/SKILL.md`. `.claude/skills/` is git-ignored in this repo, so the skill lives with the tool. It:
+  1. finds the repo among the folders Claude can access, and asks for access when it can't;
+  2. takes the attached GLB, and asks for a GLB export of other formats;
+  3. picks the airport: the user's code, or one it chooses and checks with `find`. For a city with several big airports, it asks which ones (`--iata CDG,ORY`);
+  4. runs `add` with the standard setup, using options only when asked;
+  5. runs the self-test;
+  6. reports what was added, the model's warnings in plain words, the rebuild, and the editor for fine-tuning.
+- **The package:** `build/skills/globehop-add-landmark.zip`, git-ignored. The same file is also there as `.skill`.
+- **Docs:** CLAUDE.md (the editor's command line, the skill, Commands → Tools) and the tool's README.
+
+#### Findings
+- **Installing in Cowork.** The Desktop app's local skill folder is a cache of the account's skills that the app downloads again, so a copied folder doesn't last. Uploading the zip is the only durable path.
+  - **No install button.** A file card in the Claude Code desktop app has no Save skill button.
+  - **Seen on 2026-11-05.** After the `.skill` file was sent, the human couldn't find the skill in Cowork. The cache's manifest listed their seven own skills, without this one.
+- **A landmark belongs to an airport,** not a city, so Paris needs both CDG and ORY. The skill asks which ones.
+- **Packaging.** The skill-creator's packager needs PyYAML, which no local Python has. The frontmatter was checked against the same rules, and the package zipped with the standard library.
+
+### Evidence (`docs/evidence/landmark-skill/`)
+- **`add_run.txt`,** on a throwaway copy: `find`, a dry run, an add to two airports, the next spot, options and a refusal, then the self-test and the manifest's diff.
+- **`skill_runs.txt`:** two independent agents, each given only the skill and a request, on their own copies:
+  - "Add this Eiffel Tower model as a landmark for my Paris trips";
+  - "put big_ben.glb in the London Heathrow trips, make it 3 meters tall and turn it 45 degrees".
+
+  Both produced exactly the expected entries, left SEA and TIJ alone, and ran the self-test.
+- **Checks:** the self-test passes (26 tests). The repo's manifest and models are unchanged.
+
+### Human checklist
+- [ ] **Install the skill:** upload `build/skills/globehop-add-landmark.zip` in the Claude app under Settings → Capabilities → Skills → Upload skill, check that it's switched on, then start a new Cowork session.
+- [ ] **In Cowork,** give Claude access to the PICOXR-WorldHop folder, attach a GLB, and ask something like "add this as a landmark for Paris".
+- [ ] **Check the result** in the editor, then rebuild and reinstall the app to see it in the room.

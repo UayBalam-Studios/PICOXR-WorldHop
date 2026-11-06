@@ -13,6 +13,9 @@ object ContainerIds {
     /** The Trips window (D30, SP-20): the saved trips, in the fares window's place. */
     const val TRIPS = "trips"
 
+    /** The Stage for a trip's landmarks (D37): Mixed style, so the props stand in the room in Full Space. */
+    const val LANDMARKS = "landmarks"
+
     /** Debug builds only: the Phase 1 WebView probe (D-29). */
     const val WEBPROBE = "webprobe"
 }

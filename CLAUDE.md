@@ -289,6 +289,44 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - DBG `place_open <n>` (TripsViewModel, D36): the trip's nth place, in the API's order as All shows them. With DBG `link_opener fake`, `link_captured url` shows the exact link.
   - `state` adds `trip_tab destination`.
 
+**Trip landmarks (D37, 2026-11-05; the human's request: "props whenever we open a saved trip … in the room in full space XR").**
+- **The human's choices:** they appear automatically, with Settings → Trips → "Landmarks in your room" to turn them off; the editor saves into the repo only (a rebuild shows its changes); miniatures, about 2 m tall by default. The PRD's D-07 ("No Stage or Full Space") no longer holds for this.
+- **The manifest** is `app/src/main/assets/landmarks/landmarks.json`, with the models in `landmarks/models/` (the human's Blender exports: SpaceNeedle.glb for SEA, TijuanaArch.glb for TIJ; no PH_ prefix). `{"version":1,"destinations":{"SEA":[{"id","name","model","heightM","scale","position":[x,y,z],"yawDeg"}]}}`:
+  - `scale` is what the app applies: `heightM` / the model's own height, which the editor computes from its bounds;
+  - `position` is the base's spot in meters in the Stage's floor frame (the origin on the floor under the headset when the Stage opened, +y up, −z ahead, +x right), and `yawDeg` turns it about +y.
+  - **The rules** (`:core`'s `LandmarkCodec`, mirrored in `tools/landmark_editor`, so a change goes in both): IATA keys; at most `LandmarkConfig.MAX_PER_DESTINATION` (6) landmarks with unique slug ids and a non-blank name; `model` matches `models/<name>.glb`; every number finite, `scale` above 0, `heightM` in [0.05, 500] and each coordinate within ±300 m.
+- **SDK facts (6.1 knowledge base, `javap` of 6.1.9):**
+  - `SpatialAppScope.Stage(id, immersion, brightness, upperLimbRenderMode, activityClass) { content }` declares a non-default Stage (only the id and the content are needed). `Context.openStage(id, style, bundle, upperLimbRenderMode)` is a suspend function returning `OpenStageResult.Allowed`, `NotAllowed` (an object) or `Error(code, reason)`; the top-level suspend `closeStage()` closes the one open Stage.
+  - **Styles:** `Mixed` keeps passthrough on and lights virtual entities from the real room, so it needs no skybox or IBL; `Full` (and `Progressive` at 100) goes black without a virtual environment.
+  - **Full Space:** while a Stage is open the app is in Full Space and other apps go to the background; its own WindowContainers stay, and their content always draws in front of the Stage.
+  - A `SpatialView` in a Stage adds entities in the Stage's floor frame. glTF's `KHR_materials_specular` (the Space Needle's glass) isn't in the SDK's supported list, so it's ignored.
+- **Flow.**
+  - `data/landmarks/AssetLandmarkRepository` reads the manifest once on IO (`landmarks_loaded destinations landmarks ms` or `landmarks_failed reason`; then the feature stays off).
+  - `domain/LandmarkDirector` decides with `:core`'s `LandmarkPlan`: while the Trips window is open, the switch is on, and the selected trip's destination (`query.link.to`) has landmarks, `shown` holds them and `ContainerController.openLandmarks()` opens the `landmarks` Stage in the Mixed style. When they stop showing, the Stage closes after `CLOSE_DELAY_MS` (1.5 s), so clicking through trips doesn't flicker in and out of Full Space. A Stage the system refused or closed itself isn't asked for again until other landmarks show.
+  - `ui/stage/LandmarksStage` (the Stage's content) holds `ecs/LandmarkProps`: one root in a `SpatialView`, each landmark's model loaded by `ecs/LandmarkLoader` (as `PlaneLoader`: `Entity.load` on IO, else `loadSuspend`), placed in place through `Entity.transform` and kept, disabled, while another trip's landmarks show. Its `ContainerLifecycle` reports the Stage going (`onLandmarksGone`).
+- **`:core` additions.** `landmarks/`: Landmark, LandmarkCatalog, LandmarkCodec (LandmarkManifest), LandmarkPlan (ShownLandmarks, LandmarksHidden, LandmarkDecision); and `config/LandmarkConfig`. `AppSettings.landmarks` (prefs `landmarks`, default true).
+- **EVT:**
+  - `landmarks_loaded destinations landmarks ms` and `landmarks_failed reason errors`;
+  - `landmarks_shown iata count source=trip|debug` and `landmarks_hidden reason=no_catalog|switch|window|no_trip|no_landmarks`;
+  - `landmarks_stage state=open result=allowed|not_allowed|error code reason` and `state=closed reason=switch|window|no_trip|no_landmarks|system`;
+  - `landmark_loaded iata id ms thread=io|main` and `landmark_load_failed iata id reason`;
+  - `settings_changed key=landmarks value`.
+- **Debug builds:** DBG `landmarks on|off` (the switch) and `landmarks_show <IATA>|auto` (`debug_landmarks destination`): a destination that stands in for the trip's, so the emulator can show SEA, which no saved trip goes to; the Trips window and the switch still decide. `state` adds `landmarks landmarks_stage landmarks_shown`.
+- **The editor** (`tools/landmark_editor/`, with a README; Commands, Tools): a local page at http://127.0.0.1:8770 that edits the manifest and the models, on the standard library only.
+  - **Its preview** is the Stage's floor frame (three.js's own frame, so positions and yaws carry over), with you at the origin and a box where the windows open. three.js r160 comes from cdn.jsdelivr.net.
+  - **Saving.** It writes the manifest atomically in the repo's format (2-space JSON, each position on one line), and keeps the files' modes.
+  - **Models.** Uploads are checked GLBs of at most 20 MB. A model is deleted only when no landmark uses it.
+  - **Safety.** It answers only requests addressed to 127.0.0.1 or localhost.
+  - **Model warnings:** glTF extensions the SDK doesn't support, over 100,000 triangles, cameras or lights, a base off the origin, an origin off the middle, no height.
+  - **From the command line** (Commands, Tools):
+    - `add` is the editor's Add landmark: the model is copied in or reused, the landmark is named from the file, 2 m tall, at the first free spot and unturned, and every rule is checked before anything is written.
+    - `find` lists GlobeHop's airports.
+    - A new landmark's defaults (`DEFAULT_HEIGHT_M`, `SLOTS`, `SLOT_GAP_M`) live in `landmark_editor.py`, and the page reads them from `/api/info`.
+- **The Cowork skill** `globehop-add-landmark` (`tools/landmark_editor/skill/`; `.claude/skills/` is git-ignored here) runs `add` for a GLB the user gives Claude in Cowork or Claude Code.
+  - **What it does:** it finds the repo, picks the airport (checking it with `find`), runs `add` and the self-test, and reports the warnings and the next steps.
+  - **Airports:** a city with several big airports gets the landmark only on the airports that have it, so the skill asks which ones (`--iata CDG,ORY`).
+  - **Installing:** it's installed by uploading its `.skill` package to the Claude account. The Desktop app's local skill folder is a cache of the account, so copying into it doesn't last.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -415,7 +453,7 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
-  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers. `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
+  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers, and the `landmarks` Stage (D37). `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
 - **Launcher window meta-data:**
   - id `search` (Phase 1; the template had `YourPlanarWindowContainer`)
@@ -447,6 +485,14 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
 - Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it. Since D32 the app flies `narrowbody_airliner.glb` and ships no PH_plane.glb, so only run it to bring the placeholder back.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
+- Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
+  - Options: `--port`, and `--assets <folder>` for a copy of the assets.
+  - `--self-test` runs its tests and checks the committed manifest: the rules, the models, scales within 1% and the editor's format.
+  - Its rules mirror `:core`'s `LandmarkCodec`, so change both.
+  - `add "<file>.glb" --iata CDG[,ORY]` adds a landmark the way the editor does. Its options: `--name`, `--id`, `--height`, `--position=x,y,z`, `--yaw`, `--model-name`, `--replace`, `--any-airport`, `--dry-run` and `--json`. It exits 1 with the problems when it adds nothing.
+  - `find <code, city or airport>` lists GlobeHop's airports.
+  - Package the Cowork skill: `mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.zip globehop-add-landmark -x '*.DS_Store')`. Then upload the zip in the Claude app (Settings → Capabilities → Skills → Upload skill) and start a new Cowork session. A file card here doesn't install a skill.
+  - For captures, add `--use-angle=swiftshader --enable-unsafe-swiftshader` to docs/ui/README.md's headless Chrome command (and drop `--disable-gpu`), so WebGL draws.
 
 **Emulator**
 - Health: `pico-cli emulator doctor --format json` · `pico-cli emulator status --format json` · `pico-cli shell getprop sys.boot_completed --device emulator-5554` (returns `1` when booted)

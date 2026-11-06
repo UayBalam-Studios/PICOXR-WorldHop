@@ -1,0 +1,94 @@
+The landmark tool's add and find commands, 2026-11-05, on a throwaway copy of the repo's landmark tool and assets.
+The test models are generated: Eiffel Tower.glb, a pyramid 330 m tall as modeled; big_ben.glb, a box 96 m tall.
+
+$ landmark_editor.py find paris
+ORY  Paris (Orly, Val-de-Marne) · Paris-Orly Airport, France
+CDG  Paris (Roissy-en-France, Val-d'Oise) · Charles de Gaulle International Airport, France
+(exit 0)
+
+$ landmark_editor.py add "<inbox>/Eiffel Tower.glb" --iata CDG,ORY --dry-run
+Would add Eiffel Tower to CDG (Paris (Roissy-en-France, Val-d'Oise), Charles de Gaulle International Airport): landmark 1 of 6, id eiffel-tower
+  2 m tall (scale 0.00606061) at x 0.9, y 0, z -3 m, turned 0°
+Would add Eiffel Tower to ORY (Paris (Orly, Val-de-Marne), Paris-Orly Airport): landmark 1 of 6, id eiffel-tower
+  2 m tall (scale 0.00606061) at x 0.9, y 0, z -3 m, turned 0°
+Model models/Eiffel_Tower.glb: copied in; 1 KB, 6 triangles, 1 draw call, 330.00 m tall as modeled
+Nothing written (dry run).
+(exit 0)
+
+$ landmark_editor.py add "<inbox>/Eiffel Tower.glb" --iata CDG,ORY
+Added Eiffel Tower to CDG (Paris (Roissy-en-France, Val-d'Oise), Charles de Gaulle International Airport): landmark 1 of 6, id eiffel-tower
+  2 m tall (scale 0.00606061) at x 0.9, y 0, z -3 m, turned 0°
+Added Eiffel Tower to ORY (Paris (Orly, Val-de-Marne), Paris-Orly Airport): landmark 1 of 6, id eiffel-tower
+  2 m tall (scale 0.00606061) at x 0.9, y 0, z -3 m, turned 0°
+Model models/Eiffel_Tower.glb: copied in; 1 KB, 6 triangles, 1 draw call, 330.00 m tall as modeled
+Saved app/src/main/assets/landmarks/landmarks.json. The app shows it after its next build; the editor fine-tunes it.
+(exit 0)
+
+$ landmark_editor.py add "<inbox>/Eiffel Tower.glb" --iata CDG
+Added Eiffel Tower to CDG (Paris (Roissy-en-France, Val-d'Oise), Charles de Gaulle International Airport): landmark 2 of 6, id eiffel-tower-2
+  2 m tall (scale 0.00606061) at x -0.9, y 0, z -3 m, turned 0°
+Model models/Eiffel_Tower.glb: already there, reused; 1 KB, 6 triangles, 1 draw call, 330.00 m tall as modeled
+Saved app/src/main/assets/landmarks/landmarks.json. The app shows it after its next build; the editor fine-tunes it.
+(exit 0)
+
+$ landmark_editor.py add <inbox>/big_ben.glb --iata LHR --name "Big Ben" --height 3 --yaw 45 --position=-1.5,0,-2.5
+Added Big Ben to LHR (London, London Heathrow Airport): landmark 1 of 6, id big-ben
+  3 m tall (scale 0.03125) at x -1.5, y 0, z -2.5 m, turned 45°
+Model models/big_ben.glb: copied in; 1 KB, 12 triangles, 1 draw call, 96.00 m tall as modeled
+Saved app/src/main/assets/landmarks/landmarks.json. The app shows it after its next build; the editor fine-tunes it.
+(exit 0)
+
+$ landmark_editor.py add <inbox>/big_ben.glb --iata ZZZ
+Not added:
+  ZZZ: not one of GlobeHop's airports, so no trip lands there (check it with find, or pass --any-airport)
+(exit 1)
+
+$ landmark_editor.py --self-test
+Ran 26 tests in 2.581s
+
+OK
+
+The manifest's new entries (a diff against the repo's):
+3a4,45
+>     "CDG": [
+>       {
+>         "id": "eiffel-tower",
+>         "name": "Eiffel Tower",
+>         "model": "models/Eiffel_Tower.glb",
+>         "heightM": 2.0,
+>         "scale": 0.00606061,
+>         "position": [0.9, 0.0, -3.0],
+>         "yawDeg": 0.0
+>       },
+>       {
+>         "id": "eiffel-tower-2",
+>         "name": "Eiffel Tower",
+>         "model": "models/Eiffel_Tower.glb",
+>         "heightM": 2.0,
+>         "scale": 0.00606061,
+>         "position": [-0.9, 0.0, -3.0],
+>         "yawDeg": 0.0
+>       }
+>     ],
+>     "LHR": [
+>       {
+>         "id": "big-ben",
+>         "name": "Big Ben",
+>         "model": "models/big_ben.glb",
+>         "heightM": 3.0,
+>         "scale": 0.03125,
+>         "position": [-1.5, 0.0, -2.5],
+>         "yawDeg": 45.0
+>       }
+>     ],
+>     "ORY": [
+>       {
+>         "id": "eiffel-tower",
+>         "name": "Eiffel Tower",
+>         "model": "models/Eiffel_Tower.glb",
+>         "heightM": 2.0,
+>         "scale": 0.00606061,
+>         "position": [0.9, 0.0, -3.0],
+>         "yawDeg": 0.0
+>       }
+>     ],

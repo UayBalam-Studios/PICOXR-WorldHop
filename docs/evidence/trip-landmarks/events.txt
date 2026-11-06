@@ -1,0 +1,25 @@
+EVT debug_cmd cmd=landmarks_show arg=TIJ
+EVT debug_landmarks destination=TIJ
+EVT landmarks_shown iata=TIJ count=1 source=debug
+EVT landmark_loaded iata=TIJ id=tijuana-arch ms=269 thread=io
+EVT debug_cmd cmd=landmarks arg=off
+EVT settings_changed key=landmarks value=false
+EVT landmarks_hidden reason=switch
+EVT lifecycle container=landmarks state=background
+EVT landmarks_stage state=closed reason=switch
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=FROM trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=true level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=1 trip_new=- trip_tab=overview destination=network landmarks=false landmarks_stage=closed landmarks_shown=-
+EVT debug_cmd cmd=landmarks arg=on
+EVT settings_changed key=landmarks value=true
+EVT landmarks_shown iata=TIJ count=1 source=debug
+EVT landmarks_stage state=open result=allowed
+EVT lifecycle container=landmarks state=foreground
+EVT landmark_loaded iata=TIJ id=tijuana-arch ms=271 thread=io
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT landmarks_hidden reason=window
+EVT trips_window state=closed reason=debug
+EVT lifecycle container=landmarks state=background
+EVT landmarks_stage state=closed reason=window
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=FROM trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=true level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=closed trip_selected=1 trip_new=- trip_tab=overview destination=network landmarks=true landmarks_stage=closed landmarks_shown=-

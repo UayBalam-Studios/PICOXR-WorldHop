@@ -2,7 +2,11 @@ package com.uaybalam.globehop.platform
 
 import android.app.Application
 import android.content.Context
+import com.pico.spatial.ui.platform.containers.OpenStageResult
+import com.pico.spatial.ui.platform.containers.StageStyle
+import com.pico.spatial.ui.platform.containers.closeStage
 import com.pico.spatial.ui.platform.containers.closeWindowContainer
+import com.pico.spatial.ui.platform.containers.openStage
 import com.pico.spatial.ui.platform.containers.openWindowContainer
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.log.GhLog
@@ -14,7 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * Opens and closes GlobeVolume, SettingsWindow, the fares window (D28), the Trips window (D30) and the debug WebView
  * window through the Context container API, so UI intents and DBG commands share one path, and emits their EVTs (SP-02,
  * SP-03, SP-09, SP-20). Each container is opened with its id as the tag, which keeps a single instance. The fares and
- * Trips windows share their spot right of SearchWindow: opening either closes the other. Main thread.
+ * Trips windows share their spot right of SearchWindow: opening either closes the other. The landmarks Stage (D37)
+ * opens in the Mixed style, which puts the app in Full Space while it lasts. Main thread.
  */
 class ContainerController(
     private val app: Application,
@@ -34,6 +39,10 @@ class ContainerController(
     val tripsOpen: StateFlow<Boolean> = _tripsOpen.asStateFlow()
     private var tripsOpenReason: String? = null
     private var tripsCloseReason: String? = null
+
+    private val _landmarksOpen = MutableStateFlow(false)
+    val landmarksOpen: StateFlow<Boolean> = _landmarksOpen.asStateFlow()
+    private var landmarksCloseReason: String? = null
 
     private var globeCloseReason: String? = null
     private var globeRequestedAtMs: Long? = null
@@ -140,6 +149,40 @@ class ContainerController(
         _tripsOpen.value = false
         GhLog.evt("trips_window", "state" to "closed", "reason" to (tripsCloseReason ?: REASON_USER))
         tripsCloseReason = null
+    }
+
+    /**
+     * Opens the landmarks Stage (D37) in the Mixed style: passthrough stays on, the props are lit by the room, and the
+     * app is in Full Space until it closes. Logs `landmarks_stage state=open result=allowed|not_allowed|error`; true
+     * when it's open.
+     */
+    suspend fun openLandmarks(): Boolean {
+        if (_landmarksOpen.value) return true
+        when (val result = context().openStage(ContainerIds.LANDMARKS, StageStyle.Mixed)) {
+            OpenStageResult.Allowed -> {
+                _landmarksOpen.value = true
+                GhLog.evt("landmarks_stage", "state" to "open", "result" to "allowed")
+            }
+            OpenStageResult.NotAllowed -> GhLog.evt("landmarks_stage", "state" to "open", "result" to "not_allowed")
+            is OpenStageResult.Error ->
+                GhLog.evt("landmarks_stage", "state" to "open", "result" to "error", "code" to result.code, "reason" to result.reason)
+        }
+        return _landmarksOpen.value
+    }
+
+    /** Closes the landmarks Stage with [reason]; a close already on its way keeps its own. */
+    suspend fun closeLandmarks(reason: String) {
+        if (!_landmarksOpen.value || landmarksCloseReason != null) return
+        landmarksCloseReason = reason
+        closeStage()
+    }
+
+    /** The landmarks Stage was destroyed: closed by us, or by the system (its menu, another app). */
+    fun onLandmarksGone() {
+        if (!_landmarksOpen.value) return
+        _landmarksOpen.value = false
+        GhLog.evt("landmarks_stage", "state" to "closed", "reason" to (landmarksCloseReason ?: REASON_SYSTEM))
+        landmarksCloseReason = null
     }
 
     /** Debug builds only: the WebView probe window (Phase 1). */

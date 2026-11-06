@@ -1,0 +1,3 @@
+== app errors (pico-cli app logcat -l E), GlobeHop lines and exceptions
+== crash buffer
+

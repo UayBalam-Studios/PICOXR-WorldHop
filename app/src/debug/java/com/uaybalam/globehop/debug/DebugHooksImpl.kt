@@ -180,6 +180,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "provider" -> PROVIDERS[arg]?.let(c.settings::setProvider) ?: ignored(command)
             "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
             "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
+            "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
@@ -357,6 +358,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trip_new" to (c.tripsSession.newId.value ?: "-"),
             "trip_tab" to c.tripsSession.tab.value.code,
             "destination" to (c.destinations.source?.name ?: OFF),
+            "landmarks" to prefs.landmarks,
+            "landmarks_stage" to if (c.containers.landmarksOpen.value) "open" else "closed",
+            "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
         )
     }
 
@@ -439,6 +443,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
+                "landmarks_show",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */
