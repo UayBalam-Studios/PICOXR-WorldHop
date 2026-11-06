@@ -1,0 +1,39 @@
+The globehop-add-landmark skill, used by two independent agents (Sonnet), 2026-11-05.
+
+Setup:
+- Each agent had only the skill's SKILL.md, the user's request, the path of the "attached" GLB, and its own
+  throwaway copy of the repo's landmark tool and assets.
+- They were told they couldn't ask the user, so they had to make the choices the skill leaves to the user, and say
+  what they chose.
+- The test models are generated: Eiffel Tower.glb, 330 m tall as modeled; big_ben.glb, 96 m tall.
+
+1. "Add this Eiffel Tower model as a landmark for my Paris trips"
+   Commands:
+   - add --help, to check the command exists;
+   - find Paris, which listed ORY and CDG;
+   - add "<inbox>/Eiffel Tower.glb" --iata CDG,ORY (exit 0);
+   - --self-test (26 tests OK).
+   Choice: both Paris airports, the skill's "offer the main ones" when it can't ask, sharing one copy of the model.
+   It offered to remove one if the user flies into only one of them.
+   Result, checked in the copy's landmarks.json:
+   - CDG and ORY each hold {"id": "eiffel-tower", "name": "Eiffel Tower", "model": "models/Eiffel_Tower.glb",
+     "heightM": 2.0, "scale": 0.00606061, "position": [0.9, 0.0, -3.0], "yawDeg": 0.0};
+   - SEA and TIJ are unchanged, and no other destination was added;
+   - models/ gained Eiffel_Tower.glb.
+   Its message to the user covered the airports, the 2 m miniature at the standard spot, the model's size, that
+   there were no warnings, the rebuild, the editor, and that the default spot sits behind the windows.
+
+2. "put big_ben.glb in the London Heathrow trips, make it 3 meters tall and turn it 45 degrees"
+   Commands:
+   - add --help;
+   - find London, which listed LHR apart from LGW, STN, LCY, LTN and SEN;
+   - add <inbox>/big_ben.glb --iata LHR --height 3 --yaw 45 (exit 0);
+   - --self-test (26 tests OK).
+   Choice: LHR only, because the user named Heathrow. It offered the other London airports.
+   Result, checked in the copy's landmarks.json:
+   - LHR holds {"id": "big-ben", "name": "Big Ben", "model": "models/big_ben.glb", "heightM": 3.0,
+     "scale": 0.03125, "position": [0.9, 0.0, -3.0], "yawDeg": 45.0};
+   - SEA and TIJ are unchanged, and no other destination was added;
+   - models/ gained big_ben.glb.
+
+Both runs took 4 tool calls and about 25 s each. Neither hand-edited the JSON or committed anything.

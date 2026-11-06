@@ -6,12 +6,16 @@ landmarks/models/. Changes ship with the next build: the editor saves into the r
 
     python3 -I tools/landmark_editor/landmark_editor.py            # serves http://127.0.0.1:8770
     python3 -I tools/landmark_editor/landmark_editor.py --self-test
+    python3 -I tools/landmark_editor/landmark_editor.py add Model.glb --iata SEA   # the editor's Add landmark
+    python3 -I tools/landmark_editor/landmark_editor.py find tokyo                 # GlobeHop's airports
 
 Standard library only. The manifest's rules are mirrored in :core's LandmarkCodec, so a change goes in both.
 """
 
 import argparse
+import contextlib
 import http.server
+import io
 import json
 import math
 import os
@@ -21,6 +25,7 @@ import struct
 import sys
 import tempfile
 import threading
+import unicodedata
 import unittest
 import urllib.error
 import urllib.parse
@@ -54,6 +59,14 @@ CENTER_TOLERANCE = 0.25  # of its footprint: how far its origin may sit from its
 MIN_MODEL_HEIGHT = 1e-6  # model units: anything flatter has no height to size by
 FILE_MODE = 0o644  # a new manifest's or model's mode, as the repo's other files
 LANDMARK_KEYS = ("id", "name", "model", "heightM", "scale", "position", "yawDeg")
+
+# A new landmark, as the editor's Add landmark and the add command make it (the committed ones too): DEFAULT_HEIGHT_M
+# tall with its scale from the model's own height, at the first of SLOTS (x, z on the floor) at least SLOT_GAP_M from
+# the destination's others, unturned. editor.js reads these through /api/info.
+DEFAULT_HEIGHT_M = 2.0
+SLOTS = ((0.9, -3.0), (-0.9, -3.0), (2.1, -2.4), (-2.1, -2.4), (0.0, -4.2), (2.9, -1.2), (-2.9, -1.2))
+SLOT_GAP_M = 1.0
+SCALE_DIGITS = 6
 
 # glTF extensions the PICO Spatial SDK 6.1 loader supports (knowledge base, spatial-sdk_resource-management_model.md).
 SUPPORTED_EXTENSIONS = {
@@ -198,7 +211,10 @@ def write_atomically(path, data):
             out.write(data)
             out.flush()
             os.fsync(out.fileno())
-        os.chmod(tmp, mode)
+        try:
+            os.chmod(tmp, mode)
+        except OSError:
+            pass  # some shared folders (a Cowork session's, for one) don't take modes
         os.replace(tmp, path)
     except BaseException:
         if os.path.exists(tmp):
@@ -394,6 +410,9 @@ class Workspace:
             "maxDistanceM": MAX_DISTANCE_M,
             "maxModelBytes": MAX_MODEL_BYTES,
             "triangleBudget": TRIANGLE_BUDGET,
+            "defaultHeightM": DEFAULT_HEIGHT_M,
+            "slots": [list(slot) for slot in SLOTS],
+            "slotGapM": SLOT_GAP_M,
         }
 
     def manifest(self):
@@ -472,6 +491,293 @@ class Workspace:
         ]
         rest.sort(key=lambda a: (not a["city"].lower().startswith(q), a["tier"] or "9", a["city"]))
         return (exact + rest)[:AIRPORT_RESULTS]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Adding a landmark from the command line (the editor's Add landmark; the Cowork skill runs it)
+
+
+def safe_model_name(file_name):
+    """[file_name] as a model's file name (letters, digits, '.', '_' or '-', ending in .glb), as the editor's upload
+    makes it: "Arch Copy.glb" is Arch_Copy.glb. None for a name that doesn't end in .glb."""
+    match = re.match(r"^(.*)\.glb$", file_name.strip(), re.IGNORECASE)
+    if not match:
+        return None
+    base = "".join(c for c in unicodedata.normalize("NFKD", match.group(1)) if not unicodedata.combining(c))
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", base).strip("_.")
+    return f"{base}.glb" if base else None
+
+
+def title_from_file(file_name):
+    """A landmark's default name from its model's file name, as the editor makes it: "SpaceNeedle.glb" is "Space
+    Needle" and "tijuana_arch.glb" is "Tijuana Arch"."""
+    title = re.sub(r"\.glb$", "", file_name.strip(), flags=re.IGNORECASE)
+    title = re.sub(r"[_-]+", " ", title)
+    title = re.sub(r"([a-z])([A-Z])", r"\1 \2", title)
+    title = re.sub(r"\s+", " ", title).strip()
+    return re.sub(r"\b\w", lambda m: m.group(0).upper(), title) or "Landmark"
+
+
+def slugify(text):
+    """A landmark's id from its name, as the editor makes it: lowercase letters, digits and dashes."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", str(text)) if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "landmark"
+
+
+def unique_id(base, landmarks):
+    """[base], or base-2, base-3… when a landmark of the destination already has it."""
+    taken = {lm.get("id") for lm in landmarks if isinstance(lm, dict)}
+    candidate, n = base, 2
+    while candidate in taken:
+        candidate, n = f"{base}-{n}", n + 1
+    return candidate
+
+
+def _position(value):
+    return isinstance(value, list) and len(value) == 3 and all(_number(v) for v in value)
+
+
+def free_spot(landmarks):
+    """The first of SLOTS at least SLOT_GAP_M from each of [landmarks], on the floor."""
+    taken = [lm["position"] for lm in landmarks if isinstance(lm, dict) and _position(lm.get("position"))]
+    for x, z in SLOTS:
+        if all(math.hypot(p[0] - x, p[2] - z) >= SLOT_GAP_M for p in taken):
+            return [x, 0.0, z]
+    return [SLOTS[0][0], 0.0, SLOTS[0][1]]
+
+
+def scale_for(height_m, model_height):
+    """The scale that stands a model [model_height] units tall [height_m] meters tall, to SCALE_DIGITS digits."""
+    return float(f"{height_m / model_height:.{SCALE_DIGITS}g}")
+
+
+def normalize_yaw(degrees):
+    """[degrees] within (-180, 180]."""
+    d = (degrees + 180.0) % 360.0 - 180.0
+    return 180.0 if d == -180.0 else d + 0.0
+
+
+class AddError(Exception):
+    """Why a landmark wasn't added: every problem found."""
+
+    def __init__(self, problems):
+        super().__init__("; ".join(problems))
+        self.problems = list(problems)
+
+
+def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT_M, position=None, yaw=0.0,
+                 model_name=None, replace=False, any_airport=False, dry_run=False):
+    """Adds the GLB at [glb_path] as a landmark of each destination in [iatas], as the editor's Add landmark does.
+
+    The model goes into landmarks/models under a safe name; an identical file already there is reused. Each
+    destination gets an entry named after the file, [height] meters tall (the scale from the model's own height), at
+    the first free floor spot and unturned, unless [name], [lid], [position] or [yaw] say otherwise. Every rule is
+    checked before anything is written; then the model is written, then the manifest. Returns a report; raises
+    AddError."""
+    source = Path(glb_path)
+    try:
+        data = source.read_bytes()
+    except OSError as e:
+        raise AddError([f"{source}: {e.strerror or e}"]) from e
+    if len(data) > MAX_MODEL_BYTES:
+        raise AddError([f"{source.name}: more than {MAX_MODEL_BYTES // (1024 * 1024)} MB"])
+    try:
+        facts = glb_facts(data)
+    except ValueError as e:
+        raise AddError([f"{source.name}: {e}"]) from e
+    if facts["height"] is None:
+        raise AddError([f"{source.name}: it has no height, so it can't be sized"])
+    file = model_name or safe_model_name(source.name)
+    if not file or not MODEL_NAME.match(file):
+        raise AddError([f"{model_name or source.name}: a model's name is letters, digits, '.', '_' or '-', ending in .glb"])
+    target = ws.models / file
+    if not target.exists():
+        action = "copied"
+    elif target.read_bytes() == data:
+        action = "reused"
+    elif replace:
+        action = "replaced"
+    else:
+        raise AddError([
+            f"models/{file} is already there with different content: pass --replace to replace it (its landmarks keep "
+            "their heights) or --model-name to add this one under another name"
+        ])
+    try:
+        manifest = ws.manifest()
+    except (OSError, ValueError) as e:
+        raise AddError([f"{ws.manifest_path.name} doesn't parse: {e}"]) from e
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("destinations"), dict):
+        raise AddError([f"{ws.manifest_path.name}: " + "; ".join(validate(manifest))])
+
+    destinations = manifest["destinations"]
+    codes = list(dict.fromkeys(c.strip().upper() for c in iatas if c.strip()))
+    airports = {a["iata"]: a for a in ws.airports(codes=codes)} if codes else {}
+    model = f"models/{file}"
+    title = (name or title_from_file(source.name)).strip()
+    problems = [] if codes else ["no destination: pass --iata"]
+    added = []
+    for code in codes:
+        if not IATA.match(code):
+            problems.append(f"{code}: not an IATA code")
+            continue
+        if code not in airports and not any_airport:
+            problems.append(f"{code}: not one of GlobeHop's airports, so no trip lands there (check it with find, or pass --any-airport)")
+            continue
+        landmarks = destinations.setdefault(code, [])
+        if not isinstance(landmarks, list):
+            problems.append(f"destinations.{code}: not a list")
+            continue
+        if len(landmarks) >= MAX_PER_DESTINATION:
+            problems.append(f"{code}: already has {len(landmarks)} landmarks, the most a destination can have")
+            continue
+        entry = {
+            "id": lid or unique_id(slugify(title), landmarks),
+            "name": title,
+            "model": model,
+            "heightM": float(height),
+            "scale": scale_for(height, facts["height"]),
+            "position": [float(v) + 0.0 for v in position] if position is not None else free_spot(landmarks),
+            "yawDeg": normalize_yaw(float(yaw)),
+        }
+        landmarks.append(entry)
+        added.append((code, entry))
+    if action == "replaced":
+        # As the editor's Replace: the model's other landmarks keep their heights, and their scales follow it.
+        for landmarks in destinations.values():
+            for lm in landmarks if isinstance(landmarks, list) else []:
+                if isinstance(lm, dict) and lm.get("model") == model and _number(lm.get("heightM")):
+                    lm["scale"] = scale_for(lm["heightM"], facts["height"])
+    problems += validate(manifest)
+    if problems:
+        raise AddError(problems)
+
+    report = {
+        "dryRun": dry_run,
+        "manifest": ws.info()["manifest"],
+        "model": dict(
+            {k: facts[k] for k in ("bytes", "triangles", "primitives", "materials", "height", "extensions", "warnings")},
+            file=model,
+            action=action,
+        ),
+        "added": [
+            {"iata": code, "airport": airports.get(code), "count": len(destinations[code]), "landmark": entry}
+            for code, entry in added
+        ],
+    }
+    if dry_run:
+        return report
+    previous = target.read_bytes() if action == "replaced" else None
+    if action in ("copied", "replaced"):
+        write_atomically(target, data)
+    errors = ws.save_manifest(manifest)
+    if errors:
+        # The models go back as they were.
+        if action == "copied":
+            target.unlink()
+        elif action == "replaced":
+            write_atomically(target, previous)
+        raise AddError(errors)
+    return report
+
+
+def _size(n):
+    return f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{max(1, round(n / 1024))} KB"
+
+
+def describe_add(report):
+    """The add command's report, for people."""
+    lines = []
+    for item in report["added"]:
+        lm, airport = item["landmark"], item["airport"]
+        where = f"{item['iata']} ({airport['city']}, {airport['name']})" if airport else item["iata"]
+        x, y, z = lm["position"]
+        lines.append(
+            f"{'Would add' if report['dryRun'] else 'Added'} {lm['name']} to {where}: "
+            f"landmark {item['count']} of {MAX_PER_DESTINATION}, id {lm['id']}"
+        )
+        lines.append(f"  {lm['heightM']:g} m tall (scale {lm['scale']:g}) at x {x:g}, y {y:g}, z {z:g} m, turned {lm['yawDeg']:g}°")
+    m = report["model"]
+    verb = {"copied": "copied in", "reused": "already there, reused", "replaced": "replaced"}[m["action"]]
+    lines.append(
+        f"Model {m['file']}: {verb}; {_size(m['bytes'])}, {m['triangles']:,} triangles, "
+        f"{m['primitives']} draw call{'' if m['primitives'] == 1 else 's'}, {m['height']:.2f} m tall as modeled"
+    )
+    lines += [f"  warning: {w}" for w in m["warnings"]]
+    if report["dryRun"]:
+        lines.append("Nothing written (dry run).")
+    else:
+        lines.append(f"Saved {report['manifest']}. The app shows it after its next build; the editor fine-tunes it.")
+    return "\n".join(lines)
+
+
+def command_line(command, argv):
+    """The add and find commands."""
+    parser = argparse.ArgumentParser(prog=f"landmark_editor.py {command}")
+    parser.add_argument("--assets", type=Path, default=DEFAULT_ASSETS, help="the app's assets folder")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    if command == "find":
+        parser.description = "Lists GlobeHop's airports whose code, city or name matches the query."
+        parser.add_argument("query", nargs="+")
+        args = parser.parse_args(argv)
+        ws = Workspace(args.assets)
+        rows = ws.airports(" ".join(args.query))
+        try:
+            destinations = ws.manifest().get("destinations", {})
+        except (OSError, ValueError, AttributeError):
+            destinations = {}
+        for row in rows:
+            row["landmarks"] = len(destinations.get(row["iata"], []) or [])
+        if args.json:
+            print(json.dumps(rows, indent=2, ensure_ascii=False))
+        else:
+            for row in rows:
+                count = f" · {row['landmarks']} landmark{'s' if row['landmarks'] != 1 else ''}" if row["landmarks"] else ""
+                print(f"{row['iata']}  {row['city']} · {row['name']}, {row['country_name']}{count}")
+            if not rows:
+                print("No airport matches.", file=sys.stderr)
+        return 0 if rows else 1
+
+    parser.description = (
+        "Adds a GLB as a landmark of one or more destinations, as the editor's Add landmark does: "
+        f"{DEFAULT_HEIGHT_M:g} m tall with its scale from the model's own height, at the first free floor spot, unturned."
+    )
+    parser.add_argument("glb", type=Path, help="the .glb file")
+    parser.add_argument("--iata", required=True, help="the destination airport's IATA code; comma-separated codes add it to each")
+    parser.add_argument("--name", help="the landmark's name (default: from the file name)")
+    parser.add_argument("--id", dest="lid", help="its id (default: from the name)")
+    parser.add_argument("--height", type=float, default=DEFAULT_HEIGHT_M, help=f"meters (default {DEFAULT_HEIGHT_M:g})")
+    parser.add_argument(
+        "--position",
+        help="x,y,z in meters on the floor, -z ahead (default: the first free spot); write --position=-1,0,-3 when it starts with a minus",
+    )
+    parser.add_argument("--yaw", type=float, default=0.0, help="degrees, counterclockwise seen from above (default 0)")
+    parser.add_argument("--model-name", help="the model's file name in landmarks/models (default: from the file's)")
+    parser.add_argument("--replace", action="store_true", help="replace a different model that has the same file name")
+    parser.add_argument("--any-airport", action="store_true", help="allow a code that isn't one of GlobeHop's airports")
+    parser.add_argument("--dry-run", action="store_true", help="check and report without writing anything")
+    args = parser.parse_args(argv)
+    position = None
+    if args.position is not None:
+        try:
+            position = [float(v) for v in args.position.split(",")]
+        except ValueError:
+            parser.error("--position takes x,y,z in meters")
+        if len(position) != 3:
+            parser.error("--position takes x,y,z in meters")
+    try:
+        report = add_landmark(
+            Workspace(args.assets), args.glb, args.iata.split(","), name=args.name, lid=args.lid, height=args.height,
+            position=position, yaw=args.yaw, model_name=args.model_name, replace=args.replace,
+            any_airport=args.any_airport, dry_run=args.dry_run,
+        )
+    except AddError as e:
+        if args.json:
+            print(json.dumps({"ok": False, "problems": e.problems}, indent=2, ensure_ascii=False))
+        else:
+            print("Not added:\n" + "\n".join(f"  {p}" for p in e.problems), file=sys.stderr)
+        return 1
+    print(json.dumps(dict(report, ok=True), indent=2, ensure_ascii=False) if args.json else describe_add(report))
+    return 0
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -680,6 +986,17 @@ def build_glb(positions, indices=None, node=None, extensions=(), camera=False):
 # Two units tall, its base on its origin and centered over it.
 TRIANGLE = [(-0.5, 0.0, 0.0), (0.5, 0.0, 0.0), (0.0, 2.0, 0.0)]
 
+# A few of GlobeHop's airports, in airports.tsv's columns.
+AIRPORTS_TSV = (
+    "iata\ticao\ttier\tkind\tlat\tlon\tname\tcity\tcountry_code\tcountry_name\tregion\n"
+    "SEA\tKSEA\t1\tL\t47.4\t-122.3\tSeattle-Tacoma International Airport\tSeattle\tUS\tUnited States\tUS-WA\n"
+    "BFI\tKBFI\t2\tM\t47.5\t-122.3\tBoeing Field\tSeattle\tUS\tUnited States\tUS-WA\n"
+    "TIJ\tMMTJ\t1\tL\t32.5\t-116.9\tTijuana International Airport\tTijuana\tMX\tMexico\tMX-BCN\n"
+    "CDG\tLFPG\t1\tL\t49.0\t2.5\tCharles de Gaulle International Airport\tParis\tFR\tFrance\tFR-IDF\n"
+    "ORY\tLFPO\t1\tL\t48.7\t2.4\tParis-Orly Airport\tParis\tFR\tFrance\tFR-IDF\n"
+    "LHR\tEGLL\t1\tL\t51.5\t-0.5\tLondon Heathrow Airport\tLondon\tGB\tUnited Kingdom\tGB-ENG\n"
+)
+
 
 def landmark(**changes):
     base = {
@@ -775,13 +1092,7 @@ class ApiTest(unittest.TestCase):
         (assets / "landmarks" / "models").mkdir(parents=True)
         (assets / "landmarks" / "models" / "a.glb").write_bytes(build_glb(TRIANGLE, indices=[0, 1, 2]))
         (assets / "data").mkdir()
-        (assets / "data" / "airports.tsv").write_text(
-            "iata\ticao\ttier\tkind\tlat\tlon\tname\tcity\tcountry_code\tcountry_name\tregion\n"
-            "SEA\tKSEA\t1\tL\t47.4\t-122.3\tSeattle-Tacoma International Airport\tSeattle\tUS\tUnited States\tUS-WA\n"
-            "BFI\tKBFI\t2\tM\t47.5\t-122.3\tBoeing Field\tSeattle\tUS\tUnited States\tUS-WA\n"
-            "TIJ\tMMTJ\t1\tL\t32.5\t-116.9\tTijuana International Airport\tTijuana\tMX\tMexico\tMX-BCN\n",
-            encoding="utf-8",
-        )
+        (assets / "data" / "airports.tsv").write_text(AIRPORTS_TSV, encoding="utf-8")
         self.assets = assets
         self.server = make_server(assets, 0, quiet=True)
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -854,7 +1165,8 @@ class ApiTest(unittest.TestCase):
         status, body = self.call("GET", "/api/airports?iata=tij,SEA")
         self.assertEqual(["SEA", "TIJ"], [a["iata"] for a in json.loads(body)])
         status, body = self.call("GET", "/api/info")
-        self.assertEqual(MAX_PER_DESTINATION, json.loads(body)["maxPerDestination"])
+        info = json.loads(body)
+        self.assertEqual((MAX_PER_DESTINATION, 2.0, [0.9, -3.0]), (info["maxPerDestination"], info["defaultHeightM"], info["slots"][0]))
         self.assertEqual(200, self.call("GET", "/")[0])
         self.assertEqual(404, self.call("GET", "/../landmark_editor.py")[0])
 
@@ -863,6 +1175,152 @@ class ApiTest(unittest.TestCase):
             status, _ = self.call(method, path, b"{}" if method == "PUT" else None, {"Host": "rebound.example:8770"})
             self.assertEqual(403, status, f"{method} {path}")
         self.assertTrue((self.assets / "landmarks" / "models" / "a.glb").exists())
+
+
+class NamingTest(unittest.TestCase):
+    """The editor's naming and numbers, which the add command shares."""
+
+    def test_model_file_names(self):
+        self.assertEqual("Arch_Copy.glb", safe_model_name("Arch Copy.glb"))
+        self.assertEqual("Cafe_Tacuba.glb", safe_model_name("Café Tacuba.GLB"))
+        self.assertEqual("SpaceNeedle.glb", safe_model_name("SpaceNeedle.glb"))
+        self.assertIsNone(safe_model_name("tower.gltf"))
+        self.assertIsNone(safe_model_name("_.glb"))
+
+    def test_names_and_ids(self):
+        self.assertEqual("Space Needle", title_from_file("SpaceNeedle.glb"))
+        self.assertEqual("Tijuana Arch", title_from_file("tijuana_arch.glb"))
+        self.assertEqual("Arch Copy", title_from_file("Arch Copy.glb"))
+        self.assertEqual("tijuana-arch-copy", slugify("Tijuana Arch (copy)"))
+        self.assertEqual("cafe-tacuba", slugify("Café Tacuba"))
+        self.assertEqual("landmark", slugify("!!!"))
+        self.assertEqual("tower-3", unique_id("tower", [{"id": "tower"}, {"id": "tower-2"}]))
+
+    def test_numbers(self):
+        self.assertEqual(0.010846, scale_for(2.0, 184.39999389648438))
+        self.assertEqual(0.666667, scale_for(2.0, 3.0))
+        self.assertEqual((180.0, 0.0, -90.0, 45.0), tuple(normalize_yaw(d) for d in (-180.0, -0.0, 270.0, 405.0)))
+
+
+class AddTest(unittest.TestCase):
+    """The add command: the editor's Add landmark, from the command line."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.assets = root / "assets"
+        (self.assets / "landmarks" / "models").mkdir(parents=True)
+        (self.assets / "data").mkdir()
+        (self.assets / "data" / "airports.tsv").write_text(AIRPORTS_TSV, encoding="utf-8")
+        self.ws = Workspace(self.assets)
+        self.inbox = root / "inbox"
+        self.inbox.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def glb(self, name, height=2.0):
+        path = self.inbox / name
+        path.write_bytes(build_glb([(-0.5, 0.0, 0.0), (0.5, 0.0, 0.0), (0.0, height, 0.0)]))
+        return path
+
+    def destination(self, iata):
+        return self.ws.manifest()["destinations"][iata]
+
+    def test_the_editors_defaults(self):
+        report = add_landmark(self.ws, self.glb("Eiffel Tower.glb", height=330.0), ["cdg"])
+        expected = {
+            "id": "eiffel-tower", "name": "Eiffel Tower", "model": "models/Eiffel_Tower.glb", "heightM": 2.0,
+            "scale": 0.00606061, "position": [0.9, 0.0, -3.0], "yawDeg": 0.0,
+        }
+        self.assertEqual([expected], self.destination("CDG"))
+        self.assertEqual(("copied", "Paris"), (report["model"]["action"], report["added"][0]["airport"]["city"]))
+        model = self.assets / "landmarks" / "models" / "Eiffel_Tower.glb"
+        self.assertEqual(FILE_MODE, model.stat().st_mode & 0o777)
+        self.assertEqual(manifest_text(self.ws.manifest()), self.ws.manifest_path.read_text())
+
+    def test_the_next_spot_and_one_model_for_several_airports(self):
+        glb = self.glb("Eiffel Tower.glb", height=330.0)
+        add_landmark(self.ws, glb, ["CDG"])
+        report = add_landmark(self.ws, glb, ["CDG", "ORY"])
+        self.assertEqual("reused", report["model"]["action"])
+        cdg, ory = self.destination("CDG"), self.destination("ORY")
+        self.assertEqual(("eiffel-tower-2", [-0.9, 0.0, -3.0]), (cdg[1]["id"], cdg[1]["position"]))
+        self.assertEqual(("eiffel-tower", [0.9, 0.0, -3.0]), (ory[0]["id"], ory[0]["position"]))
+        self.assertEqual(["Eiffel_Tower.glb"], self.ws.model_names())
+
+    def test_options(self):
+        add_landmark(self.ws, self.glb("big_ben.glb", height=96.0), ["LHR"], name="Big Ben", height=3.0,
+                     position=[-1.5, 0, -2.5], yaw=405.0)
+        lm = self.destination("LHR")[0]
+        self.assertEqual(("big-ben", 3.0, 0.03125, [-1.5, 0.0, -2.5], 45.0),
+                         (lm["id"], lm["heightM"], lm["scale"], lm["position"], lm["yawDeg"]))
+
+    def test_refusals_write_nothing(self):
+        glb = self.glb("Eiffel Tower.glb")
+        cases = [
+            (dict(iatas=["XXX"]), "XXX: not one of GlobeHop's airports"),
+            (dict(iatas=["PARIS"]), "PARIS: not an IATA code"),
+            (dict(iatas=[]), "no destination: pass --iata"),
+            (dict(iatas=["CDG"], height=0.01), "destinations.CDG[0].heightM: not within 0.05..500.0"),
+        ]
+        for kwargs, problem in cases:
+            with self.assertRaises(AddError) as caught:
+                add_landmark(self.ws, glb, **kwargs)
+            self.assertTrue(any(problem in p for p in caught.exception.problems), caught.exception.problems)
+        self.assertEqual([], self.ws.model_names())
+        self.assertFalse(self.ws.manifest_path.exists())
+        add_landmark(self.ws, glb, ["XXX"], any_airport=True)
+        self.assertEqual(1, len(self.destination("XXX")))
+
+    def test_a_full_destination_and_a_flat_model(self):
+        glb = self.glb("Statue.glb")
+        for _ in range(MAX_PER_DESTINATION):
+            add_landmark(self.ws, glb, ["SEA"])
+        self.assertEqual(MAX_PER_DESTINATION, len({tuple(lm["position"]) for lm in self.destination("SEA")}))
+        with self.assertRaises(AddError) as caught:
+            add_landmark(self.ws, glb, ["SEA"])
+        self.assertIn("SEA: already has 6 landmarks, the most a destination can have", caught.exception.problems)
+        flat = self.inbox / "Flat.glb"
+        flat.write_bytes(build_glb([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)]))
+        with self.assertRaises(AddError) as caught:
+            add_landmark(self.ws, flat, ["TIJ"])
+        self.assertEqual(["Flat.glb: it has no height, so it can't be sized"], caught.exception.problems)
+
+    def test_a_different_model_with_the_same_name(self):
+        add_landmark(self.ws, self.glb("Tower.glb", height=2.0), ["SEA"])
+        taller = self.glb("Tower.glb", height=4.0)
+        with self.assertRaises(AddError) as caught:
+            add_landmark(self.ws, taller, ["TIJ"])
+        self.assertIn("--replace", caught.exception.problems[0])
+        report = add_landmark(self.ws, taller, ["TIJ"], replace=True)
+        self.assertEqual("replaced", report["model"]["action"])
+        self.assertEqual([0.5, 0.5], [self.destination(code)[0]["scale"] for code in ("SEA", "TIJ")])
+        model = self.assets / "landmarks" / "models" / "Tower.glb"
+        self.assertEqual(taller.read_bytes(), model.read_bytes())
+
+    def test_a_dry_run_writes_nothing(self):
+        report = add_landmark(self.ws, self.glb("Tower.glb"), ["SEA"], dry_run=True)
+        self.assertEqual(("copied", True), (report["model"]["action"], report["dryRun"]))
+        self.assertEqual([], self.ws.model_names())
+        self.assertFalse(self.ws.manifest_path.exists())
+
+    def test_the_command_line(self):
+        glb = self.glb("Space Needle Copy.glb", height=184.4)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["add", str(glb), "--iata", "SEA", "--position=-1.2,0,-2.8", "--assets", str(self.assets), "--json"])
+        self.assertEqual(0, code)
+        report = json.loads(out.getvalue())
+        self.assertEqual((True, [-1.2, 0.0, -2.8]), (report["ok"], report["added"][0]["landmark"]["position"]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(0, main(["find", "seattle", "--assets", str(self.assets)]))
+        self.assertIn("SEA  Seattle · Seattle-Tacoma International Airport, United States · 1 landmark", out.getvalue())
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(1, main(["add", str(glb), "--iata", "ZZZ", "--assets", str(self.assets)]))
+        self.assertIn("ZZZ: not one of GlobeHop's airports", err.getvalue())
 
 
 class CommittedManifestTest(unittest.TestCase):
@@ -900,12 +1358,17 @@ def self_test():
     return 0 if result.wasSuccessful() else 1
 
 
-def main():
-    parser = argparse.ArgumentParser(description="GlobeHop's local landmark editor (D37).")
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("add", "find"):
+        return command_line(argv[0], argv[1:])
+    parser = argparse.ArgumentParser(
+        description="GlobeHop's local landmark editor (D37). Also: add GLB --iata CODE, and find QUERY (each takes --help)."
+    )
     parser.add_argument("--assets", type=Path, default=DEFAULT_ASSETS, help="the app's assets folder")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--self-test", action="store_true", help="run the tests and check the committed manifest")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     server = make_server(args.assets, args.port)

@@ -30,6 +30,54 @@ Then open http://127.0.0.1:8770. Ctrl-C stops the server.
   - **Revert** goes back to the saved file.
   - Rebuild and reinstall the app to see the change.
 
+## From the command line
+
+The editor's Add landmark is also a command, and the Cowork skill (below) runs it:
+
+```bash
+python3 -I tools/landmark_editor/landmark_editor.py add "path/to/Eiffel Tower.glb" --iata CDG
+```
+
+```bash
+python3 -I tools/landmark_editor/landmark_editor.py find paris
+```
+
+- **`add`** copies the model into `landmarks/models/` under a safe name; an identical file already there is reused. It then adds a landmark to each `--iata` (comma-separated codes) the way the editor does:
+  - named after the file;
+  - 2 m tall, with its scale from the model's own height;
+  - at the first free floor spot;
+  - unturned.
+
+  It checks every rule before writing anything, and writes the manifest in the repo's format. When it adds nothing, it exits 1 and lists the problems.
+
+  **Options:**
+  - `--name`, `--id` and `--height`;
+  - `--position=x,y,z` (keep the `=` when the value starts with a minus) and `--yaw`;
+  - `--model-name`;
+  - `--replace`: for a different model with the same file name; its landmarks keep their heights;
+  - `--any-airport`, `--dry-run` and `--json`.
+- **`find`** lists GlobeHop's airports by code, city or airport name, with each one's landmark count.
+- **The defaults** (`DEFAULT_HEIGHT_M`, `SLOTS` and `SLOT_GAP_M`) live in `landmark_editor.py`, and the page reads them from `/api/info`, so the editor and `add` place a new landmark the same way.
+
+## The Cowork skill
+
+`skill/globehop-add-landmark/SKILL.md` is a Claude skill that runs `add` for you. Give Claude, in Cowork or Claude Code, a GLB and a destination, and it:
+1. finds the repo;
+2. picks the airport, checking it with `find`;
+3. adds the landmark;
+4. runs the self-test;
+5. reports the model's warnings and the next steps.
+
+**Installing it.** Install it once in your Claude account: package it, then upload the package in the Claude app under **Settings → Capabilities → Skills → Upload skill**.
+
+```bash
+mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.skill globehop-add-landmark -x '*.DS_Store')
+```
+
+The package is a zip holding `globehop-add-landmark/SKILL.md`. The Desktop app's local skill folder is a cache of your account's skills, so copying files there doesn't last.
+
+**In Cowork,** give Claude access to the PICOXR-WorldHop folder, because the skill writes into the repo. Re-upload the package after you change `SKILL.md`.
+
 ## What it checks
 
 The manifest's rules are `:core`'s `LandmarkCodec`, mirrored in `landmark_editor.py`. A change goes in both.
@@ -55,17 +103,18 @@ The manifest's rules are `:core`'s `LandmarkCodec`, mirrored in `landmark_editor
 
 ## Files
 
-- **`landmark_editor.py`:** the server, its rules, the GLB reader and the self-test.
+- **`landmark_editor.py`:** the server, its rules, the GLB reader, the `add` and `find` commands, and the self-test.
   - It listens on 127.0.0.1 only, and answers only requests addressed to `127.0.0.1` or `localhost`, so a page elsewhere can't reach it by rebinding its name.
   - It writes atomically, in the repo's format (2-space JSON, each position on one line), and keeps each file's mode.
 - **`web/`:**
   - `index.html` and `editor.css`;
   - `editor.js`: the panels and the API;
   - `preview.js`: the three.js scene.
+- **`skill/globehop-add-landmark/`:** the Cowork skill.
 
 | API | |
 | --- | --- |
-| `GET /api/info` | The paths and limits |
+| `GET /api/info` | The paths, the limits and a new landmark's defaults |
 | `GET /api/manifest`, `PUT /api/manifest` | Read or save `landmarks.json` (400 with `errors` when a rule is broken) |
 | `POST /api/validate` | The `errors` for a manifest, writing nothing |
 | `GET /api/models` | Each model's facts and warnings, and whether a saved landmark uses it |
@@ -80,7 +129,7 @@ The manifest's rules are `:core`'s `LandmarkCodec`, mirrored in `landmark_editor
 python3 -I tools/landmark_editor/landmark_editor.py --self-test
 ```
 
-**Unit tests:** the rules, the repo format, GLB facts (node transforms included), the API on a temporary copy, and the Host check.
+**Unit tests:** the rules, the repo format, GLB facts (node transforms included), the API on a temporary copy, the Host check, and the `add` and `find` commands with the naming they share with the editor.
 
 **Checks of the committed manifest:**
 - it follows the rules, and its models are present;

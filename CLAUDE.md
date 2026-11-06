@@ -318,6 +318,14 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - **Models.** Uploads are checked GLBs of at most 20 MB. A model is deleted only when no landmark uses it.
   - **Safety.** It answers only requests addressed to 127.0.0.1 or localhost.
   - **Model warnings:** glTF extensions the SDK doesn't support, over 100,000 triangles, cameras or lights, a base off the origin, an origin off the middle, no height.
+  - **From the command line** (Commands, Tools):
+    - `add` is the editor's Add landmark: the model is copied in or reused, the landmark is named from the file, 2 m tall, at the first free spot and unturned, and every rule is checked before anything is written.
+    - `find` lists GlobeHop's airports.
+    - A new landmark's defaults (`DEFAULT_HEIGHT_M`, `SLOTS`, `SLOT_GAP_M`) live in `landmark_editor.py`, and the page reads them from `/api/info`.
+- **The Cowork skill** `globehop-add-landmark` (`tools/landmark_editor/skill/`; `.claude/skills/` is git-ignored here) runs `add` for a GLB the user gives Claude in Cowork or Claude Code.
+  - **What it does:** it finds the repo, picks the airport (checking it with `find`), runs `add` and the self-test, and reports the warnings and the next steps.
+  - **Airports:** a city with several big airports gets the landmark only on the airports that have it, so the skill asks which ones (`--iata CDG,ORY`).
+  - **Installing:** it's installed by uploading its `.skill` package to the Claude account. The Desktop app's local skill folder is a cache of the account, so copying into it doesn't last.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -481,6 +489,9 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.
   - `--self-test` runs its tests and checks the committed manifest: the rules, the models, scales within 1% and the editor's format.
   - Its rules mirror `:core`'s `LandmarkCodec`, so change both.
+  - `add "<file>.glb" --iata CDG[,ORY]` adds a landmark the way the editor does. Its options: `--name`, `--id`, `--height`, `--position=x,y,z`, `--yaw`, `--model-name`, `--replace`, `--any-airport`, `--dry-run` and `--json`. It exits 1 with the problems when it adds nothing.
+  - `find <code, city or airport>` lists GlobeHop's airports.
+  - Package the Cowork skill for upload (Settings → Capabilities → Skills): `mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.skill globehop-add-landmark -x '*.DS_Store')`.
   - For captures, add `--use-angle=swiftshader --enable-unsafe-swiftshader` to docs/ui/README.md's headless Chrome command (and drop `--disable-gpu`), so WebGL draws.
 
 **Emulator**

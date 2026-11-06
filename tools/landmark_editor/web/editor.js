@@ -7,7 +7,8 @@ const VALIDATE_DELAY_MS = 250;
 const SEARCH_DELAY_MS = 150;
 const FLASH_MS = 4000;
 const IATA = /^[A-Z]{3}$/;
-// Where a new landmark starts: the first of these floor spots (x, z) at least SLOT_GAP_M from the others.
+// Where a new landmark starts: the first of these floor spots (x, z) at least SLOT_GAP_M from the others. The server's
+// values (/api/info, which the add command shares) win; these only stand in until it answers.
 const SLOTS = [[0.9, -3.0], [-0.9, -3.0], [2.1, -2.4], [-2.1, -2.4], [0.0, -4.2], [2.9, -1.2], [-2.9, -1.2]];
 const SLOT_GAP_M = 1.0;
 const FIELD_OF = { id: 'f-id', name: 'f-name', model: 'f-model', heightM: 'f-height', scale: 'f-height', position: 'f-position', yawDeg: 'f-yaw' };
@@ -335,14 +336,17 @@ function addLandmark(file) {
     return;
   }
   const title = titleFromFile(file);
+  const slots = state.info.slots ?? SLOTS;
+  const gap = state.info.slotGapM ?? SLOT_GAP_M;
+  const height = state.info.defaultHeightM ?? DEFAULT_HEIGHT_M;
   const taken = list.map(positionOf);
-  const [x, z] = SLOTS.find(([sx, sz]) => taken.every(([tx, , tz]) => Math.hypot(tx - sx, tz - sz) >= SLOT_GAP_M)) ?? SLOTS[0];
+  const [x, z] = slots.find(([sx, sz]) => taken.every(([tx, , tz]) => Math.hypot(tx - sx, tz - sz) >= gap)) ?? slots[0];
   list.push({
     id: uniqueId(slugify(title), list),
     name: title,
     model: `models/${file}`,
-    heightM: DEFAULT_HEIGHT_M,
-    scale: scaleFor(DEFAULT_HEIGHT_M, state.models.get(file)),
+    heightM: height,
+    scale: scaleFor(height, state.models.get(file)),
     position: [x, 0, z],
     yawDeg: 0,
   });

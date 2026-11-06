@@ -2354,3 +2354,52 @@ The human: "I want to start adding props whenever we open a saved trip. For exam
 - [ ] **Book, or a Things to do card,** opens the browser while the landmarks show. Say what happens: does the browser come up, and does the Stage close?
 - [ ] **The Space Needle's glass** still looks right without `KHR_materials_specular`.
 - [ ] **It stays smooth** with the needle (35,108 triangles) or the arch (43,396). If not, run `pico-cli perf`.
+
+## A Cowork skill that adds landmarks (branch `sergio/3dLandmarks`, 2026-11-05)
+
+The human: "Create a skill I can run from Claude Cowork that takes a GLB and adds it to the project with the same configuration you used for the current landmarks."
+
+#### Done
+- **`add` and `find` in the landmark tool** (`landmark_editor.py`), so the rules and the file's format stay in one place.
+  - **`add "<file>.glb" --iata CDG[,ORY]`** is the editor's Add landmark, from the command line:
+    - the model is copied in under a safe name, or reused when the identical file is there;
+    - the landmark is named from the file, 2 m tall with its scale from the model's height, at the first free floor spot, and unturned;
+    - every rule is checked before anything is written.
+
+    Options change the name, id, height, position, turn or model file name. `--replace` swaps in a different model with the same name; its landmarks keep their heights.
+  - **`find`** lists GlobeHop's airports by code, city or airport name, with each one's landmark count.
+  - **The defaults** moved into `landmark_editor.py` (`DEFAULT_HEIGHT_M`, `SLOTS`, `SLOT_GAP_M`). The page reads them from `/api/info`, so the editor and `add` place a new landmark the same way.
+  - **File modes.** Setting a written file's mode is now best effort, so a shared folder that ignores modes (a Cowork session's) doesn't fail a save.
+  - **11 new tests:**
+    - the naming the editor and `add` share, and the numbers;
+    - `add`: its defaults, the next spot, one model for several airports, options, refusals that write nothing, a full destination, a flat model, replacing a model, a dry run, and the command line.
+
+    The self-test now runs 26.
+- **The skill** `globehop-add-landmark`, in `tools/landmark_editor/skill/globehop-add-landmark/SKILL.md`. `.claude/skills/` is git-ignored in this repo, so the skill lives with the tool. It:
+  1. finds the repo among the folders Claude can access, and asks for access when it can't;
+  2. takes the attached GLB, and asks for a GLB export of other formats;
+  3. picks the airport: the user's code, or one it chooses and checks with `find`. For a city with several big airports, it asks which ones (`--iata CDG,ORY`);
+  4. runs `add` with the standard setup, using options only when asked;
+  5. runs the self-test;
+  6. reports what was added, the model's warnings in plain words, the rebuild, and the editor for fine-tuning.
+- **The package:** `build/skills/globehop-add-landmark.skill` (git-ignored), sent for installing.
+- **Docs:** CLAUDE.md (the editor's command line, the skill, Commands → Tools) and the tool's README.
+
+#### Findings
+- **Installing in Cowork.** The Desktop app's local skill folder is a cache of the account's skills that the app downloads again, so a copied folder doesn't last. The durable path is uploading the package, or the file card's Save skill.
+- **A landmark belongs to an airport,** not a city, so Paris needs both CDG and ORY. The skill asks which ones.
+- **Packaging.** The skill-creator's packager needs PyYAML, which no local Python has. The frontmatter was checked against the same rules, and the package zipped with the standard library.
+
+### Evidence (`docs/evidence/landmark-skill/`)
+- **`add_run.txt`,** on a throwaway copy: `find`, a dry run, an add to two airports, the next spot, options and a refusal, then the self-test and the manifest's diff.
+- **`skill_runs.txt`:** two independent agents, each given only the skill and a request, on their own copies:
+  - "Add this Eiffel Tower model as a landmark for my Paris trips";
+  - "put big_ben.glb in the London Heathrow trips, make it 3 meters tall and turn it 45 degrees".
+
+  Both produced exactly the expected entries, left SEA and TIJ alone, and ran the self-test.
+- **Checks:** the self-test passes (26 tests). The repo's manifest and models are unchanged.
+
+### Human checklist
+- [ ] **Install the skill:** click Save skill on the file card, or upload `build/skills/globehop-add-landmark.skill` under Settings → Capabilities → Skills.
+- [ ] **In Cowork,** give Claude access to the PICOXR-WorldHop folder, attach a GLB, and ask something like "add this as a landmark for Paris".
+- [ ] **Check the result** in the editor, then rebuild and reinstall the app to see it in the room.
