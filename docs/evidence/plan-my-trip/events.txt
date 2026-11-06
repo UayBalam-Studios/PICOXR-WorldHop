@@ -1,0 +1,200 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=fake today=-
+EVT landmarks_loaded destinations=7 landmarks=7 ms=6
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=SEA source=restore
+EVT trip_restored from=TIJ to=SEA dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=7 ms=143
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=300
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=501
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=SEA km=1717.79
+EVT globe_focus lat=40.025 lon=-119.347 reason=route
+EVT globe_opened ms=102
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=33
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT probe_mesh_thread main_ms=10.19 mesh_ms=105.64 texture_ms=183.74 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=657 tris=23284 textures=1
+EVT plane_loaded ms=741 thread=io
+EVT plane_started
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=link_opener arg=fake
+EVT debug_cmd cmd=destination arg=fake
+EVT debug_destination action=fake
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT debug_cmd cmd=plan arg=fake
+EVT debug_plan action=fake source=fake
+EVT debug_cmd cmd=trips_spot arg=above
+EVT debug_cmd cmd=trips_clear arg=-
+EVT saved_trips_cleared
+EVT debug_cmd cmd=trips_seed arg=-
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=seed-cun index=1 source=default
+EVT destination_requested iata=CUN lang=en parts=about
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT logo_loaded code=Y4 source=disk ms=2 bytes=2101
+EVT destination_loaded iata=CUN lang=en about=false places=0 source=fake ms=97
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT destination_requested iata=SJD lang=en parts=about
+EVT destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=0
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SEA active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=40.025 lon=-119.347 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=empty plan_days=-
+EVT debug_cmd cmd=plan_run arg=-
+EVT destination_requested iata=SJD lang=en parts=places
+EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=1
+EVT plan_places count=6 ms=3 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=608 tokens_in=- tokens_out=- source=fake
+EVT photo_loaded host=asset source=asset ms=1 bytes=41509
+EVT photo_loaded host=asset source=asset ms=2 bytes=37250
+EVT photo_loaded host=asset source=asset ms=2 bytes=35834
+EVT photo_loaded host=asset source=asset ms=2 bytes=46442
+EVT photo_loaded host=asset source=asset ms=2 bytes=39676
+EVT photo_loaded host=asset source=asset ms=1 bytes=39753
+EVT photo_loaded host=asset source=asset ms=2 bytes=46442
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SEA active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=40.025 lon=-119.347 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=8
+EVT debug_cmd cmd=plan_page arg=next
+EVT debug_cmd cmd=plan_page arg=next
+EVT debug_cmd cmd=plan_page arg=prev
+EVT debug_cmd cmd=plan_page arg=prev
+EVT debug_cmd cmd=plan_open arg=1:3
+EVT link_captured url=https://www.google.com/maps/search/?api=1&query=23.062600%2C-109.697600
+EVT place_opened iata=SJD index=6 link=location ok=true handler=fake reason=-
+EVT debug_cmd cmd=plan_open arg=3:1
+EVT link_captured url=https://www.google.com/maps/search/?api=1&query=22.882000%2C-109.912000
+EVT place_opened iata=SJD index=4 link=location ok=true handler=fake reason=-
+EVT debug_cmd cmd=plan_open arg=1:2
+EVT debug_cmd cmd=plan_days arg=5
+EVT plan_days trip=seed-sjd value=5
+EVT debug_cmd cmd=plan_fail arg=overloaded
+EVT debug_plan action=fail reason=overloaded
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=0 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=5 places=6
+EVT plan_failed trip=seed-sjd stage=claude reason=overloaded detail=fake ms=601
+EVT debug_cmd cmd=plan_clear arg=-
+EVT plan_cleared trip=seed-sjd
+EVT debug_cmd cmd=plan_fail arg=declined
+EVT debug_plan action=fail reason=declined
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=1 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=5 places=6
+EVT plan_failed trip=seed-sjd stage=claude reason=declined detail=fake ms=602
+EVT debug_cmd cmd=plan_fail arg=parse
+EVT debug_plan action=fail reason=parse
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=1 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=5 places=6
+EVT plan_failed trip=seed-sjd stage=parse reason=parse detail="not a JSON object" ms=604
+EVT debug_cmd cmd=plan arg="fake slow"
+EVT debug_plan action="fake slow" source=fake
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=0 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=5 places=6
+EVT debug_cmd cmd=plan_cancel arg=-
+EVT plan_cancelled trip=seed-sjd
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=1 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=5 places=6
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT plan_ready trip=seed-sjd days=5 stops=14 model=fake ms=20008 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=plan_clear arg=-
+EVT plan_cleared trip=seed-sjd
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=1 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT debug_cmd cmd=trip_select arg=1
+EVT saved_trip_selected id=seed-cun index=1 source=debug
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=20012 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=plan arg=fake
+EVT debug_plan action=fake source=fake
+EVT debug_cmd cmd=trip_select arg=1
+EVT saved_trip_selected id=seed-cun index=1 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=plan_run arg=-
+EVT destination_requested iata=CUN lang=en parts=places
+EVT destination_loaded iata=CUN lang=en about=false places=0 source=fake ms=38
+EVT plan_places count=0 ms=39 timed_out=false
+EVT plan_requested trip=seed-cun iata=CUN days=7 places=0
+EVT plan_ready trip=seed-cun days=7 stops=23 model=fake ms=647 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SEA active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=40.025 lon=-119.347 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=7
+EVT debug_cmd cmd=plan arg="fake slow"
+EVT debug_plan action="fake slow" source=fake
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT debug_cmd cmd=plan_run arg=-
+EVT plan_places count=6 ms=1 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT debug_cmd cmd=trip_delete arg=2
+EVT saved_trip_deleted id=seed-sjd index=2
+EVT saved_trip_selected id=seed-pvr index=2 source=delete
+EVT destination_requested iata=PVR lang=en parts=about
+EVT destination_loaded iata=PVR lang=en about=false places=0 source=fake ms=230
+EVT debug_cmd cmd=trip_undo arg=-
+EVT saved_trip_restored id=seed-sjd index=2
+EVT saved_trip_selected id=seed-sjd index=2 source=restore
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=20010 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SEA active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=40.025 lon=-119.347 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=8
+EVT debug_cmd cmd=plan arg=real
+EVT debug_plan action=real source=off
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=SEA active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=40.025 lon=-119.347 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-05 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=off plan_state=- plan_days=-
+EVT debug_cmd cmd=plan arg=fake
+EVT debug_plan action=fake source=fake
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=fake today=-
+EVT landmarks_loaded destinations=7 landmarks=7 ms=5
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=SEA source=restore
+EVT trip_restored from=TIJ to=SEA dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=3 ms=145
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=242
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=486
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=SEA km=1717.79
+EVT globe_focus lat=40.025 lon=-119.347 reason=route
+EVT globe_opened ms=89
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=45
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT probe_mesh_thread main_ms=11.45 mesh_ms=108.63 texture_ms=182.14 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=661 tris=23284 textures=1
+EVT plane_loaded ms=762 thread=io
+EVT plane_started

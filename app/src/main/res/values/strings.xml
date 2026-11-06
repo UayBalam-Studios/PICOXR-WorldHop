@@ -92,7 +92,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation</string>
-    <string name="about_privacy">When you search, GlobeHop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. All of it is kept on this device. Flights, booking and places open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">When you search, GlobeHop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt GlobeHop loads from PromptLayer. All of it is kept on this device. Flights, booking and places open on third-party websites, and GlobeHop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. GlobeHop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -259,4 +259,71 @@
     <string name="places_none">No places found near %1$s.</string>
     <string name="credit_guides">Travel guides: Wikivoyage (CC BY-SA 4.0)</string>
     <string name="credit_places">Places, photos and ratings: Google Maps, through SerpApi</string>
+
+    <!-- Plan my trip (D38, docs/ui/15_trips_plan, board 4b): the third tab. Board 4b's promises of moving stops ("You can
+         move anything around afterwards", "Pinch and hold a stop to move it", Add a stop) come with step 2. The pinned
+         flight stops' text is built here from the saved flight; plan_time_* name the schema's times of day. -->
+    <string name="tab_plan">Plan my trip</string>
+    <string name="plan_ask_title">How many days are you staying?</string>
+    <string name="plan_ask_body">GlobeHop drafts a day-by-day plan from your flights and the places in Things to do.</string>
+    <string name="plan_ask_body_flights">GlobeHop drafts a day-by-day plan from your flights.</string>
+    <string name="plan_days_label">Number of days</string>
+    <string name="plan_flights_round">Your flights: %1$s – %2$s</string>
+    <string name="plan_flights_oneway">Your flight: %1$s</string>
+    <string name="plan_button">Plan my trip</string>
+    <string name="plan_ai_note">Planned with AI from your trip\'s dates and places.</string>
+    <string name="plan_ai_note_flights">Planned with AI from your trip\'s dates.</string>
+    <string name="plan_range_round">%1$s – %2$s · from your flights</string>
+    <string name="plan_range_oneway">%1$s · from your flight</string>
+    <string name="plan_again">Plan again</string>
+    <string name="plan_title">Your plan</string>
+    <string name="plan_summary">%1$s · %2$s</string>
+    <plurals name="plan_days_n">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="plan_stops_n">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
+    <string name="plan_page">Days %1$d–%2$d of %3$d</string>
+    <string name="plan_page_one">Day %1$d of %2$d</string>
+    <string name="plan_earlier">Earlier days</string>
+    <string name="plan_later">Later days</string>
+    <string name="plan_day">Day %1$d</string>
+    <string name="plan_free_day">A free day. Nothing planned.</string>
+    <string name="plan_footer">Suggested by AI from your flights and the places in Things to do. Check opening hours and book tours before you go.</string>
+    <string name="plan_footer_flights">Suggested by AI from your flights. Check opening hours and book tours before you go.</string>
+    <string name="plan_arrival_time">%1$s · Your flight</string>
+    <string name="plan_arrival_title">Land at %1$s</string>
+    <string name="plan_arrival_detail">%1$s from %2$s · stays put</string>
+    <string name="plan_arrival_detail_plain">From %1$s · stays put</string>
+    <string name="plan_departure_time">Your flight home</string>
+    <string name="plan_departure_title">Fly home from %1$s</string>
+    <string name="plan_departure_detail">To %1$s · stays put</string>
+    <string name="plan_departure_detail_plain">Stays put</string>
+    <string name="plan_stays_put">Stays put</string>
+    <string name="plan_time_early_morning">Early morning</string>
+    <string name="plan_time_morning">Morning</string>
+    <string name="plan_time_late_morning">Late morning</string>
+    <string name="plan_time_midday">Midday</string>
+    <string name="plan_time_afternoon">Afternoon</string>
+    <string name="plan_time_evening">Evening</string>
+    <string name="plan_time_night">Night</string>
+    <string name="plan_planning">Planning %1$s. This can take a minute.</string>
+    <string name="plan_try_again">Try again</string>
+    <string name="plan_off">Plan my trip uses GlobeHop\'s AI planner, which is off in this build.</string>
+    <string name="plan_failed_again">Couldn\'t plan again. %1$s</string>
+    <string name="plan_failed_http_401_prompt">PromptLayer didn\'t accept GlobeHop\'s key.</string>
+    <string name="plan_failed_http_401">Claude didn\'t accept GlobeHop\'s key.</string>
+    <string name="plan_failed_http_429">Too many plans at once. Try again in a minute.</string>
+    <string name="plan_failed_overloaded">Claude is busy right now. Try again in a minute.</string>
+    <string name="plan_failed_http">Couldn\'t reach the planner. Try again.</string>
+    <string name="plan_failed_timeout">The planner took too long to answer. Try again.</string>
+    <string name="plan_failed_offline">You seem to be offline. Check the connection and try again.</string>
+    <string name="plan_failed_prompt">GlobeHop\'s planning prompt isn\'t ready. Check it in PromptLayer.</string>
+    <string name="plan_failed_declined">Claude couldn\'t plan this trip. Try different days.</string>
+    <string name="plan_failed_too_long">That plan ran too long. Try fewer days.</string>
+    <string name="plan_failed_parse">The plan came back in a form GlobeHop can\'t read. Try again.</string>
+    <string name="credit_plans">Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer</string>
 </resources>

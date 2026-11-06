@@ -37,6 +37,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
+| Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
@@ -327,6 +328,70 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - **Airports:** a city with several big airports gets the landmark only on the airports that have it, so the skill asks which ones (`--iata CDG,ORY`).
   - **Installing:** it's installed by uploading its `.skill` package to the Claude account. The Desktop app's local skill folder is a cache of the account, so copying into it doesn't last.
 
+**Plan my trip (D38, 2026-11-05; board 4b, docs/ui/15_trips_plan.png; the prompt's contract: docs/prompts/plan_my_trip_prompt.md).**
+- **The human's choices (2026-11-05):**
+  - raw HTTPS to Claude, like SerpApi and Wikivoyage;
+  - plan and show first; moving stops and Add a stop come in step 2;
+  - PromptLayer holds the prompt only: no request logging, and no trip data sent to it;
+  - the model settings come from the template, else the defaults: `claude-sonnet-5-5` (the human's choice for the template, 2026-11-06; it was `claude-opus-5-5`) at medium effort.
+- **Keys.** `.env` adds `ANTHROPIC_API_KEY`, `PROMPTLAYER_API_KEY`, `PROMPTLAYER_PROMPT_NAME` and `PROMPTLAYER_PROMPT_LABEL`; an empty name or label means `globehop-itinerary` and `prod`.
+  - app/build.gradle.kts's `envValue(name)` reads each: the first `NAME=` line, trimmed and unquoted, else the environment; an empty value counts as none.
+  - The planner exists only with both keys (`AppContainer.networkPlanner()`); without them the tab says it's off.
+- **Flow** (`domain/ItineraryRepository`, on the app scope):
+  1. **Places.** `DestinationRepository.load(trip, airport, withPlaces = true)` now returns its Job, and the plan waits for it at most `PLACES_WAIT_MS` (45 s). Cached places cost nothing; otherwise this is Things to do's one SerpApi search. Without the fares' key or the To airport, there are none.
+  2. **The template** (`data/itinerary/PromptLayerSource`): `POST https://api.promptlayer.com/prompt-templates/<name>` with `{"label","provider":"anthropic"}`, kept `TEMPLATE_TTL_MS` (10 min). A template that broke a rule is fetched again next time.
+  3. **Filling it in.** `:core`'s `PromptLayerTemplates.prepare` fills the ten variables on the device and checks the rules (the contract's table). A model outside `ALLOWED_MODELS` gets `DEFAULT_MODEL`, `claude-sonnet-5-5` (`plan_model_substituted`): PromptLayer serves `claude-sonnet-4-6` though the human set Sonnet 5.5.
+  4. **Claude** (`ClaudePlanner` over `PlannerHttp`): one streamed `POST https://api.anthropic.com/v1/messages`.
+     - Headers: `anthropic-version: 2026-10-21`, `anthropic-beta: server-side-fallback-2026-07-01`, `accept-encoding: identity`.
+     - Body: `stream: true`, `output_config: {effort, format: {type: json_schema, schema: ItinerarySchema}}` and `fallbacks: "default"`; no sampling parameters and no `thinking`.
+     - `ClaudeStream` reads the events: text deltas are joined (a mid-stream fallback continues the text), thinking and pings are skipped, and in-band errors and the stop reason count.
+     - One retry after `RETRY_DELAY_MS` (2 s), only for an overload before any text (`PlanRetry`).
+  5. **The answer.** `ItineraryParser` makes an `Itinerary`:
+     - exactly the requested days, with the app's dates;
+     - the landing pinned on Day 1, and the trip home on the return date's day when it's in the plan;
+     - at most 5 stops a day, the flights included;
+     - titles cut at 60 and notes at 40 code points;
+     - unknown place ids dropped, and each place stop's place kept as a snapshot.
+  6. **Saving.** Network plans go to `filesDir/itineraries/<tripId>.json` (`ItineraryCodec`, `FileItineraryStore` over `JsonFile`); the fake's stay in memory. After a clean saved-trips read, the plans of trips no longer saved are pruned.
+  - **Cancel** cancels the job, and `PlannerHttp` disconnects, so a blocked read ends. Closing the window or picking another trip doesn't stop a plan. A trip's file read and its plans run in order.
+- **States** (`PlanState`): Loading, Empty (the ask card), Planning(days, previous), Ready(itinerary, failure?) and Failed(days, failure, stage).
+- **Days** (`PlanDays`). Day 1 is the landing's local date, so an overnight flight starts the next day. The stepper starts at the days through the return date (at most 14), or 3 for one way; on a plan it shows the plan's days. A changed value is kept per trip until the Trips window closes (TripsViewModel), and sets the next Plan again.
+- **UI** (`ui/windows/trips/PlanTab`). `TripsTab.PLAN` is the third tab (3 × 156 dp, so Things to do's filter has about 160 dp less room).
+  - **The ask card:** a 72 dp NumberField and Plan my trip in `action`. The progress card has Cancel, and the failed card Try again.
+  - **The board:**
+    - the stepper with Plan again;
+    - "Your plan · 8 days · 20 stops" with ‹ ›, 3 days a page;
+    - a `LazyRow` of 300 dp day columns with `rememberSpatialScrollBehavior`;
+    - `ListItem` stop cards: the time of day and the title in the headline, the detail line, and a 48 dp photo;
+    - the pinned flights in `GlobeHopColors.pinnedStop`, with the plane and the lock;
+    - the footnote.
+  - **A place stop** opens Google Maps through `SearchCoordinator.openPlace` (`place_opened`).
+  - **`TripsParts.kt`** holds what the tabs share: Photo, Notice, placeDistance, joinMeta and rememberDatePattern.
+- **SDK facts (6.1.9, `javap` and the knowledge base):**
+  - `NumberField(value: Int, onValueChange, modifier, increaseIcon, decreaseIcon, stepLength, valueRange, colors, size: NumberFieldSize, cornerSize, gap, enabled, editable, textStyle, keyboardOptions, unit, spacerWidth)`, with `NumberFieldDefaults.size(height)`, `defaultSize()`, `smallSize()` and `numberFieldColors(contentColor, backgroundColor, focusedColor, errorColor)`.
+  - `rememberSpatialScrollBehavior(springParams, flingParams)` (`foundation.customscoll`) is both the fling behavior and the overscroll effect: `Modifier.overscroll(it)` plus `flingBehavior = it` (`spatial-ui_spatialscrollbehavior.md`).
+  - `Button` takes `leadingIcon` and `contentPadding`. `ListItem`'s leading and trailing slots are `BoxScope` lambdas.
+  - **NumberField on the emulator:** at `NumberFieldDefaults.size(72.dp)` it drew no value between its buttons, while 56 dp showed it, so both steppers are 56 dp (`MIN_TARGET`). It also calls `onValueChange` with the value it already shows, so `onPlanDays` ignores a value that changes nothing.
+- **The live runs** (2026-11-06, the human's TIJ → SEA trip, 6 days):
+  - the first two fetched versions 2 and 3 and refused their model before any Claude request: PromptLayer starts a chat template with `claude-sonnet-4-6`, "You are a helpful assistant." and an empty user message, formats it as jinja2, and kept serving Sonnet 4.6 after the human set Sonnet 5.5. The app now skips empty user and assistant messages and substitutes `DEFAULT_MODEL` for a model it can't use;
+  - the third planned it with Sonnet 5.5 in 6.7 s (first byte 2.0 s, longest gap 295 ms; 2,223 tokens in, 849 out): 6 days, 21 stops, 6 of the 12 places;
+  - its stream, the template and the places are fixtures (`stream_live_sea.txt`, `template_live_v3.json`, `destination/SEA_en.json`; LivePlanTest, `theLiveTemplate`).
+- **Captures.** The Trips window is taller than the emulator's view: with DBG `trips_spot above` the camera shows its lower half (the stop cards, the footnote), and with `below` its upper half (the header, the tabs, the stepper, the day headers).
+- **`:core` additions.** `itinerary/`: Itinerary (ItineraryDay, ItineraryStop, StopKind, TimeOfDay, FlightFacts, PlaceSnapshot), PlanDays, PlanFacts, PromptLayerTemplates (PromptTemplate, PlanPrompt, PromptRefused), ClaudeMessages, ClaudeStream (StreamResult), ItinerarySchema (SchemaStop), PlanFailures (PlanFailure, PlanStage, PlanRetry), ItineraryParser and ItineraryCodec; and `config/ItineraryConfig`. This is an addition to §5.3's packages.
+- **EVT:**
+  - `plan_requested trip iata days places` and `plan_places count ms timed_out`;
+  - `plan_prompt_loaded name label version ms cached`, `plan_model_substituted from to`, `plan_retry reason delay_ms` and `plan_fallback to_model`;
+  - `plan_ready trip days stops model ms tokens_in tokens_out source=network|fake`;
+  - `plan_failed trip stage=prompt|claude|parse reason detail ms`, where reason is `http_401`, `http_429`, `overloaded`, `http`, `timeout`, `offline`, `prompt`, `declined`, `too_long` or `parse`;
+  - `plan_cancelled trip`, `plan_loaded trip days stops`, `plan_pruned count`, `plan_days trip value` and `saved_trip_tab tab=plan`;
+  - `store_corrupt` and `store_write_failed` with `file=itineraries/<id>.json`.
+- **Debug builds:**
+  - DBG `plan fake|fake slow|real|off` (`debug_plan action source`) and `plan_fail <reason>`, which fails the fake's next plan (`parse` answers text that isn't a plan).
+  - TripsViewModel's DBG `plan_run [days]`, `plan_cancel`, `plan_days <n>`, `plan_page next|prev`, `plan_open <day>:<n>` and `plan_clear`, and `trip_tab plan`.
+  - `debug/FakeItinerarySource` answers board 4b's SJD plan in the schema's JSON after 600 ms (20 s when slow); it finds place ids by name.
+  - DBG `plan_capture on|off`: `debug/FilePlanCapture` copies PromptLayer's and Claude's answers to `cacheDir/plan_capture/` (`template_<code>.json`, `stream.txt`, `stream_ms.txt` with each line's ms since the request, `claude_error_<code>.json`), through `AppContainer.planCapture` (`data/itinerary/PlanCapture`). Bodies only, never headers or requests. Read them with `run-as com.uaybalam.globehop cat cache/plan_capture/<file>`.
+  - `state` adds `plan plan_state plan_days`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -470,6 +535,8 @@ Log tag: GlobeHop
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
 
+**Keys.** Copy `.env.example` to the git-ignored `.env` and fill in the keys you use (D27, D38); a rebuild picks them up.
+
 **Gradle.** Prefix each Gradle command with `JAVA_HOME="$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home"`.
 - Build: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew testDebugUnitTest :core:test`
@@ -560,13 +627,14 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
-  - Network code lives only in `data/fares` and `data/destination` (D31), and the debug WebView probe. Hosts:
+  - Network code lives only in `data/fares`, `data/destination` (D31) and `data/itinerary` (D38), and the debug WebView probe. Hosts:
     - `serpapi.com` (D27, D31);
     - `www.gstatic.com/flights/airline_logos/` (D28);
     - `<lang>.wikivoyage.org` (D31);
-    - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31).
+    - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31);
+    - `api.promptlayer.com` and `api.anthropic.com` (D38).
 
-    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. The SerpApi key never goes in source, a log or an EVT (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`).
+    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic, PromptLayer) goes in source, a log, an EVT or a URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; D38's keys travel only in headers, and `PlannerHttp` logs no headers or bodies).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
   - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).

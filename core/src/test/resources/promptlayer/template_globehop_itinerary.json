@@ -1,0 +1,61 @@
+{
+  "id": 41,
+  "prompt_name": "globehop-itinerary",
+  "tags": ["globehop"],
+  "workspace_id": 7,
+  "commit_message": "Hand-made fixture in the shape of reference/templates-get (2026-11-05), until the live capture",
+  "metadata": {
+    "model": {
+      "provider": "anthropic",
+      "name": "claude-opus-5-5",
+      "parameters": {
+        "max_tokens": 4000,
+        "temperature": 1
+      }
+    }
+  },
+  "prompt_template": {
+    "type": "chat",
+    "messages": [
+      {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "You plan trips for GlobeHop. Write a relaxed day-by-day plan for {days} days in {destination}, in the language {language}. Answer with JSON only, like {{\"days\": [...]}}."
+          }
+        ],
+        "input_variables": ["days", "destination", "language"],
+        "template_format": "f-string"
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Trip: {start_date} to {end_date}, {travellers} traveller(s), landing at {airport} at {arrival_time}."
+          },
+          {
+            "type": "text",
+            "text": "{last_day_note}\nPlaces: {places}"
+          }
+        ],
+        "input_variables": ["start_date", "end_date", "travellers", "airport", "arrival_time", "last_day_note", "places"],
+        "template_format": "f-string"
+      }
+    ],
+    "functions": [],
+    "tools": null,
+    "function_call": null,
+    "tool_choice": null,
+    "input_variables": ["days", "destination", "language", "start_date", "end_date", "travellers", "airport", "arrival_time", "last_day_note", "places"]
+  },
+  "version": 3,
+  "llm_kwargs": {
+    "model": "claude-opus-5-5",
+    "max_tokens": 4000
+  },
+  "provider_base_url": null,
+  "snippets": [],
+  "warning": null
+}

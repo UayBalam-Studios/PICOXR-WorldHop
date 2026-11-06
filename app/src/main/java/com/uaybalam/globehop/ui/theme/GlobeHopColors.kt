@@ -65,6 +65,18 @@ object GlobeHopColors {
     /** A snack's icon and action. */
     val toastAccent = jaguarCobalt
 
+    /** Plan my trip's pinned flight stops (board 4b): the card, under PicoTheme's labels. */
+    val pinnedStop = eyeIndigo.copy(alpha = PINNED_STOP_ALPHA)
+
+    /** The pinned stops' plane, and the ask card's calendar. */
+    val planAccent = cobaltLight
+
+    /** The circle behind a pinned stop's plane. */
+    val pinnedStopIconFill = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
+
+    /** The circle behind the ask card's calendar. */
+    val planIconFill = eyeIndigo.copy(alpha = SELECTED_FILL_ALPHA)
+
     /** A window's dark panel in place of PICO's glass (D34): the mockups' window tint. */
     val panel = Color(0xFF1A1C21).copy(alpha = PANEL_ALPHA) // design-style: fixed-figma-color mockup window tint
 
@@ -102,6 +114,8 @@ object GlobeHopColors {
     val panelPressed = bone.copy(alpha = PRESSED_ALPHA)
 
     private const val SELECTED_FILL_ALPHA = 0.55f
+    private const val PINNED_STOP_ALPHA = 0.45f
+    private const val PINNED_ICON_FILL_ALPHA = 0.18f
     private const val DATE_RANGE_ALPHA = 0.85f
     private const val FILTER_SELECTED_ALPHA = 0.80f
     private const val PANEL_ALPHA = 0.78f

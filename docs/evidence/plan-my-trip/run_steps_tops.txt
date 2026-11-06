@@ -1,0 +1,31 @@
+23:46:27 launched (the stepper fix)
+23:46:37 DBG close_globe
+23:46:39 DBG link_opener fake
+23:46:41 DBG destination fake
+23:46:43 DBG fares fake
+23:46:44 DBG plan fake
+23:46:46 DBG trips_spot below
+23:46:48 DBG trips
+23:46:52 DBG trip_select 2
+23:46:54 DBG trip_tab plan
+23:47:04 capture 01b_ask_top.png -> ok
+23:47:04 DBG trips_close
+23:47:06 DBG trips_spot above
+23:47:08 DBG trips
+23:47:12 DBG trip_select 2
+23:47:14 DBG trip_tab plan
+23:47:24 capture 01_ask.png -> ok
+23:47:24 DBG plan_run
+23:47:28 DBG trips_close
+23:47:31 DBG trips_spot below
+23:47:33 DBG trips
+23:47:37 DBG trip_select 2
+23:47:39 DBG trip_tab plan
+23:47:48 capture 02b_plan_top.png -> ok
+23:47:49 DBG trip_select 1
+23:47:50 DBG plan_run
+23:48:02 capture 12b_cun_plan_top.png -> ok
+23:48:02 DBG trip_tab things
+23:48:12 capture 14_things_filter_room.png -> ok
+23:48:12 DBG dump_state
+23:48:13 done

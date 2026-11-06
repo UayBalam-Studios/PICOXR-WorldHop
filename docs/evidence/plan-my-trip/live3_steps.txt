@@ -1,0 +1,38 @@
+10:58:19 installed and launched
+10:58:29 DBG close_globe
+10:58:31 DBG plan_capture on
+10:58:33 DBG trips_spot above
+10:58:34 DBG trips
+10:58:39 DBG trip_select 1
+10:58:41 DBG trip_tab plan
+10:58:44 DBG dump_state
+10:58:45   saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+10:58:45   saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=debug
+10:58:45   state … saved_trips=4 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=network landmarks=true landmarks_stage=open landmarks_shown=SEA plan=network plan_state=empty plan_days=-
+10:58:45 DBG plan_run
+10:58:52 after 7 s: plan_ready trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 days=6 stops=21 model=claude-sonnet-5-5 ms=6742 tokens_in=2223 tokens_out=849 source=network
+10:58:53   debug_plan action=capture value=on
+10:58:53   destination_loaded iata=SEA lang=en about=true places=12 source=disk ms=456
+10:58:53   plan_places count=12 ms=1 timed_out=false
+10:58:53   plan_requested trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 iata=SEA days=6 places=12
+10:58:53   plan_prompt_loaded name=globehop-itinerary label=prod version=3 ms=293 cached=false
+10:58:53   plan_model_substituted from=claude-sonnet-4-6 to=claude-sonnet-5-5
+10:58:53   plan_ready trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 days=6 stops=21 model=claude-sonnet-5-5 ms=6742 tokens_in=2223 tokens_out=849 source=network
+10:58:59 capture 22_live_sea_plan.png -> ok
+10:58:59 DBG trips_close
+10:59:01 DBG trips_spot below
+10:59:03 DBG trips
+10:59:07 DBG trip_select 1
+10:59:09 DBG trip_tab plan
+10:59:18 capture 22b_live_sea_plan_top.png -> ok
+10:59:18 DBG plan_page next
+10:59:21 DBG trips_close
+10:59:23 DBG trips_spot above
+10:59:25 DBG trips
+10:59:29 DBG trip_select 1
+10:59:31 DBG trip_tab plan
+10:59:34 DBG plan_page next
+10:59:43 capture 23_live_sea_days_4_6.png -> ok
+10:59:44 DBG plan_capture off
+10:59:45 cache/plan_capture: | total 60 | drwx--S--- 2 u0_a92 u0_a92_cache  4096 2026-11-06 10:58 . | drwxrws--x 7 u0_a92 u0_a92_cache  4096 2026-11-06 10:47 .. | -rw------- 1 u0_a92 u0_a92_cache 20211 2026-11-06 10:58 stream.txt | -rw------- 1 u0_a92 u0_a92_cache  2115 2026-11-06 10:58 stream_ms.txt | -rw------- 1 u0_a92 u0_a92_cache  4932 2026-11-06 10:58 template_200.json |  | files/itineraries: | total 28 | drwx------ 2 u0_a92 u0_a92 4096 2026-11-06 10:58 . | drwxrwx--x 4 u0_a92 u0_a92 4096 2026-11-06 10:58 .. | -rw------- 1 u0_a92 u0_a92 5821 2026-11-06 10:58 f33c1d06-ed09-4475-bed8-c4769d7064e4.json
+10:59:45 done

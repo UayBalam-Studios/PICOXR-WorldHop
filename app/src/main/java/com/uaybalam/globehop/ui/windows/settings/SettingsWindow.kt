@@ -275,6 +275,7 @@ private fun AboutGroup(state: SettingsUiState) {
             AboutLine(stringResource(R.string.credit_fares))
             AboutLine(stringResource(R.string.credit_guides))
             AboutLine(stringResource(R.string.credit_places))
+            AboutLine(stringResource(R.string.credit_plans))
             AboutLine(stringResource(R.string.about_privacy))
             AboutLine(stringResource(R.string.about_trademarks))
         }

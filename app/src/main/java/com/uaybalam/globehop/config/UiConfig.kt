@@ -101,6 +101,47 @@ object UiConfig {
     /** How far the summary's edge fades while there's more of it above or below. */
     val ABOUT_SUMMARY_FADE = 28.dp
 
+    /**
+     * Plan my trip (D38, docs/ui/15_trips_plan, board 4b). The plan: the header's stepper and Plan again, "Your plan" with
+     * the paging, and PLAN_DAY_WIDTH day columns PLAN_COLUMN_GAP apart; ‹ › scroll by PLAN_PAGE_SIZE days. Its stops are
+     * PLAN_STOP_CORNER cards with a PLAN_STOP_PHOTO photo for a place, and the flights' pinned stops a PLAN_ICON_CIRCLE
+     * plane. The ask card is PLAN_ASK_WIDTH wide, with a PLAN_ASK_ICON_CIRCLE icon.
+     */
+    val PLAN_HEADER_TOP = 16.dp
+    val PLAN_HEADER_GAP = 14.dp
+    val PLAN_TITLE_TOP = 18.dp
+    val PLAN_TITLE_GAP = 10.dp
+    val PLAN_PAGER_GAP = 12.dp
+    val PLAN_ROW_TOP = 14.dp
+    val PLAN_DAY_WIDTH = 300.dp
+    val PLAN_COLUMN_GAP = 16.dp
+    const val PLAN_PAGE_SIZE = 3
+    val PLAN_DAY_CORNER = 22.dp
+    val PLAN_DAY_PADDING = 12.dp
+    val PLAN_DAY_HEADER_SIDE = 4.dp
+    val PLAN_DAY_HEADER_BOTTOM = 10.dp
+    val PLAN_STOP_GAP = 10.dp
+    val PLAN_STOP_CORNER = 14.dp
+    val PLAN_STOP_PADDING = 12.dp
+    val PLAN_STOP_LINE_GAP = 2.dp
+    val PLAN_STOP_PHOTO = 48.dp
+    val PLAN_STOP_PHOTO_CORNER = 10.dp
+    val PLAN_ICON_CIRCLE = 36.dp
+    val PLAN_ICON = 18.dp
+    val PLAN_LOCK_ICON = 16.dp
+    val PLAN_FOOTER_TOP = 12.dp
+    val PLAN_FOOTER_BOTTOM = 20.dp
+    val PLAN_BUTTON_START = 18.dp
+    val PLAN_BUTTON_END = 22.dp
+    val PLAN_ASK_CORNER = 24.dp
+    val PLAN_ASK_WIDTH = 560.dp
+    val PLAN_ASK_GAP = 18.dp
+    val PLAN_ASK_STEPPER_GAP = 10.dp
+    val PLAN_ASK_ICON_CIRCLE = 72.dp
+    val PLAN_ASK_ICON = 32.dp
+    val PLAN_ASK_BUTTON_START = 24.dp
+    val PLAN_ASK_BUTTON_END = 28.dp
+
     /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
     val TRIPS_PILL_ICON = 22.dp
     val TRIPS_PILL_START = 18.dp

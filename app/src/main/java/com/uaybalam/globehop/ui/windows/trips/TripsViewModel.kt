@@ -9,6 +9,8 @@ import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.destination.PlaceCategory
 import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.destination.RankedCategory
+import com.uaybalam.globehop.core.itinerary.ItineraryStop
+import com.uaybalam.globehop.core.itinerary.PlanDays
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.data.destination.PhotoLoader
@@ -16,6 +18,8 @@ import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.domain.DestinationKey
 import com.uaybalam.globehop.domain.DestinationState
 import com.uaybalam.globehop.domain.FareState
+import com.uaybalam.globehop.domain.PlanState
+import com.uaybalam.globehop.domain.itinerary
 import com.uaybalam.globehop.domain.TripsMessage
 import com.uaybalam.globehop.domain.TripsTab
 import com.uaybalam.globehop.log.GhLog
@@ -27,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -42,9 +48,11 @@ import kotlinx.coroutines.launch
  * and the window's own state, which is More's menu, Delete's two-tap arm (CONFIRM_ARM_MS) and the note being typed.
  * The note is saved NOTE_SAVE_DELAY_MS after the last keystroke, and at once when another trip is selected or the
  * window goes (FR-36). The selected trip's destination loads as it shows (D31): About at once, the places on Things
- * to do, whose filter starts at All each time the window opens. DBG `trip_select`, `trip_note`, `trip_refresh`,
- * `trip_delete`, `trip_undo`, `trip_book`, `trip_tab`, `places_filter` and `place_open` arrive here like UI intents
- * (TECH-03). Main thread.
+ * to do, whose filter starts at All each time the window opens. Plan my trip (D38) reads the trip's plan when its tab
+ * shows; a changed Number of days is kept per trip until the window goes. DBG `trip_select`, `trip_note`,
+ * `trip_refresh`, `trip_delete`, `trip_undo`, `trip_book`, `trip_tab`, `places_filter`, `place_open`, `plan_run`,
+ * `plan_cancel`, `plan_days`, `plan_page`, `plan_open` and `plan_clear` arrive here like UI intents (TECH-03). Main
+ * thread.
  */
 class TripsViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -63,6 +71,20 @@ class TripsViewModel(private val app: AppContainer) {
 
     /** Read at each use: DBG `destination` swaps it. */
     val photos: PhotoLoader get() = app.photos
+
+    /** Plan my trip (D38): each trip's plan, and whether the planner is off. */
+    val plans: StateFlow<Map<String, PlanState>> = app.itineraries.states
+    val planOff: StateFlow<Boolean> = app.itineraries.off
+
+    private val _planDays = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** The Number of days stepper's value per trip, once it's been changed. */
+    val planDays: StateFlow<Map<String, Int>> = _planDays.asStateFlow()
+
+    private val _planPages = Channel<Int>(Channel.CONFLATED)
+
+    /** DBG `plan_page`: days to page by, for the plan board. */
+    val planPages: Flow<Int> = _planPages.receiveAsFlow()
 
     private val _filter = MutableStateFlow(PlaceFilter.ALL)
     val filter: StateFlow<PlaceFilter> = _filter.asStateFlow()
@@ -101,6 +123,14 @@ class TripsViewModel(private val app: AppContainer) {
             }
                 .distinctUntilChanged { old, new -> old.same(new) }
                 .collect { load -> load.trip?.let { app.destinations.load(it, load.airport, load.withPlaces) } }
+        }
+        // The plan file is read for the trip that shows once its tab does, and again after the planner changes.
+        scope.launch {
+            combine(trips, selectedId, tab, app.itineraries.off, app.itineraries.revision) { items, _, tab, off, revision ->
+                app.tripsSession.selected(items)?.takeIf { tab == TripsTab.PLAN && !off }?.let { it to revision }
+            }
+                .distinctUntilChanged { old, new -> old?.first?.id == new?.first?.id && old?.second == new?.second }
+                .collect { shown -> shown?.first?.let(app.itineraries::load) }
         }
         // The note field follows the selected trip; the trip's own saves don't reset what's being typed. A note still
         // waiting for its delay is saved, to its own trip, before the field switches.
@@ -221,6 +251,43 @@ class TripsViewModel(private val app: AppContainer) {
 
     fun destinationKey(trip: SavedTrip): DestinationKey = app.destinations.key(trip)
 
+    /**
+     * The Number of days stepper (D38): `plan_days trip value`. NumberField also reports the value it already shows (seen
+     * on the emulator when a plan arrives or the trip changes), which changes nothing and isn't logged.
+     */
+    fun onPlanDays(trip: SavedTrip, days: Int) {
+        val value = PlanDays.clamp(days)
+        if (value == planDaysFor(trip)) return
+        _planDays.value = _planDays.value + (trip.id to value)
+        GhLog.evt("plan_days", "trip" to trip.id, "value" to value)
+    }
+
+    /** Plan my trip, Plan again and Try again (D38): [days] days of [trip], with its airports once they've loaded. */
+    fun onPlan(trip: SavedTrip, days: Int) {
+        val index = (airports.value as? AirportsState.Ready)?.index
+        app.itineraries.plan(trip, index?.get(trip.query.link.from), index?.get(trip.query.link.to), days)
+    }
+
+    fun onCancelPlan(trip: SavedTrip) = app.itineraries.cancel(trip.id)
+
+    /** A stop at one of Things to do's places (D38): the place on Google Maps, as its card would open it (D36). */
+    fun onOpenStop(context: Context, trip: SavedTrip, stop: ItineraryStop) {
+        val place = stop.place?.toPlace() ?: return
+        val places = destinations.value[destinationKey(trip)]?.places.orEmpty()
+        val index = places.indexOfFirst { it.title == place.title && it.placeId == place.placeId }
+        app.searchCoordinator.openPlace(context, trip.query.link.to, place, index + 1)
+    }
+
+    /** The days a Plan again would plan for [trip]: the stepper's, else the plan's, else the trip's (PlanDays). */
+    private fun planDaysFor(trip: SavedTrip): Int {
+        val state = plans.value[trip.id]
+        return _planDays.value[trip.id]
+            ?: (state as? PlanState.Planning)?.days
+            ?: (state as? PlanState.Failed)?.days
+            ?: state?.itinerary?.days?.size
+            ?: PlanDays.default(trip)
+    }
+
     /** Things to do without the fares' key (UI-40). */
     fun placesOff(): Boolean = app.destinations.placesOff()
 
@@ -270,7 +337,26 @@ class TripsViewModel(private val app: AppContainer) {
             "places_filter" -> PlaceFilter.of(arg)?.let(::onFilter)
             // `place_open N` opens the trip's Nth place, in the API's order as All shows them.
             "place_open" -> arg?.toIntOrNull()?.let(::placeAt)?.let { onOpenPlace(app.containers.context(), it) }
+            "plan_run" -> selected()?.let { onPlan(it, arg?.toIntOrNull()?.let(PlanDays::clamp) ?: planDaysFor(it)) }
+            "plan_cancel" -> selected()?.let(::onCancelPlan)
+            "plan_days" -> selected()?.let { trip -> arg?.toIntOrNull()?.let { onPlanDays(trip, it) } }
+            "plan_page" ->
+                when (arg) {
+                    NEXT -> _planPages.trySend(UiConfig.PLAN_PAGE_SIZE)
+                    PREV -> _planPages.trySend(-UiConfig.PLAN_PAGE_SIZE)
+                }
+            // `plan_open D:N` opens Day D's Nth stop, 1-based, when it's a place.
+            "plan_open" -> stopAt(arg)?.let { (trip, stop) -> onOpenStop(app.containers.context(), trip, stop) }
+            "plan_clear" -> selected()?.let { app.itineraries.clear(it.id) }
         }
+    }
+
+    /** The selected trip's stop "D:N" (Day D's Nth stop), or null. */
+    private fun stopAt(arg: String?): Pair<SavedTrip, ItineraryStop>? {
+        val (day, n) = arg?.split(':')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return null
+        val trip = selected() ?: return null
+        val stop = plans.value[trip.id]?.itinerary?.days?.getOrNull(day - 1)?.stops?.getOrNull(n - 1) ?: return null
+        return trip to stop
     }
 
     /** The selected trip's place [n], 1-based, or null. */
@@ -280,6 +366,8 @@ class TripsViewModel(private val app: AppContainer) {
         const val SOURCE_TAP = "tap"
         const val SOURCE_DEBUG = "debug"
         const val FORCE = "force"
+        const val NEXT = "next"
+        const val PREV = "prev"
     }
 }
 

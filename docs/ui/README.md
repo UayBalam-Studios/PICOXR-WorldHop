@@ -19,6 +19,7 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `11_settings_end.png` | Settings — end of scroll | Clear recent searches armed ("Tap again to clear"), and About with the credits | UI-09, FR-20, PRIV-03 | 3 |
 | `12_trips_saved.png` | 3 · Save turns the window into Trips, new trip selected | The Trips window (1440×860): the sidebar with 4 saved trips, the new TIJ → SJD selected and tagged New, each with its price line. Tijuana → Los Cabos's Overview has Book and More, the Flights card, Notes, About Los Cabos and When you land, and "Trip saved at $214" with Undo | D30, SP-20, UI-30 to UI-36, FR-30 to FR-39 (About: D31) | Saved trips Part 1 (About and tabs: Part 2) |
 | `13_trips_things.png` | 4 · Trips window — Things to do | The same window on Things to do: the All, Beaches, Food and Tours filters (in the app, the trip's own categories) and six place cards with photos, kinds, distances and ratings | D31, UI-37, UI-40, FR-43 | Saved trips Part 2 |
+| `15_trips_plan.png` | 4b · Trips window — Plan my trip | The Trips window on its third tab, Plan my trip: the Number of days stepper (8) with "Wed, Dec 9 – Wed, Dec 16 · from your flights" and Plan again; "Your plan · 8 days · 20 stops" with "Days 1–3 of 8" and ‹ ›; day columns of stop cards, Day 1 starting with the pinned "9:50 AM · Your flight / Land at SJD"; a whale-watching stop being dragged to Day 2; and the AI footnote. The page's other view, "How many days are you staying?", asks for the days first | D38 | Plan my trip |
 | `14_brand_colors.png` | Brand colors — from the Uay Balam logo | The studio logo, the four brand colors with their uses and contrast, and a strip of them in use: Search flights, the Pick control, a selected trip card, a switch and a date range | D3, D33 | Brand colors |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
@@ -85,6 +86,15 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **The filters come from the places** (2026-11-04). Board 4's fixed All, Beaches, Food and Tours became All, then the categories the trip's places are in, from Food, Museums, Landmarks, Parks, Beaches, Tours, Shopping, Nightlife, Entertainment, Hotels and Transit. The one with the most places comes first, and only as many as fit beside the tabs are shown. All the segments share the widest label's width, where board 4 sizes each to its label: SegmentControl shares its width equally.
   - **A card opens the place on Google Maps** in the browser (D36). Board 4 doesn't say what a card does. The app's cards add the link-out arrow at the end of the name, as on Book, and PICO's hover highlight.
 
+- **Plan my trip (D38, board 4b).** The app builds the board's two views, with these differences:
+  - **Moving stops comes later** (step 2): no pinch-and-hold, no "Drop here" slot, no grip icons and no Add a stop. The copy that promises them ("You can move anything around afterwards", "Pinch and hold a stop to move it") is left out.
+  - **Stops are tied to the time of day,** in the schema's seven slots. A day keeps at most 5 stops, the flights included.
+  - **The trip home** is pinned too, as "Fly home from SJD" on the return date's day. The board shows only the landing.
+  - **The stepper** is PICO's NumberField, 56 dp tall in both views; the board draws its own − value + pill, 72 dp on the ask card. At 72 dp, 6.1.9's NumberField drew no value between its buttons on the emulator.
+  - **A place stop opens Google Maps,** as a Things to do card does (D36). A stop with no Things to do place has no photo or distance; the board's "Cabo San Lucas · 36 km" without a photo can't happen.
+  - **While Claude plans,** a card says "Planning 8 days. This can take a minute." with Cancel. A first plan that fails says why and offers Try again; a Plan again that fails keeps the plan and says why. The board has neither state.
+  - **No outlines:** the pinned stop and the day columns keep their fills without the board's hairlines; the verifier forbids app-authored borders.
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -93,6 +103,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
     - `TripsWindowSaved` (board 3);
     - `TripsWindowThings` (board 4).
   - **`BrandColors`** ("Brand colors — from the Uay Balam logo"), imported on 2026-10-29 with the refresh (D33).
+  - **`TripPlan`** (board 4b, "Trips window — Plan my trip", 1560×980), imported on 2026-11-05 from the "GlobeHop Mockups" artifact the human pointed at. It isn't in `canvas.json`. Its `view` prop picks "Itinerary" (the default, rendered in `15_trips_plan.png`) or "Ask for days"; without the runtime the page shows the itinerary.
   - The saved-trips prompt names a kit (`GlobeHop_SavedTrips_Kit_v2.zip`) that wasn't supplied, so they came from the canvas the human linked. Its other trip boards (In your space, Compare, the globe) aren't imported.
 - **`canvas.json`.** The canvas index: board titles, sizes and order.
 - **`assets/`.**

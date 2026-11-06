@@ -20,6 +20,7 @@ import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
+import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
@@ -28,6 +29,7 @@ import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.data.destination.DestinationSource
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.fares.FareSource
+import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
@@ -35,6 +37,7 @@ import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
 import com.uaybalam.globehop.domain.FareState
+import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.log.GhLog
@@ -52,7 +55,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Debug builds: StrictMode (TECH-09), the DBG commands that aren't UI intents (§5.7), the fakes (FakeLinkOpener,
- * FakeFareSource, FakeDestinationSource with AssetPhotoLoader, the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). The search, globe
+ * FakeFareSource, FakeDestinationSource with AssetPhotoLoader, FakeItinerarySource, the fixed date) and the Phase 1 probes (the 2D probes, BlendProbe, hover, the WebView window). The search, globe
  * and recent-search commands go to the ViewModels, which treat them like UI intents (TECH-03). Phase 3's settings
  * commands and `clear_recents` call the repositories the Settings window uses, since that window is usually closed.
  * TapProbe and its markers are no longer installed; the code stays in `probes/`.
@@ -66,6 +69,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private var realFares: FareSource? = null
     private val fakeDestination = FakeDestinationSource()
     private var realDestination: DestinationSource? = null
+    private val fakePlanner = FakeItinerarySource()
     private lateinit var realPhotos: PhotoLoader
     private lateinit var assetPhotos: PhotoLoader
     private lateinit var container: AppContainer
@@ -177,6 +181,17 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "link_opener" -> setLinkOpener(arg) ?: ignored(command)
             "fares" -> setFares(arg) ?: ignored(command)
             "destination" -> setDestination(arg) ?: ignored(command)
+            "plan" -> setPlanner(arg) ?: ignored(command)
+            "plan_capture" ->
+                onOff(arg)?.let { on ->
+                    container.planCapture = if (on) FilePlanCapture(java.io.File(app.cacheDir, PLAN_CAPTURE_DIR), container.clock) else null
+                    GhLog.evt("debug_plan", "action" to "capture", "value" to arg)
+                } ?: ignored(command)
+            "plan_fail" ->
+                PlanFailure.of(arg.orEmpty())?.let {
+                    fakePlanner.failNext = it
+                    GhLog.evt("debug_plan", "action" to "fail", "reason" to it.code)
+                } ?: ignored(command)
             "provider" -> PROVIDERS[arg]?.let(c.settings::setProvider) ?: ignored(command)
             "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
             "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
@@ -318,6 +333,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val view = c.globeSession.view.value
         val prefs = c.settings.state.value
         val trips = c.savedTrips.items.value
+        val selectedPlan = c.tripsSession.selected(trips)?.let { c.itineraries.states.value[it.id] }
         GhLog.evt(
             "state",
             "from" to trip.from,
@@ -361,7 +377,39 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" to prefs.landmarks,
             "landmarks_stage" to if (c.containers.landmarksOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
+            "plan" to (c.itineraries.source?.name ?: OFF),
+            "plan_state" to planCode(selectedPlan),
+            "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
         )
+    }
+
+    private fun planCode(state: PlanState?): String =
+        when (state) {
+            null -> "-"
+            PlanState.Loading -> "loading"
+            PlanState.Empty -> "empty"
+            is PlanState.Planning -> "planning"
+            is PlanState.Ready -> if (state.failure != null) "ready_failed_" + state.failure.code else "ready"
+            is PlanState.Failed -> "failed_" + state.failure.code
+        }
+
+    /**
+     * DBG `plan fake|fake slow|real|off` (D38): FakeItinerarySource, quick or after SLOW_MS, the planner over the
+     * network again (when the build has both keys), or none. Not persisted; each choice forgets the plans in memory.
+     */
+    private fun setPlanner(arg: String?): Unit? {
+        val c = container
+        val planner: ItinerarySource? =
+            when (arg) {
+                FAKE -> fakePlanner.also { it.slow = false }
+                FAKE_SLOW -> fakePlanner.also { it.slow = true }
+                REAL -> c.networkPlanner()
+                OFF -> null
+                else -> return null
+            }
+        c.itineraries.use(planner)
+        GhLog.evt("debug_plan", "action" to arg, "source" to (planner?.name ?: OFF))
+        return Unit
     }
 
     /**
@@ -430,12 +478,16 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         const val FAKE = "fake"
         const val REAL = "real"
         const val REFRESH = "refresh"
+        const val FAKE_SLOW = "fake slow"
+
+        /** DBG `plan_capture on`: `cacheDir/plan_capture/` (FilePlanCapture). */
+        const val PLAN_CAPTURE_DIR = "plan_capture"
 
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
          * plus the debug additions `field_focus`, `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`,
-         * and the saved trips' (D30, D31, D36): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and TripsViewModel's
-         * `trip_*`, `places_filter` and `place_open`.
+         * and the saved trips' (D30, D31, D36, D38): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and
+         * TripsViewModel's `trip_*`, `places_filter`, `place_open` and `plan_*` but `plan_fail`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
@@ -443,7 +495,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
-                "landmarks_show",
+                "landmarks_show", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

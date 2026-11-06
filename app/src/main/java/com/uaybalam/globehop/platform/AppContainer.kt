@@ -7,6 +7,7 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.ItineraryConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.data.airports.AirportSource
@@ -19,11 +20,17 @@ import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
 import com.uaybalam.globehop.data.destination.WikivoyageSource
 import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
+import com.uaybalam.globehop.data.itinerary.ClaudePlanner
+import com.uaybalam.globehop.data.itinerary.ItinerarySource
+import com.uaybalam.globehop.data.itinerary.NetworkItinerarySource
+import com.uaybalam.globehop.data.itinerary.PlanCapture
+import com.uaybalam.globehop.data.itinerary.PromptLayerSource
 import com.uaybalam.globehop.data.landmarks.AssetLandmarkRepository
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileDestinationStore
+import com.uaybalam.globehop.data.store.FileItineraryStore
 import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.FileTripStore
@@ -32,6 +39,7 @@ import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
+import com.uaybalam.globehop.domain.ItineraryRepository
 import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
@@ -115,6 +123,38 @@ class AppContainer(val app: Application) {
             placesQuery = { app.getString(R.string.places_query) },
         )
 
+    /** Debug builds (DBG `plan_capture`): where the planner copies PromptLayer's and Claude's answers. Read at each request. */
+    @Volatile var planCapture: PlanCapture? = null
+
+    /**
+     * Plan my trip (D38): Claude writes a saved trip's plan from a prompt kept in PromptLayer, and the plans are kept in
+     * filesDir/itineraries. Off without both keys. Debug builds swap in a fake (DBG `plan`).
+     */
+    val itineraries =
+        ItineraryRepository(
+            store = FileItineraryStore { app.filesDir },
+            destinations = destinations,
+            scope = mainScope,
+            clock = clock,
+            source = networkPlanner(),
+            language = { Locale.getDefault().toLanguageTag() },
+        )
+
+    /** The planner over the network, when the build has both keys (D38); DBG `plan real` asks for a new one. */
+    fun networkPlanner(): ItinerarySource? {
+        val claudeKey = BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotEmpty() } ?: return null
+        val promptKey = BuildConfig.PROMPTLAYER_API_KEY.takeIf { it.isNotEmpty() } ?: return null
+        val prompts =
+            PromptLayerSource(
+                apiKey = promptKey,
+                name = BuildConfig.PROMPTLAYER_PROMPT_NAME.ifEmpty { ItineraryConfig.DEFAULT_PROMPT_NAME },
+                label = BuildConfig.PROMPTLAYER_PROMPT_LABEL.ifEmpty { ItineraryConfig.DEFAULT_PROMPT_LABEL },
+                clock = clock,
+                capture = { planCapture },
+            )
+        return NetworkItinerarySource(prompts, ClaudePlanner(claudeKey) { planCapture })
+    }
+
     /** The destination's photos (FR-45): About's banner and the place cards. Debug builds swap in the bundled fakes. */
     var photos: PhotoLoader = PhotoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
 
@@ -148,12 +188,16 @@ class AppContainer(val app: Application) {
      * Startup, called after the debug hooks are installed (a debug build may fix today's date): the fares start
      * following the trip, and the fares window closes when they're cleared (D27, D28); the saved trip is restored as
      * soon as trip.json is read (FR-19); once the airports load, codes they lack are cleared and the globe faces the
-     * From airport or the default focus (SP-09, FR-21).
+     * From airport or the default focus (SP-09, FR-21). After a clean saved-trips read, the plans of trips no longer
+     * saved go (D38).
      */
     fun start() {
         fares.start()
         landmarkDirector.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
+        mainScope.launch {
+            if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())
+        }
         mainScope.launch {
             tripRepository.restore()
             val ready = airports.state.first { it !is AirportsState.Loading } as? AirportsState.Ready ?: return@launch
