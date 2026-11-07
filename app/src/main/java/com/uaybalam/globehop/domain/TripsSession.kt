@@ -26,10 +26,11 @@ sealed interface TripsMessage {
     data object CheckFailed : TripsMessage
 }
 
-/** The detail pane's tabs (UI-37); [code] goes in `saved_trip_tab tab`. */
+/** The detail pane's tabs (UI-37, D38); [code] goes in `saved_trip_tab tab`. */
 enum class TripsTab(val code: String) {
     OVERVIEW("overview"),
     THINGS("things"),
+    PLAN("plan"),
 }
 
 /**

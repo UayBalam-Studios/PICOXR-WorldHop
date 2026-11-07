@@ -9,7 +9,7 @@ build/
 # Local configuration file (sdk path, etc)
 local.properties
 
-# Secrets: SERPAPI_API_KEY for the fares (D27)
+# Secrets: the SerpApi, Anthropic and PromptLayer keys (D27, D38); .env.example lists them
 .env
 
 # Log/OS Files

@@ -1,0 +1,17 @@
+Plan my trip run on emulator-5554, debug build, 2026-11-05 23:40–23:45 (run_steps.txt).
+
+Crash buffer (pico-cli log -b crash): empty.
+App exceptions, 'at com.uaybalam' frames, FATAL, ANR or StrictMode lines: none.
+
+Error-level lines that mention GlobeHop are all the PICO runtime's, by tag:
+ 377  E SPR-ClientJankMetrics:
+  11  E ybalam.globehop:
+   8  E SPC-glob21-SpatialSession:
+   5  E SPR-FTWindowGroupManager:
+   4  E SPR-ClientProxy:
+   4  E SPC-glob21-MetricsManager:
+   2  E SPR-Handle2DInputSystem:
+   2  E SPR-BaseHoverInteractor:
+   2  E HostConnection:
+
+(SPR-ClientJankMetrics reports frame phases; SPC-*/SPR-* are session and window bookkeeping; 'ybalam.globehop' lines are SurfaceComposerClient linkEntity.)

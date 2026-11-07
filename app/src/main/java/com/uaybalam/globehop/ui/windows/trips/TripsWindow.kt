@@ -1,7 +1,5 @@
 package com.uaybalam.globehop.ui.windows.trips
 
-import android.text.format.DateFormat
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,14 +32,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -133,13 +129,14 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
 /**
- * The Trips window (D30, D31, SP-20, UI-32 to UI-40; docs/ui/12 and 13): the saved trips in a sidebar, newest first,
- * beside the selected trip. Its header has the route, dates and price with Book and More, over the Overview and Things
- * to do tabs: Overview has the Flights card, Notes, About and When you land, and Things to do the places near the
- * destination airport. It takes the fares window's place right of SearchWindow. The window keeps the system glass (no
+ * The Trips window (D30, D31, D38, SP-20, UI-32 to UI-40; docs/ui/12, 13 and 15): the saved trips in a sidebar, newest
+ * first, beside the selected trip. Its header has the route, dates and price with Book and More, over the Overview,
+ * Things to do and Plan my trip tabs: Overview has the Flights card, Notes, About and When you land, Things to do the
+ * places near the destination airport, and Plan my trip the AI's day-by-day plan (PlanTab). It takes the fares window's place right of SearchWindow. The window keeps the system glass (no
  * root background); the cards use the Settings groups' surface.
  */
 @Composable
@@ -191,7 +188,7 @@ fun TripsWindow(modifier: Modifier = Modifier) {
 
 /**
  * UI-36: the window's messages as the brand's toasts (D33). "Trip deleted" offers Undo for UNDO_MS; the others show for
- * TRIPS_MESSAGE_MS.
+ * TRIPS_MESSAGE_MS. A plan edit's "Moved to Day 2" and "Stop removed" (D39) offer Undo for UNDO_MS too.
  */
 @Composable
 private fun TripsMessages(viewModel: TripsViewModel) {
@@ -224,6 +221,26 @@ private fun TripsMessages(viewModel: TripsViewModel) {
             } else {
                 snack.showBrand(message = text, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
             }
+        }
+    }
+    // D39: an edit's toast replaces the one before it, so its Undo is always the latest edit's; Plan again clears it.
+    LaunchedEffect(viewModel) {
+        viewModel.planEditor.toasts.collectLatest { toast ->
+            snack.dismiss()
+            val (text, editId) =
+                when (toast) {
+                    is PlanToast.Moved -> resources.getString(R.string.plan_moved, toast.day) to toast.editId
+                    is PlanToast.Removed -> resources.getString(R.string.plan_removed) to toast.editId
+                    PlanToast.Dismiss -> return@collectLatest
+                }
+            val result =
+                snack.showBrand(
+                    message = text,
+                    icon = R.drawable.ic_gh_check,
+                    action = resources.getString(R.string.undo),
+                    duration = SnackbarDuration.custom(SavedTripsConfig.UNDO_MS),
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.planEditor.onUndo(editId)
         }
     }
 }
@@ -451,6 +468,15 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                                 WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
                             }
                         }
+                    TripsTab.PLAN ->
+                        PlanTab(
+                            trip = trip,
+                            index = index,
+                            viewModel = viewModel,
+                            units = units,
+                            locale = locale,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     TripsTab.THINGS ->
                         ThingsToDo(
                             iata = link.to,
@@ -799,21 +825,6 @@ private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationStat
     }
 }
 
-/** A destination photo (FR-45), cropped to fill [modifier]'s box, which shows a blank fill until it loads. */
-@Composable
-private fun Photo(url: String, photos: PhotoLoader, modifier: Modifier) {
-    // The state is the url's own: a grid cell that gets another place (a filter, another trip) mustn't keep the last
-    // photo, which produceState's single state would, since it loads only while it has none.
-    val photo = remember(url, photos) { mutableStateOf(photos.cached(url)) }
-    LaunchedEffect(url, photos) { if (photo.value == null) photo.value = photos.load(url) }
-    val bitmap = photo.value
-    Box(modifier = modifier.background(PicoTheme.colorScheme.fillSecondary)) {
-        bitmap?.let {
-            Image(bitmap = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        }
-    }
-}
-
 /**
  * Things to do (UI-40): the places near [iata]'s airport as a grid of photo cards, filtered, over their credit; or why
  * there are none to show. The filter only offers categories with places, so a filtered grid is never empty.
@@ -859,12 +870,6 @@ private fun ThingsToDo(
             )
         }
     }
-}
-
-/** Why Things to do shows no places. */
-@Composable
-private fun Notice(text: String) {
-    Text(text = text, style = PicoTheme.typography.bodyLarge, color = PicoTheme.colorScheme.labelSecondary)
 }
 
 /**
@@ -926,17 +931,8 @@ private fun PlaceCard(
 
 /** "Landmark · 36 km": the place's kind and its distance from the airport, or whichever is known. */
 @Composable
-private fun placeMeta(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale): String {
-    val location = place.location
-    val distance =
-        if (airport != null && location != null) {
-            Geo.format(Geo.distanceKm(LatLon(airport.lat, airport.lon), location), units, locale)
-        } else {
-            null
-        }
-    val type = place.type
-    return if (type != null && distance != null) stringResource(R.string.place_meta, type, distance) else type ?: distance.orEmpty()
-}
+private fun placeMeta(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale): String =
+    joinMeta(place.type, placeDistance(place, airport, units, locale))
 
 /** "★ 4.8 (21,034)", the reviews grouped as the locale does; blank without a rating. */
 @Composable
@@ -951,6 +947,7 @@ private fun TripsTab.label(): Int =
     when (this) {
         TripsTab.OVERVIEW -> R.string.tab_overview
         TripsTab.THINGS -> R.string.tab_things
+        TripsTab.PLAN -> R.string.tab_plan
     }
 
 /** "Wed, Dec 9 – Wed, Dec 16 · 7 nights · 1 passenger · $214 USD round trip", or the one-way form. */
@@ -980,7 +977,7 @@ private fun subtitle(trip: SavedTrip, locale: Locale): String {
 
 /** "Wed, Dec 9 – Wed, Dec 16", or "Wed, Dec 9 · One way". */
 @Composable
-private fun tripDates(trip: SavedTrip, locale: Locale): String {
+internal fun tripDates(trip: SavedTrip, locale: Locale): String {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
     val returnDate = link.returnDate
@@ -1059,11 +1056,6 @@ private fun localTime(offsetMinutes: Int, fromCity: String): String {
     }
 }
 
-/** A date pattern for [locale] from its skeleton ("EEEMMMd" gives "Wed, Dec 9"). */
-@Composable
-private fun rememberDatePattern(locale: Locale, skeleton: String): DateTimeFormatter =
-    remember(locale, skeleton) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale) }
-
 private fun dateOf(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
 
 /** The airport's city, or its IATA code while the airports load. */
@@ -1073,6 +1065,4 @@ private fun mono(text: String): AnnotatedString =
     buildAnnotatedString { withStyle(SpanStyle(fontFamily = GlobeHopFonts.mono)) { append(text) } }
 
 private const val MINUTES_PER_HOUR = 60
-private const val PATTERN_DAY = "EEEMMMd"
-private const val PATTERN_SHORT_DAY = "MMMd"
 private const val RATING_FORMAT = "%.1f"

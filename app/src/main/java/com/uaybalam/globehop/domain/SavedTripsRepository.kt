@@ -45,6 +45,7 @@ class SavedTripsRepository(
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     private val writes = Mutex()
+    private var readCorrupt = false
     private var lastRemoval: SavedTrips.Removal? = null
     private var removedAtMs = 0L
 
@@ -53,8 +54,10 @@ class SavedTripsRepository(
             val startMs = clock.uptimeMs()
             when (val read = withContext(Dispatchers.IO) { store.load(clock.nowEpochMs()) }) {
                 is StoreRead.Ok -> _items.value = read.value
-                is StoreRead.Corrupt ->
+                is StoreRead.Corrupt -> {
+                    readCorrupt = true
                     GhLog.evt("store_corrupt", "file" to read.file, "renamed" to read.renamedTo, "reason" to read.reason)
+                }
                 StoreRead.Absent -> Unit
             }
             _loaded.value = true
@@ -62,6 +65,15 @@ class SavedTripsRepository(
         }
 
     fun find(id: String?): SavedTrip? = id?.let { wanted -> _items.value.firstOrNull { it.id == wanted } }
+
+    /**
+     * True once saved_trips.json has read cleanly or was missing; false when it was corrupt. Files kept per trip (the
+     * plans, D38) are pruned only after a clean read, so a corrupt file can't take them with it.
+     */
+    suspend fun readCleanly(): Boolean {
+        load.await()
+        return !readCorrupt
+    }
 
     /**
      * Save (FR-32): [fare] from [query]'s search becomes the newest trip, with that search's [destination] (FR-40),

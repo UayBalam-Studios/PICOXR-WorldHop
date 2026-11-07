@@ -1,0 +1,89 @@
+13:03:34 launched
+13:03:44 DBG close_globe
+13:03:46 DBG link_opener fake
+13:03:48 DBG plan real
+13:03:50 DBG trips_spot below
+13:03:51 DBG trips
+13:03:56 DBG trip_select 1
+13:03:57 DBG trip_tab plan
+13:04:01 DBG plan_move 4:2 5:1
+13:04:02 DBG plan_undo
+13:04:05 sea undo: moved_differs=True restored_equal=True
+13:04:05 DBG trips_close
+13:04:07 DBG destination fake
+13:04:09 DBG fares fake
+13:04:11 DBG plan fake
+13:04:12 DBG trips_clear
+13:04:14 DBG trips_seed
+13:04:16 DBG trips_spot above
+13:04:18 DBG trips
+13:04:22 DBG trip_select 2
+13:04:24 DBG trip_tab plan
+13:04:27 DBG plan_run 8
+13:04:35 capture 30_board.png -> ok
+13:04:35 DBG plan_drag 3:2
+13:04:37 DBG plan_drag_over 2:1
+13:04:43 capture 31_drag_day2.png -> ok
+13:04:43 DBG plan_drag_over remove
+13:04:49 capture 32_drag_remove.png -> ok
+13:04:49 DBG plan_drag_over 2:1
+13:04:50 DBG plan_drag_drop
+13:04:53 capture 33_moved_toast.png -> ok
+13:04:53 DBG plan_undo
+13:04:56 DBG plan_add_open 2
+13:05:02 capture 35_add_sheet.png -> ok
+13:05:02 DBG plan_add_close
+13:05:04 DBG plan_add 3 Sunset cruise
+13:05:05 DBG plan_add 3 Night market
+13:05:07 DBG plan_add 3 place:4
+13:05:13 capture 36_long_day.png -> ok
+13:05:13 DBG plan_edit_state
+13:05:14 DBG dump_state
+13:05:16 DBG trips_close
+13:05:18 DBG trips_spot below
+13:05:20 DBG trips
+13:05:24 DBG trip_select 2
+13:05:26 DBG trip_tab plan
+13:05:33 capture 30b_board_top.png -> ok
+13:05:33 DBG plan_drag 3:2
+13:05:35 DBG plan_drag_over 2:1
+13:05:41 capture 31b_drag_top.png -> ok
+13:05:41 DBG plan_drag_end
+13:05:43 DBG plan_again
+13:05:46 capture 37_plan_again_armed.png -> ok
+13:05:50 DBG plan_edit_state
+13:05:51 DBG plan_clear
+13:05:53 DBG plan_run 8
+13:05:57 DBG plan_move 3:3 2:1
+13:05:59 DBG plan_move 4:1 1:4
+13:06:01 DBG plan_move 2:1 1:1
+13:06:03 DBG plan_remove 1:1
+13:06:04 DBG plan_move 1:1 2:1
+13:06:06 DBG plan_move 8:2 7:1
+13:06:08 DBG plan_move 2:9 3:1
+13:06:10 DBG plan_drag 3:1
+13:06:11 DBG plan_drag_over 3:1
+13:06:13 DBG plan_drag_drop
+13:06:15 DBG plan_add 1 Late swim
+13:06:17 DBG plan_add 8 Coffee by the beach
+13:06:18 DBG plan_remove 6:1
+13:06:20 DBG plan_remove 6:1
+13:06:22 DBG plan_add 6 Beach day
+13:06:24 DBG plan_add 2 place:9
+13:06:25 DBG plan_add 2
+13:06:27 DBG dump_state
+13:06:28 DBG plan_drag 3:1
+13:06:30 DBG plan_run 8
+13:06:34 DBG plan_drag 3:1
+13:06:36 DBG trips_close
+13:06:39 DBG trips_spot above
+13:06:41 DBG trips
+13:06:45 DBG trip_select 2
+13:06:47 DBG trip_tab plan
+13:06:50 DBG plan_move 3:1 3:2
+13:06:52 DBG plan_again
+13:06:53 DBG plan_again
+13:06:57 DBG plan_undo
+13:06:59 DBG plan_edit_state
+13:07:00 DBG dump_state
+13:07:02 done

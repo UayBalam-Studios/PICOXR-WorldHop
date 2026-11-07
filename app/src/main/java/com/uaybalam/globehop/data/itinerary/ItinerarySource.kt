@@ -1,0 +1,34 @@
+package com.uaybalam.globehop.data.itinerary
+
+import com.uaybalam.globehop.core.itinerary.PlanFacts
+import com.uaybalam.globehop.core.itinerary.PlanFailure
+import com.uaybalam.globehop.core.itinerary.PlanStage
+
+/** What one plan request came to. */
+sealed interface ItineraryResponse {
+    /** Claude's [text], the plan's JSON, written by [model] from template [promptVersion]. */
+    data class Ok(
+        val text: String,
+        val model: String,
+        val promptVersion: Int?,
+        val inputTokens: Int? = null,
+        val outputTokens: Int? = null,
+    ) : ItineraryResponse
+
+    /** Why there's no plan, where it failed, and a [detail] for the log (a status, an error type, a refusal's category). */
+    data class Failed(val failure: PlanFailure, val stage: PlanStage, val detail: String? = null) : ItineraryResponse
+}
+
+/**
+ * Where plans come from (D38): PromptLayer's template and Claude, or a fake in debug builds. [plan] can be cancelled at
+ * any time; its network work runs on Dispatchers.IO.
+ */
+interface ItinerarySource {
+    /** `plan_ready source`: `network` or `fake`. */
+    val name: String
+
+    /** Whether its plans are saved; the fake's stay in memory (D31's rule). */
+    val saved: Boolean
+
+    suspend fun plan(facts: PlanFacts): ItineraryResponse
+}

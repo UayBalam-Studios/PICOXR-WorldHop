@@ -1,0 +1,132 @@
+EVT app_started
+EVT landmarks_loaded destinations=7 landmarks=7 ms=8
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=LAX source=restore
+EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=4 ms=175
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=300
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=632
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=LAX km=205.35
+EVT globe_focus lat=33.244 lon=-117.683 reason=route
+EVT globe_opened ms=130
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=75
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT probe_mesh_thread main_ms=12.59 mesh_ms=104.34 texture_ms=199.50 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=780 tris=23284 textures=1
+EVT plane_loaded ms=725 thread=io
+EVT plane_started
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=link_opener arg=fake
+EVT debug_cmd cmd=plan arg=real
+EVT debug_plan action=real source=network
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+EVT landmarks_shown iata=SEA count=1 source=trip
+EVT landmarks_stage state=open result=allowed
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT destination_loaded iata=SEA lang=en about=true places=12 source=disk ms=102
+EVT logo_loaded code=AM source=disk ms=2 bytes=1806
+EVT photo_loaded host=encrypted-tbn1.gstatic.com source=disk ms=2 bytes=100300
+EVT lifecycle container=landmarks state=foreground
+EVT landmark_loaded iata=SEA id=space-needle ms=62 thread=io
+EVT debug_cmd cmd=trip_select arg=1
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT plan_loaded trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 days=6 stops=21 edited=false
+EVT photo_loaded host=serpapi.com source=disk ms=2 bytes=168849
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=298156
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=217552
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=159495
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=146435
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=305525
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=network landmarks=true landmarks_stage=open landmarks_shown=SEA plan=network plan_state=ready plan_days=6 plan_stops=21 plan_edited=false
+EVT debug_cmd cmd=plan_move arg="2:3 3:1"
+EVT plan_stop_moved trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 from=2:3 to=3:1 slot_from=afternoon slot_to=morning source=debug
+EVT debug_cmd cmd=plan_undo arg=-
+EVT plan_edit_refused trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 action=undo reason=expired
+EVT debug_cmd cmd=plan_add_open arg=1
+EVT plan_add_sheet state=open day=1 places=12
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=227930
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=496303
+EVT photo_loaded host=serpapi.com source=disk ms=4 bytes=239750
+EVT photo_loaded host=serpapi.com source=disk ms=6 bytes=371965
+EVT photo_loaded host=serpapi.com source=disk ms=8 bytes=313850
+EVT photo_loaded host=serpapi.com source=disk ms=7 bytes=329423
+EVT debug_cmd cmd=plan_add_close arg=-
+EVT plan_add_sheet state=closed day=1 reason=debug
+EVT debug_cmd cmd=plan_add arg="1 place:2"
+EVT plan_stop_added trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 day=1 index=4 slot=night kind=place place_index=2 source=debug
+EVT debug_cmd cmd=plan_edit_state arg=-
+EVT debug_plan_edit_state drag=- over=- sheet=- armed=false undo=-
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=network landmarks=true landmarks_stage=open landmarks_shown=SEA plan=network plan_state=ready plan_days=6 plan_stops=22 plan_edited=true
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=fake today=-
+EVT landmarks_loaded destinations=7 landmarks=7 ms=11
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=LAX source=restore
+EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=4 ms=163
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=280
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=589
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=LAX km=205.35
+EVT globe_focus lat=33.244 lon=-117.683 reason=route
+EVT globe_opened ms=88
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=44
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT probe_mesh_thread main_ms=11.64 mesh_ms=94.25 texture_ms=178.88 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=608 tris=23284 textures=1
+EVT plane_loaded ms=771 thread=io
+EVT plane_started
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+EVT landmarks_shown iata=SEA count=1 source=trip
+EVT landmarks_stage state=open result=allowed
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT destination_loaded iata=SEA lang=en about=true places=12 source=disk ms=96
+EVT photo_loaded host=encrypted-tbn1.gstatic.com source=disk ms=1 bytes=100300
+EVT logo_loaded code=AM source=disk ms=7 bytes=1806
+EVT lifecycle container=landmarks state=foreground
+EVT landmark_loaded iata=SEA id=space-needle ms=35 thread=io
+EVT debug_cmd cmd=trip_select arg=1
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT plan_loaded trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 days=6 stops=22 edited=true
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=217552
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=298156
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=159495
+EVT photo_loaded host=serpapi.com source=disk ms=2 bytes=146435
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=168849
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=305525
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=4 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=network landmarks=true landmarks_stage=open landmarks_shown=SEA plan=network plan_state=ready plan_days=6 plan_stops=22 plan_edited=true

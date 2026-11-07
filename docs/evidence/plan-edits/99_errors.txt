@@ -1,0 +1,31 @@
+D39 runs on emulator-5554 (debug build), 2026-11-06.
+
+Crash buffer (pico-cli log -b crash -n 0) after the fake-plan run:
+
+(empty)
+
+App error lines (pico-cli app logcat -l E) in the two runs, by tag: the PICO runtime and the system, none from GlobeHop's code:
+  34 SpatialPack
+  33 SYS_DEFAULT_LOG
+  32 SPC-glob21-IPCClientService
+  17 ybalam.globehop
+  16 SPC-glob21-MetricsManager
+   8 SimpleTimeTrace
+   8 SPC-glob21-SpatialSession
+   4 SPPackGlue
+   4 SPC-glob21-SpatialContext
+   4 SPC-glob21-PerfProfiler
+   4 BoostFramework
+   2 libc    
+   2 ashmem  
+   2 SPC-glob21-Global
+   2 SPC-glob21-AsyncTaskHandlerRegister
+   2 PxrNotificationClient
+   2 PxrConfigServiceClient
+   2 PXR-HWUI
+   2 MESA    
+   2 HostConnection
+   2 --------- beginning of system
+   2 --------- beginning of main
+
+No FATAL, AndroidRuntime, StrictMode or ANR line; no GlobeHop exception.

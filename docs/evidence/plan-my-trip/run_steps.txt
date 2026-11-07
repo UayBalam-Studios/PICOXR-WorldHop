@@ -1,0 +1,72 @@
+23:40:27 launched
+23:40:37 DBG close_globe
+23:40:39 DBG link_opener fake
+23:40:41 DBG destination fake
+23:40:43 DBG fares fake
+23:40:44 DBG plan fake
+23:40:46 DBG trips_spot above
+23:40:48 DBG trips_clear
+23:40:50 DBG trips_seed
+23:40:51 DBG trips
+23:40:56 DBG trip_select 2
+23:40:57 DBG trip_tab plan
+23:41:04 capture 01_ask.png -> ok
+23:41:04 DBG dump_state
+23:41:05 DBG plan_run
+23:41:14 capture 02_plan.png -> ok
+23:41:14 DBG dump_state
+23:41:15 DBG plan_page next
+23:41:22 capture 03_days_4_6.png -> ok
+23:41:22 DBG plan_page next
+23:41:28 capture 04_days_7_8.png -> ok
+23:41:28 DBG plan_page prev
+23:41:30 DBG plan_page prev
+23:41:31 DBG plan_open 1:3
+23:41:33 DBG plan_open 3:1
+23:41:34 DBG plan_open 1:2
+23:41:36 DBG plan_days 5
+23:41:38 DBG plan_fail overloaded
+23:41:40 DBG plan_run
+23:41:51 capture 05_plan_again_failed.png -> ok
+23:41:51 DBG plan_clear
+23:41:53 DBG plan_fail declined
+23:41:54 DBG plan_run
+23:42:06 capture 06_first_plan_failed.png -> ok
+23:42:07 DBG plan_fail parse
+23:42:09 DBG plan_run
+23:42:13 DBG plan fake slow
+23:42:15 DBG plan_run
+23:42:24 capture 07_planning.png -> ok
+23:42:25 DBG plan_cancel
+23:42:34 capture 08_cancelled.png -> ok
+23:42:34 DBG plan_run
+23:42:36 DBG trips_close
+23:43:00 DBG trips
+23:43:04 DBG trip_select 2
+23:43:06 DBG trip_tab plan
+23:43:16 capture 09_after_window_closed.png -> ok
+23:43:16 DBG plan_clear
+23:43:18 DBG plan_run
+23:43:20 DBG trip_select 1
+23:43:30 capture 10_cun_ask.png -> ok
+23:43:31 DBG trip_select 2
+23:43:58 capture 11_sjd_after_switch.png -> ok
+23:43:59 DBG plan fake
+23:44:01 DBG trip_select 1
+23:44:02 DBG trip_tab plan
+23:44:05 DBG plan_run
+23:44:17 capture 12_cun_plan.png -> ok
+23:44:17 DBG dump_state
+23:44:18 DBG plan fake slow
+23:44:20 DBG trip_select 2
+23:44:22 DBG plan_run
+23:44:23 DBG trip_delete 2
+23:44:24 DBG trip_undo
+23:44:49 DBG dump_state
+23:44:50 DBG plan real
+23:45:00 capture 13_off.png -> ok
+23:45:00 DBG dump_state
+23:45:02 DBG plan fake
+23:45:06 relaunched
+23:45:16 total 64 | drwxrwx--x 3 u0_a92 u0_a92 4096 2026-11-05 23:45 . | drwx------ 8 u0_a92 u0_a92 4096 2026-11-05 16:16 .. | drwx------ 2 u0_a92 u0_a92 4096 2026-11-05 17:26 destinations | -rw------- 1 u0_a92 u0_a92   24 2026-11-05 23:45 profileInstalled | -rw------- 1 u0_a92 u0_a92 1404 2026-11-05 17:26 recents.json | -rw------- 1 u0_a92 u0_a92 2160 2026-11-05 23:44 saved_trips.json | -rw------- 1 u0_a92 u0_a92  137 2026-11-05 17:26 trip.json | -rw------- 1 u0_a92 u0_a92    8 2026-10-25 17:14 trip.json.corrupt-1792973645250
+23:45:16 done

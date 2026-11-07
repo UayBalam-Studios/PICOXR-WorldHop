@@ -2414,3 +2414,296 @@ The human: "Create a skill I can run from Claude Cowork that takes a GLB and add
 - [ ] **Install the skill:** upload `build/skills/globehop-add-landmark.zip` in the Claude app under Settings → Capabilities → Skills → Upload skill, check that it's switched on, then start a new Cowork session.
 - [ ] **In Cowork,** give Claude access to the PICOXR-WorldHop folder, attach a GLB, and ask something like "add this as a landmark for Paris".
 - [ ] **Check the result** in the editor, then rebuild and reinstall the app to see it in the room.
+
+## Plan my trip (branch `sergio/ai-planner`, 2026-11-05)
+
+The human: "I need you to reference the artifact and plan out the 4b · Trips window — Plan my trip. We'll need an env file to integrate PromptLayer: This will hold the system prompt to generate the itinerary. Claude Platform: This is the AI provider. Once the ai prover returns the results we'll need to use that, and parse the data to create the itinerary in a way we can separate each object by cards as represented in the mocks. The plan should include a UML diagram of the implementation." Asked, they chose:
+- **raw HTTPS** to Claude, like the SerpApi and Wikivoyage code (no new dependency);
+- **plan, then edit later:** this build plans and shows; moving stops and Add a stop come in step 2;
+- **prompt only:** PromptLayer holds the prompt; no request logging, and no trip data sent to it;
+- **the PromptLayer template's model settings,** with `claude-opus-5-5` at medium effort as the fallback.
+
+They approved the plan, with its UML class and sequence diagrams. The diagrams under "Design" follow the code as built.
+
+#### D38. Plan my trip writes a saved trip's day-by-day plan with Claude (2026-11-05)
+- **Where.** A third tab in the Trips window, **Plan my trip** (board 4b, `docs/ui/15_trips_plan.png`).
+  - **Ask:** "How many days are you staying?", a stepper that starts at the days from the landing through the return date (8 for Dec 9–16; 3 for one way), and Plan my trip.
+  - **The plan:** the stepper with Plan again, "Your plan · 8 days · 20 stops" with ‹ › three days at a time, 300 dp day columns of stop cards, and the AI footnote.
+  - **Stop cards:** the time of day, a title, a detail line (the note, else the place's kind, with its distance from the airport) and, for one of Things to do's places, its photo. A place stop opens Google Maps (D36).
+  - **The flights stay put:** the landing ("9:50 AM · Your flight / Land at SJD / Volaris from Tijuana · stays put") on Day 1, and the trip home ("Fly home from SJD") on the return date's day when it's in the plan, each with a plane and a lock.
+- **How.**
+  - **Places first.** The plan waits for Things to do's places (45 s at most): free when they're cached, else Things to do's one SerpApi search.
+  - **The prompt** comes from PromptLayer (`globehop-itinerary`, label `prod`), kept 10 minutes, and is filled in on the device. Its contract and a starter prompt are in `docs/prompts/plan_my_trip_prompt.md`.
+  - **Claude** answers one streamed request, held to the plan's JSON schema by structured outputs, with Anthropic's default fallback for a declined request. One retry for an overload before any text.
+  - **The app checks the answer:** exactly the requested days with the app's dates, the flights pinned, at most 5 stops a day, short titles and notes, and only the places it sent.
+  - **Kept** in `filesDir/itineraries/<tripId>.json`, and pruned when the trip is gone. The fake's plans stay in memory.
+  - **It keeps going** when the window closes or another trip is picked; Cancel stops it.
+- **Keys.** `.env` gains `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` (and the template's name and label); `.env.example` lists them. Without both, the tab says it's off. Like D27's SerpApi key, they're compiled into the APK, so a build that leaves this machine needs a server in front, and the PromptLayer key should belong to a GlobeHop-only workspace.
+- **Privacy.** Anthropic receives the destination, dates, travellers, landing time and Things to do's places; PromptLayer receives the template's name and label only. Settings → About says so, with a new credit (`credit_plans`).
+- **Left for step 2:** pinch-and-hold to move a stop (board 4b's "Drop here" and live status), Add a stop, and saving edits, with Plan again asking first once a plan is edited.
+
+#### Design
+```mermaid
+classDiagram
+  direction LR
+  class TripsWindow { PlanTab: PlanAsk, PlanProgress, PlanBoard, DayColumn, StopCard, PinnedStopCard }
+  class TripsViewModel { plans ; planOff ; planDays ; planPages ; onPlan(trip, days) ; onPlanDays() ; onCancelPlan() ; onOpenStop() }
+  class TripsSession { tab: OVERVIEW | THINGS | PLAN }
+  class ItineraryRepository { off ; states ; revision ; load(trip) ; plan(trip, from, to, days) ; cancel(id) ; prune(ids) }
+  class DestinationRepository { load(trip, airport, withPlaces) Job }
+  class ItinerarySource { <<interface>> name ; saved ; plan(facts) ItineraryResponse }
+  class NetworkItinerarySource
+  class FakeItinerarySource { slow ; failNext }
+  class PromptLayerSource { template() TemplateFetch ; forget() ; 10 min cache }
+  class ClaudePlanner { stream(prompt) ClaudeOutcome }
+  class PlannerHttp { post(url, headers, body, onLine) ; disconnects on cancel }
+  class FileItineraryStore { load(id) ; save(it) ; delete(id) ; prune(keep) }
+  class PlanFacts { variables() ; factsJson() ; placeIds ; departureDay }
+  class PromptLayerTemplates { url() ; body() ; parse() PromptTemplate ; prepare(template, facts) PlanPrompt ; render() }
+  class ClaudeMessages { headers(key) ; body(prompt) ; errorType(body) }
+  class ClaudeStream { onLine(line) ; textSeen ; result() StreamResult }
+  class PlanFailures { claude(status, type) ; promptLayer(status) ; ofStream(result) ; detail(result) }
+  class PlanRetry { shouldRetry(failure, attempt, textSeen) }
+  class ItinerarySchema { schema ; write(days) }
+  class ItineraryParser { parse(text, facts, model, version, now) Itinerary }
+  class ItineraryCodec { encode ; decode ; fileName ; tripId }
+  class Itinerary { tripId ; language ; model ; promptVersion ; days }
+  class ItineraryDay { number ; date ; stops }
+  class ItineraryStop { kind ; timeOfDay ; title ; note ; place ; flight }
+  class PlaceSnapshot { title ; type ; placeId ; photoUrl ; lat ; lon }
+  class PlanState { <<sealed>> Loading | Empty | Planning | Ready | Failed }
+
+  TripsWindow --> TripsViewModel
+  TripsViewModel --> TripsSession
+  TripsViewModel --> ItineraryRepository
+  ItineraryRepository --> DestinationRepository : places first
+  ItineraryRepository --> ItinerarySource
+  ItineraryRepository --> FileItineraryStore
+  ItineraryRepository --> PlanState
+  ItinerarySource <|.. NetworkItinerarySource
+  ItinerarySource <|.. FakeItinerarySource
+  NetworkItinerarySource --> PromptLayerSource
+  NetworkItinerarySource --> ClaudePlanner
+  PromptLayerSource --> PlannerHttp
+  ClaudePlanner --> PlannerHttp
+  PromptLayerSource ..> PromptLayerTemplates
+  NetworkItinerarySource ..> PromptLayerTemplates : prepare
+  ClaudePlanner ..> ClaudeMessages
+  ClaudePlanner ..> ClaudeStream
+  NetworkItinerarySource ..> PlanFailures
+  NetworkItinerarySource ..> PlanRetry
+  ClaudeMessages ..> ItinerarySchema
+  FakeItinerarySource ..> ItinerarySchema : write
+  ItineraryRepository ..> PlanFacts
+  ItineraryRepository ..> ItineraryParser
+  FileItineraryStore ..> ItineraryCodec
+  ItineraryParser --> Itinerary
+  Itinerary *-- ItineraryDay
+  ItineraryDay *-- ItineraryStop
+  ItineraryStop o-- PlaceSnapshot
+```
+
+```mermaid
+sequenceDiagram
+  actor U as You
+  participant UI as PlanTab / TripsViewModel
+  participant R as ItineraryRepository
+  participant D as DestinationRepository
+  participant P as PromptLayerSource
+  participant C as ClaudePlanner
+  participant X as ItineraryParser
+  participant S as FileItineraryStore
+  U->>UI: Plan my trip (days)
+  UI->>R: plan(trip, from, to, days)
+  R-->>UI: Planning(days, previous)
+  R->>D: load(trip, to, withPlaces = true)
+  D-->>R: Job (joined for at most 45 s), then the kept places
+  R->>R: PlanFacts.of(trip, from, to, places, days, language)
+  R->>P: template()
+  P-->>R: PromptTemplate (fetched, or kept 10 min)
+  R->>R: PromptLayerTemplates.prepare: variables filled, rules checked
+  R->>C: stream(prompt): POST /v1/messages (json_schema, fallbacks)
+  C-->>R: text deltas … message_delta(stop_reason) … message_stop
+  alt end_turn
+    R->>X: parse(text, facts)
+    X-->>R: Itinerary, flights pinned
+    R-->>UI: Ready(itinerary)
+    R->>S: save (network plans only)
+  else overload before any text
+    R->>C: one retry after 2 s
+  else refusal, max_tokens, an error or a bad answer
+    R-->>UI: Failed(days, reason), or Ready(previous, reason)
+  else Cancel
+    UI->>R: cancel(trip): the job stops, PlannerHttp disconnects
+    R-->>UI: Ready(previous), or Empty
+  end
+```
+
+#### Done
+- **`:core`** (`itinerary/`, `config/ItineraryConfig`):
+  - the model: `Itinerary`, `ItineraryDay`, `ItineraryStop` (kinds ARRIVAL, DEPARTURE and SUGGESTED), `TimeOfDay`, `FlightFacts` and `PlaceSnapshot`;
+  - the inputs: `PlanDays` and `PlanFacts` (the ten variables, the facts JSON and the place ids);
+  - the requests: `PromptLayerTemplates` (the fetch, the parse, the rules and the local filling), `ClaudeMessages` and `ItinerarySchema` (with `write`, for the fake and the tests);
+  - the answers: `ClaudeStream` (server-sent events, fallbacks and in-band errors), `PlanFailures`, `PlanRetry`, `ItineraryParser` and `ItineraryCodec`;
+  - 54 tests in 9 classes, with hand-made PromptLayer and Claude fixtures in the APIs' documented shapes (`core/src/test/resources/promptlayer`, `claude`).
+- **App.**
+  - **Keys:** `.env.example` (new), `envValue` in app/build.gradle.kts and four new `BuildConfig` fields.
+  - **The network:** `data/itinerary/` with `PlannerHttp` (a POST read whole or line by line, which disconnects when cancelled), `PromptLayerSource`, `ClaudePlanner` and `NetworkItinerarySource`.
+  - **Keeping plans:** `data/store/FileItineraryStore` and `domain/ItineraryRepository`; `DestinationRepository.load` returns its Job; `SavedTripsRepository.readCleanly()` gates the prune.
+  - **The tab:** `TripsTab.PLAN`, `ui/windows/trips/PlanTab.kt`, and `TripsParts.kt` with the parts the tabs share; TripsViewModel's plan state, intents and DBG commands.
+  - **Resources:** board 4b's strings, the failure lines, `credit_plans` and a new `about_privacy`; the icons `ic_gh_plane`, `ic_gh_lock`, `ic_gh_map`, `ic_gh_refresh`, `ic_gh_chevron_left` and `ic_gh_chevron_right`; UiConfig's `PLAN_*`; and GlobeHopColors' `pinnedStop`, `pinnedStopIconFill`, `planAccent` and `planIconFill`.
+  - **Debug builds:** `debug/FakeItinerarySource`, DBG `plan` and `plan_fail`, and `dump_state`'s `plan plan_state plan_days`.
+  - **Test:** FileItineraryStoreTest (3).
+- **Docs:** `docs/prompts/plan_my_trip_prompt.md` (the template's contract and a starter prompt), board 4b in `docs/ui/mockups/TripPlan.dc.html` with `docs/ui/15_trips_plan.png` and its README row, and CLAUDE.md's "Plan my trip (D38)" section, Stack row and network rule.
+
+#### Findings
+- **NumberField at 72 dp drew no value** between its buttons on the emulator (`NumberFieldDefaults.size(72.dp)`, the board's ask stepper), while 56 dp showed it. Both steppers are 56 dp (`MIN_TARGET`); the knowledge base's NumberField page doesn't document sizing.
+- **NumberField reports the value it already shows** (when a plan arrives or the trip changes): the first run logged a `plan_days` after almost every step. `onPlanDays` now ignores a value that changes nothing, and the second run logged one per change.
+- **The Trips window is taller than the emulator's view** at the bar's dynamic scale. Placed above the bar (DBG `trips_spot above`) the camera shows its lower half: the stop cards and the footnote. Placed below the bar it shows the upper half: the header, the tabs, the stepper and the day headers. So the captures come in pairs.
+- **Distances follow Settings' units:** the emulator's en-US locale shows "Plaza Mijares · 6 mi" where board 4b has "10 km".
+- **The chosen days live in the window's ViewModel,** so they reset when the window closes: after a reopen, Plan again planned the plan's 8 days, not the 5 chosen before. On a plan the stepper shows the plan's days, so nothing looks wrong.
+- **DBG `trips_seed` adds the seeds to the saved trips;** it doesn't replace them. The first attempt planned on the human's TIJ → LAX trip (the fakes only; nothing left the device). The run now clears the trips first, and the human's data was put back afterwards.
+- **The pinned landing's detail is cut** ("Volaris from Tijuana · st…") in a 300 dp column, as board 4b's own render cuts it ("· stay…").
+- **No network:** destination, fares and planner were all fakes, and `.env` has neither new key, so `plan real` came up off (`debug_plan action=real source=off`). No SerpApi search, PromptLayer request or Claude request was made.
+- **Not exercised:** a live PromptLayer fetch and Claude stream (they need the keys and the human's OK), the 45 s places wait timing out, a one-way trip's Ask card (no seed is one way), and pinches on a headset.
+
+#### The first live run (2026-11-06)
+The human set `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` in `.env`, made the template in PromptLayer, and asked for a live plan on their TIJ → SEA trip (6 days, Jan 21–26, 2 passengers, landing at 19:55 via Mexico City).
+- **The template came back** (`plan_prompt_loaded … version=2 ms=361 cached=false`), and the 12 places were read from the saved SEA file (`plan_places count=12`, no SerpApi search).
+- **The app refused it before calling Claude** (`plan_failed … stage=prompt reason=prompt detail=model ms=362`), so nothing was billed. The tab showed "GlobeHop's planning prompt isn't ready. Check it in PromptLayer." with Try again (`20_live_sea_prompt_refused.png`).
+- **PromptLayer's defaults** caused it. A new chat template has:
+  - the model `claude-sonnet-4-6`, which isn't among the models the docs list for structured outputs, so the app's allowlist refused it;
+  - "You are a helpful assistant." in front of the pasted starter prompt;
+  - an empty user message, which the app would have refused next (`empty_message`);
+  - the jinja2 format, which works with the starter prompt.
+- **Fixed:** the app now skips a user or assistant message that's empty once filled in. The prompt contract describes PromptLayer's defaults.
+- **To capture without a second request,** debug builds gained DBG `plan_capture on|off` (`debug/FilePlanCapture`, through `AppContainer.planCapture`): it copies PromptLayer's and Claude's answers, bodies only, to `cacheDir/plan_capture/`. The live template, ids nulled, is now `core/src/test/resources/promptlayer/template_live_v2.json`, with `theLiveTemplate` and `anEmptyUserMessageIsSkipped` in PromptLayerTemplatesTest (413 `:core` tests).
+- **The human's model choice:** "I set prompt layer to use claude-sonnet-5-5 and that's what we'll use." Sonnet 5.5 is on the allowlist, and its docs confirm what the request needs: structured outputs, effort `medium` (its levels are `low` to `max`), and `fallbacks: "default"`, which retries its `cyber` and `frontier_llm` declines on Claude Sonnet 5. `ItineraryConfig.DEFAULT_MODEL`, for a template with no model, follows: `claude-sonnet-5-5` (it was `claude-opus-5-5`).
+- **The second attempt** (`live2_steps.txt`) fetched version 3, with "You are a helpful assistant." gone, but PromptLayer still served `claude-sonnet-4-6` in both `metadata.model` and `llm_kwargs`, so it was refused the same way. Its model list may not offer Sonnet 5.5, or the change didn't reach that version.
+- **The model rule changed:** a template model outside the allowlist now gets `DEFAULT_MODEL`, the human's Sonnet 5.5, instead of failing, logged as `plan_model_substituted from to` (`PlanPrompt.substitutedFrom`). Before, a stand-in would have billed a model nobody chose; now it's the one the human chose.
+- **The third attempt worked** (`live3_steps.txt`, `22_live_sea_plan_top.png`, `23_live_sea_plan.png`):
+  - `plan_prompt_loaded … version=3 ms=293`, `plan_model_substituted from=claude-sonnet-4-6 to=claude-sonnet-5-5`, then `plan_ready … days=6 stops=21 model=claude-sonnet-5-5 ms=6742 tokens_in=2223 tokens_out=849 source=network`;
+  - the stream's first byte came after 2.0 s and its last line at 6.4 s; the longest silence between lines was 295 ms, far under `READ_TIMEOUT_MS` (120 s); it had one text block, no thinking block, and ended with `end_turn`;
+  - the plan: Day 1 after the 19:55 landing ("Light rail into the city", note "Arrive 19:55; allow time for bags"; "Check in and easy dinner nearby"), then Pike Place, Waterfront Park and the Space Needle ("Book ahead for timed entry"), the Pacific Science Center and Capitol Hill, a Ballard day around the Nordic Museum, the Museum of Flight and iFLY, and a slow last morning. It used 6 of the 12 places, and every title and note fit;
+  - the plan is saved in the human's `files/itineraries/` for their SEA trip, so it stays.
+- **Prompt tuning for the human:** Day 6 has "Head to SEA with time to spare" beside the pinned "Fly home from SEA". The prompt's "Don't add stops for the flights" didn't cover getting to the airport.
+- **The emulator's screenshots lagged the state** in this run: one taken 4 s after `plan_ready` still showed "Planning 6 days", and a paged one showed days 1–3. Paging was verified with the fake (`03_days_4_6.png`, `04_days_7_8.png`).
+- **The live fixtures:** `core/src/test/resources/claude/stream_live_sea.txt` (message id and signatures replaced), `promptlayer/template_live_v3.json` (ids nulled), and `destination/SEA_en.json`, the 12 places the app sent. `LivePlanTest` checks the facts the app sent and parses the stream into the plan above; PromptLayerTemplatesTest's `theLiveTemplate` checks the substitution (416 `:core` tests).
+
+### Evidence (`docs/evidence/plan-my-trip/`)
+- **`live_steps.txt`, `live2_steps.txt` and `20_live_sea_prompt_refused.png`:** the two refused live attempts (above).
+- **`live3_steps.txt`, `22_live_sea_plan_top.png` and `23_live_sea_plan.png`:** the live plan for the SEA trip, with the Space Needle standing in the room.
+- **The app, on emulator-5554, in a debug build,** with the fake planner, places and fares. The human's GlobeHop files and prefs were backed up first and put back afterwards, byte for byte (`diff -r`).
+- **`run_steps.txt` and `events.txt`:** the DBG sequence with times, and its 200 EVTs:
+  - SJD (board 4b's trip): `plan_places count=6`, `plan_ready days=8 stops=20`;
+  - `plan_open 1:3` and `3:1` opened the Art District and the marina on Google Maps (`place_opened … link=location`); `plan_open 1:2`, a stop with no place, opened nothing;
+  - a Plan again that failed (`overloaded`) kept the plan; a first plan that was declined, and one that answered text, failed (`stage=parse … detail="not a JSON object"`);
+  - Cancel (`plan_cancelled`); a slow plan finished with the window closed (`plan_ready ms=20008` between `trips_window closed` and `open`), another while the CUN trip showed, and another across Delete and Undo;
+  - the overnight CUN trip planned 7 days from Dec 11 (`stops=23`, both flights pinned);
+  - `plan real` without keys: `source=off`; `dump_state` shows `plan plan_state plan_days`;
+  - after a relaunch, `files/` has no `itineraries/`: the fake's plans aren't kept.
+- **`run_steps_tops.txt` and `events_tops.txt`:** the second set, with the stepper fix, taken below the bar for the upper halves. It logged no `plan_days` without a change.
+- **Captures** (above the bar unless named `b`, which are below it):
+  - `01_ask.png` and `01b_ask_top.png`: "How many days are you staying?" under the three tabs, with the 56 dp stepper at 8;
+  - `02_plan.png` and `02b_plan_top.png`: board 4b's plan, the pinned landing, the stop cards with their photos and the footnote;
+  - `03_days_4_6.png` and `04_days_7_8.png`: paging, and "Fly home from SJD" pinned on Day 8;
+  - `05_plan_again_failed.png`, `06_first_plan_failed.png` (the 72 dp stepper's missing value, before the fix), `07_planning.png` and `08_cancelled.png`;
+  - `09_after_window_closed.png` and `11_sjd_after_switch.png`: plans that finished out of view;
+  - `10_cun_ask.png`, `12_cun_plan.png` and `12b_cun_plan_top.png`: the overnight trip, landing at 6:50 AM on Dec 11;
+  - `13_off.png`: the planner off;
+  - `14_things_filter_room.png`: Things to do's filter beside three tabs, showing 3 of the fake SJD places' 6 categories (`places_categories … shown=beaches,food,museums`).
+- **`99_errors.txt`:** an empty crash buffer, and no app exception, StrictMode line or ANR.
+- **Checks:**
+  - `:app:assembleDebug :app:assembleRelease testDebugUnitTest :core:test` passed: 416 `:core` tests (with the live ones) and 24 app tests.
+  - A fresh `:app:lintDebug` had 0 errors and the same 48 warnings.
+  - The verifier reports only D34's R1b.
+
+### Human checklist
+- [ ] **Add the keys:** copy `.env.example` to `.env` (git-ignored) and fill in `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, the latter from a PromptLayer workspace that holds only GlobeHop's prompt.
+- [ ] **Optional, in PromptLayer:** PromptLayer still serves `claude-sonnet-4-6` for `prod`; the app runs Sonnet 5.5 in its place (`plan_model_substituted`). If its model list offers `claude-sonnet-5-5`, setting it there removes the substitution.
+- [ ] **Prompt tuning:** consider "Don't add stops for the flights or for getting to and from the airport", since Day 6 of the live plan had "Head to SEA with time to spare".
+- [ ] **On the headset:** pinch the stepper, Plan my trip, Plan again, Cancel and ‹ ›. Say whether the 300 dp columns read well, how long planning takes, and whether a place stop opens Google Maps.
+- [ ] **Things to do's filter** has about 160 dp less room beside three tabs: the fake SJD places now show 3 of their 6 categories. Check that the categories you care about still show.
+
+## Edit my plan (branch `sergio/ai-planner`, 2026-11-06)
+
+The human: "Now lets allow dragging the cards so we can make modifications to the itinerary." Asked, they chose:
+- **the drop rule:** a stop lands exactly where it's dropped, and its time of day changes only as much as its new neighbors need;
+- **edits:** moving, removing (an area to drop on) and adding (board 4b's "Add a stop");
+- **Plan again after edits asks first** (a second tap);
+- **an Undo toast** after a move or a removal.
+
+They approved the plan. One change from the design pass: an app-drawn drag instead of Android's drag-and-drop (below).
+
+#### D39. A plan's stops move, go and come by hand (2026-11-06)
+- **Move.** Pinch and hold one of the AI's stops (the system's long-press time) and it lifts on board 4b's opaque card, tilted −3° with a shadow, under the hand, with PICO's drag-begin sound; its column closes up.
+  - The day it's over tints Eye Indigo, an 84 dp "Drop here" slot opens where it would land, and the day counts show the move.
+  - **Where it can go:** any position of any day, but never before the landing or after the trip home; the pinned flights don't move.
+  - **The time of day follows the drop:** `clamp(own, slot before, slot after)`, where no stop before means early morning and no stop after (or only the trip home) means night. Whale-watching moved from the afternoon to the top of Day 2, before a late-morning brunch, becomes late morning. Every day stays in `ItineraryStop.ORDER`.
+  - Near the row's sides the days scroll, and near a column's top or bottom its stops scroll. A release over nothing fades the card in 150 ms, as PICO's own drags do; dropping it where it was changes nothing.
+  - A tap on a place stop still opens Google Maps (D36); a hold let go without moving opens nothing.
+- **Remove.** While a stop is lifted, the footnote's strip becomes "Drop here to remove" (the trash icon), which fills as the stop goes over it.
+- **Undo.** "Moved to Day 2" and "Stop removed" are the brand toast with Undo for `UNDO_MS`. A newer edit's toast replaces the older one, and only the latest edit comes back; an add, a Plan again, or a toast that's gone ends that.
+- **Add a stop.** Under each day's stops, 56 dp. It opens PICO's Sheet, "Add a stop to Day 2": a text field (60 characters) with Add, and Things to do's places with their photos, those already in the plan marked "In your plan · Day 3". The stop goes at the end of the day, before the trip home, one slot after the day's last stop (night at most; morning on a day with none), and the column scrolls to it. No toast: it's a deliberate step.
+- **Plan again** on an edited plan arms first: "Tap again to replace your changes" (`CONFIRM_ARM_MS`), as Delete trip does.
+- **Saving.** Each edit is saved at once with `editedAtEpochMs`; the fake planner's plans stay in memory. The AI's 5 stops a day don't bind the human, and columns scroll.
+- **Board 4b's copy comes back:** "You can move anything around afterwards." on the ask card, "Pinch and hold a stop to move it" with the grip, the grips on movable cards, and each card's spoken label ("Check in and settle, afternoon. Pinch and hold to move."). The board's "Moving … from Day 3 to Day 2" is the hint's polite live region.
+
+#### Design
+- **Why not Android's drag-and-drop**, which the knowledge base's OS 6 page documents (checked with `javap` on the 6.1.9 fork):
+  - `dragAndDropSource` starts on its own `detectTapGestures(onLongPress)`, which needs a down nobody consumed, and a place card's `clickable` consumes it: tap-to-open and dragging can't share a card, short of a deprecated overload or a hand-made click;
+  - its lifted card is the OS's snapshot, the card's size, translucent unless flagged and untilted, and it can't appear in DBG captures;
+  - a target attached after the drag starts gets no events, one that leaves composition gets no `onEnded`, and a failed `startDragAndDrop` can't be seen.
+- **The app's drag** (`ui/windows/trips/PlanDrag.kt`) is one gesture on the board:
+  - `awaitFirstDown(requireUnconsumed = false)`, the stop under it from the cards' recorded bounds, then `awaitLongPressOrCancellation`: a tap goes to the card as before, and a scroll, which consumes the moves, ends the hold;
+  - once lifted, every event is read in the **Initial** pass and consumed, so the card's click and the scrolls below see consumed events and cancel;
+  - a release is an unconsumed up; Compose's synthetic cancel is an up that's already consumed (`SuspendingPointerInputModifierNodeImpl.onCancelPointerInput`, `javap`), and changes nothing; so does the board leaving composition.
+  - The drop spot is `:core`'s `DropTargets` over the board's `LayoutCoordinates`: the remove area wins, then the column (with half the gap), then the count of card midpoints above the hand at their rest positions (the slot's push taken out, so the slot can't flip-flop), kept between the flights.
+  - The day row is a `Row` with `horizontalScroll` (14 columns at most), so every day is composed mid-drag; the pager pages its `ScrollState` by a column's stride.
+- **`:core`:** `ItineraryEdits` (move, remove, add, the insert range and the slot rule), `DropTargets` and `PlanUndo`, and `Itinerary.editedAtEpochMs` in the file (old files read as null; the codec doesn't count stops).
+- **`ItineraryRepository`:** `move`, `remove`, `add` and `undo`, each only while the plan that shows is the one the caller saw. A save race is fixed: `JsonFile` writes every save through the same `<name>.tmp`, so two quick edits could leave the older plan on disk; writes now go one at a time behind a `Mutex`, each with the trip's plan as it is then.
+- **`PlanEditor`** (owned by `TripsViewModel`): the drag, the sheet, Plan again's arm and the toasts; a drag ends without an edit when its plan, trip or tab changes, or the window goes.
+- **The sheet is PICO's `Sheet`, not an `AlertDialog`:** the knowledge base's Dialog Alert guideline says its content "must not be of the input data type, such as a text input box". Its glass has no switch, so it's light, inside `OnSystemGlass` (D34).
+- **No controller haptic at the lift:** the knowledge base's `change.interactionKindExtra` isn't in 6.1.9, only an undocumented `readInteractionKindExtra()`, so only the sounds play.
+- **Colors:** `dropColumn` (Eye Indigo 18%), `dropSlot` (30%) under `onDropSlot` (Cobalt Light), `draggedStop` (#30343D at 98%, a new fixed color for the verifier) and `planGrip`.
+
+### Evidence (`docs/evidence/plan-edits/`)
+- **The app, on emulator-5554, in a debug build.** The human's GlobeHop files and prefs were backed up first and put back afterwards, byte for byte (`diff -r`, 15 files). No Claude request and no SerpApi search: the human's SEA places came from the disk cache (`destination_loaded … source=disk`).
+- **`save_steps.txt` and `save_events.txt`:** the save path on the human's SEA plan, loaded from disk (`plan_loaded days=6 stops=21 edited=false`):
+  - `plan_move 2:3 3:1` moved Space Needle views to the top of Day 3 and the file showed it with `editedAtEpochMs`; the afternoon became morning before the Pacific Science Center;
+  - the `plan_undo` after it came 6 s later, behind a screenshot, and was refused (`reason=expired`): the toast's Undo would have been gone;
+  - `plan_add 1 place:2` put The Museum of Flight at the end of Day 1 at night (`stops=22`), and a relaunch read it back (`plan_loaded … stops=22 edited=true`).
+- **`run_steps.txt` and `events.txt`:** the main run:
+  - **the SEA save path's Undo:** a move, then Undo at once, put the file back exactly (`sea undo: moved_differs=True restored_equal=True`);
+  - **board 4b's drag** on the fake SJD plan: `plan_drag 3:2` (Water taxi to El Arco), over Day 2's top, then the remove area, then dropped on Day 2 (`plan_stop_moved … slot_from=midday slot_to=late_morning`, `plan_drag_ended result=moved`), and Undo (`plan_edit_undone kind=move`);
+  - **the rules:** late morning and evening clamps; refusals `before_landing`, `pinned` (three ways), `no_stop`, `no_place` and `blank`; a same-place drop (`result=same`); adds at night, before the trip home (`day=8 index=2 slot=late_morning`), and in the morning on an emptied day;
+  - **ends without an edit:** a drag when the plan changed (`reason=plan_changed`) and when the window closed (`reason=window`);
+  - **Plan again:** armed, then disarmed after `CONFIRM_ARM_MS` with no request; armed and planned on a second tap; Undo after it refused (`reason=none`).
+- **`drag_steps.txt` and `drag_events.txt`:** the frozen drag again after a fix: DBG's lifted card first drew at the board's corner, because it read the slot's place in the same layout pass that placed it. The anchor is now Compose state, set as the slot (or the remove area) is placed.
+- **Captures** (above the bar unless named `b` or `_top`, which are below it):
+  - `30_board.png` and `30b_board_top.png`: the board with the grips, "+ Add a stop" and the hint;
+  - `31_drag_day2.png` and `31b_drag_top.png`: board 4b's drag state, with Day 2 tinted, the slot, the lifted card beside it, Day 3 closed up and the counts showing the move, and the remove area;
+  - `32_drag_remove.png`: the remove area filled under the lifted card;
+  - `33_moved_toast.png`: "Moved to Day 2" with Undo;
+  - `35_add_sheet.png`: the sheet's places on PICO's glass, those already planned marked with their day;
+  - `36_long_day.png`: Day 3 with seven stops, the three added ones at night (Sunset cruise, Night market and the marina with its photo);
+  - `37_plan_again_armed.png`: "Tap again to replace your changes";
+  - `40_sea_board_top.png` to `43_sea_after_relaunch_top.png`: the human's SEA plan, the move, its sheet ("Space Needle … In your plan · Day 3") and the relaunch.
+- **`99_errors.txt`:** an empty crash buffer, and no app exception, StrictMode line or ANR.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test` passed: 438 `:core` tests (22 new: `ItineraryEditsTest`, `DropTargetsTest`, `PlanUndoTest` and the codec's) and 25 app tests (`FileItineraryStoreTest` keeps `editedAtEpochMs`).
+  - `:app:lintDebug` had 0 errors and the same 48 warnings, none in the new code.
+  - The verifier, with `draggedStop` added, reports only D34's R1b.
+
+### Human checklist
+- [ ] **Real drags** (adb can't reach a spatial window), on the emulator's mouse (hold the left button: a pinch) and on the headset:
+  - a hold of about half a second lifts the card, and the slot follows the hand;
+  - the time of day clamps on drop (try the top of a day, after the landing, before the trip home);
+  - releasing over nothing fades the card and changes nothing;
+  - the remove area removes, and Undo brings the stop back;
+  - a tap on a place stop opens Google Maps, but a hold let go without moving doesn't;
+  - near the row's sides the days scroll, and near a long column's top or bottom its stops scroll.
+- [ ] **Feel:** say whether the drag-begin and drag-end sounds suit it, and whether the lifted card reads well tilted.
+- [ ] **Add a stop:** type a stop in the sheet with the system keyboard and add it; pick a place from the list.
+- [ ] **Plan again** on an edited plan asks for a second tap; a single tap does nothing after 3 s.
+- [ ] **If the drag doesn't hold on the headset** (the pointer stream breaks mid-drag, or long presses don't arrive), say so: the fallback is Android's drag-and-drop for the gesture only, with the OS's lifted card.

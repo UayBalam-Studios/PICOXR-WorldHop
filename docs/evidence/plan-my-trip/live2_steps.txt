@@ -1,0 +1,37 @@
+10:55:24 installed and launched
+10:55:34 DBG close_globe
+10:55:36 DBG plan_capture on
+10:55:38 DBG trips_spot above
+10:55:39 DBG trips
+10:55:44 DBG trip_select 1
+10:55:46 DBG trip_tab plan
+10:55:49 DBG dump_state
+10:55:50   saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+10:55:50   saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=debug
+10:55:50   state … saved_trips=4 trips_window=open trip_selected=1 trip_new=- trip_tab=plan destination=network landmarks=true landmarks_stage=open landmarks_shown=SEA plan=network plan_state=empty plan_days=-
+10:55:50 DBG plan_run
+10:55:54 after 4 s: plan_failed trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 stage=prompt reason=prompt detail=model ms=433
+10:55:54   debug_plan action=capture value=on
+10:55:54   destination_loaded iata=SEA lang=en about=true places=12 source=disk ms=445
+10:55:54   plan_places count=12 ms=1 timed_out=false
+10:55:54   plan_requested trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 iata=SEA days=6 places=12
+10:55:54   plan_prompt_loaded name=globehop-itinerary label=prod version=3 ms=428 cached=false
+10:55:54   plan_failed trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 stage=prompt reason=prompt detail=model ms=433
+10:56:01 capture 22_live_sea_plan.png -> ok
+10:56:01 DBG trips_close
+10:56:03 DBG trips_spot below
+10:56:05 DBG trips
+10:56:09 DBG trip_select 1
+10:56:11 DBG trip_tab plan
+10:56:20 capture 22b_live_sea_plan_top.png -> ok
+10:56:20 DBG plan_page next
+10:56:23 DBG trips_close
+10:56:25 DBG trips_spot above
+10:56:27 DBG trips
+10:56:31 DBG trip_select 1
+10:56:33 DBG trip_tab plan
+10:56:36 DBG plan_page next
+10:56:45 capture 23_live_sea_days_4_6.png -> ok
+10:56:45 DBG plan_capture off
+10:56:47 
+10:56:47 done

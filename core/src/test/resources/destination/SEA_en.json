@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "iata": "SEA",
+  "lang": "en",
+  "about": {
+    "title": "Seattle",
+    "extract": "Seattle, Washington sits at one of the most beautiful spots in the United States. Occupying a narrow isthmus between the Puget Sound and Lake Washington, it is the biggest city in the Pacific Northwest, with 780,000 people in Seattle and over four million people in the metro area. Seen from above, carpets of evergreen trees, pristine blue waters, and snowy white mountains surround the downtown's metallic skyscrapers, earning the city its nickname The Emerald City.",
+    "lat": 47.6032,
+    "lon": -122.3303,
+    "pageUrl": "https://en.wikivoyage.org/wiki/Seattle",
+    "attribution": null
+  },
+  "aboutFetchedAtEpochMs": 1793928370167,
+  "places": [
+    {
+      "title": "Space Needle",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "observation_deck"
+      ],
+      "lat": 47.620506299999995,
+      "lon": -122.34927739999999,
+      "rating": 4.6,
+      "reviews": 60067,
+      "placeId": "ChIJ-bfVTh8VkFQRDZLQnmioK9s",
+      "photoUrl": "https://serpapi.com/images/url/Iy3SPnicHcRLcoIwAADQEwUCmLY64yKUAUJTQe0oLNsQPg0kNkGi3NAj9Dad6Vu830c3TRezcd2hC5xWqXbgV8M1U3LicnKYGt1WfxoDmHExDsVIG5OL-d0TAbE4x_7yUVF5yINnz2Zr2YRFGqmRv0F2LpMCicRC5PP7XYJVs8Nf5RwceaURrf3y9iJf91GdznuAfkhiaRY_7YoT7E4Y9mTRl_4wJHkIS01QTb9jUw8mpUdEhIrDtd1aD0IIuv8ZkH-SdUQb"
+    },
+    {
+      "title": "The Museum of Flight",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "museum_of_space_history",
+        "museum"
+      ],
+      "lat": 47.5185379,
+      "lon": -122.2968545,
+      "rating": 4.8,
+      "reviews": 18801,
+      "placeId": "ChIJRxVwIjlCkFQRqroZdomSpAE",
+      "photoUrl": "https://serpapi.com/images/url/emChtnicHcRLroIwFADQFVUooCEmDqqgAVSMIqIzaJFKoVdo8bdB1_B28xLP4Px9udZ3NTWMhtujCqBqykGVPQWpS6lHFFqj6nOlEFUGIXPRrmnUDRnhDk8XRW-nOry5TCKxZDK2IjBZsrOFL9RlnCfsfJq_3Dq5esGKuduiwYEHL-ed1esI7zC0-8n1FvqnoeA6zoN3v93UftV-nvjYoXoSWgdSHpHTIIszDx4iSUnWQbxy4sfsiU3TRPw3RfIfhoBEwg"
+    },
+    {
+      "title": "National Nordic Museum",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "history_museum",
+        "non_profit_organization",
+        "museum"
+      ],
+      "lat": 47.6684157,
+      "lon": -122.39250899999999,
+      "rating": 4.6,
+      "reviews": 2431,
+      "placeId": "ChIJdcDHu9kVkFQRmqfC_OfDtTI",
+      "photoUrl": "https://serpapi.com/images/url/drb-43icHcTBboIwGADgJ0JYAWEmO0BVjC0IQYPbDSopxpYif6niQ-6-t1nid_j-fjutB1jZtujcBVeKi3aCdmSq122vF0xJm481gMXAjqL4JumFP1Lq3msyAy5mlJQ4C4ifYozS5URfc1jF3_TqPWWzy4tINCezmQ7MrbxQe7lJgudhuwPkyHU-3Q26-XxjaIAjXh0zRVLlk4sQgnyWR74Wat8sh7JO5DkLh58xKJS5boe9PnUVKmqI4evx4TiO1b1nVv8PNodG-Q"
+    },
+    {
+      "title": "Remlinger Farms",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "amusement_center",
+        "brewery",
+        "concert_hall",
+        "farmers_market",
+        "festival",
+        "glass_blower",
+        "pie_shop",
+        "restaurant",
+        "pumpkin_patch"
+      ],
+      "lat": 47.6393446,
+      "lon": -121.9020194,
+      "rating": 4.3,
+      "reviews": 3449,
+      "placeId": "ChIJWWUpl5R2kFQRsyRK6Yrk2Yo",
+      "photoUrl": "https://serpapi.com/images/url/h-HRv3icHcRfE4EwAADwT5SWFeXOQxOSEhUdL11WNmqba_P3S3r2bdz5Pfy-H6rUVY50vaWwR4QgbX2TdYcFVzVXPSyYTrpSSg1L3XVRw0LMCpUafH7sIE0OEKWTxb4om31pRSR3gFM8wwRNs0q-hqtYFVGw6EJjvcOA2KGf9g8UVM1TVvbmPddYljuVx7ztKRKxn9Ggva7pQBilSVYWmplR5u78O1pe4jrFCnjnLX_ZCbSDZf8BY-ifzfHDAABo9D_W-A9bqkW5"
+    },
+    {
+      "title": "Waterfront Park",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "park",
+        "city_park"
+      ],
+      "lat": 47.60704,
+      "lon": -122.34182759999999,
+      "rating": 4.6,
+      "reviews": 2994,
+      "placeId": "ChIJL7yqjK1qkFQRDj6HS3N-GiA",
+      "photoUrl": "https://serpapi.com/images/url/6KjsWHicHcRLjoIwAADQE1VakAoms6iJkqh0VILE2RAptBX5DaUUueCcwduYzFu8958chk6tLauSzkK0ragKrYqetc1QNMOCtbUl-rtSgCmLkM2zPrIr9fnGtsmpeuLeoSDR05Um3T4efaIzNP9SmqyiKHghDyqYQm7yPE_9ezi5PA7OnXsLhFkejNyXJKoB4oej2BniafYznniX4vI10Tr6DsNHcqkcjmesoe1tS3uO5WQeI8pu-MsgCCGQ_zPQfAA89kSA"
+    },
+    {
+      "title": "Pacific Science Center",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "museum",
+        "technology_museum",
+        "science_museum"
+      ],
+      "lat": 47.6200033,
+      "lon": -122.351582,
+      "rating": 4.5,
+      "reviews": 7713,
+      "placeId": "ChIJAxZWvUwVkFQRPuvwC7JTqZk",
+      "photoUrl": "https://serpapi.com/images/url/_7gA93icHcRdboIwAADgE1VQxtIt8aEFYQ6KogssvCyk8mNbqNKSVm-4I3gbE7-H7_Hfa31Rn44jem_RSdmJZlbNROWom1EvqBycbqqVAlQ5CGE-pO1byDY192HGk_O8R-2pJEcGNyaJIE4YEhdwlYM4xHn065-ZT7z8qAsbnGxB-OoWZtX0lXOqyxxDZjNxJ1HBy_DwjimwH3YXi3g5ifkvSFfku9pvrx68b03y09ZF7yNT4fRmSxyYtVm6rgv61xSMT_3TRXE"
+    },
+    {
+      "title": "Pioneer Park",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "park",
+        "city_park"
+      ],
+      "lat": 47.1894585,
+      "lon": -122.2944414,
+      "rating": 4.7,
+      "reviews": 2287,
+      "placeId": "ChIJIf8xCgL8kFQRlWhh5QkWaSk",
+      "photoUrl": "https://serpapi.com/images/url/E42UkXicHcRdDoIgAADgE5Fm2qytBzRtlU1JW84XZqRS_oBCxjxgd-g2bX0P3_dDpeRirWkNXcwqxqqmeIliIKyTRSdnhLVaNeRCACI0CJ26De5i56YTsNCCY3IzH9gY8Vzhbe5OiQ8Cm_UCT_XZbvDRXGWpvipPvQuWjpIQWSoKfX4QpT9MFovufWE9aVLTKuAkdIZzlPt7GKraO9rlLvPSi4cv8Zh0bSyvGTS5gRQxUbxHm_dc13VA_xPQ_QAwAERx"
+    },
+    {
+      "title": "iFLY Indoor Skydiving - Seattle",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "adventure_sports_center",
+        "amusement_center",
+        "amusement_park",
+        "children_s_amusement_center",
+        "entertainment_agency",
+        "event_venue",
+        "recreation_center",
+        "skydiving_center"
+      ],
+      "lat": 47.461172999999995,
+      "lon": -122.2526429,
+      "rating": 4.7,
+      "reviews": 1764,
+      "placeId": "ChIJAQAAAOxDkFQRq4p9J96Arcc",
+      "photoUrl": "https://serpapi.com/images/url/kxAo03icHcTbDoIgAADQLzIvmba2HrBSV9aamaunxgghRVDAvPxg39DftHUezvdDtW7UyjQZnc-IEIThTmGJBNeY6xkStUkkVMpAygQgqOqk8OE8jePoMSrKHffat9NtCKcXgJo-ZcZgznlxbrsDxJ37bgr7edruQNFAJ6iuGT4PpGKuJxnbexqLMOjr4yIeKzAyHLoEjEmHfHHP7HZQjyhNysQB0_KSDxtfomVYv620zL3TurctyzLof2TwH2AqRss"
+    },
+    {
+      "title": "Wilburton Hill Park",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "park"
+      ],
+      "lat": 47.607275699999995,
+      "lon": -122.17607339999999,
+      "rating": 4.6,
+      "reviews": 1855,
+      "placeId": "ChIJAYUl-GdskFQRdTtFS8PW5bI",
+      "photoUrl": "https://serpapi.com/images/url/W2BpQnicHcTdboIwGADQJ6rUONw02YUQRSoaDDLrbsjosGVff7CtoL7hHsG3WbJzcZ6_wvvOzYNAismIG8Nlc3WNZUb7RvsRMyrg9ss5xFywWESgMtZVBOfn9rS2q36sqmooroeHyTjBSNtTX4ZJ1N4l9dP6By1nBVwUPj6W3-EqhIwINaElamEHOV0Tmw6xfNWbt5uZliJJrNt_QHSTJtVdQWqxjftqBqiGlxyO9OwgxjlN48_DfcvfhzHGGIn_GdJ_dmVGjQ"
+    },
+    {
+      "title": "Port Orchard Waterfront Park",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "park"
+      ],
+      "lat": 47.542315699999996,
+      "lon": -122.6334626,
+      "rating": 4.6,
+      "reviews": 781,
+      "placeId": "ChIJAYAi8Lg3kFQRMe1sRIVzwaE",
+      "photoUrl": "https://serpapi.com/images/url/xpAAD3icHcTbDoIgAADQLzLBll22HrAow8yWqfnUiAhWChXQ5Qv7hv6mrfNwvh9p7dWMfL-R3Y7QWjTcGX5nWlmubIfp1hd3aozHjI9QdGmXJ5RPBih_k9dmc9Zrzt_9V0PYCUKa0bBK56BtHilnrF7NA4gv60y1OohdgYvtLg7IIM1TTsQen20EIRkKjIuuK8v8hiVxPRdLtZoJOu0DUVcoqd1yAZOnM152oBEKe4nMDvo4fkIAgCf_M0_9ADdMQ6s"
+    },
+    {
+      "title": "KidsQuest Children's Museum",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "museum",
+        "children_s_museum"
+      ],
+      "lat": 47.6208569,
+      "lon": -122.19591709999999,
+      "rating": 4.5,
+      "reviews": 2076,
+      "placeId": "ChIJc8TRNYxskFQR9PcffBOC2gc",
+      "photoUrl": "https://serpapi.com/images/url/LJiKhnicHcRRboIwGADgE1VAtIiJD5VmG4si6jJjXwyWtgQtVP5SiDfcEbzNEr-H7_VXWWtg6Xn3KpyotlV30YPoeNtY0dgJb7WnugIAcfAIWd_0psQqCOsSnzLkxH4tSzwU0a7HpkhQfsZutOm1ZE9KzuNjxPH38LnnhiVPkS0kojc31aHYqc7fxCPJzcV8zSKQW5YFisx1k1MHGMn4gybADpRFabWdzgsMdWdN_EN0_zvkzsgjWQ2B7_uoes9R8w_mZEUz"
+    },
+    {
+      "title": "West Point Lighthouse",
+      "type": "Tourist attraction",
+      "typeIds": [
+        "tourist_attraction",
+        "historical_landmark"
+      ],
+      "lat": 47.6619696,
+      "lon": -122.435739,
+      "rating": 4.6,
+      "reviews": 1138,
+      "placeId": "ChIJBV2stQM-kFQRKppAFLB6HKg",
+      "photoUrl": "https://serpapi.com/images/url/A_thbnicHcRRDoIgAADQE5mUuaytD7GcTqFVq6E_rJDQEjDBXEfsCN2mrffxvp_a2s6sXLetvYnQWrR8MLxnWlmu7IRp6Yr-YozDjBuG8CFzNpaX1zbveCjRk101gjlBLfY7HMnZHUiS2XnTBVgVg19kTn9OUURLz0A6xD1MEA09gkSw3ByzA6igfyBTGNsTwrTZvxby_bxS7FcqHpoNulV18rYBEXpB9gVNUnPnZXraiVGI9TgFADj1f-aoHxR-Rcc"
+    }
+  ],
+  "placesFetchedAtEpochMs": 1793928408263
+}

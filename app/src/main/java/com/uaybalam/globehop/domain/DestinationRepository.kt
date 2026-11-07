@@ -89,16 +89,19 @@ class DestinationRepository(
 
     /**
      * [trip]'s destination: About, and the places when [withPlaces]. [airport] is the To airport, or null until the
-     * airports load: About then waits for a title, and the places for the airport.
+     * airports load: About then waits for a title, and the places for the airport. The returned job ends when this load
+     * has its answer, so Plan my trip can wait for the places (D38).
      */
-    fun load(trip: SavedTrip, airport: Airport?, withPlaces: Boolean) {
+    fun load(trip: SavedTrip, airport: Airport?, withPlaces: Boolean): Job {
         val key = key(trip)
         val previous = jobs[key]
-        jobs[key] =
+        val job =
             scope.launch {
                 previous?.join()
                 refresh(key, trip, airport, withPlaces)
             }
+        jobs[key] = job
+        return job
     }
 
     /** Debug builds: [source] from now on (null turns the details off), with nothing kept in memory. */
