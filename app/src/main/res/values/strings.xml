@@ -260,13 +260,12 @@
     <string name="credit_guides">Travel guides: Wikivoyage (CC BY-SA 4.0)</string>
     <string name="credit_places">Places, photos and ratings: Google Maps, through SerpApi</string>
 
-    <!-- Plan my trip (D38, docs/ui/15_trips_plan, board 4b): the third tab. Board 4b's promises of moving stops ("You can
-         move anything around afterwards", "Pinch and hold a stop to move it", Add a stop) come with step 2. The pinned
-         flight stops' text is built here from the saved flight; plan_time_* name the schema's times of day. -->
+    <!-- Plan my trip (D38, docs/ui/15_trips_plan, board 4b): the third tab. The pinned flight stops' text is built here
+         from the saved flight; plan_time_* name the schema's times of day. Moving, removing and adding stops is D39's. -->
     <string name="tab_plan">Plan my trip</string>
     <string name="plan_ask_title">How many days are you staying?</string>
-    <string name="plan_ask_body">GlobeHop drafts a day-by-day plan from your flights and the places in Things to do.</string>
-    <string name="plan_ask_body_flights">GlobeHop drafts a day-by-day plan from your flights.</string>
+    <string name="plan_ask_body">GlobeHop drafts a day-by-day plan from your flights and the places in Things to do. You can move anything around afterwards.</string>
+    <string name="plan_ask_body_flights">GlobeHop drafts a day-by-day plan from your flights. You can move anything around afterwards.</string>
     <string name="plan_days_label">Number of days</string>
     <string name="plan_flights_round">Your flights: %1$s – %2$s</string>
     <string name="plan_flights_oneway">Your flight: %1$s</string>
@@ -314,6 +313,26 @@
     <string name="plan_try_again">Try again</string>
     <string name="plan_off">Plan my trip uses GlobeHop\'s AI planner, which is off in this build.</string>
     <string name="plan_failed_again">Couldn\'t plan again. %1$s</string>
+    <!-- Editing the plan (D39, board 4b): moving a stop by pinch and hold, the remove area, Undo, Add a stop's sheet, and
+         Plan again's arm on an edited plan. plan_stop_label is a movable card's spoken label; plan_moving the polite
+         live region while a stop is lifted. -->
+    <string name="plan_hint">Pinch and hold a stop to move it</string>
+    <string name="plan_stop_label">%1$s, %2$s. Pinch and hold to move.</string>
+    <string name="plan_moving">Moving %1$s from Day %2$d to Day %3$d</string>
+    <string name="plan_moving_nowhere">Moving %1$s from Day %2$d</string>
+    <string name="plan_removing">Removing %1$s</string>
+    <string name="plan_drop_here">Drop here</string>
+    <string name="plan_drop_remove">Drop here to remove</string>
+    <string name="plan_moved">Moved to Day %1$d</string>
+    <string name="plan_removed">Stop removed</string>
+    <string name="plan_again_armed">Tap again to replace your changes</string>
+    <string name="plan_add_stop">Add a stop</string>
+    <string name="plan_add_stop_to">Add a stop to Day %1$d</string>
+    <string name="plan_add_field">Name a stop</string>
+    <string name="plan_add_button">Add</string>
+    <string name="plan_add_places">From Things to do</string>
+    <string name="plan_add_in_plan">In your plan · Day %1$d</string>
+    <string name="plan_add_places_loading">Loading places…</string>
     <string name="plan_failed_http_401_prompt">PromptLayer didn\'t accept GlobeHop\'s key.</string>
     <string name="plan_failed_http_401">Claude didn\'t accept GlobeHop\'s key.</string>
     <string name="plan_failed_http_429">Too many plans at once. Try again in a minute.</string>

@@ -380,6 +380,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "plan" to (c.itineraries.source?.name ?: OFF),
             "plan_state" to planCode(selectedPlan),
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
+            "plan_stops" to ((selectedPlan as? PlanState.Ready)?.itinerary?.stopCount ?: "-"),
+            "plan_edited" to ((selectedPlan as? PlanState.Ready)?.itinerary?.let { it.editedAtEpochMs != null } ?: "-"),
         )
     }
 
@@ -487,7 +489,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
          * plus the debug additions `field_focus`, `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`,
          * and the saved trips' (D30, D31, D36, D38): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and
-         * TripsViewModel's `trip_*`, `places_filter`, `place_open` and `plan_*` but `plan_fail`.
+         * TripsViewModel's `trip_*`, `places_filter`, `place_open` and `plan_*` but `plan_fail` (D39's edits included).
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
@@ -496,6 +498,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
                 "landmarks_show", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
+                "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
+                "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

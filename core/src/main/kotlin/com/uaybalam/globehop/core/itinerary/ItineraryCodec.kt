@@ -8,9 +8,10 @@ import java.time.LocalTime
 
 /**
  * `filesDir/itineraries/<tripId>.json` (D38, pure): `{"version":1,"tripId","createdAtEpochMs","language","model",
- * "promptVersion","days":[{"number","date","stops":[{"kind","timeOfDay","title","note","place","flight"}]}]}`. Unknown
- * fields are ignored and missing ones take their defaults; anything else that doesn't parse, an unknown stop kind or time
- * of day included, is the corrupt signal (DATA-06).
+ * "promptVersion","editedAtEpochMs","days":[{"number","date","stops":[{"kind","timeOfDay","title","note","place",
+ * "flight"}]}]}`. Unknown fields are ignored and missing ones take their defaults (a plan saved before D39 has no
+ * `editedAtEpochMs`); anything else that doesn't parse, an unknown stop kind or time of day included, is the corrupt
+ * signal (DATA-06). A day's stop count isn't checked: the human's edits (D39) can go past the AI's MAX_STOPS_PER_DAY.
  */
 object ItineraryCodec {
     private val SAFE_ID = Regex("[A-Za-z0-9_-]{1,64}")
@@ -38,9 +39,10 @@ private data class ItineraryRecord(
     val language: String,
     val model: String,
     val promptVersion: Int? = null,
+    val editedAtEpochMs: Long? = null,
     val days: List<DayRecord> = emptyList(),
 ) {
-    fun toItinerary() = Itinerary(tripId, createdAtEpochMs, language, model, promptVersion, days.map(DayRecord::toDay))
+    fun toItinerary() = Itinerary(tripId, createdAtEpochMs, language, model, promptVersion, days.map(DayRecord::toDay), editedAtEpochMs)
 
     companion object {
         fun of(itinerary: Itinerary) =
@@ -51,6 +53,7 @@ private data class ItineraryRecord(
                     language = language,
                     model = model,
                     promptVersion = promptVersion,
+                    editedAtEpochMs = editedAtEpochMs,
                     days = days.map(DayRecord::of),
                 )
             }

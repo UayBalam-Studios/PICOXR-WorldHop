@@ -1,0 +1,231 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=fake today=-
+EVT landmarks_loaded destinations=7 landmarks=7 ms=8
+EVT airport_selected field=FROM iata=TIJ source=restore
+EVT airport_selected field=TO iata=LAX source=restore
+EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=4 ms=159
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=266
+EVT lifecycle container=search state=foreground
+EVT probe_container id=search size=1280x272 unit=dp w_m=1.02 h_m=0.22
+EVT launch_window_shown elapsed_ms=542
+EVT globe_open_requested reason=launch
+EVT globe_focus lat=32.541 lon=-116.970 reason=default
+EVT route_shown from=TIJ to=LAX km=205.35
+EVT globe_focus lat=33.244 lon=-117.683 reason=route
+EVT globe_opened ms=86
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=875x875 unit=dp w_m=0.70 h_m=0.70
+EVT basemap_ready source=tiles ms=58
+EVT globe_volume_size w_m=0.70 h_m=0.70
+EVT probe_mesh_thread main_ms=12.81 mesh_ms=92.20 texture_ms=183.65 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=657 tris=23284 textures=1
+EVT plane_loaded ms=745 thread=io
+EVT plane_started
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT debug_cmd cmd=link_opener arg=fake
+EVT debug_cmd cmd=plan arg=real
+EVT debug_plan action=real source=network
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=default
+EVT landmarks_shown iata=SEA count=1 source=trip
+EVT landmarks_stage state=open result=allowed
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT logo_loaded code=AM source=disk ms=0 bytes=1806
+EVT destination_loaded iata=SEA lang=en about=true places=12 source=disk ms=102
+EVT photo_loaded host=encrypted-tbn1.gstatic.com source=disk ms=2 bytes=100300
+EVT lifecycle container=landmarks state=foreground
+EVT landmark_loaded iata=SEA id=space-needle ms=24 thread=io
+EVT debug_cmd cmd=trip_select arg=1
+EVT saved_trip_selected id=f33c1d06-ed09-4475-bed8-c4769d7064e4 index=1 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT plan_loaded trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 days=6 stops=22 edited=true
+EVT photo_loaded host=serpapi.com source=disk ms=2 bytes=298156
+EVT photo_loaded host=serpapi.com source=disk ms=3 bytes=168849
+EVT photo_loaded host=serpapi.com source=disk ms=5 bytes=217552
+EVT photo_loaded host=serpapi.com source=disk ms=2 bytes=146435
+EVT photo_loaded host=serpapi.com source=disk ms=6 bytes=159495
+EVT photo_loaded host=serpapi.com source=disk ms=14 bytes=305525
+EVT debug_cmd cmd=plan_move arg="4:2 5:1"
+EVT plan_stop_moved trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 from=4:2 to=5:1 slot_from=midday slot_to=morning source=debug
+EVT debug_cmd cmd=plan_undo arg=-
+EVT plan_edit_undone trip=f33c1d06-ed09-4475-bed8-c4769d7064e4 kind=move
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT landmarks_hidden reason=window
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=destination arg=fake
+EVT debug_destination action=fake
+EVT lifecycle container=landmarks state=background
+EVT landmarks_stage state=closed reason=window
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT debug_cmd cmd=plan arg=fake
+EVT debug_plan action=fake source=fake
+EVT debug_cmd cmd=trips_clear arg=-
+EVT saved_trips_cleared
+EVT debug_cmd cmd=trips_seed arg=-
+EVT debug_cmd cmd=trips_spot arg=above
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=seed-cun index=1 source=default
+EVT destination_requested iata=CUN lang=en parts=about
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT destination_loaded iata=CUN lang=en about=false places=0 source=fake ms=53
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT destination_requested iata=SJD lang=en parts=about
+EVT destination_loaded iata=SJD lang=en about=true places=0 source=fake ms=1
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=plan_run arg=8
+EVT destination_requested iata=SJD lang=en parts=places
+EVT destination_loaded iata=SJD lang=en about=true places=6 source=fake ms=1
+EVT plan_places count=6 ms=2 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=606 tokens_in=- tokens_out=- source=fake
+EVT photo_loaded host=asset source=asset ms=10 bytes=46442
+EVT photo_loaded host=asset source=asset ms=10 bytes=37250
+EVT photo_loaded host=asset source=asset ms=9 bytes=41509
+EVT photo_loaded host=asset source=asset ms=9 bytes=39676
+EVT photo_loaded host=asset source=asset ms=9 bytes=35834
+EVT photo_loaded host=asset source=asset ms=11 bytes=39676
+EVT photo_loaded host=asset source=asset ms=10 bytes=39753
+EVT photo_loaded host=asset source=asset ms=11 bytes=46442
+EVT photo_loaded host=asset source=asset ms=10 bytes=37250
+EVT photo_loaded host=asset source=asset ms=11 bytes=41509
+EVT debug_cmd cmd=plan_drag arg=3:2
+EVT plan_drag_started trip=seed-sjd from=3:2 kind=place source=debug
+EVT debug_cmd cmd=plan_drag_over arg=2:1
+EVT plan_drag_over trip=seed-sjd target=2:1
+EVT debug_cmd cmd=plan_drag_over arg=remove
+EVT plan_drag_over trip=seed-sjd target=remove
+EVT debug_cmd cmd=plan_drag_over arg=2:1
+EVT plan_drag_over trip=seed-sjd target=2:1
+EVT debug_cmd cmd=plan_drag_drop arg=-
+EVT plan_stop_moved trip=seed-sjd from=3:2 to=2:1 slot_from=midday slot_to=late_morning source=debug
+EVT plan_drag_ended trip=seed-sjd result=moved reason=released
+EVT debug_cmd cmd=plan_undo arg=-
+EVT plan_edit_undone trip=seed-sjd kind=move
+EVT debug_cmd cmd=plan_add_open arg=2
+EVT plan_add_sheet state=open day=2 places=6
+EVT debug_cmd cmd=plan_add_close arg=-
+EVT plan_add_sheet state=closed day=2 reason=debug
+EVT debug_cmd cmd=plan_add arg="3 Sunset cruise"
+EVT plan_stop_added trip=seed-sjd day=3 index=5 slot=night kind=text place_index=- source=debug
+EVT debug_cmd cmd=plan_add arg="3 Night market"
+EVT plan_stop_added trip=seed-sjd day=3 index=6 slot=night kind=text place_index=- source=debug
+EVT debug_cmd cmd=plan_add arg="3 place:4"
+EVT plan_stop_added trip=seed-sjd day=3 index=7 slot=night kind=place place_index=4 source=debug
+EVT debug_cmd cmd=plan_edit_state arg=-
+EVT debug_plan_edit_state drag=- over=- sheet=- armed=false undo=-
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=8 plan_stops=23 plan_edited=true
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=below
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=plan_drag arg=3:2
+EVT plan_drag_started trip=seed-sjd from=3:2 kind=place source=debug
+EVT debug_cmd cmd=plan_drag_over arg=2:1
+EVT plan_drag_over trip=seed-sjd target=2:1
+EVT debug_cmd cmd=plan_drag_end arg=-
+EVT plan_drag_ended trip=seed-sjd result=cancelled reason=debug
+EVT debug_cmd cmd=plan_again arg=-
+EVT plan_again_armed trip=seed-sjd
+EVT debug_cmd cmd=plan_edit_state arg=-
+EVT debug_plan_edit_state drag=- over=- sheet=- armed=false undo=-
+EVT debug_cmd cmd=plan_clear arg=-
+EVT plan_cleared trip=seed-sjd
+EVT debug_cmd cmd=plan_run arg=8
+EVT plan_places count=6 ms=0 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=604 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=plan_move arg="3:3 2:1"
+EVT plan_stop_moved trip=seed-sjd from=3:3 to=2:1 slot_from=afternoon slot_to=late_morning source=debug
+EVT debug_cmd cmd=plan_move arg="4:1 1:4"
+EVT plan_stop_moved trip=seed-sjd from=4:1 to=1:4 slot_from=morning slot_to=evening source=debug
+EVT debug_cmd cmd=plan_move arg="2:1 1:1"
+EVT plan_edit_refused trip=seed-sjd action=move reason=before_landing
+EVT debug_cmd cmd=plan_remove arg=1:1
+EVT plan_edit_refused trip=seed-sjd action=remove reason=pinned
+EVT debug_cmd cmd=plan_move arg="1:1 2:1"
+EVT plan_edit_refused trip=seed-sjd action=move reason=pinned
+EVT debug_cmd cmd=plan_move arg="8:2 7:1"
+EVT plan_edit_refused trip=seed-sjd action=move reason=pinned
+EVT debug_cmd cmd=plan_move arg="2:9 3:1"
+EVT plan_edit_refused trip=seed-sjd action=move reason=no_stop
+EVT debug_cmd cmd=plan_drag arg=3:1
+EVT plan_drag_started trip=seed-sjd from=3:1 kind=place source=debug
+EVT debug_cmd cmd=plan_drag_over arg=3:1
+EVT debug_cmd cmd=plan_drag_drop arg=-
+EVT plan_drag_ended trip=seed-sjd result=same reason=released
+EVT debug_cmd cmd=plan_add arg="1 Late swim"
+EVT plan_stop_added trip=seed-sjd day=1 index=5 slot=night kind=text place_index=- source=debug
+EVT debug_cmd cmd=plan_add arg="8 Coffee by the beach"
+EVT plan_stop_added trip=seed-sjd day=8 index=2 slot=late_morning kind=text place_index=- source=debug
+EVT debug_cmd cmd=plan_remove arg=6:1
+EVT plan_stop_removed trip=seed-sjd from=6:1 kind=place source=debug
+EVT debug_cmd cmd=plan_remove arg=6:1
+EVT plan_stop_removed trip=seed-sjd from=6:1 kind=text source=debug
+EVT debug_cmd cmd=plan_add arg="6 Beach day"
+EVT plan_stop_added trip=seed-sjd day=6 index=1 slot=morning kind=text place_index=- source=debug
+EVT debug_cmd cmd=plan_add arg="2 place:9"
+EVT plan_edit_refused trip=seed-sjd action=add reason=no_place
+EVT debug_cmd cmd=plan_add arg="2  "
+EVT plan_edit_refused trip=seed-sjd action=add reason=blank
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=8 plan_stops=21 plan_edited=true
+EVT debug_cmd cmd=plan_drag arg=3:1
+EVT plan_drag_started trip=seed-sjd from=3:1 kind=place source=debug
+EVT debug_cmd cmd=plan_run arg=8
+EVT plan_drag_ended trip=seed-sjd result=cancelled reason=plan_changed
+EVT plan_places count=6 ms=0 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=603 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=plan_drag arg=3:1
+EVT plan_drag_started trip=seed-sjd from=3:1 kind=place source=debug
+EVT debug_cmd cmd=trips_close arg=-
+EVT lifecycle container=trips state=background
+EVT plan_drag_ended trip=seed-sjd result=cancelled reason=window
+EVT trips_window state=closed reason=debug
+EVT debug_cmd cmd=trips_spot arg=above
+EVT debug_cmd cmd=trips arg=-
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT debug_cmd cmd=trip_select arg=2
+EVT saved_trip_selected id=seed-sjd index=2 source=debug
+EVT debug_cmd cmd=trip_tab arg=plan
+EVT saved_trip_tab tab=plan
+EVT debug_cmd cmd=plan_move arg="3:1 3:2"
+EVT plan_stop_moved trip=seed-sjd from=3:1 to=3:2 slot_from=morning slot_to=midday source=debug
+EVT debug_cmd cmd=plan_again arg=-
+EVT plan_again_armed trip=seed-sjd
+EVT debug_cmd cmd=plan_again arg=-
+EVT plan_places count=6 ms=0 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=603 tokens_in=- tokens_out=- source=fake
+EVT debug_cmd cmd=plan_undo arg=-
+EVT plan_edit_refused trip=- action=undo reason=none
+EVT debug_cmd cmd=plan_edit_state arg=-
+EVT debug_plan_edit_state drag=- over=- sheet=- armed=false undo=-
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=TIJ to=LAX active=TO trip=ROUND_TRIP pax=2 dep=2027-01-21 ret=2027-01-26 status=READY globe_open=false level=0 lat=33.244 lon=-117.683 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=TOOLBAR suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-06 frame_probe=false hover=false blend=false fares=idle fare_lowest=- fares_window=closed saved_trips=3 trips_window=open trip_selected=2 trip_new=- trip_tab=plan destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=fake plan_state=ready plan_days=8 plan_stops=20 plan_edited=false

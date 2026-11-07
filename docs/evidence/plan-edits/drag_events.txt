@@ -1,0 +1,11 @@
+EVT plan_pruned count=1
+EVT plan_places count=6 ms=19 timed_out=false
+EVT plan_requested trip=seed-sjd iata=SJD days=8 places=6
+EVT plan_ready trip=seed-sjd days=8 stops=20 model=fake ms=624 tokens_in=- tokens_out=- source=fake
+EVT plan_drag_started trip=seed-sjd from=3:2 kind=place source=debug
+EVT plan_drag_over trip=seed-sjd target=2:1
+EVT plan_drag_ended trip=seed-sjd result=cancelled reason=debug
+EVT plan_drag_started trip=seed-sjd from=3:2 kind=place source=debug
+EVT plan_drag_over trip=seed-sjd target=2:1
+EVT plan_drag_over trip=seed-sjd target=remove
+EVT plan_drag_ended trip=seed-sjd result=cancelled reason=debug

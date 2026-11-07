@@ -25,7 +25,20 @@ class ItineraryCodecTest {
                 """"days":[{"number":1,"date":"2026-12-09","stops":[{"kind":"suggested","timeOfDay":"evening","title":"Dinner"}]}]}"""
         val decoded = (ItineraryCodec.decode(text) as Decoded.Ok).value
         assertNull(decoded.promptVersion)
+        // A plan saved before D39 was never edited.
+        assertNull(decoded.editedAtEpochMs)
         assertEquals(ItineraryStop(StopKind.SUGGESTED, TimeOfDay.EVENING, "Dinner"), decoded.days.single().stops.single())
+    }
+
+    @Test
+    fun anEditedPlanKeepsItsEdits() {
+        // D39: a stop moved to Day 2 and one added past the AI's five a day; the codec doesn't count them.
+        val moved = (ItineraryEdits.move(plan, StopRef(3, 1), toDay = 1, toIndex = 0, nowEpochMs = 1_800_000_000_000) as EditResult.Done).itinerary
+        var edited = moved
+        repeat(4) { edited = (ItineraryEdits.add(edited, 1, NewStop.Text("Stop $it"), nowEpochMs = 1_800_000_000_001) as EditResult.Done).itinerary }
+        assertEquals(7, edited.days[1].stops.size)
+        assertEquals(Decoded.Ok(edited), ItineraryCodec.decode(ItineraryCodec.encode(edited)))
+        assertEquals(1_800_000_000_001, (ItineraryCodec.decode(ItineraryCodec.encode(edited)) as Decoded.Ok).value.editedAtEpochMs)
     }
 
     @Test

@@ -23,6 +23,12 @@ object ItineraryConfig {
     const val MAX_TITLE = 60
     const val MAX_NOTE = 40
 
+    /**
+     * Undo of a move or a removal (D39) answers this long after the edit: the toast's SavedTripsConfig.UNDO_MS, plus
+     * a little for the toast to show.
+     */
+    const val EDIT_UNDO_WINDOW_MS = 6_000L
+
     /** How long a plan waits for Things to do's places (cached, fetched or failed) before planning without them. */
     const val PLACES_WAIT_MS = 45_000L
 

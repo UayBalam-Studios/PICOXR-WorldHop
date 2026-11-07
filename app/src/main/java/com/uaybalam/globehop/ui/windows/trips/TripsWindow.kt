@@ -129,6 +129,7 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
 /**
@@ -187,7 +188,7 @@ fun TripsWindow(modifier: Modifier = Modifier) {
 
 /**
  * UI-36: the window's messages as the brand's toasts (D33). "Trip deleted" offers Undo for UNDO_MS; the others show for
- * TRIPS_MESSAGE_MS.
+ * TRIPS_MESSAGE_MS. A plan edit's "Moved to Day 2" and "Stop removed" (D39) offer Undo for UNDO_MS too.
  */
 @Composable
 private fun TripsMessages(viewModel: TripsViewModel) {
@@ -220,6 +221,26 @@ private fun TripsMessages(viewModel: TripsViewModel) {
             } else {
                 snack.showBrand(message = text, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
             }
+        }
+    }
+    // D39: an edit's toast replaces the one before it, so its Undo is always the latest edit's; Plan again clears it.
+    LaunchedEffect(viewModel) {
+        viewModel.planEditor.toasts.collectLatest { toast ->
+            snack.dismiss()
+            val (text, editId) =
+                when (toast) {
+                    is PlanToast.Moved -> resources.getString(R.string.plan_moved, toast.day) to toast.editId
+                    is PlanToast.Removed -> resources.getString(R.string.plan_removed) to toast.editId
+                    PlanToast.Dismiss -> return@collectLatest
+                }
+            val result =
+                snack.showBrand(
+                    message = text,
+                    icon = R.drawable.ic_gh_check,
+                    action = resources.getString(R.string.undo),
+                    duration = SnackbarDuration.custom(SavedTripsConfig.UNDO_MS),
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.planEditor.onUndo(editId)
         }
     }
 }

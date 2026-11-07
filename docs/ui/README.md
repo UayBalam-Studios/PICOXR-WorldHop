@@ -87,8 +87,13 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **A card opens the place on Google Maps** in the browser (D36). Board 4 doesn't say what a card does. The app's cards add the link-out arrow at the end of the name, as on Book, and PICO's hover highlight.
 
 - **Plan my trip (D38, board 4b).** The app builds the board's two views, with these differences:
-  - **Moving stops comes later** (step 2): no pinch-and-hold, no "Drop here" slot, no grip icons and no Add a stop. The copy that promises them ("You can move anything around afterwards", "Pinch and hold a stop to move it") is left out.
-  - **Stops are tied to the time of day,** in the schema's seven slots. A day keeps at most 5 stops, the flights included.
+  - **Moving stops (D39, 2026-11-06)** follows the board's drag state: pinch and hold a stop, and it lifts on the board's opaque card, tilted −3° with a shadow, while its column closes up, the day it's over tints, and a "Drop here" slot opens where it would land; the counts show the move. The differences:
+    - the lifted card has no 2 px Cobalt Light ring, and the column and the slot have no outlines, since the verifier forbids app-authored borders; the fills carry each state;
+    - "+ Add a stop" is 56 dp (the minimum target), not 48, and opens PICO's Sheet ("Add a stop to Day 2": a text field and Things to do's places), which the board doesn't show;
+    - while a stop is lifted, the footnote's strip becomes "Drop here to remove", which the board doesn't have;
+    - the board's "Moving Whale-watching tour from Day 3 to Day 2" is the hint's spoken live region, as on the board; the hint itself stays on screen;
+    - a stop dropped elsewhere keeps its time of day only where its new neighbors allow: the card's first line can change (board 4b's whale-watching tour stays "Morning" at the top of Day 2).
+  - **Stops are tied to the time of day,** in the schema's seven slots. The AI keeps a day to at most 5 stops, the flights included; the human's edits can go past that, and the column scrolls.
   - **The trip home** is pinned too, as "Fly home from SJD" on the return date's day. The board shows only the landing.
   - **The stepper** is PICO's NumberField, 56 dp tall in both views; the board draws its own − value + pill, 72 dp on the ask card. At 72 dp, 6.1.9's NumberField drew no value between its buttons on the emulator.
   - **A place stop opens Google Maps,** as a Things to do card does (D36). A stop with no Things to do place has no photo or distance; the board's "Cabo San Lucas · 36 km" without a photo can't happen.

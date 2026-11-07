@@ -142,6 +142,36 @@ object UiConfig {
     val PLAN_ASK_BUTTON_START = 24.dp
     val PLAN_ASK_BUTTON_END = 28.dp
 
+    /**
+     * Editing the plan (D39, board 4b). Movable stops lead with a PLAN_GRIP grip, PLAN_GRIP_GAP from the text, and start
+     * PLAN_STOP_PADDING_START in. While a stop is lifted, the PLAN_DROP_SLOT "Drop here" slot opens where it would land,
+     * the lifted card is tilted PLAN_DRAG_TILT degrees with a PLAN_DRAG_SHADOW shadow, and a release that lands nowhere
+     * fades it in PLAN_DRAG_FADE_MS (as PICO's own drags fade). Within PLAN_EDGE_BAND of the row's sides, or of a
+     * column's top and bottom, the days or the stops scroll, up to PLAN_EDGE_SPEED a second. The foot strip under the
+     * row is PLAN_FOOT tall: the footnote, or the remove area while a stop is lifted. "Add a stop" sits PLAN_ADD_TOP under
+     * a day's stops. A DBG frozen drag draws the lifted card PLAN_DRAG_DEBUG_X and PLAN_DRAG_DEBUG_Y off the slot.
+     */
+    val PLAN_GRIP = 16.dp
+    val PLAN_GRIP_GAP = 8.dp
+    val PLAN_STOP_PADDING_START = 8.dp
+    val PLAN_DROP_SLOT = 84.dp
+    const val PLAN_DRAG_TILT = -3f
+    val PLAN_DRAG_SHADOW = 28.dp
+    const val PLAN_DRAG_FADE_MS = 150
+    val PLAN_EDGE_BAND = 72.dp
+    val PLAN_EDGE_SPEED = 900.dp
+    val PLAN_FOOT = 56.dp
+    val PLAN_ADD_TOP = 10.dp
+    val PLAN_HINT_GAP = 8.dp
+    val PLAN_TITLE_DIVIDER = 28.dp
+    val PLAN_DRAG_DEBUG_X = 24.dp
+    val PLAN_DRAG_DEBUG_Y = (-18).dp
+
+    /** Add a stop's sheet (D39): its places list is at most PLAN_SHEET_LIST tall, and it scrolls. */
+    val PLAN_SHEET_WIDTH = 560.dp
+    val PLAN_SHEET_LIST = 360.dp
+    val PLAN_SHEET_GAP = 16.dp
+
     /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
     val TRIPS_PILL_ICON = 22.dp
     val TRIPS_PILL_START = 18.dp

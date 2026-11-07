@@ -62,6 +62,17 @@ class FileItineraryStoreTest {
     }
 
     @Test
+    fun anEditedPlanKeepsWhenItWasEdited() {
+        // D39: the human's edits are saved with the plan, and a later write replaces the earlier one.
+        val store = FileItineraryStore { folder.root }
+        store.save(plan("a"))
+        val edited = plan("a").copy(editedAtEpochMs = 1_800_000_000_000)
+        store.save(edited)
+        assertEquals(StoreRead.Ok(edited), store.load("a", nowEpochMs = 1))
+        assertEquals(listOf("a.json"), names())
+    }
+
+    @Test
     fun aCorruptPlanIsSetAsideAndAnUnsafeIdHasNoFile() {
         val store = FileItineraryStore { folder.root }
         store.save(plan("a"))

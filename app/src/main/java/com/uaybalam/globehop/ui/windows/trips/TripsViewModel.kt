@@ -49,10 +49,10 @@ import kotlinx.coroutines.launch
  * The note is saved NOTE_SAVE_DELAY_MS after the last keystroke, and at once when another trip is selected or the
  * window goes (FR-36). The selected trip's destination loads as it shows (D31): About at once, the places on Things
  * to do, whose filter starts at All each time the window opens. Plan my trip (D38) reads the trip's plan when its tab
- * shows; a changed Number of days is kept per trip until the window goes. DBG `trip_select`, `trip_note`,
- * `trip_refresh`, `trip_delete`, `trip_undo`, `trip_book`, `trip_tab`, `places_filter`, `place_open`, `plan_run`,
- * `plan_cancel`, `plan_days`, `plan_page`, `plan_open` and `plan_clear` arrive here like UI intents (TECH-03). Main
- * thread.
+ * shows; a changed Number of days is kept per trip until the window goes. The plan's edits (D39) are [planEditor]'s.
+ * DBG `trip_select`, `trip_note`, `trip_refresh`, `trip_delete`, `trip_undo`, `trip_book`, `trip_tab`, `places_filter`,
+ * `place_open`, `plan_run`, `plan_cancel`, `plan_days`, `plan_page`, `plan_open`, `plan_clear` and `plan_again`, and
+ * PlanEditor's, arrive here like UI intents (TECH-03). Main thread.
  */
 class TripsViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -86,6 +86,9 @@ class TripsViewModel(private val app: AppContainer) {
     /** DBG `plan_page`: days to page by, for the plan board. */
     val planPages: Flow<Int> = _planPages.receiveAsFlow()
 
+    /** D39: the plan's edits (the drag, Add a stop's sheet, Plan again's arm and the edit toasts). */
+    val planEditor = PlanEditor(app, scope, ::placesOff)
+
     private val _filter = MutableStateFlow(PlaceFilter.ALL)
     val filter: StateFlow<PlaceFilter> = _filter.asStateFlow()
 
@@ -112,6 +115,7 @@ class TripsViewModel(private val app: AppContainer) {
     fun start() {
         app.tripsSession.ensureSelection()
         app.destinations.onWindowOpened()
+        planEditor.start()
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
         // The destination loads for the trip that shows, again once its airport is known, and with the places on Things
         // to do. A new source (debug builds) loads it again.
@@ -146,9 +150,10 @@ class TripsViewModel(private val app: AppContainer) {
         }
     }
 
-    /** The window went: a pending note is saved, and the New badge and unshown messages go. */
+    /** The window went: a pending note is saved, and the New badge and unshown messages go, and so does a drag (D39). */
     fun onWindowGone() {
         flushNote()
+        planEditor.onWindowGone()
         app.tripsSession.onWindowGone()
     }
 
@@ -268,6 +273,16 @@ class TripsViewModel(private val app: AppContainer) {
         app.itineraries.plan(trip, index?.get(trip.query.link.from), index?.get(trip.query.link.to), days)
     }
 
+    /** The board's Plan again (D39): on an edited plan, the first tap only arms it. */
+    fun onPlanAgain(trip: SavedTrip, days: Int) {
+        if (planEditor.onPlanAgain(trip)) onPlan(trip, days)
+    }
+
+    /** "Add a stop" under day [day] (0-based), with the trip's To airport for Things to do's places. */
+    fun onAddStop(trip: SavedTrip, day: Int) = planEditor.onAddStop(trip, day, toAirport(trip))
+
+    private fun toAirport(trip: SavedTrip): Airport? = (airports.value as? AirportsState.Ready)?.index?.get(trip.query.link.to)
+
     fun onCancelPlan(trip: SavedTrip) = app.itineraries.cancel(trip.id)
 
     /** A stop at one of Things to do's places (D38): the place on Google Maps, as its card would open it (D36). */
@@ -326,6 +341,8 @@ class TripsViewModel(private val app: AppContainer) {
     private fun onDebugCommand(command: DebugCommand) {
         val arg = command.arg?.trim()
         val trip = { n: String? -> n?.toIntOrNull()?.let { trips.value.getOrNull(it - 1) } }
+        val shown = selected()
+        if (planEditor.onDebugCommand(command.cmd, arg, shown, shown?.let(::toAirport))) return
         when (command.cmd) {
             "trip_select" -> trip(arg)?.let { select(it.id, SOURCE_DEBUG) }
             "trip_note" -> arg?.let { onNoteChange(it.removeSurrounding("\"")) }
@@ -348,6 +365,8 @@ class TripsViewModel(private val app: AppContainer) {
             // `plan_open D:N` opens Day D's Nth stop, 1-based, when it's a place.
             "plan_open" -> stopAt(arg)?.let { (trip, stop) -> onOpenStop(app.containers.context(), trip, stop) }
             "plan_clear" -> selected()?.let { app.itineraries.clear(it.id) }
+            // The board's Plan again, through its arm (D39); `plan_run` plans at once.
+            "plan_again" -> selected()?.let { onPlanAgain(it, planDaysFor(it)) }
         }
     }
 

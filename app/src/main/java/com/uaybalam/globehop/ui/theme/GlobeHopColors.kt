@@ -77,6 +77,18 @@ object GlobeHopColors {
     /** The circle behind the ask card's calendar. */
     val planIconFill = eyeIndigo.copy(alpha = SELECTED_FILL_ALPHA)
 
+    /** Moving a stop (D39, board 4b): the day column under the lifted stop. */
+    val dropColumn = eyeIndigo.copy(alpha = DROP_COLUMN_ALPHA)
+
+    /** The "Drop here" slot, and the remove area while the stop is over it, under [onDropSlot]. */
+    val dropSlot = eyeIndigo.copy(alpha = DROP_SLOT_ALPHA)
+
+    /** The text and icon on [dropSlot]: board 4b's Cobalt Light. */
+    val onDropSlot = cobaltLight
+
+    /** The lifted stop: board 4b's opaque floating card, under PicoTheme's labels. */
+    val draggedStop = Color(0xFF30343D).copy(alpha = DRAGGED_STOP_ALPHA) // design-style: fixed-figma-color mockup lifted stop card
+
     /** A window's dark panel in place of PICO's glass (D34): the mockups' window tint. */
     val panel = Color(0xFF1A1C21).copy(alpha = PANEL_ALPHA) // design-style: fixed-figma-color mockup window tint
 
@@ -113,9 +125,16 @@ object GlobeHopColors {
     /** The pressed overlay on the panels; hover uses [panelFill]. */
     val panelPressed = bone.copy(alpha = PRESSED_ALPHA)
 
+    /** The grips on movable stops and beside "Pinch and hold a stop to move it" (D39, board 4b); after [onPanelSecondary]. */
+    val planGrip = onPanelSecondary.copy(alpha = GRIP_ALPHA)
+
     private const val SELECTED_FILL_ALPHA = 0.55f
     private const val PINNED_STOP_ALPHA = 0.45f
     private const val PINNED_ICON_FILL_ALPHA = 0.18f
+    private const val DROP_COLUMN_ALPHA = 0.18f
+    private const val DROP_SLOT_ALPHA = 0.30f
+    private const val DRAGGED_STOP_ALPHA = 0.98f
+    private const val GRIP_ALPHA = 0.50f
     private const val DATE_RANGE_ALPHA = 0.85f
     private const val FILTER_SELECTED_ALPHA = 0.80f
     private const val PANEL_ALPHA = 0.78f

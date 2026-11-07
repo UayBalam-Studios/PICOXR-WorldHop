@@ -1,0 +1,28 @@
+13:09:29 installed: ok
+13:09:30 launched
+13:09:40 DBG close_globe
+13:09:42 DBG link_opener fake
+13:09:44 DBG destination fake
+13:09:45 DBG fares fake
+13:09:47 DBG plan fake
+13:09:49 DBG trips_spot below
+13:09:51 DBG trips
+13:09:55 DBG trip_select 2
+13:09:57 DBG trip_tab plan
+13:10:00 DBG plan_run 8
+13:10:04 DBG plan_drag 3:2
+13:10:06 DBG plan_drag_over 2:1
+13:10:12 capture 31b_drag_top.png -> ok
+13:10:12 DBG plan_drag_end
+13:10:14 DBG trips_close
+13:10:16 DBG trips_spot above
+13:10:18 DBG trips
+13:10:23 DBG trip_select 2
+13:10:24 DBG trip_tab plan
+13:10:28 DBG plan_drag 3:2
+13:10:29 DBG plan_drag_over 2:1
+13:10:35 capture 31_drag_day2.png -> ok
+13:10:35 DBG plan_drag_over remove
+13:10:41 capture 32_drag_remove.png -> ok
+13:10:41 DBG plan_drag_end
+13:10:43 done

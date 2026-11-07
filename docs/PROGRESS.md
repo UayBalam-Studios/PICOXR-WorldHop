@@ -2624,3 +2624,86 @@ The human set `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` in `.env`, made the 
 - [ ] **Prompt tuning:** consider "Don't add stops for the flights or for getting to and from the airport", since Day 6 of the live plan had "Head to SEA with time to spare".
 - [ ] **On the headset:** pinch the stepper, Plan my trip, Plan again, Cancel and ‹ ›. Say whether the 300 dp columns read well, how long planning takes, and whether a place stop opens Google Maps.
 - [ ] **Things to do's filter** has about 160 dp less room beside three tabs: the fake SJD places now show 3 of their 6 categories. Check that the categories you care about still show.
+
+## Edit my plan (branch `sergio/ai-planner`, 2026-11-06)
+
+The human: "Now lets allow dragging the cards so we can make modifications to the itinerary." Asked, they chose:
+- **the drop rule:** a stop lands exactly where it's dropped, and its time of day changes only as much as its new neighbors need;
+- **edits:** moving, removing (an area to drop on) and adding (board 4b's "Add a stop");
+- **Plan again after edits asks first** (a second tap);
+- **an Undo toast** after a move or a removal.
+
+They approved the plan. One change from the design pass: an app-drawn drag instead of Android's drag-and-drop (below).
+
+#### D39. A plan's stops move, go and come by hand (2026-11-06)
+- **Move.** Pinch and hold one of the AI's stops (the system's long-press time) and it lifts on board 4b's opaque card, tilted −3° with a shadow, under the hand, with PICO's drag-begin sound; its column closes up.
+  - The day it's over tints Eye Indigo, an 84 dp "Drop here" slot opens where it would land, and the day counts show the move.
+  - **Where it can go:** any position of any day, but never before the landing or after the trip home; the pinned flights don't move.
+  - **The time of day follows the drop:** `clamp(own, slot before, slot after)`, where no stop before means early morning and no stop after (or only the trip home) means night. Whale-watching moved from the afternoon to the top of Day 2, before a late-morning brunch, becomes late morning. Every day stays in `ItineraryStop.ORDER`.
+  - Near the row's sides the days scroll, and near a column's top or bottom its stops scroll. A release over nothing fades the card in 150 ms, as PICO's own drags do; dropping it where it was changes nothing.
+  - A tap on a place stop still opens Google Maps (D36); a hold let go without moving opens nothing.
+- **Remove.** While a stop is lifted, the footnote's strip becomes "Drop here to remove" (the trash icon), which fills as the stop goes over it.
+- **Undo.** "Moved to Day 2" and "Stop removed" are the brand toast with Undo for `UNDO_MS`. A newer edit's toast replaces the older one, and only the latest edit comes back; an add, a Plan again, or a toast that's gone ends that.
+- **Add a stop.** Under each day's stops, 56 dp. It opens PICO's Sheet, "Add a stop to Day 2": a text field (60 characters) with Add, and Things to do's places with their photos, those already in the plan marked "In your plan · Day 3". The stop goes at the end of the day, before the trip home, one slot after the day's last stop (night at most; morning on a day with none), and the column scrolls to it. No toast: it's a deliberate step.
+- **Plan again** on an edited plan arms first: "Tap again to replace your changes" (`CONFIRM_ARM_MS`), as Delete trip does.
+- **Saving.** Each edit is saved at once with `editedAtEpochMs`; the fake planner's plans stay in memory. The AI's 5 stops a day don't bind the human, and columns scroll.
+- **Board 4b's copy comes back:** "You can move anything around afterwards." on the ask card, "Pinch and hold a stop to move it" with the grip, the grips on movable cards, and each card's spoken label ("Check in and settle, afternoon. Pinch and hold to move."). The board's "Moving … from Day 3 to Day 2" is the hint's polite live region.
+
+#### Design
+- **Why not Android's drag-and-drop**, which the knowledge base's OS 6 page documents (checked with `javap` on the 6.1.9 fork):
+  - `dragAndDropSource` starts on its own `detectTapGestures(onLongPress)`, which needs a down nobody consumed, and a place card's `clickable` consumes it: tap-to-open and dragging can't share a card, short of a deprecated overload or a hand-made click;
+  - its lifted card is the OS's snapshot, the card's size, translucent unless flagged and untilted, and it can't appear in DBG captures;
+  - a target attached after the drag starts gets no events, one that leaves composition gets no `onEnded`, and a failed `startDragAndDrop` can't be seen.
+- **The app's drag** (`ui/windows/trips/PlanDrag.kt`) is one gesture on the board:
+  - `awaitFirstDown(requireUnconsumed = false)`, the stop under it from the cards' recorded bounds, then `awaitLongPressOrCancellation`: a tap goes to the card as before, and a scroll, which consumes the moves, ends the hold;
+  - once lifted, every event is read in the **Initial** pass and consumed, so the card's click and the scrolls below see consumed events and cancel;
+  - a release is an unconsumed up; Compose's synthetic cancel is an up that's already consumed (`SuspendingPointerInputModifierNodeImpl.onCancelPointerInput`, `javap`), and changes nothing; so does the board leaving composition.
+  - The drop spot is `:core`'s `DropTargets` over the board's `LayoutCoordinates`: the remove area wins, then the column (with half the gap), then the count of card midpoints above the hand at their rest positions (the slot's push taken out, so the slot can't flip-flop), kept between the flights.
+  - The day row is a `Row` with `horizontalScroll` (14 columns at most), so every day is composed mid-drag; the pager pages its `ScrollState` by a column's stride.
+- **`:core`:** `ItineraryEdits` (move, remove, add, the insert range and the slot rule), `DropTargets` and `PlanUndo`, and `Itinerary.editedAtEpochMs` in the file (old files read as null; the codec doesn't count stops).
+- **`ItineraryRepository`:** `move`, `remove`, `add` and `undo`, each only while the plan that shows is the one the caller saw. A save race is fixed: `JsonFile` writes every save through the same `<name>.tmp`, so two quick edits could leave the older plan on disk; writes now go one at a time behind a `Mutex`, each with the trip's plan as it is then.
+- **`PlanEditor`** (owned by `TripsViewModel`): the drag, the sheet, Plan again's arm and the toasts; a drag ends without an edit when its plan, trip or tab changes, or the window goes.
+- **The sheet is PICO's `Sheet`, not an `AlertDialog`:** the knowledge base's Dialog Alert guideline says its content "must not be of the input data type, such as a text input box". Its glass has no switch, so it's light, inside `OnSystemGlass` (D34).
+- **No controller haptic at the lift:** the knowledge base's `change.interactionKindExtra` isn't in 6.1.9, only an undocumented `readInteractionKindExtra()`, so only the sounds play.
+- **Colors:** `dropColumn` (Eye Indigo 18%), `dropSlot` (30%) under `onDropSlot` (Cobalt Light), `draggedStop` (#30343D at 98%, a new fixed color for the verifier) and `planGrip`.
+
+### Evidence (`docs/evidence/plan-edits/`)
+- **The app, on emulator-5554, in a debug build.** The human's GlobeHop files and prefs were backed up first and put back afterwards, byte for byte (`diff -r`, 15 files). No Claude request and no SerpApi search: the human's SEA places came from the disk cache (`destination_loaded … source=disk`).
+- **`save_steps.txt` and `save_events.txt`:** the save path on the human's SEA plan, loaded from disk (`plan_loaded days=6 stops=21 edited=false`):
+  - `plan_move 2:3 3:1` moved Space Needle views to the top of Day 3 and the file showed it with `editedAtEpochMs`; the afternoon became morning before the Pacific Science Center;
+  - the `plan_undo` after it came 6 s later, behind a screenshot, and was refused (`reason=expired`): the toast's Undo would have been gone;
+  - `plan_add 1 place:2` put The Museum of Flight at the end of Day 1 at night (`stops=22`), and a relaunch read it back (`plan_loaded … stops=22 edited=true`).
+- **`run_steps.txt` and `events.txt`:** the main run:
+  - **the SEA save path's Undo:** a move, then Undo at once, put the file back exactly (`sea undo: moved_differs=True restored_equal=True`);
+  - **board 4b's drag** on the fake SJD plan: `plan_drag 3:2` (Water taxi to El Arco), over Day 2's top, then the remove area, then dropped on Day 2 (`plan_stop_moved … slot_from=midday slot_to=late_morning`, `plan_drag_ended result=moved`), and Undo (`plan_edit_undone kind=move`);
+  - **the rules:** late morning and evening clamps; refusals `before_landing`, `pinned` (three ways), `no_stop`, `no_place` and `blank`; a same-place drop (`result=same`); adds at night, before the trip home (`day=8 index=2 slot=late_morning`), and in the morning on an emptied day;
+  - **ends without an edit:** a drag when the plan changed (`reason=plan_changed`) and when the window closed (`reason=window`);
+  - **Plan again:** armed, then disarmed after `CONFIRM_ARM_MS` with no request; armed and planned on a second tap; Undo after it refused (`reason=none`).
+- **`drag_steps.txt` and `drag_events.txt`:** the frozen drag again after a fix: DBG's lifted card first drew at the board's corner, because it read the slot's place in the same layout pass that placed it. The anchor is now Compose state, set as the slot (or the remove area) is placed.
+- **Captures** (above the bar unless named `b` or `_top`, which are below it):
+  - `30_board.png` and `30b_board_top.png`: the board with the grips, "+ Add a stop" and the hint;
+  - `31_drag_day2.png` and `31b_drag_top.png`: board 4b's drag state, with Day 2 tinted, the slot, the lifted card beside it, Day 3 closed up and the counts showing the move, and the remove area;
+  - `32_drag_remove.png`: the remove area filled under the lifted card;
+  - `33_moved_toast.png`: "Moved to Day 2" with Undo;
+  - `35_add_sheet.png`: the sheet's places on PICO's glass, those already planned marked with their day;
+  - `36_long_day.png`: Day 3 with seven stops, the three added ones at night (Sunset cruise, Night market and the marina with its photo);
+  - `37_plan_again_armed.png`: "Tap again to replace your changes";
+  - `40_sea_board_top.png` to `43_sea_after_relaunch_top.png`: the human's SEA plan, the move, its sheet ("Space Needle … In your plan · Day 3") and the relaunch.
+- **`99_errors.txt`:** an empty crash buffer, and no app exception, StrictMode line or ANR.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test` passed: 438 `:core` tests (22 new: `ItineraryEditsTest`, `DropTargetsTest`, `PlanUndoTest` and the codec's) and 25 app tests (`FileItineraryStoreTest` keeps `editedAtEpochMs`).
+  - `:app:lintDebug` had 0 errors and the same 48 warnings, none in the new code.
+  - The verifier, with `draggedStop` added, reports only D34's R1b.
+
+### Human checklist
+- [ ] **Real drags** (adb can't reach a spatial window), on the emulator's mouse (hold the left button: a pinch) and on the headset:
+  - a hold of about half a second lifts the card, and the slot follows the hand;
+  - the time of day clamps on drop (try the top of a day, after the landing, before the trip home);
+  - releasing over nothing fades the card and changes nothing;
+  - the remove area removes, and Undo brings the stop back;
+  - a tap on a place stop opens Google Maps, but a hold let go without moving doesn't;
+  - near the row's sides the days scroll, and near a long column's top or bottom its stops scroll.
+- [ ] **Feel:** say whether the drag-begin and drag-end sounds suit it, and whether the lifted card reads well tilted.
+- [ ] **Add a stop:** type a stop in the sheet with the system keyboard and add it; pick a place from the list.
+- [ ] **Plan again** on an edited plan asks for a second tap; a single tap does nothing after 3 s.
+- [ ] **If the drag doesn't hold on the headset** (the pointer stream breaks mid-drag, or long presses don't arrive), say so: the fallback is Android's drag-and-drop for the gesture only, with the OS's lifted card.
