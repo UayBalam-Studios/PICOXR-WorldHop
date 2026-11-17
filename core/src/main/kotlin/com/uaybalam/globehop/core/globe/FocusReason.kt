@@ -12,4 +12,7 @@ enum class FocusReason(val code: String) {
     SEARCH("search"),
     DEBUG("debug"),
     DEFAULT("default"),
+
+    /** A landmark's preview opened, or its "Fly into" changed (D43): the globe turns to that airport. */
+    LANDMARK("landmark"),
 }

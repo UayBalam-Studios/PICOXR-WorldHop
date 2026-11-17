@@ -1,0 +1,10 @@
+ContainerName:globe ContainerID:8 ContainerPackageName:com.uaybalam.globehop.
+ContainerName=globe StartupParams=callerContainerID:2 callerPackageName:com.picoxr.systemui containerName:Launchpad placementAnchorWindowContainerID:4294967295 windowPlacement:0 placementOffset:112 Result=1 Position=vec3(-0.806167, 0.116358, -0.929523) Rotation=quat(1.000000, {0.000000, 0.000000, 0.000000}).
+ContainerName:PICO_SYSTEM_DEFAULT_WINDOWCONTAINER ContainerID:9 ContainerPackageName:com.bytedance.pico.inputmethod.
+ContainerName=PICO_SYSTEM_DEFAULT_WINDOWCONTAINER StartupParams=callerContainerID:0 callerPackageName:  containerName:  placementAnchorWindowContainerID:4294967295 windowPlacement:0 placementOffset:112 Result=1 Position=vec3(-0.806167, -0.047568, 0.429700) Rotation=quat(0.965926, {-0.258819, 0.000000, 0.000000}).
+ContainerName:fares ContainerID:10 ContainerPackageName:com.uaybalam.globehop.
+ContainerName=fares StartupParams=callerContainerID:8 callerPackageName:com.uaybalam.globehop containerName:globe placementAnchorWindowContainerID:8 windowPlacement:4 placementOffset:112 Result=1 Position=vec3(0.108517, 0.116358, -0.021208) Rotation=quat(0.925680, {0.000000, -0.378307, 0.000000}).
+ContainerName:trips ContainerID:11 ContainerPackageName:com.uaybalam.globehop.
+ContainerName=trips StartupParams=callerContainerID:10 callerPackageName:com.uaybalam.globehop containerName:fares placementAnchorWindowContainerID:8 windowPlacement:4 placementOffset:112 Result=1 Position=vec3(0.294101, 0.116358, 0.282805) Rotation=quat(0.894363, {0.000000, -0.447342, 0.000000}).
+ContainerName:settings ContainerID:13 ContainerPackageName:com.uaybalam.globehop.
+ContainerName=settings StartupParams=callerContainerID:8 callerPackageName:com.uaybalam.globehop containerName:globe placementAnchorWindowContainerID:8 windowPlacement:3 placementOffset:112 Result=1 Position=vec3(-1.760044, 0.116358, 0.030023) Rotation=quat(0.919576, {0.000000, 0.392913, 0.000000}).

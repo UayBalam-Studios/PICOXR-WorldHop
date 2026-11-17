@@ -1,0 +1,68 @@
+11-17 08:14:33.465 26260 26260 I GlobeHop: EVT airport_selected field=FROM iata=LAX source=restore
+11-17 08:14:33.465 26260 26260 I GlobeHop: EVT airport_selected field=TO iata=HND source=restore
+11-17 08:14:33.667 26260 26260 I GlobeHop: EVT globe_focus lat=33.943 lon=-118.408 reason=default
+11-17 08:14:33.667 26260 26260 I GlobeHop: EVT globe_focus lat=47.721 lon=-168.625 reason=route
+11-17 08:14:34.390 26260 26260 I GlobeHop: EVT hint kind=ready_fares
+11-17 08:14:36.356 26260 26260 I GlobeHop: EVT shelf_window state=open reason=launch
+11-17 08:14:53.848 26260 26260 I GlobeHop: EVT debug_cmd cmd=volume arg=0.25
+11-17 08:14:54.093 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_spot arg=above
+11-17 08:14:54.374 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_spot arg=above
+11-17 08:14:55.481 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 08:14:57.366 26260 26260 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-17 08:14:59.306 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:15:01.361 26260 26260 I GlobeHop: EVT shelf_window state=open reason=debug
+11-17 08:15:03.681 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_scroll arg=10
+11-17 08:15:19.018 26260 26260 I GlobeHop: EVT debug_cmd cmd=state arg=-
+11-17 08:15:19.018 26260 26260 I GlobeHop: EVT debug_cmd_ignored cmd=state arg=-
+11-17 08:15:40.543 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:16:00.528 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_card arg=3
+11-17 08:16:00.530 26260 26260 I GlobeHop: EVT landmark_previewed city=los-angeles id=griffith-observatory airport=LAX source=debug
+11-17 08:16:01.325 26260 26260 I GlobeHop: EVT preview_window state=open reason=card
+11-17 08:16:01.359 26260 26260 I GlobeHop: EVT globe_focus lat=33.943 lon=-118.408 reason=landmark
+11-17 08:16:02.487 26260 26260 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-17 08:16:36.743 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_landmark arg=walt-disney-concert-hall
+11-17 08:16:36.744 26260 26260 I GlobeHop: EVT landmark_previewed city=los-angeles id=walt-disney-concert-hall airport=LAX source=debug
+11-17 08:16:45.182 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_landmark arg=griffith-observatory
+11-17 08:16:45.182 26260 26260 I GlobeHop: EVT landmark_previewed city=los-angeles id=griffith-observatory airport=LAX source=debug
+11-17 08:16:48.494 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_airport arg=BUR
+11-17 08:16:49.320 26260 26260 I GlobeHop: EVT globe_focus lat=34.203 lon=-118.358 reason=landmark
+11-17 08:16:52.284 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_turn arg=90
+11-17 08:17:08.272 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:17:30.489 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_back arg=-
+11-17 08:17:31.331 26260 26260 I GlobeHop: EVT shelf_window state=open reason=back
+11-17 08:17:31.654 26260 26260 I GlobeHop: EVT preview_window state=closed reason=back
+11-17 08:17:36.925 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:17:38.441 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_region arg=asia
+11-17 08:17:40.683 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_card arg=1
+11-17 08:17:40.684 26260 26260 I GlobeHop: EVT landmark_previewed city=tokyo id=tokyo-tower airport=HND source=debug
+11-17 08:17:41.341 26260 26260 I GlobeHop: EVT preview_window state=open reason=card
+11-17 08:17:41.406 26260 26260 I GlobeHop: EVT globe_focus lat=35.550 lon=139.787 reason=landmark
+11-17 08:17:42.413 26260 26260 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-17 08:17:48.260 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:17:50.274 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_back arg=-
+11-17 08:17:51.313 26260 26260 I GlobeHop: EVT shelf_window state=open reason=back
+11-17 08:17:51.575 26260 26260 I GlobeHop: EVT preview_window state=closed reason=back
+11-17 08:18:05.285 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:18:06.772 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 08:18:08.286 26260 26260 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-17 08:18:10.056 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:18:10.323 26260 26260 I GlobeHop: EVT shelf_window state=open reason=debug
+11-17 08:18:14.376 26260 26260 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:20:53.316 26260 26260 I GlobeHop: EVT debug_cmd cmd=clear arg=from
+11-17 08:20:53.320 26260 26260 I GlobeHop: EVT field_cleared field=FROM
+11-17 08:20:54.393 26260 26260 I GlobeHop: EVT hint kind=destination_set
+11-17 08:20:55.314 26260 26260 I GlobeHop: EVT debug_cmd cmd=clear arg=to
+11-17 08:20:55.315 26260 26260 I GlobeHop: EVT field_cleared field=TO
+11-17 08:20:55.315 26260 26260 I GlobeHop: EVT field_active field=TO reason=user
+11-17 08:20:56.406 26260 26260 I GlobeHop: EVT hint kind=shelf_prompt
+11-17 08:21:27.375 26260 26260 I GlobeHop: EVT debug_cmd cmd=shelf_card arg=1
+11-17 08:21:27.377 26260 26260 I GlobeHop: EVT landmark_previewed city=seattle id=space-needle airport=SEA source=debug
+11-17 08:21:28.323 26260 26260 I GlobeHop: EVT preview_window state=open reason=card
+11-17 08:21:28.376 26260 26260 I GlobeHop: EVT globe_focus lat=47.448 lon=-122.310 reason=landmark
+11-17 08:21:29.389 26260 26260 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-17 08:21:30.378 26260 26260 I GlobeHop: EVT hint kind=blocked_no_from
+11-17 08:21:35.292 26260 26260 I GlobeHop: EVT debug_cmd cmd=preview_destination arg=-
+11-17 08:21:35.295 26260 26260 I GlobeHop: EVT airport_selected field=TO iata=SEA source=landmark
+11-17 08:21:35.295 26260 26260 I GlobeHop: EVT field_active field=FROM reason=auto
+11-17 08:21:35.296 26260 26260 I GlobeHop: EVT landmark_destination city=seattle iata=SEA
+11-17 08:21:36.378 26260 26260 I GlobeHop: EVT hint kind=destination_set

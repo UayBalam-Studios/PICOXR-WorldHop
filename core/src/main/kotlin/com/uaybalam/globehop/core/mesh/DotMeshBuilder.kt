@@ -1,123 +1,85 @@
 package com.uaybalam.globehop.core.mesh
 
-import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.airports.Tier
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.globe.VisibleSet
-import com.uaybalam.globehop.core.math.GlobeMath
-import com.uaybalam.globehop.core.math.LatLon
-import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Airport dots (FR-13, D-16, pure): one hexagon disc per airport, all of a tier in one mesh. Each disc lies in the
- * airport's tangent plane, spanned by east e = (cos λ, 0, −sin λ) and north = (−sin φ sin λ, cos φ, −sin φ cos λ),
- * centered at (R + DOT_LIFT_M) on its normal, with radial normals: 7 vertices and 6 triangles per dot. The radius is
- * the level's dot radius times the tier's factor.
+ * Airport dots (FR-13, D-16, D42; pure): one quad per airport of a level's tiers over the whole sphere, all in one mesh
+ * that the MarkerFade material fades by each airport's angle from the focus, so turning the globe rebuilds nothing.
+ * Each quad lies in its airport's tangent plane, spanned by east e = (cos λ, 0, −sin λ) and north
+ * n = (−sin φ sin λ, cos φ, −sin φ cos λ), centered at R_k + DOT_LIFT_M on its normal in the globe frame (the level's
+ * marker root undoes L0Group's growth), and shows its tier's disc sprite: the quad's half size is the level's dot radius
+ * × the tier's factor / DOT_SPRITE_FILL, so the disc keeps FR-13's radius. Every vertex's normal is the airport's
+ * direction, the shader's input. Small airports come first, so larger dots draw over them (one transparent mesh
+ * draws in index order). 4 vertices and 2 triangles per dot.
  */
 object DotMeshBuilder {
-    const val VERTICES_PER_DOT = 7
-    const val TRIANGLES_PER_DOT = 6
+    const val VERTICES_PER_DOT = 4
+    const val TRIANGLES_PER_DOT = 2
 
     /**
-     * The Globe-level dots for [tier], in the globe frame (L0Group's rotation turns them), leaving out [exclude]:
-     * the From and To airports, which get pins (FR-15).
+     * Every airport [level] shows except [exclude] (From and To get pins, FR-15), each textured from its tier's cell in
+     * [sprites] (UVs with a top-left origin, flipped per [flipV] as every globe mesh is).
      */
-    fun l0(
+    fun layer(
         index: AirportIndex,
-        tier: Tier,
-        exclude: Set<String>,
-        geometry: GlobeGeometry = GlobeGeometry(),
-        windingCcw: Boolean = GlobeConfig.WINDING_CCW,
-    ): MeshData {
-        val airports = index.tier(tier).filter { it.iata !in exclude }
-        val centerRadius = geometry.r0M + GlobeConfig.DOT_LIFT_M * geometry.scale
-        val dotRadius = LevelSpecs.L0.dotRadiusM(geometry) * GlobeConfig.DOT_TIER_FACTORS[tier.number - 1]
-        return discs(airports, Quat.IDENTITY, Vec3.ZERO, centerRadius, dotRadius, windingCcw)
-    }
-
-    /**
-     * The dots for [tier] on cap [level] centered on [focus], in view coordinates relative to the content center
-     * (CapGroup isn't rotated): airports drawn on the patch (VisibleSet) except [exclude], turned by O(focus) onto
-     * the cap's sphere, c_k + (R_k + DOT_LIFT_M) · u.
-     */
-    fun cap(
-        index: AirportIndex,
-        tier: Tier,
         level: Int,
-        focus: LatLon,
         exclude: Set<String>,
+        sprites: Map<Tier, AtlasCell>,
         geometry: GlobeGeometry = GlobeGeometry(),
+        flipV: Boolean = GlobeConfig.FLIP_V,
         windingCcw: Boolean = GlobeConfig.WINDING_CCW,
     ): MeshData {
         val spec = LevelSpecs[level]
-        val orientation = GlobeMath.orientation(focus)
-        val airports =
-            index.tier(tier).filter {
-                it.iata !in exclude && VisibleSet.drawnOnCap(level, orientation.rotate(GlobeMath.unit(it.latLon)))
-            }
+        val tiers = Tier.entries.filter { VisibleSet.shows(level, it) }.sortedByDescending { it.number }
+        val airports = tiers.flatMap { tier -> index.tier(tier).filter { it.iata !in exclude }.map { tier to it } }
         val centerRadius = spec.surfaceRadiusM(geometry) + GlobeConfig.DOT_LIFT_M * geometry.scale
-        val dotRadius = spec.dotRadiusM(geometry) * GlobeConfig.DOT_TIER_FACTORS[tier.number - 1]
-        return discs(airports, orientation, Vec3.ZERO, centerRadius, dotRadius, windingCcw)
-    }
-
-    /** One disc per airport: its normal, east and north turned by [rotation], centered at [origin] + normal × [centerRadius]. */
-    private fun discs(
-        airports: List<Airport>,
-        rotation: Quat,
-        origin: Vec3,
-        centerRadius: Double,
-        dotRadius: Double,
-        windingCcw: Boolean,
-    ): MeshData {
         val positions = FloatArray(airports.size * VERTICES_PER_DOT * AXES)
         val normals = FloatArray(positions.size)
         val uvs = FloatArray(airports.size * VERTICES_PER_DOT * 2)
         val indices = IntArray(airports.size * TRIANGLES_PER_DOT * AXES)
-        var p = 0
-        var t = 0
-        for ((dot, airport) in airports.withIndex()) {
+        for ((dot, entry) in airports.withIndex()) {
+            val (tier, airport) = entry
+            val cell = checkNotNull(sprites[tier]) { "no sprite for $tier" }
+            val half = spec.dotRadiusM(geometry) * GlobeConfig.DOT_TIER_FACTORS[tier.number - 1] / GlobeConfig.DOT_SPRITE_FILL
             val phi = Math.toRadians(airport.lat)
             val lambda = Math.toRadians(airport.lon)
-            val n = rotation.rotate(Vec3(cos(phi) * sin(lambda), sin(phi), cos(phi) * cos(lambda)))
-            val east = rotation.rotate(Vec3(cos(lambda), 0.0, -sin(lambda)))
-            val north = rotation.rotate(Vec3(-sin(phi) * sin(lambda), cos(phi), -sin(phi) * cos(lambda)))
-            val center = origin + n * centerRadius
+            val n = Vec3(cos(phi) * sin(lambda), sin(phi), cos(phi) * cos(lambda))
+            val east = Vec3(cos(lambda), 0.0, -sin(lambda)) * half
+            val north = Vec3(-sin(phi) * sin(lambda), cos(phi), -sin(phi) * cos(lambda)) * half
+            val center = n * centerRadius
+            // Top-left, top-right, bottom-left, bottom-right, as LabelQuadBuilder lays out a quad.
+            val corners = arrayOf(center - east + north, center + east + north, center - east - north, center + east - north)
+            val us = floatArrayOf(cell.u0, cell.u1, cell.u0, cell.u1)
+            val vs = floatArrayOf(cell.v0, cell.v0, cell.v1, cell.v1)
             val base = dot * VERTICES_PER_DOT
-            for (v in 0 until VERTICES_PER_DOT) {
-                // Vertex 0 is the center; 1–6 go around it counter-clockwise seen from outside (e × north = n).
-                val (c, s) = if (v == 0) 0.0 to 0.0 else ring[v - 1]
-                positions[p] = (center.x + (east.x * c + north.x * s) * dotRadius).toFloat()
-                positions[p + 1] = (center.y + (east.y * c + north.y * s) * dotRadius).toFloat()
-                positions[p + 2] = (center.z + (east.z * c + north.z * s) * dotRadius).toFloat()
+            for ((c, corner) in corners.withIndex()) {
+                val p = (base + c) * AXES
+                positions[p] = corner.x.toFloat()
+                positions[p + 1] = corner.y.toFloat()
+                positions[p + 2] = corner.z.toFloat()
                 normals[p] = n.x.toFloat()
                 normals[p + 1] = n.y.toFloat()
                 normals[p + 2] = n.z.toFloat()
-                p += AXES
+                val t = (base + c) * 2
+                uvs[t] = us[c]
+                uvs[t + 1] = if (flipV) 1f - vs[c] else vs[c]
             }
-            for (k in 0 until TRIANGLES_PER_DOT) {
-                val a = base + 1 + k
-                val b = base + 1 + (k + 1) % TRIANGLES_PER_DOT
-                indices[t] = base
-                indices[t + 1] = if (windingCcw) a else b
-                indices[t + 2] = if (windingCcw) b else a
-                t += AXES
-            }
+            quadIndices(base, windingCcw).copyInto(indices, dot * TRIANGLES_PER_DOT * AXES)
         }
         return MeshData(positions, normals, uvs, indices)
     }
 
-    private const val AXES = 3
+    /** Two triangles over a quad's top-left, top-right, bottom-left, bottom-right corners, counter-clockwise from outside. */
+    fun quadIndices(base: Int, windingCcw: Boolean = GlobeConfig.WINDING_CCW): IntArray =
+        if (windingCcw) intArrayOf(base, base + 2, base + 3, base, base + 3, base + 1) else intArrayOf(base, base + 3, base + 2, base, base + 1, base + 3)
 
-    /** cos and sin of the six hexagon corners, 60° apart. */
-    private val ring: List<Pair<Double, Double>> =
-        (0 until TRIANGLES_PER_DOT).map { k ->
-            val angle = Math.toRadians(60.0 * k)
-            cos(angle) to sin(angle)
-        }
+    private const val AXES = 3
 }

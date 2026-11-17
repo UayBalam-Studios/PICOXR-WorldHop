@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- World Hop icon, front layer (icon_3d_layer_1): the V2Icon board's globe, gold flight path and plane, made
+       opaque for PICO's layered icon rules (no semi-transparent pixels, highlights or shadows; the system adds its
+       own). The board's 34 -> 10% white fill is flattened to white at 22% over the back's middle tone (#0E52B8),
+       #4378C8, and its 60% white grid to that blend over the fill, #B4C9E9. -->
+  <circle cx="478" cy="572" r="230" fill="#4378C8"/>
+  <g fill="none" stroke="#B4C9E9" stroke-width="14">
+    <ellipse cx="478" cy="572" rx="120" ry="230"/>
+    <path d="M478 342V802M248 572H708M279 457H677M279 687H677"/>
+  </g>
+  <circle cx="478" cy="572" r="230" fill="none" stroke="#FFFFFF" stroke-width="34"/>
+  <path d="M380 655C362 480 520 500 646 382" fill="none" stroke="#FFC94A" stroke-width="24" stroke-linecap="round" stroke-dasharray="0 46"/>
+  <circle cx="380" cy="655" r="32" fill="#FFC94A" stroke="#FFFFFF" stroke-width="12"/>
+  <path transform="translate(742 286) rotate(45) scale(2.5) translate(-50 -50)" fill="#FFFFFF" d="M50 2C54 2 57 8 57 16L57 38L96 60L96 68L57 58L57 80L72 92L72 98L50 92L28 98L28 92L43 80L43 58L4 68L4 60L43 38L43 16C43 8 46 2 50 2Z"/>
+</svg>

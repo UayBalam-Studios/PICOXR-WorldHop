@@ -10,23 +10,39 @@ class LevelSpecTest {
     @Test
     fun capRadii() {
         assertEquals(0.28, LevelSpecs.L0.surfaceRadiusM(reference), 1e-9)
-        assertEquals(0.45, LevelSpecs.L1.surfaceRadiusM(reference), 1e-9)
-        assertEquals(0.70, LevelSpecs.L2.surfaceRadiusM(reference), 1e-9)
-        assertEquals(1.00, LevelSpecs.L3.surfaceRadiusM(reference), 1e-9)
+        assertEquals(0.33, LevelSpecs.L1.surfaceRadiusM(reference), 1e-9)
+        assertEquals(0.39, LevelSpecs.L2.surfaceRadiusM(reference), 1e-9)
+        assertEquals(0.46, LevelSpecs.L3.surfaceRadiusM(reference), 1e-9)
     }
 
     @Test
     fun theVolumeGrowsWithTheGlobe() {
-        // zoom-3d: GlobeVolume's side per level; L3's stays under the emulator's 2.16 m (2,700 dp) maximum.
-        assertEquals(listOf(0.70, 1.02, 1.52, 2.12), LevelSpecs.ALL.map { it.volumeM(reference) })
+        // zoom-3d, re-spaced in D41: GlobeVolume's side per level in reference meters; the device's are 2.03× these.
+        assertEquals(listOf(0.70, 0.78, 0.92, 1.04), LevelSpecs.ALL.map { it.volumeM(reference) })
         for (spec in LevelSpecs.ALL) assertTrue("L${spec.level}", spec.surfaceRadiusM(reference) <= spec.boundsHalfM(reference))
     }
 
     @Test
     fun everyDetailPatchIsAboutHalfAMeterAcross() {
-        assertEquals(0.225, LevelSpecs.L1.patchHalfWidthM(reference), 1e-3)
-        assertEquals(0.239, LevelSpecs.L2.patchHalfWidthM(reference), 1e-3)
-        assertEquals(0.242, LevelSpecs.L3.patchHalfWidthM(reference), 1e-3)
+        // R_k · sin θ_k in reference meters: 0.67, 0.54 and 0.45 m across in the device's 1.42 m geometry (D41).
+        assertEquals(0.165, LevelSpecs.L1.patchHalfWidthM(reference), 1e-3)
+        assertEquals(0.133, LevelSpecs.L2.patchHalfWidthM(reference), 1e-3)
+        assertEquals(0.111, LevelSpecs.L3.patchHalfWidthM(reference), 1e-3)
+        val device = GlobeGeometry()
+        for (spec in listOf(LevelSpecs.L1, LevelSpecs.L2, LevelSpecs.L3)) {
+            val across = 2 * spec.patchHalfWidthM(device)
+            assertTrue("L${spec.level}: $across", across in 0.4..0.7)
+        }
+    }
+
+    @Test
+    fun everyLevelFitsUnderTheSystemsLargestVolume() {
+        // D41: on the device geometry, at the emulator's dp size, no level's volume passes 2,700 dp (2.16 m).
+        val device = GlobeGeometry()
+        for (spec in LevelSpecs.ALL) {
+            val dp = spec.volumeM(device) / GlobeConfig.EMULATOR_M_PER_DP
+            assertTrue("L${spec.level}: $dp dp", dp <= GlobeConfig.MAX_VOLUME_DP)
+        }
     }
 
     @Test

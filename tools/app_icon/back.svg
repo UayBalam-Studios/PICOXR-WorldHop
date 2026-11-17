@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- World Hop icon, back layer (icon_3d_layer_0): the V2Icon board's cobalt disc. Drawn 4 px past the
+       inscribed circle, so no pixel inside the circle is transparent (PICO's layered icon rule). -->
+  <defs>
+    <radialGradient id="cobalt" cx="0.36" cy="0.30" r="0.80">
+      <stop offset="0" stop-color="#3B80E2"/>
+      <stop offset="0.5" stop-color="#0E52B8"/>
+      <stop offset="0.85" stop-color="#094BAB"/>
+      <stop offset="1" stop-color="#1D3E8E"/>
+    </radialGradient>
+  </defs>
+  <circle cx="512" cy="512" r="516" fill="url(#cobalt)"/>
+</svg>

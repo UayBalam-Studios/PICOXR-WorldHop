@@ -2,8 +2,10 @@ package com.uaybalam.globehop.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Form
@@ -14,64 +16,46 @@ import com.pico.spatial.ui.foundation.dsl.Stage
 import com.pico.spatial.ui.foundation.dsl.VolumeAlignment
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
+import com.pico.spatial.ui.foundation.dsl.WorldScale
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
+import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.PreviewConfig
+import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.ui.stage.LandmarksStage
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
-import com.uaybalam.globehop.ui.volumes.globe.GlobeVolume
+import com.uaybalam.globehop.ui.volumes.globe.GlobeRoot
+import com.uaybalam.globehop.ui.volumes.preview.PreviewVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
-import com.uaybalam.globehop.ui.windows.search.SearchWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
+import com.uaybalam.globehop.ui.windows.shelf.ShelfWindow
 import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
 /**
- * Declares GlobeHop's containers (§5.4): SearchWindow, GlobeVolume, SettingsWindow, the fares window (D28), the Trips
- * window (D30), the landmarks Stage (D37), and debug-only windows.
+ * Declares GlobeHop's containers (§5.4): the globe, the launch window since D41, with the search dock and the controls
+ * column as its Augments; SettingsWindow, the fares window (D28), the Trips window (D30), the landmarks Stage (D37), and
+ * debug-only windows.
  */
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {
         val container = (context.applicationContext as GlobeHopApp).container
 
-        // SearchWindow (SP-01): id, Planar, 1280×272 dp, ContentSize and the glass (off since D34) are on the launcher
-        // in AndroidManifest.xml; the constraints pin it (min = max).
+        // The globe (SP-02, D41): id, Volumetric, GlobeConfig.VOLUME_M in meters, ContentSize, fixed scale, gravity
+        // alignment and no glass are on the launcher in AndroidManifest.xml. zoom-3d: its side follows the zoom level
+        // (AppContainer.globeVolumeM), pinned by the constraints (min = max), in dp from the SDK's own meter converter
+        // (no fixed dp-per-meter ratio), and capped at the system's MAX_VOLUME_DP.
         DefaultWindowContainer {
             AppRoot(container) {
-                SearchWindow(
-                    modifier =
-                        Modifier.windowConstraints(
-                            minWidth = UiConfig.SEARCH_WIDTH,
-                            maxWidth = UiConfig.SEARCH_WIDTH,
-                            minHeight = UiConfig.SEARCH_HEIGHT,
-                            maxHeight = UiConfig.SEARCH_HEIGHT,
-                        )
-                )
-            }
-        }
-
-        // GlobeVolume (SP-02): a cube left of SearchWindow (D29), opened at launch and by "Show globe"; debug builds
-        // can move it into the emulator's view. zoom-3d: its side follows the zoom level (AppContainer.globeVolumeM).
-        // The properties are read each time it opens, so a volume reopened at a cap opens at that level's size.
-        WindowContainer(
-            id = ContainerIds.GLOBE,
-            form = Form.Volumetric,
-            properties = {
-                val side = container.globeVolumeAtOpen()
-                defaultSize = WindowContainerSize(width = side, height = side, depth = side, unit = LengthUnit.Meters)
-                resizeType = ContainerResizeType.ContentSize
-                enableMaterialBackground = false
-                volumeAlignment = VolumeAlignment.Gravity
-                defaultVolumeBasePanelType = container.debugHooks.globeBasePanel
-                placement = { beside(container.debugHooks.globeSpot) }
-            },
-        ) {
-            AppRoot(container) {
-                // The side in dp from the SDK's own meter converter (no fixed dp-per-meter ratio). zoom-3d: it follows
-                // the container's globeVolumeM, so the volume can grow with the globe.
                 val volumeM by container.globeVolumeM.collectAsStateWithLifecycle()
-                val side = LocalPhysicalLengthConverter.current.lengthToDp(volumeM, LengthUnit.Meters)
-                GlobeVolume(
+                val wanted = LocalPhysicalLengthConverter.current.lengthToDp(volumeM, LengthUnit.Meters)
+                val side = minOf(wanted, GlobeConfig.MAX_VOLUME_DP.dp)
+                LaunchedEffect(wanted) {
+                    if (wanted > side) GhLog.evt("globe_volume_clamped", "dp" to wanted.value, "max_dp" to GlobeConfig.MAX_VOLUME_DP)
+                }
+                GlobeRoot(
                     modifier =
                         Modifier.windowConstraints(
                             minWidth = side,
@@ -85,8 +69,8 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // SettingsWindow (SP-03, UI-09): below SearchWindow, since GlobeVolume takes its left (D29) and the fares
-        // window its right (D28); debug builds can move it into the emulator's view.
+        // SettingsWindow (SP-03, UI-09): left of the globe (D41), past the controls column, since the fares and Trips
+        // windows take its right; debug builds can move it into the emulator's view.
         WindowContainer(
             id = ContainerIds.SETTINGS,
             form = Form.Planar,
@@ -108,7 +92,7 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // The fares window (D28): right of SearchWindow, opened by Search flights; debug builds can move it into the
+        // The fares window (D28): right of the globe (D41), opened by Search; debug builds can move it into the
         // emulator's view.
         WindowContainer(
             id = ContainerIds.FARES,
@@ -131,8 +115,8 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // The Trips window (D30, SP-20): the saved trips, in the fares window's place right of SearchWindow; opening
-        // either closes the other. Debug builds can move it into the emulator's view.
+        // The Trips window (D30, SP-20): the saved trips, in the fares window's place right of the globe; opening either
+        // closes the other. Debug builds can move it into the emulator's view.
         WindowContainer(
             id = ContainerIds.TRIPS,
             form = Form.Planar,
@@ -154,6 +138,61 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
+        // The landmark shelf (D43, board 21): right of the globe, in the fares and Trips windows' place, which it shares
+        // with them; it opens at launch. Debug builds can move it into the emulator's view.
+        WindowContainer(
+            id = ContainerIds.SHELF,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(width = UiConfig.SHELF_WIDTH, height = UiConfig.SHELF_HEIGHT),
+            resizeType = ContainerResizeType.ContentSize,
+            placement = { beside(container.debugHooks.shelfSpot) },
+            enableMaterialBackground = false,
+        ) {
+            AppRoot(container) {
+                ShelfWindow(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = UiConfig.SHELF_WIDTH,
+                            maxWidth = UiConfig.SHELF_WIDTH,
+                            minHeight = UiConfig.SHELF_HEIGHT,
+                            maxHeight = UiConfig.SHELF_HEIGHT,
+                        )
+                )
+            }
+        }
+
+        // A landmark's 3D preview (D43, boards 22–23): a small fixed-scale volume in the shelf's place, pinned to its size
+        // in meters (from the SDK's own converter), its stand on a gravity-aligned floor. Its card and pill are Augments.
+        WindowContainer(
+            id = ContainerIds.PREVIEW,
+            form = Form.Volumetric,
+            defaultSize = WindowContainerSize(PreviewConfig.VOLUME_W_M, PreviewConfig.VOLUME_H_M, PreviewConfig.VOLUME_D_M, LengthUnit.Meters),
+            resizeType = ContainerResizeType.ContentSize,
+            enableMaterialBackground = false,
+            volumeAlignment = VolumeAlignment.Gravity,
+            defaultVolumeBasePanelType = VolumeBasePanelType.Default,
+            placement = { beside(container.debugHooks.previewSpot) },
+            worldScale = WorldScale.Fixed,
+        ) {
+            AppRoot(container) {
+                val converter = LocalPhysicalLengthConverter.current
+                val width = converter.lengthToDp(PreviewConfig.VOLUME_W_M, LengthUnit.Meters)
+                val height = converter.lengthToDp(PreviewConfig.VOLUME_H_M, LengthUnit.Meters)
+                val depth = converter.lengthToDp(PreviewConfig.VOLUME_D_M, LengthUnit.Meters)
+                PreviewVolume(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = width,
+                            maxWidth = width,
+                            minHeight = height,
+                            maxHeight = height,
+                            minDepth = depth,
+                            maxDepth = depth,
+                        )
+                )
+            }
+        }
+
         // The landmarks Stage (D37): a trip's landmarks in the room. LandmarkDirector opens it in the Mixed style while the
         // Trips window shows a trip whose destination has some, which puts the app in Full Space.
         Stage(id = ContainerIds.LANDMARKS) {
@@ -163,14 +202,17 @@ fun mainApp(scope: SpatialAppScope) =
         container.debugHooks.declareContainers(this)
     }
 
-/** A container's spot next to SearchWindow ([WindowSpot]); the system's default when SearchWindow isn't there. */
+/**
+ * A window's spot next to the globe ([WindowSpot], D41); the system's default when the globe isn't there. The controls
+ * column sits inside the globe's volume, in front of the sphere (GlobeLayout), so a window beside the volume clears it.
+ */
 private fun PlacementContext.beside(spot: WindowSpot): Placement {
-    val search = containers.firstOrNull { it.id == ContainerIds.SEARCH } ?: return Placement.none()
+    val globe = containers.firstOrNull { it.id == ContainerIds.GLOBE } ?: return Placement.none()
     return when (spot) {
-        WindowSpot.LEFT -> Placement.left(search)
-        WindowSpot.RIGHT -> Placement.right(search)
-        WindowSpot.ABOVE -> Placement.top(search)
-        WindowSpot.BELOW -> Placement.bottom(search)
+        WindowSpot.LEFT -> Placement.left(globe)
+        WindowSpot.RIGHT -> Placement.right(globe)
+        WindowSpot.ABOVE -> Placement.top(globe)
+        WindowSpot.BELOW -> Placement.bottom(globe)
         WindowSpot.DEFAULT -> Placement.none()
     }
 }

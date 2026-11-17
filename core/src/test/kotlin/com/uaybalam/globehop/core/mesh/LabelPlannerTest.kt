@@ -3,7 +3,6 @@ package com.uaybalam.globehop.core.mesh
 import com.uaybalam.globehop.core.TestData
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
-import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import org.junit.Assert.assertEquals
@@ -90,115 +89,136 @@ class LabelPlannerTest {
         assertEquals(route.center dot GlobeMath.unit(arc.midpoint), fare.center dot GlobeMath.unit(arc.midpoint), 1e-9)
     }
 
-    // Caps (Phase 4): IATA labels around busy foci, and across the date line.
-    private val capFoci = listOf("JFK", "LHR", "HND", "NAN").map { TestData.airport(it).latLon }
-
-    private fun iata(level: Int, focus: LatLon, exclude: Set<String> = emptySet()) =
-        LabelPlanner.iataRequests(TestData.index, level, focus, exclude) { IATA_EM }
-
-    private fun capPlans(): List<Pair<String, LabelPlan>> =
-        (1..3).flatMap { level ->
-            capFoci.map { focus ->
-                val from = request(LabelKind.FROM, "JFK")
-                val to = request(LabelKind.TO, "LGA")
-                val drawn = VisibleSet.shownOnCap(TestData.index, level, focus).map { it.iata }
-                val plan =
-                    LabelPlanner.planCap(
-                        level,
-                        focus,
-                        from.takeIf { "JFK" in drawn },
-                        to.takeIf { "LGA" in drawn },
-                        iata(level, focus, setOf("JFK", "LGA")),
-                        geometry,
-                    )
-                "L$level at $focus" to plan
-            }
-        }
+    // The landmark preview's ring (D43): its chip north of the ring, clear of the pins' labels.
+    @Test
+    fun theRingsChipSitsJustNorthOfTheRing() {
+        val sea = TestData.airport("SEA").latLon
+        val chip = LabelPlanner.planL0(null, null, geometry, ring = request(LabelKind.RING, "SEA")).single()
+        val n = GlobeMath.unit(sea)
+        val radii = RingMeshBuilder.radii(0, geometry)
+        assertEquals(LabelKind.RING, chip.request.kind)
+        // In the tangent plane at the ring's height, its bottom edge LABEL_GAP_M north of the halo.
+        assertEquals(geometry.r0M + radii.lift, chip.center dot n, 1e-9)
+        val ring = n * (geometry.r0M + radii.lift)
+        assertEquals(radii.halo + 0.002, ((chip.center - ring) dot chip.up) - chip.heightM / 2, 1e-9)
+    }
 
     @Test
-    fun capsAskForTheirLabelTiersOnly() {
+    fun theRingsChipMovesUpOffTheFromLabel() {
+        val ring = request(LabelKind.RING, "BUR", widthEm = 12.0)
+        val alone = LabelPlanner.planL0(null, null, geometry, ring = ring).single()
+        val (from, chip) = LabelPlanner.planL0(request(LabelKind.FROM, "LAX"), null, geometry, ring = ring)
+        // Burbank is about 1.3 mm north of LAX at L0, so its chip would cover the From label where it starts.
+        assertTrue(LabelPlanner.conflicts(from, alone, 0.002))
+        assertFalse(LabelPlanner.conflicts(from, chip, 0.002))
+        assertEquals(LabelKind.RING, chip.request.kind)
+    }
+
+    // D42: each level's IATA labels cover the whole sphere, laid out once; MarkerFade decides which show.
+
+    /** Every code three ems wide: about the widest three letters (Inter Bold), the worst case for collisions. */
+    private fun requests(level: Int, exclude: Set<String> = emptySet()) = LabelPlanner.globeRequests(TestData.index, level, exclude) { 3.0 }
+
+    private val plans: Map<Int, LabelPlan> by lazy { (1..3).associateWith { LabelPlanner.planGlobe(it, requests(it), geometry = geometry) } }
+
+    @Test
+    fun levelsAskForTheirLabelTiersOnly() {
+        assertTrue(requests(0).isEmpty())
         for (level in 1..3) {
-            val requests = iata(level, TestData.airport("JFK").latLon, exclude = setOf("JFK"))
-            assertTrue(requests.isNotEmpty())
-            assertTrue(requests.none { it.key == "JFK" })
-            for (request in requests) {
-                assertEquals(LabelKind.IATA, request.kind)
-                assertEquals(TestData.airport(request.key).latLon, request.at)
-                assertTrue(request.tier <= LevelSpecs[level].maxLabelTier)
-            }
+            val maxTier = LevelSpecs[level].maxLabelTier
+            val asked = requests(level)
+            assertEquals("L$level", TestData.index.airports.count { it.tier.number <= maxTier }, asked.size)
+            assertTrue("L$level", asked.all { it.kind == LabelKind.IATA && it.tier <= maxTier })
         }
+        assertFalse(requests(1, setOf("JFK")).any { it.key == "JFK" })
+        // A code the atlas can't draw isn't asked for.
+        assertTrue(LabelPlanner.globeRequests(TestData.index, 1, emptySet()) { null }.isEmpty())
     }
 
     @Test
-    fun capsKeepAtMost40IataLabels() {
-        for (level in 1..3) {
-            for (focus in capFoci) {
-                val requests = iata(level, focus)
-                val plan = LabelPlanner.planCap(level, focus, null, null, requests, geometry)
-                assertTrue("L$level at $focus", plan.iataCount <= 40)
-                assertEquals("L$level at $focus", requests.size, plan.iataCount + plan.dropped)
-            }
-        }
-    }
-
-    @Test
-    fun largerAirportsAreLabeledFirst() {
-        for (iata in listOf("LHR", "KEF")) {
-            val at = TestData.airport(iata).latLon
-            val tiers = LabelPlanner.planCap(2, at, null, null, iata(2, at), geometry).labels.map { it.request.tier }
-            assertEquals(iata, tiers.sorted(), tiers)
-        }
-        // Around London large airports fill all 40 places; around Reykjavik medium ones get labels too.
-        val lhr = TestData.airport("LHR").latLon
-        assertEquals(setOf(1), LabelPlanner.planCap(2, lhr, null, null, iata(2, lhr), geometry).labels.map { it.request.tier }.toSet())
-        val kef = TestData.airport("KEF").latLon
-        assertEquals(setOf(1, 2), LabelPlanner.planCap(2, kef, null, null, iata(2, kef), geometry).labels.map { it.request.tier }.toSet())
-    }
-
-    @Test
-    fun capLabelsNeverOverlap() {
-        for ((what, plan) in capPlans()) {
+    fun globeLabelsNeverOverlap() {
+        for ((level, plan) in plans) {
             val labels = plan.labels
             for (i in labels.indices) {
                 for (j in i + 1 until labels.size) {
-                    // From and To follow the L0 rule (the To label moves up at most 3 times).
-                    if (labels[i].request.kind != LabelKind.IATA && labels[j].request.kind != LabelKind.IATA) continue
-                    val clear = LabelPlanner.rect(labels[i]).clearOf(LabelPlanner.rect(labels[j]), 0.002 - 1e-9)
-                    assertTrue("$what: ${labels[i].request.key} and ${labels[j].request.key}", clear)
+                    assertFalse("L$level ${labels[i].request.key} / ${labels[j].request.key}", LabelPlanner.conflicts(labels[i], labels[j], 0.002 - 1e-9))
                 }
             }
         }
     }
 
     @Test
-    fun capLabelsStayInsideTheLabelBox() {
-        for ((what, plan) in capPlans()) {
-            for (label in plan.labels) assertTrue("$what: ${label.request.key}", LabelPlanner.rect(label).within(0.32 + 1e-9))
+    fun everyRequestIsKeptOrDropped() {
+        for ((level, plan) in plans) {
+            assertEquals("L$level", requests(level).size, plan.iataCount + plan.dropped)
+            assertTrue("L$level keeps ${plan.iataCount}", plan.iataCount > 0)
+        }
+        // Larger globes fit more labels: Area and Close-up keep more than Region.
+        assertTrue(plans.getValue(2).iataCount > plans.getValue(1).iataCount)
+        assertTrue(plans.getValue(3).iataCount >= plans.getValue(2).iataCount)
+    }
+
+    @Test
+    fun iataLabelsSitRightOfTheirDotsOnTheLevelsSphere() {
+        for ((level, plan) in plans) {
+            val radius = LevelSpecs[level].surfaceRadiusM(geometry) + 0.002
+            for (label in plan.labels.take(50)) {
+                val n = GlobeMath.unit(label.request.at)
+                val (east, north) = LabelPlanner.tangentBasis(label.request.at)
+                val expected = n * radius + east * (0.005 + label.widthM / 2)
+                assertEquals("L$level ${label.request.key}", 0.0, (label.center - expected).length(), 1e-9)
+                assertEquals(1.0, label.right dot east, 1e-12)
+                assertEquals(1.0, label.up dot north, 1e-12)
+            }
         }
     }
 
     @Test
-    fun fromAndToAreKeptWhen40IataLabelsCompete() {
-        val jfk = TestData.airport("JFK").latLon
-        val requests = iata(1, jfk, setOf("JFK", "LGA"))
-        assertTrue(requests.size > 40)
-        val plan = LabelPlanner.planCap(1, jfk, request(LabelKind.FROM, "JFK"), request(LabelKind.TO, "LGA"), requests, geometry)
-        assertEquals(listOf(LabelKind.FROM, LabelKind.TO), plan.labels.take(2).map { it.request.kind })
-        assertTrue(plan.dropped > 0)
+    fun largerAirportsAreLabeledFirst() {
+        // At Area, every large airport whose label collides with a medium one's keeps its label.
+        val plan = plans.getValue(2)
+        val keptLarge = plan.labels.filter { it.request.tier == 1 }.map { it.request.key }.toSet()
+        val all = LabelPlanner.planGlobe(2, requests(2).filter { it.tier == 1 }, geometry = geometry)
+        assertEquals(all.labels.map { it.request.key }.toSet(), keptLarge)
     }
 
     @Test
-    fun aFromLabelAtTheLensEdgeIsShiftedInside() {
-        val jfk = TestData.airport("JFK").latLon
-        val orientation = GlobeMath.orientation(jfk)
-        val edge = VisibleSet.shownOnCap(TestData.index, 1, jfk).minBy { orientation.rotate(GlobeMath.unit(it.latLon)).z }
-        val from = LabelRequest("from", LabelKind.FROM, 12.0, edge.latLon)
-        val label = LabelPlanner.planCap(1, jfk, from, null, emptyList(), geometry, labelScale = 1.5).labels.single()
-        assertTrue(LabelPlanner.rect(label).within(0.32 + 1e-9))
+    fun theLayoutIsDeterministic() {
+        val again = LabelPlanner.planGlobe(1, requests(1).shuffled(java.util.Random(7)), geometry = geometry)
+        assertEquals(plans.getValue(1).labels.map { it.request.key }, again.labels.map { it.request.key })
     }
 
-    private companion object {
-        /** About the width of a three-letter code in the atlas's bold sans-serif. */
-        const val IATA_EM = 2.0
+    @Test
+    fun iataLabelsKeepOffTheTripsLabelsPinsAndRing() {
+        val from = request(LabelKind.FROM, "LAX")
+        val to = request(LabelKind.TO, "JFK")
+        val ring = request(LabelKind.RING, "BUR", widthEm = 12.0)
+        for (level in 1..3) {
+            val trip = LabelPlanner.planTrip(level, from, to, geometry, ring = ring)
+            val exclude = setOf("LAX", "JFK", "BUR")
+            val plan = LabelPlanner.planGlobe(level, requests(level, exclude), trip, listOf(from, to), ring, geometry)
+            val radii = RingMeshBuilder.radii(level, geometry)
+            val radius = LevelSpecs[level].surfaceRadiusM(geometry)
+            val burbank = GlobeMath.unit(ring.at)
+            val (east, north) = LabelPlanner.tangentBasis(ring.at)
+            val ringSquare = PlacedLabel(ring, burbank * (radius + radii.lift), east, north, 2 * radii.outer, 2 * radii.outer)
+            for (label in plan.labels) {
+                assertFalse("L$level ${label.request.key}", label.request.key in exclude)
+                for (placed in trip + ringSquare) {
+                    assertFalse("L$level ${label.request.key} on ${placed.request.key}", LabelPlanner.conflicts(placed, label, 0.002 - 1e-9))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun tripLabelsSitOnEachLevelsSphere() {
+        for (level in 0..3) {
+            val (from) = LabelPlanner.planTrip(level, request(LabelKind.FROM, "SEA"), null, geometry)
+            val n = GlobeMath.unit(TestData.airport("SEA").latLon)
+            val top = LevelSpecs[level].surfaceRadiusM(geometry) + 0.014 + 2 * 0.0042
+            assertEquals("L$level", top, from.center dot n, 1e-9)
+        }
+        assertEquals(LabelPlanner.planL0(request(LabelKind.FROM, "SEA"), null, geometry), LabelPlanner.planTrip(0, request(LabelKind.FROM, "SEA"), null, geometry))
     }
 }

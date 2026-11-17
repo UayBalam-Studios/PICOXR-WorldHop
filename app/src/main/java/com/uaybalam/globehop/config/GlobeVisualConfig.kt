@@ -12,6 +12,15 @@ object GlobeVisualConfig {
     const val ROUTE_ARC = 0xFFFFFFFF.toInt()
     const val ROUTE_ARC_ALPHA = 0.85f
 
+    // The landmark preview's stand (D43): board 22's glass base, a faint white disc
+    const val PREVIEW_STAND = 0xFFFFFFFF.toInt()
+    const val PREVIEW_STAND_OPACITY = 0.18f
+
+    // The ring around the previewed airport on the globe (D43, board 22): a white ring in a translucent gold halo
+    const val RING = 0xFFFFFFFF.toInt()
+    const val RING_HALO = 0xFFF2B33D.toInt()
+    const val RING_HALO_OPACITY = 0.45f
+
     // PlaceholderBasemap (FR-18)
     const val HEMISPHERE_PX = 2048
     const val PLACEHOLDER_OCEAN = 0xFF0E3B5A.toInt()

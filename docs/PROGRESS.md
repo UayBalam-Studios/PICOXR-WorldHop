@@ -2707,3 +2707,344 @@ They approved the plan. One change from the design pass: an app-drawn drag inste
 - [ ] **Add a stop:** type a stop in the sheet with the system keyboard and add it; pick a place from the list.
 - [ ] **Plan again** on an edited plan asks for a second tap; a single tap does nothing after 3 s.
 - [ ] **If the drag doesn't hold on the headset** (the pointer stream breaks mid-drag, or long presses don't arrive), say so: the fallback is Android's drag-and-drop for the gesture only, with the OS's lifted card.
+
+## V2 round 1: the World Hop icon, and the globe first (2026-11-16)
+
+The human's feedback (2026-11-16): "1. Missing custom app icon 2. Flight search panel is huge and globe is small, I think the proportions should be reversed, so the earth is bigger and the search panel sits below it smaller." The mocks are the "Trip planner V2" page of the GlobeHop Mockups canvas (boards 16–20 in docs/ui). Asked, they chose:
+- **the name:** rename the app to World Hop;
+- **the globe first:** the globe is the window the system opens, with the search dock attached under it, so closing the globe closes the app;
+- **the zoom:** re-space the levels, so each still grows, up to the system's cap;
+- **the scope:** layout only (the results' restyle, the first-flight tour and the landmark shelf are later rounds);
+- **the size:** the board's 36°. The knowledge base puts a window's center 1.75 m away, not the 1.3 m the board assumed, so that's a 1.42 m volume, and Close-up grows the globe 1.64×.
+
+They approved the plan. Changes from it, found on the emulator, are under Findings.
+
+#### D40. The World Hop icon and name (2026-11-16)
+- **The icon** is board 18's, as PICO OS 6's layered icon (knowledge base `spatial-design_foundation_icon_app-icon-and-layered-design.md`). The files keep the template's names and its manifest wiring (`icon.3d.list`, `icon.sdf.list`):
+  - `icon_3d_layer_0.png`: the back, a cobalt radial disc drawn 4 px past the inscribed circle, so no pixel inside it is transparent;
+  - `icon_3d_layer_1.png`: the front, the globe, the gold dotted path and the plane, opaque, as the rules require of a foreground layer. The board's translucent fill and grid are solid colors pre-blended over the back's middle tone;
+  - `icon_3d_sdf_0/1.png`: their distance-field masks, in the template's form (0 at the shape's edge, rising 8 a pixel to 255 at 32 px inside, RGB = alpha);
+  - `ic_spatial_launcher.png`: the flat icon (1424 px, full-bleed), framed as the board's flat variant so the plane stays inside a round mask.
+- The unused adaptive icon (`ic_launcher*`) is gone.
+- **The tool:** `tools/app_icon/` (SVGs and `build_app_icon.py`: headless Chrome draws each SVG on black and on white, the alpha comes from the difference, and Pillow composes the files) with `--self-test`.
+- **The name:** "World Hop" in `app_name`, the 13 other visible strings and the clipboard label. Internal names stay GlobeHop: the package, classes, the log tag, prefs, files, themes, the docs' project name and the Wikivoyage User-Agent.
+
+#### D41. The globe is the launch window, with the search dock under it (2026-11-16)
+- **The launch window.**
+  - The manifest's launcher is the globe: id `globe`, Volumetric, `1.42x1.42x1.42` meters, ContentSize, fixed world scale, gravity alignment, the default base panel, no glass.
+  - `MainApp` hosts `GlobeRoot` there: GlobeVolume plus its Augments. The volume follows each zoom level through `windowConstraints`, capped at 2,700 dp (`globe_volume_clamped`).
+  - SearchWindow, its `search` id and Show globe are gone.
+  - `launch_window_shown` comes from the globe, and `globe_opened` and `globe_ready` count from the container's creation.
+- **Closing the globe** (`closeWindowContainer(GLOBE)`, no tag) closes the fares, Trips and Settings windows; the landmarks Stage follows the Trips window. The session goes back to the Globe level and 1.42 m, so a relaunch in the same process opens as the manifest says.
+- **Where things sit** (`:core`'s `GlobeLayout`): the dock, the panels above it and the controls column share a plane 10 cm in front of the sphere's nearest point.
+  - The dock's top sits 1.5° below the sphere's silhouette as seen from 1.75 m, and the column's right edge 1.5° left of it. Neither goes past 30° from straight ahead.
+  - At Close-up the globe is wider than 30°, so they cross in front of its edge instead of riding the grown volume out of view.
+  - The app turns the points into each Augment's anchor, normalized to the volume's current size.
+- **The search dock** (board 19, `SearchDock`) is an Augment under the globe, 656 × 96 dp at `DOCK_SCALE` 1.3, focusable:
+  - From and To are SpatialUI TextFields under a caption ("From" with the code in DM Mono), with the round Swap between them;
+  - the Dates button reads "Round trip · 2 adults" over "Feb 3 – Feb 14", "Dec 9" or "Add dates";
+  - Search is cobalt when ready, with ↗ when fares are off;
+  - the active field has the accent globe in its caption;
+  - while the date panel is open, the dock and the column are disabled.
+- **Above the dock** (`DockPanels`) one Augment shows, in this order:
+  1. the browser card (Copy link; it was a dialog);
+  2. the date panel (board 20: Round trip | One way, the month, Adults 1–9, Cancel and Done);
+  3. "Which airport?";
+  4. the matching airports;
+  5. the recent searches, while a field is focused and empty;
+  6. the hint pill: the status sentence with a warning or a check, the globe's "No airports here" or "Link copied".
+  
+  It isn't focusable, so a field keeps the keyboard.
+- **The controls column** (board 16, `GlobeControls`) is an Augment left of the globe: zoom in, the level's name, zoom out, Reset, then Trips with its count and Settings. The Pick From/To segment is gone: tapping a field makes it the active one.
+- **The windows:** results (fares) and Trips open right of the globe and still close each other; Settings opens left of it.
+- **The zoom.**
+  - `VOLUME_M` is 1.42: Globe is a 1.14 m globe, 37.9° across at 1.75 m.
+  - The caps are re-spaced to radii of 0.33/0.39/0.46 in volumes of 0.78/0.92/1.04 (reference meters). On the device that's 0.67/0.79/0.93 m in 1.58/1.87/2.11 m, so Close-up is 1.64× Globe.
+  - Area's volume has room for its edge labels.
+  - θ_k and the latitude limits don't change, and everything else keeps scaling with `VOLUME_M`: the pick radius is 4.1 cm in the world, 455 km on the ground at Globe and 386/327/277 km at the caps.
+- **EVT:** `recents_shown field count`, `hint kind`, `globe_volume_clamped dp max_dp`; `trips_window`/`fares_window … reason=globe`.
+- **DBG:**
+  - `recents from|to` focuses an empty field, and `recent menu` is gone.
+  - `show_globe`, `open_globe`, `globe_spot` and `base_panel` are gone, and `close_globe` stays.
+  - `settings_spot` defaults to LEFT.
+
+#### Findings on the emulator
+- **Where the globe opens.** The globe's solved pose, (−0.81, 0.12, −0.93), against the head at (−0.81, 0.18, 0.82) puts its center 1.75 m straight ahead, as the knowledge base says. The fares window opens at (0.11, 0.12, −0.02) turned 44°, Trips at (0.29, 0.12, 0.28), and Settings at (−1.76, 0.12, 0.03) turned −46° (`02_placement.txt`, `03_placement.txt`).
+- **An Augment of the fixed-scale volume draws at the volume's 0.8 mm a dp.** At 1.0 the dock was 0.52 m wide (`probe_container id=dock … w_m=0.52`), 0.65 of the globe's width against board 16's 0.85; 1.3 brings it there.
+- **Typing works in the dock's Augment.** `field_focus to` then `input text can` gave `suggestions field=TO query=can`, and the system keyboard's container (`com.bytedance.pico.inputmethod`) opened in front of the user, though `mCurrentFocus` names the launch Activity's window.
+- **Lists are Augments, not SpatialPopups:** a popup is cut to about its window's height (CLAUDE.md), which in the 96 dp dock is one row.
+- **The plane moved from 3 cm to 10 cm in front of the sphere:** at 3 cm the route's "LAX → HND · 5,476 mi" label drew over the recent searches.
+- **TextField, not SearchField:** SearchField always keeps room for a leading icon, which left "Los A". At `bodyLarge` the TextField's own end room still cut "Los Angele", so the value is `bodyMedium`.
+- **A capture during a growth caught Close-up's globe as a ring,** its front missing. Captures 12 s after the level change show the whole globe at Area and Close-up (`10_area.png`, `15_closeup.png`), so it was the growth in progress, not clipping. The container's size had grown in all three axes (`updateSize … depth 5274`).
+- **Area's volume is 0.92, not the plan's 0.90:** BoundsTest's `capLabelsInside` found Area's edge labels reaching 0.436 m against a 0.43 m half-volume.
+- **Landmarks:** with the globe straight ahead, the first slots, (±0.9, −3.0), stand beside its silhouette, partly behind it: HND's Skytree showed left of the globe and SEA's Space Needle right of it (`17_trips_landmarks.png`, `18_landmarks_sea.png`). The editor's preview box is now the globe.
+
+### Evidence
+- **`docs/evidence/v2-icon/`:** `01_launcher.png`, the PICO app library with World Hop's icon and name; `02_icon_closeup.png`.
+- **`docs/evidence/v2-layout/`:**
+  - `01_launch.png` and `01_events.txt`: the first globe-first launch, the dock at scale 1.0;
+  - `02_placement.txt` and `03_placement.txt`: the solved poses, and the head pose;
+  - `03_steps.txt`, `03_events.txt` and `03_meminfo.txt`: the final run, with TOTAL PSS 278,120 KB after it. The run covered typing, the recent searches, the date panel, Close-up and back, fake fares, Trips with HND's landmarks, SEA's landmarks, `close_globe` with Trips, Settings and the Stage open, a relaunch in the same process (no second `launch_window_shown`), sleep and wake;
+  - `10_area.png`, then `11_launch.png` to `20_dock_fields.png`: Area, the launch, the suggestions, the recent searches, the date panel, Close-up, the fares hint, the landmarks, the relaunch and the dock's fields.
+- **The human's emulator data** was backed up first and restored after; it matched byte for byte. Fares and destinations were fake: no SerpApi, Claude or PromptLayer request.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test :app:compileReleaseKotlin :app:lintDebug` passed. There are 444 `:core` tests: 6 new (`GlobeLayoutTest`, the device volume cap in `LevelSpecTest`) and new expected values in `LevelSpecTest`, `ZoomGeometryTest`, `CapMeshBuilderTest`, `CapDragTest`, `PickResolverTest` and `LabelPlannerTest`. There are 29 app tests, 4 of them new (`DockDatesTest`).
+  - Lint has 0 errors. The UnusedResources warnings are the template's leftovers; the old bar's resources are deleted.
+  - The verifier reports only D34's R1b.
+  - `build_app_icon.py --self-test` and the landmark editor's `--self-test` pass.
+
+### Human checklist
+- [ ] **The icon on the headset:** the library shows World Hop's icon, and its layers lift apart on hover.
+- [ ] **The proportions:** the globe straight ahead at about 36°, the dock under it, the column on its left; say whether the dock's 1.3× (`DOCK_SCALE`) reads right.
+- [ ] **The dock with real pinches:** a field takes the system keyboard; the recent searches show above an empty field; suggestions show while typing; the date panel's trip type, Adults and Done.
+- [ ] **Zooming to Close-up:** comfort as the globe grows to 1.87 m across and its near side comes about 0.37 m closer, whether the dock and the column stay comfortable, and the side windows (the globe reaches about 0.22 m into them).
+- [ ] **The windows:** results and Trips open right of the globe, Settings left.
+- [ ] **Landmarks:** whether the front slots, partly behind the globe now, should move out to the sides (that would change the manifest's positions).
+- [ ] **Closing the globe** closes the app's windows; relaunching opens the globe at the Globe level.
+
+## V2 round 2: the landmark shelf beside the globe (2026-11-17)
+
+The human's request (2026-11-16): "start planning out the implementation of the landmark shelf beside the globe", from the GlobeHop Mockups canvas's "Trip planner V2" page (boards 21–24 in docs/ui). Asked, they chose:
+- **the start screen:** the shelf opens at launch, as board 21 draws it;
+- **Place in my room:** hidden for now;
+- **the facts:** Claude drafts the fact and place lines, and the human reviews them before anything is committed (`docs/evidence/v2-landmarks/01_facts.md`).
+
+They approved the plan. Another session had written its marker-fade plan (D42) into the shared plan file, so this round is D43; that session was stopped before it changed any code, and the ring went in without it.
+
+#### D43. A landmark shelf beside the globe, a landmark in 3D, and Set as destination (2026-11-17)
+- **The data** is a sidecar, `landmarks/shelf.json`: 22 cities, in the board's order, with their places, regions and airports (a label for each of a big city's airports), and a fact for each of the 56 landmarks. `landmarks.json` and D37's room landmarks don't change.
+  - `:core`'s `ShelfCodec` holds the rules: every destination in exactly one city, and each city airport with exactly the city's landmarks. The landmark editor checks the same rules on every save, and its `add` joins a city or creates one.
+  - A broken `shelf.json` turns off only the shelf.
+- **The pictures** are drawn from the models by the editor's new `thumbs` command (headless Chrome, three.js). Each is stamped with its model's SHA-256, so the self-test catches a picture that's stale or that no model uses. The 56 add 1.4 MB.
+- **The shelf** (board 21) is a 480 × 720 dp window right of the globe. It has:
+  - the header and search;
+  - the region chips;
+  - a 3-column grid of city cards, with the lead landmark's picture, the name, "Los Angeles · LAX +4" and a badge for the city's other landmarks.
+
+  The column has a Landmarks button, and Trips and Settings now show when their windows are open, as toggles. At launch the shelf opens once the landmark files load, unless something already holds the right side.
+- **The right side.** The fares, Trips, the shelf and the preview now share the globe's right through one small state machine (`platform/RightSpots`), since four windows swapping quickly race with plain flags:
+  - an open closes the others with the opener's reason;
+  - a close sent while a window is opening waits until it shows;
+  - an open sent while it closes waits until it's gone.
+- **The preview** (boards 22–23) replaces the shelf with a 0.48 × 0.54 × 0.48 m volume:
+  - the landmark on a faint glass stand, fitted from its own bounds by `:core`'s `PreviewFit` and turned by a drag;
+  - the pill "Pinch and drag to turn it";
+  - a card under it: Back, the name, the place, the airport, the fact, "More in Los Angeles", "Fly into" and Set as destination.
+
+  Opening it flies the globe to the city's airport, and Back reopens the shelf where it was.
+- **Set as destination** (board 24) makes the airport the trip's To. From becomes the active field by itself, so the next pinch on the globe fills it, and the button turns into "Your destination".
+- **The hints** are statuses, not timed messages:
+  - "Pick a landmark on the right, or pinch an airport on the globe" while the trip is empty and the shelf shows;
+  - "Seattle is your destination. Now pick where you're flying from." for any trip with a To and no From.
+- **The ring** (board 22): a white ring in a translucent gold halo around the previewed airport, at every level, with a chip, "Seattle · SEA" or "Los Angeles · 5 airports". There's no ring on the trip's From or To, whose pins mark them, and at caps the airport labels keep clear of it.
+- **Not as drawn** (docs/ui/README, V2 round 2):
+  - no highlight from a look, since PICO OS keeps gaze hover from apps;
+  - fills instead of outlines;
+  - the chip in the globe labels' style;
+  - the app's own glass stand;
+  - no Place in my room.
+
+#### Findings on the emulator
+- **Step 0's probes** (`00_probe_*`):
+  - A Volumetric container beside the globe works. Its Augments draw at the volume's 0.8 mm a dp, so the preview's card is drawn at 1.3× like the dock: 440 dp is 0.46 m.
+  - The Space Needle measured 48.8 × 184.4 × 48.8 model units with its base at its origin, which `PreviewFitTest` keeps.
+  - The planar fallback (a SpatialView in a 480 × 720 window) gave only a 0.35 × 0.34 m box, so the volume stayed.
+- **A reopen 100 ms after a close was lost:** the window ended closed. RightSpots therefore holds an open sent while a window closes until the system reports it gone. Quick shelf open/close/open and shelf ↔ preview swaps then left exactly one window.
+- **Placement.none places a window relative to the container that opened it:** with `preview_spot default`, the preview opened from the shelf landed by the shelf, off camera. The captures use DBG `volume 0.25` with `shelf_spot above` and `preview_spot above`.
+- **Models load in 1–6 s** at the emulator's 2–3 FPS (the Mac's screen was locked; `PxrMetric: FPS=2/60`). Switching back to a kept landmark took 1 ms (`preview_ready … cached=true`).
+- **Memory:**
+  - TOTAL PSS was 269,470 KB with the shelf open, and 350,442 KB right after ten previews opened and closed.
+  - The jump was mostly Ashmem (+36.5 MB) and Dalvik garbage. A few minutes later it was back to 293,929 KB, under PERF-08's 297.7 MB: the SDK frees a closed model's resources late at 2–3 FPS.
+  - About 25 MB of native and SDK memory stays above the shelf-only baseline. The SDK's image pools held only the globe texture and the label atlases (`18_meminfo_*.txt`).
+- **The ring's cap builds** took 5 s at 2–3 FPS (`cap_build … markers_ms=5042`): each SDK resource call waits for a frame, and the ring adds two meshes. They can't be timed on the emulator with the screen locked.
+- **APK:** 114.3 MB (1.4 MB of pictures).
+
+#### Done
+- **`:core`:**
+  - `landmarks/`: ShelfCodec, ShelfCatalog (ShelfCity, CityAirport, ShelfRegion), LandmarkShelf (ShelfCard), PreviewSelection, PreviewFit (ModelBox) and GlobeRing;
+  - `mesh/RingMeshBuilder` (RingRadii, RingStand) and `LabelKind.RING` in LabelPlanner;
+  - `config/ShelfConfig` and `PreviewConfig`, and GlobeConfig's RING_*;
+  - `FocusReason.LANDMARK` and `SelectSource.LANDMARK`.
+- **`:app`:**
+  - `platform/RightSpots`; `domain/ShelfSession`; `data/landmarks/LandmarkThumbnails`;
+  - `ui/windows/shelf/ShelfWindow`; `ui/volumes/preview/` (PreviewVolume, PreviewViewModel);
+  - `ecs/PreviewProp` and `ecs/RingAssembler`;
+  - ToolToggle and SmallBadge in `ui/common/ToolIcon`;
+  - the statuses `ShelfPrompt` and `DestinationSet`;
+  - three icons (`ic_gh_landmark`, `ic_gh_pin`, `ic_gh_turn`).
+- **The editor:**
+  - the shelf rules, `add --city --place --region --label --fact`, `find` with the city;
+  - the `thumbs` command (`web/thumbs.html`, `thumbs.js`);
+  - the README and the Cowork skill, which now drafts the city and the fact and runs `thumbs` after `add`.
+- **Tests:**
+  - `:core`: ShelfCodecTest, LandmarkShelfTest, PreviewFitTest, PreviewSelectionTest, RingMeshBuilderTest and GlobeRingTest; ring cases in LabelPlannerTest and BoundsTest; a landmark case in TripReducerTest;
+  - the app: RightSpotsTest and SearchStatusTest, and `theShippedShelf` in BundledLandmarksTest;
+  - the editor: ShelfRulesTest, ShelfFormatTest, SyncShelfTest, ShelfWorkspaceTest and ThumbTest.
+
+### Evidence (`docs/evidence/v2-landmarks/`)
+- `00_probe_*`: step 0's probes (the volume, its spots and a turn; the planar fallback) and their events.
+- `01_facts.md`: the drafted facts and places for review, the doubtful ones marked ⚠.
+- `03_thumbs.png`: the 56 pictures on one sheet.
+- **The shelf:** `05_shelf.png` (and `05_shelf_events.txt`), `06_shelf_europe.png` (it lagged and shows All), `07_shelf_search.png` ("alcala" finds Puerta de Alcalá), `09_shelf_scrolled.png` (scrolled to card 10), `12_shelf_back_asia.png` (Back restored Asia).
+- **The preview:** `08_preview_sea.png` (the Space Needle), `10_preview_la.png` (Griffith Observatory with More in and Fly into), `11_preview_la_bur.png` (BUR chosen, the model turned 90°), and `10_preview_events.txt`.
+- **The destination:** `13_shelf_prompt.png` (board 21's hint with the trip empty), `14_destination_sea.png` ("Your destination" and board 24's hint), and `14_destination_events.txt`.
+- **The ring:** `15_ring_lax.png` (around LAX, "Los Angeles · 5 airports", beside the TO · SEA pin), `16_ring_bur_closeup.png` (at Close-up around BUR, the airport labels clear of it), and `17_ring_events.txt`.
+- **Memory and errors:** `18_meminfo_shelf.txt`, `18_meminfo_previews.txt` and `18_meminfo_settled.txt`; `99_errors.txt` (system lines and activity-timeout dumps, as in earlier rounds; no exception from the app).
+- **Also checked:**
+  - Search with fake fares closes the shelf (`reason=search`), and Trips closes it (`reason=trips`), with D37's Tokyo landmarks still opening the room Stage.
+  - `close_globe` with the preview open closes it (`reason=globe`), and a relaunch opens the shelf again (`reason=launch`).
+  - The column clears the dock at Close-up.
+- **The human's emulator data** was backed up first and restored after; it matched byte for byte. Fares and destinations were fake: no SerpApi, Claude or PromptLayer request.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test :app:compileReleaseKotlin :app:lintDebug` passed: 475 `:core` tests (31 new) and 39 app tests (10 new).
+  - Lint has 0 errors; its 43 warnings were there before (the template's leftovers and dependency versions). It caught a `remember` that returned Unit in the shelf's first draft.
+  - The verifier reports only D34's R1b.
+  - The landmark editor's `--self-test` passes its 46 tests and checks the committed manifest, shelf and pictures.
+
+### Human checklist
+- [ ] **Review the drafted facts and places** in `docs/evidence/v2-landmarks/01_facts.md` before the commit, above all Tijuana Arch's (⚠: built for the year 2000?). Merdeka 118, Qutub Minar, the Colorado State Capitol and the Bund have notes.
+- [ ] **The shelf at launch on the headset:** it opens right of the globe; the pictures read at that size; pinching a card opens its landmark.
+- [ ] **Turning a model by hand:** a pinch and drag on the model turns it; say whether TURN_DEG_PER_M (360° a meter) feels right.
+- [ ] **The preview's place and size:** the volume right of the globe, and the card's 1.3× (`PREVIEW_AUGMENT_SCALE`).
+- [ ] **The ring:** whether it reads well at Globe and Close-up, and whether the halo hides too many neighbors.
+- [ ] **Memory while browsing:** open a dozen landmarks in a row and see that the headset stays smooth.
+- [ ] **After the merge:** upload the updated Cowork skill (`globehop-add-landmark`) again; the copy in the Claude app is the old one.
+
+## Airport markers that are always there, faded by view (2026-11-17)
+
+The human's request (2026-11-17), with a Region capture marked "Opacity 1", ".5" and "Opacity 0" from the globe's middle out: "I don't like that delay when you rotate the Globe and all of the airport points need to load. Plan out how we could potentially render all of the airports and only show the ones that get into a focused view. Those materials might need a custom shader so we can fade them in." Asked, they chose:
+- dots and labels both;
+- a pinch can pick any airport at least half visible;
+- a gentle edge fade at the Globe level too;
+- the material as a prebuilt Spatial Editor bundle, not an editor-asset Gradle module.
+
+They approved the plan. D43 landed on the branch in the meantime, so they asked for the latest commit to be read first, and this round folds D43's ring and chip in.
+
+#### D42. Every airport drawn at every level, faded by its angle from the focus (2026-11-17)
+- **The cause** (`docs/evidence/marker-fade/00_baseline_*`):
+  - At Region, Area and Close-up, the dots and IATA labels belonged to the detail patch, limited to θ_k around the focus.
+  - Every drag ended in a patch rebuild (`globe_detail_ready … ms=234` at 60 FPS, seconds at 2 FPS).
+  - The baseline turned the globe 48° at Region: North America showed no dots until the turn stopped.
+- **The material.** MarkerFade is a Shader Graph, the only custom shader PICO SDK 6.1.9 loads, and only from a Spatial Editor bundle.
+  - **Its opacity** is atlas alpha × smoothstep(cos θ_out, cos θ_in, dot(normalize(object-space normal), focus_dir)).
+  - **The meshes** carry each airport's direction as every vertex's normal, so a label fades as one with its dot.
+  - **Turning the globe** sets one parameter (`GlobeAssembler.applyFocus`/`applyOrientation`) and rebuilds nothing.
+  - **Shipping:** `app/src/main/assets/globe_markers.bundle` (46 KB), built from `tools/globe_materials/` (its README has the graph and how to pack it again). No Gradle plugin, no new dependency.
+- **The layers.** Each level has a marker root under L0Group, scaled by 1 / the level's growth, so its markers are built in meters on R_k in the globe frame. The root holds:
+  - **the level's `MarkerLayer`:** every airport of its tiers as a sprite quad, then the IATA labels over the whole sphere, in one mesh;
+  - **its `LevelMarkers`:** the pins, the ring and the trip labels.
+
+  Only the shown level's root is enabled.
+  - **When they build:** the Globe level's before `globe_ready`, the others in the background right after. A level's layer rebuilds only when From, To, the ring or the label size changes; the shown level does at once, the others when they next show.
+  - **`CapGroup`** is imagery only, and still refreshes after a drag.
+- **The band** is the same for every level and set on screen: full opacity out to 90% of the visible disc's radius seen from VIEW_DISTANCE_M (1.75 m), gone at the rim (GlobeConfig's `FADE_INNER_DISC`/`FADE_OUTER_DISC`). `MarkerFade.angleForDisc` turns it into each level's angles. The first build set an angle band per level; the human's reports changed that (below).
+
+  | Level | Full to | Gone at the rim | Pickable to (α ≥ 0.5) |
+  | --- | --- | --- | --- |
+  | Globe | 48.2° | 71.1° | 60.3° |
+  | Region | 45.5° | 67.5° | 57.2° |
+  | Area | 42.1° | 63.1° | 53.3° |
+  | Close-up | 38.2° | 57.8° | 48.7° |
+
+  DBG `fade_band "<level> <inner> <outer>"` tunes a level by eye, as disc fractions.
+- **The labels.**
+  - **Placement** (`LabelPlanner.planGlobe`): each level's IATA labels are laid out once over the whole sphere, as the caps placed them. By tier, then fewest same-tier neighbors, then code, a label is kept when it's clear of the kept labels, the trip labels, the pin heads and D43's white ring. There's no label box and no 40-label cap: the fade decides what shows.
+  - **Drawing:** each label is its letters' quads (`GlyphLabelBuilder`) from `MarkerAtlas`'s letter cells. The cells carry the 55% plate's ends and repeat their edges into a gutter, so the letters join into today's label; kerning is dropped.
+  - **Counts at the default size:** Region keeps 278, Area 510 and Close-up 660.
+- **Departures from the PRD** (the PRD file stays unchanged):
+  - FR-10: picking is where α ≥ 0.5, not "facing at L0, on the patch at a cap";
+  - FR-13: every airport of the level's tiers, always, faded, as sprite quads (D-16's hexagons are gone; one mesh per level, not per tier);
+  - FR-14: whole-globe IATA labels, no 40-label cap;
+  - D-17: IATA labels come from the marker atlas's letter cells, and the 1024² label atlas is now four 1024 × 256 trip-label atlases;
+  - PERF-07: the levels draw 18,688 / 11,164 / 14,334 / 15,234 triangles (`globe_level_ready tris`), under 40,000 without the plane, in one draw call per layer instead of one per tier plus the labels.
+
+#### Findings on the emulator
+- **The probe** (DBG `probe_fade`, `docs/evidence/marker-fade/1x_probe_*`) answered all six questions:
+  1. the bundle loads (`params=focus_dir,cos_outer,cos_inner,atlas`);
+  2. it draws on a code-built mesh with the same FLIP_V and colors as UnlitMaterial;
+  3. per-frame `setParameter` moves the band while `frame_probe` turns the globe;
+  4. object-space normals follow L0Group;
+  5. `OpacityControllerComponent` multiplies its opacity (0.3 dims it);
+  6. depth write off with depth test on lets the opaque globe hide the back side, and labels draw over dots.
+- **Two fixes came out of the probe:**
+  - **The material is made global.** The SDK closes a material a ModelComponent stops using, as it does meshes: swapping it out and back crashed ("You can't set material for ModelComponent with a closed ShaderGraphMaterial").
+  - **The load retries.** Right after launch, `AssetBundle.load` on IO hit `UnsatisfiedLinkError` (the native loader wasn't registered yet); a retry 500 ms later on IO works (836–1,076 ms in all, nothing on Main).
+- **The managed editor workflow can't finish on Spatial Editor 6.1.7:**
+  - its headless material capture uses `camera_mode=set_transform`, refused for offscreen captures, and "open the editor window" left the session headless;
+  - its final check needs orthographic captures, which 6.1.7 doesn't have.
+
+  At the human's choice, the material was applied with the editor's MCP tools (validate, preview in the GUI, commit) and packed with `pico-cli editor pack`, so its provenance says `UNMANAGED_EDITOR_PACKAGE`. Also: `get_viewport_screenshot`'s `look_at` uses the screenshot height (720) as the camera height unless `camera_height` is given.
+- **The run** (`20_markers_*`, `2x`–`31` captures):
+  - **Turning:** `frame_probe` at Region brought Europe's dots and labels in as they turned into view.
+  - **No marker rebuilds** on drags, turns or level changes (no `marker_layer_ready` after the prebuild); `globe_detail_ready` still refreshed the imagery.
+  - **Label size:** a change rebuilt only the shown level (`reason=trip`, 984–995 ms at 2–3 FPS).
+  - **Picking at Region:** YUL at 35.6° from the focus opened the pick list (22 candidates), YQB at 37.3° too, and YHZ at 42.8° was unpickable (`result=invisible`).
+  - **`fade off`** shows the whole facing half, cluttered: the reason for the fade.
+- **Timing:**
+  - The run's startup ran at 2–3 FPS (the Mac's screen was locked): `globe_ready ms=6997`, of which the sphere's own resources took 2.8 s. The atlas now draws while the sphere builds, and the final build's crash check, also at 2 FPS, had `globe_ready ms=5968`.
+  - Startup at 60 FPS wasn't measured this round; the probe's 60 FPS run had `globe_ready ms=740` before the layers.
+  - The layers built in 1.0–2.0 s each at 2–3 FPS. The emulator held 62–69 FPS whenever it wasn't throttled.
+- **Memory:** TOTAL PSS was 240,616 KB at the end of the run (Globe level, the shelf open), against D43's 269,470 KB with the shelf open. Each cap no longer draws a 1024² label atlas.
+
+#### Done
+- **`:core`:**
+  - `globe/MarkerFade`;
+  - `VisibleSet.pickable` by α ≥ 0.5 (`drawnOnCap`, `shownOnCap` and `onCap` are gone);
+  - GlobeConfig's `FADE_INNER_DISC`/`FADE_OUTER_DISC`, one band for every level;
+  - `DotMeshBuilder.layer` (sprite quads; `l0` and `cap` are gone);
+  - LabelPlanner's `planTrip`, `planGlobe` and `globeRequests` (`planCap`, `iataRequests` and the label box are gone);
+  - `GlyphLabelBuilder` (GlyphCell, GlyphCells, GlyphPosition) and `MeshData.concat`;
+  - `RingMeshBuilder.stand` in the globe frame;
+  - GlobeConfig's `DOT_SPRITE_FILL` (`CAP_VISIBLE_MARGIN_DEG` is gone) and LabelConfig's `MAX_GLOBE_LABELS` and `TRIP_ATLAS_HEIGHT_PX` (`MAX_LABELS`, `LABEL_BOX_MARGIN_M` and `POLE_BASIS_LAT_DEG` are gone).
+- **`:app`:**
+  - `ecs/FadeMaterial`, `ecs/MarkerAtlas` and `ecs/MarkerLayer` (LayerInputs);
+  - GlobeAssembler's marker roots and fade focus;
+  - LevelDirector's `LevelLayers`, and LevelFade over lists;
+  - CapGroup as imagery only, and LevelMarkers without dots (`DotsAssembler` is gone);
+  - LabelAssembler for trip labels, and pins and the ring in the globe frame;
+  - GlobeViewModel's layers, prebuild, DBG `fade` and `fade_band`;
+  - `noCompress` "bundle".
+- **Debug:** `debug/probes/FadeProbe` (DBG `probe_fade`).
+- **The material:** `tools/globe_materials/` (MarkerFade.usda, the editor project, the sidecars, the README) and `app/src/main/assets/globe_markers.bundle`.
+- **Tests:**
+  - new: MarkerFadeTest and GlyphLabelBuilderTest;
+  - rewritten: DotMeshBuilderTest, the cap parts of LabelPlannerTest and BoundsTest, VisibleSetTest's picking, and RingMeshBuilderTest's stand.
+
+#### The band on screen (the human's reports, 2026-11-17)
+- **The first report:** "The fade out is not working consistently across different Zoom levels. Currently, the medium Zoom behaves the best, out of the three."
+- **The cause:** each band was an angle on its level's sphere. The spheres grow (0.57, 0.67, 0.79 and 0.93 m) while the viewer stays 1.75 m from their center, so the same angle lands at a different spot on screen (`MarkerFadeTest.theOldAngleBandsDriftedOnScreen`):
+  - the Globe level's 55° → 75° started at 95% of the visible disc's radius;
+  - Region's 30° → 45° spanned 69% → 90%;
+  - Area's 20° → 30° spanned 53% → 73.3%;
+  - Close-up's 14° → 21° spanned 42% → 60%.
+- **A wrong turn:** I took "the medium zoom" for Area, the middle of Region, Area and Close-up, and gave every zoom level Area's 53% → 73.3%.
+  - The human answered "the middle zoom now has a smaller visible range".
+  - The emulator log showed they had visited only Globe, Region and Area. So their middle zoom was Region, the band from their sketch.
+- **The red line:** the human then drew the band on a Region and a Close-up capture: "The [fade] should start along that red line and be equivalent on all zoom sizes". The circles sat at about 87% and 92% of the visible disc.
+- **The fix:** one band for every level, as fractions of the visible disc: full to 90%, gone at the rim.
+  - `MarkerFade.angleForDisc` turns it into each level's angles (the table above), with `discAt` as its inverse.
+  - LevelSpec's per-level fade fields and the Globe level's own band are gone.
+  - DBG `fade_band` takes fractions and logs the angles.
+- **Picking follows:** α ≥ 0.5 falls at about 98% of the disc at every level. That's 60.3° from the focus at Globe (was 65.4°), 57.2° at Region (was 38.1°), 53.3° at Area (was 25.5°) and 48.7° at Close-up (was 17.8°).
+- **On the emulator** (all at the focus 33.244, −117.683; the Mac's screen was locked, 2–3 FPS):
+  - `54_before_after.png` puts the first build's bands above the red line's. The first build's are `40`–`43_*_first_band`: the Globe level at 95% → the rim, the others set with DBG `fade_band` and their fractions. The red line's are `50`–`53_*_red_line`.
+  - Before, the markers covered a different share of each globe: almost all of the Globe level's, a small patch at Close-up. After, every level shows them out to 90% of its disc and fades them only at the rim.
+  - `50_red_line_events.txt` has the run's events: no crash, and the bundle's first IO load retried as before (`attempts=2`).
+- **Checks:** `:core:test testDebugUnitTest :app:assembleDebug :app:compileReleaseKotlin :app:lintDebug` pass, with 488 `:core` tests and 39 app tests; lint has 0 errors and the same 43 warnings.
+- **The human's emulator data** was backed up before each install and restored byte for byte after each run (18 files, nothing added).
+
+### Evidence (`docs/evidence/marker-fade/`)
+- `00_baseline_*`: today's Region before the change (the recording, start, turned, refreshed, events, FPS).
+- **The probe:** `00_probe_*` and `02_probe_turning_*` (the first run: today's dots beside the probe's, and the swap that closed the material; its other captures are superseded) and `10_probe_*` and `1x_probe_*` (the second run: the 55/75 and 30/45 bands, turning, opacity 0.3, unlit and back). The recordings are re-encoded at 1080 px. `14_probe_band_all.png` shows nothing: `band 180 179` puts smoothstep's edges backwards (DBG `fade_band` now refuses that).
+- **The run:** `20_globe_level`, `21_region`, `22_region_picked`, `23_region_turning_*` (and the `.mp4`), `24_region_after_turn`, `25_region_dragged`, `26_area`, `27_closeup`, `28_closeup_turning`, `29_closeup_fade_off`, `30_closeup_band_8_12`, `31_back_to_globe`, with `20_markers_events.txt`, `_errors`, `_crash` (none), `_fps` and `_meminfo`.
+- **The last build's crash check:** `30_smoke_*` and `32_region_final.png`.
+- **Checks:** `testDebugUnitTest :core:test :app:assembleDebug :app:compileReleaseKotlin :app:lintDebug` pass: 486 `:core` tests (11 new) and 39 app tests; lint has 0 errors and the same 43 warnings as before. No Compose change, so the design verifier wasn't needed.
+- **The human's emulator data** was backed up and restored byte for byte. Their trip had changed during the session (at 10:47, TIJ → LAX), so the restore used the 11:45 backup. Nothing networked ran: no SerpApi, Claude or PromptLayer request.
+
+### Human checklist
+- [ ] **The band on the headset** at each level: markers stay full out to your red line, 90% of the visible disc, and fade out at the rim, the same at every level. Tune a level with DBG `fade_band "<level> <inner> <outer>"` (disc fractions) if needed.
+- [ ] **Labels** read well near the band's edges, and the letter quads show no seams at a distance.
+- [ ] **Pinching a half-faded airport** near the globe's edge (about 98% of the way out) picks it.
+- [ ] **Startup and frame rate:** `globe_ready` (PERF-02) and FPS while turning at Close-up (PERF-05), since the emulator was throttled this round.
+- [ ] **At the caps, markers outside the sharp patch** float about 8 mm over the base sphere (BASE_SINK_M + lift); say if that shows as parallax.
+- [ ] **Keep or drop the probe:** `probe_fade` and its code can go once the headset confirms the fade.

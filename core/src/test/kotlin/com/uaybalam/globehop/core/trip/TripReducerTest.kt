@@ -40,6 +40,20 @@ class TripReducerTest {
     }
 
     @Test
+    fun aLandmarkDestinationLeavesFromActive() {
+        // Set as destination (D43) with To active: From becomes active by itself, so the next pinch on the globe fills it.
+        val result = TripDraft(active = Field.TO).then(TripAction.SelectAirport("SEA", Field.TO, SelectSource.LANDMARK))
+        assertEquals(TripDraft(to = "SEA", active = Field.FROM), result.draft)
+        assertEquals(listOf("airport_selected", "field_active"), result.events.map { it.name })
+        assertEquals("landmark", result.events[0]["source"])
+        assertEquals("auto", result.events[1]["reason"])
+        // From already active: it stays so, with no second event.
+        val fromActive = TripDraft().then(TripAction.SelectAirport("SEA", Field.TO, SelectSource.LANDMARK))
+        assertEquals(Field.FROM, fromActive.draft.active)
+        assertEquals(listOf("airport_selected"), fromActive.events.map { it.name })
+    }
+
+    @Test
     fun swapExchangesTheAirportsAndKeepsTheActiveField() {
         val result = TripDraft(from = "TIJ", to = "CUN", active = Field.TO).then(TripAction.Swap)
         assertEquals(TripDraft(from = "CUN", to = "TIJ", active = Field.TO), result.draft)

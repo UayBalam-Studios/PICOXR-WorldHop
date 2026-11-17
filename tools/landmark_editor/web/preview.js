@@ -25,8 +25,9 @@ const COLOR = {
 };
 const PERSON_HEIGHT_M = 1.7;
 const EYE_HEIGHT_M = 1.6;
-// Roughly where GlobeHop's windows open: the search bar about 1.75 m ahead at eye height (CLAUDE.md, Placement).
-const WINDOWS = { center: [0, 1.45, -1.75], size: [2.6, 1.1, 0.04] };
+// Roughly where the app opens (D41): the globe's 1.42 m volume, its center 1.75 m ahead just under eye height, with the
+// search dock and the controls column in front of it. Windows draw over the Stage, so a landmark behind it is hidden.
+const WINDOWS = { center: [0, 1.54, -1.75], size: [1.42, 1.42, 1.42] };
 const SNAP_M = 0.05;
 const SNAP_DEG = 5;
 const LABEL_GAP_M = 0.12;
@@ -107,7 +108,7 @@ export function createPreview(host, source) {
   aheadLabel.center.set(0.5, 0.5);
   scene.add(person, you, aheadLabel);
 
-  // Where GlobeHop's windows open, roughly.
+  // Where World Hop's globe opens, roughly (D41).
   const windows = new THREE.Group();
   const windowBox = new THREE.BoxGeometry(...WINDOWS.size);
   windows.add(
@@ -118,7 +119,7 @@ export function createPreview(host, source) {
     ),
   );
   windows.position.set(...WINDOWS.center);
-  const windowsLabel = label("GlobeHop's windows, about here", 'quiet');
+  const windowsLabel = label("World Hop's globe, about here", 'quiet');
   windowsLabel.position.set(WINDOWS.center[0], WINDOWS.center[1] + WINDOWS.size[1] / 2 + 0.08, WINDOWS.center[2]);
   scene.add(windows, windowsLabel);
 

@@ -25,17 +25,26 @@ import java.util.Locale
 
 // The Trips window's parts its tabs share (TripsWindow, PlanTab).
 
-/** A destination photo (FR-45), cropped to fill [modifier]'s box, which shows a blank fill until it loads. */
+/**
+ * A destination photo (FR-45), cropped to fill [modifier]'s box, which shows a blank fill until it loads. The shelf's
+ * landmark pictures (D43) pass [ContentScale.Fit] and no [placeholder]: they're cut out, on a transparent background.
+ */
 @Composable
-internal fun Photo(url: String, photos: PhotoLoader, modifier: Modifier) {
+internal fun Photo(
+    url: String,
+    photos: PhotoLoader,
+    modifier: Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    placeholder: Boolean = true,
+) {
     // The state is the url's own: a grid cell that gets another place (a filter, another trip) mustn't keep the last
     // photo, which produceState's single state would, since it loads only while it has none.
     val photo = remember(url, photos) { mutableStateOf(photos.cached(url)) }
     LaunchedEffect(url, photos) { if (photo.value == null) photo.value = photos.load(url) }
     val bitmap = photo.value
-    Box(modifier = modifier.background(PicoTheme.colorScheme.fillSecondary)) {
+    Box(modifier = if (placeholder) modifier.background(PicoTheme.colorScheme.fillSecondary) else modifier) {
         bitmap?.let {
-            Image(bitmap = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Image(bitmap = it, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = contentScale)
         }
     }
 }

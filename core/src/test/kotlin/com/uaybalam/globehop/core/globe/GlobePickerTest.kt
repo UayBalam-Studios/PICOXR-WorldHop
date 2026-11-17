@@ -53,7 +53,8 @@ class GlobePickerTest {
     @Test
     fun latLonAtRoundTripsTheSurfacePoint() {
         val target = LatLon(51.47, -0.46)
-        for (focus in listOf(target, LatLon(30.0, -40.0), LatLon(-10.0, 20.0))) {
+        // Foci 0°, 36° and 48° away, all within the Globe level's pick limit (60.3°, D42).
+        for (focus in listOf(target, LatLon(30.0, -40.0), LatLon(10.0, 30.0))) {
             val point = checkNotNull(picker.surfacePoint(target, focus)) { "visible from $focus" }
             val back = picker.latLonAt(point, focus)
             assertEquals(target.lat, back.lat, 1e-4)

@@ -19,6 +19,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   info: { manifest: 'landmarks.json', models: 'landmarks/models', maxPerDestination: 6, maxModelBytes: 20 * 1024 * 1024 },
   manifest: { version: 1, destinations: {} },
+  shelf: null, // shelf.json (D43): the cities a save keeps in line with the manifest; null without one
   savedText: '',
   models: new Map(),
   airports: new Map(),
@@ -200,8 +201,14 @@ async function init() {
   wire();
   const previewReady = startPreview();
   try {
-    const [info, manifest, models] = await Promise.all([api('GET', '/api/info'), api('GET', '/api/manifest'), api('GET', '/api/models')]);
+    const [info, manifest, models, shelf] = await Promise.all([
+      api('GET', '/api/info'),
+      api('GET', '/api/manifest'),
+      api('GET', '/api/models'),
+      api('GET', '/api/shelf'),
+    ]);
     state.info = info;
+    state.shelf = shelf;
     adopt(manifest);
     setModels(models);
     await lookUpAirports(Object.keys(state.manifest.destinations));
@@ -432,6 +439,7 @@ async function save() {
     state.errors = [];
     state.justSaved = true;
     setModels(await api('GET', '/api/models'));
+    state.shelf = await api('GET', '/api/shelf').catch(() => state.shelf);
   } catch (e) {
     state.errors = e.errors ?? [String(e)];
     if (e.status !== 400) flash(`Not saved: ${state.errors.join(' ')}`, 'error');
@@ -733,7 +741,23 @@ function renderFieldErrors() {
   }
 }
 
+// A shelf rule (D43), "shelf.json: cities[0].airports[1]: …", named after its city, with how to fix the two a save can
+// break: a city's airports share their landmarks, and a new destination needs a city.
+function readableShelf(error) {
+  const match = /^shelf\.json: cities\[(\d+)\][^:]*: (.*)$/.exec(error);
+  const loose = /^shelf\.json: cities: (.*) is in no city$/.exec(error);
+  if (loose) return `${loose[1]} is in no city of shelf.json: start one with the add command's --city, --place and --region, or in shelf.json.`;
+  if (!match) return sentence(error.replace(/^shelf\.json: /, 'shelf.json · '));
+  const city = state.shelf?.cities?.[Number(match[1])];
+  const name = city?.name ?? `City ${Number(match[1]) + 1}`;
+  const hint = match[2].endsWith("aren't the city's")
+    ? ` ${(city?.airports ?? []).map((a) => a.iata).join(', ')} share their landmarks: give each of them the same ones.`
+    : '';
+  return `${name} (shelf.json): ${match[2]}.${hint}`;
+}
+
 function readable(error) {
+  if (error.startsWith('shelf.json: ')) return readableShelf(error);
   const match = /^destinations\.([^.[]+)(?:\[(\d+)\])?(?:\.(\w+))?: (.*)$/.exec(error);
   if (!match) return sentence(error);
   const [, iata, index, field, message] = match;

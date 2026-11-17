@@ -115,7 +115,7 @@ import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.showBrand
 import com.uaybalam.globehop.ui.windows.fares.FareLogo
 import com.uaybalam.globehop.ui.windows.fares.flightNumbers
-import com.uaybalam.globehop.ui.windows.search.ToolIcon
+import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.theme.fadingEdges

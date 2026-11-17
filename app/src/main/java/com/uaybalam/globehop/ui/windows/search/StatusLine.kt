@@ -1,35 +1,60 @@
 package com.uaybalam.globehop.ui.windows.search
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
+import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.trip.BlockReason
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ui.common.nameRes
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.darkPanel
 import java.util.Locale
 
 /**
- * The status line (UI-05): what's missing, in FR-04's order, or Ready. After a recent search whose dates had passed,
- * FR-19's line replaces "Choose your dates." When Ready with fares on, it follows the [fares] of the last Search
- * (D27, D28): "Finding fares…", then the cheapest fare and Google's price level; with fares off, it names the Settings
- * provider that Search opens.
+ * What the hint pill says (D41): the sentence, its [kind] for the `hint` EVT, and its icon: a [warning], the check when
+ * [ready] (or a destination set), or the [landmark] columns for the shelf's prompt (D43).
+ */
+data class HintLine(val text: String, val kind: String, val warning: Boolean, val ready: Boolean, val landmark: Boolean = false)
+
+/**
+ * The trip's status (UI-05), the dock's hint since D41: what's missing, in FR-04's order, or Ready. After a recent
+ * search whose dates had passed, FR-19's line replaces "Choose your dates." When Ready with fares on, it follows the
+ * [fares] of the last Search (D27, D28): "Finding fares…", then the cheapest fare and Google's price level; with fares
+ * off, it names the Settings provider that Search opens. While the airports load, there's nothing to say yet. With
+ * To chosen first, it names [cityName] of it and asks for From (board 24); with the shelf showing and no airport yet,
+ * it points at the shelf (board 21).
  */
 @Composable
-fun StatusLine(status: SearchStatus, provider: FlightProvider, fares: FareState, modifier: Modifier = Modifier) {
-    val text =
-        when (status) {
-            SearchStatus.Loading -> stringResource(R.string.loading_airports)
-            SearchStatus.DataFailed -> stringResource(R.string.data_failed)
-            SearchStatus.Ready -> readyLine(stringResource(provider.nameRes()), fares)
-            SearchStatus.DatesPassed -> stringResource(R.string.dates_passed)
-            is SearchStatus.Blocked ->
+fun statusHint(status: SearchStatus, provider: FlightProvider, fares: FareState, cityName: (String) -> String): HintLine? =
+    when (status) {
+        SearchStatus.Loading -> null
+        SearchStatus.ShelfPrompt -> HintLine(stringResource(R.string.status_shelf_prompt), "shelf_prompt", warning = false, ready = false, landmark = true)
+        is SearchStatus.DestinationSet ->
+            HintLine(stringResource(R.string.status_destination_set, cityName(status.to)), "destination_set", warning = false, ready = true)
+        SearchStatus.DataFailed -> HintLine(stringResource(R.string.data_failed), "data_failed", warning = true, ready = false)
+        SearchStatus.Ready -> {
+            val failed = fares is FareState.Failed
+            HintLine(readyLine(stringResource(provider.nameRes()), fares), fareKind(fares), warning = failed, ready = !failed)
+        }
+        SearchStatus.DatesPassed -> HintLine(stringResource(R.string.dates_passed), "dates_passed", warning = true, ready = false)
+        is SearchStatus.Blocked ->
+            HintLine(
                 stringResource(
                     when (status.reason) {
                         BlockReason.NO_FROM -> R.string.status_no_from
@@ -41,16 +66,52 @@ fun StatusLine(status: SearchStatus, provider: FlightProvider, fares: FareState,
                         BlockReason.NO_RETURN -> R.string.status_no_return
                         BlockReason.RETURN_BEFORE_DEPARTURE -> R.string.status_return_before_departure
                     },
-                )
+                ),
+                kind = "blocked_" + status.reason.name.lowercase(Locale.ROOT),
+                // A trip still missing its airports or dates isn't wrong yet: only the conflicts warn.
+                warning = status.reason in WARNING_REASONS,
+                ready = false,
+            )
+    }
+
+private val WARNING_REASONS =
+    setOf(BlockReason.SAME_AIRPORT, BlockReason.DEPARTURE_PAST, BlockReason.TOO_FAR_AHEAD, BlockReason.RETURN_BEFORE_DEPARTURE)
+
+private fun fareKind(fares: FareState): String =
+    when (fares) {
+        FareState.Off -> "ready"
+        FareState.Idle -> "ready_fares"
+        is FareState.Loading -> "finding"
+        is FareState.Failed -> "fares_failed"
+        is FareState.Ready -> "fares"
+    }
+
+/**
+ * The hint pill (D41, docs/ui/mockups/V2Dock): one line above the dock, a coral warning for a conflict, the check
+ * when the trip is ready, its tint the dock's popup panel.
+ */
+@Composable
+fun HintPill(text: String, warning: Boolean, ready: Boolean, landmark: Boolean = false) {
+    Row(
+        modifier =
+            Modifier.height(UiConfig.DOCK_HINT_HEIGHT)
+                .darkPanel(UiConfig.DOCK_HINT_HEIGHT / 2, GlobeHopColors.popupPanel)
+                .padding(start = UiConfig.DOCK_HINT_PADDING_START, end = UiConfig.DOCK_HINT_PADDING_END),
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when {
+            warning -> HintIcon(R.drawable.ic_gh_warning, PicoTheme.colorScheme.error)
+            ready -> HintIcon(R.drawable.ic_gh_check, GlobeHopColors.activeField)
+            landmark -> HintIcon(R.drawable.ic_gh_landmark, GlobeHopColors.activeField)
         }
-    Text(
-        text = text,
-        modifier = modifier,
-        style = PicoTheme.typography.bodyLarge,
-        color = PicoTheme.colorScheme.labelSecondary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+        Text(text = text, style = PicoTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun HintIcon(icon: Int, tint: androidx.compose.ui.graphics.Color) {
+    Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(UiConfig.DOCK_HINT_ICON), tint = tint)
 }
 
 /**

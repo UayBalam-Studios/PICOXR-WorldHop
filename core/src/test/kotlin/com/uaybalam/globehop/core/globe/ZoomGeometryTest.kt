@@ -22,8 +22,9 @@ class ZoomGeometryTest {
 
     @Test
     fun eachLevelGrowsTheGlobeAndItsVolume() {
-        // zoom-3d: 0.45, 0.70 and 1.00 m spheres in 1.02, 1.52 and 2.12 m volumes; the base sinks 3 mm under the patch.
-        for ((level, radius, volume) in listOf(Triple(1, 0.45, 1.02), Triple(2, 0.70, 1.52), Triple(3, 1.00, 2.12))) {
+        // zoom-3d, re-spaced in D41: 0.33, 0.39 and 0.46 reference spheres in 0.78, 0.92 and 1.04 volumes; the base
+        // sinks 3 mm under the patch.
+        for ((level, radius, volume) in listOf(Triple(1, 0.33, 0.78), Triple(2, 0.39, 0.92), Triple(3, 0.46, 1.04))) {
             assertEquals(radius, zoom.radiusM(level), 1e-12)
             assertEquals(volume, zoom.volumeM(level), 1e-12)
             assertEquals((radius - GlobeConfig.BASE_SINK_M) / geometry.r0M, zoom.pose(level).scale, 1e-12)

@@ -8,8 +8,8 @@ import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
-import com.uaybalam.globehop.core.config.GlobeGeometry
-import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
@@ -27,6 +27,7 @@ import com.uaybalam.globehop.data.itinerary.PlanCapture
 import com.uaybalam.globehop.data.itinerary.PromptLayerSource
 import com.uaybalam.globehop.data.landmarks.AssetLandmarkRepository
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
+import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileDestinationStore
@@ -44,9 +45,11 @@ import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
+import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
+import com.uaybalam.globehop.ecs.FadeMaterial
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,13 +83,13 @@ class AppContainer(val app: Application) {
     val globeVolumeM = MutableStateFlow(GlobeConfig.VOLUME_M.toFloat())
 
     /**
-     * GlobeVolume's side as it opens (zoom-3d): its session level's, which can change while it's closed (a route
-     * framed from SearchWindow, DBG `level`). Main thread.
+     * The globe closed (D41: it's the launch window, and the app's windows went with it): the session goes back to the
+     * Globe level and the volume to its size, so a launch in this same process opens as the manifest declares. Main
+     * thread.
      */
-    fun globeVolumeAtOpen(): Float {
-        val side = LevelSpecs[globeSession.view.value.level].volumeM(GlobeGeometry()).toFloat()
-        globeVolumeM.value = side
-        return side
+    fun onGlobeClosed() {
+        globeSession.dispatch(GlobeAction.SetLevel(0, LevelReason.RESET, clock.uptimeMs()))
+        globeVolumeM.value = GlobeConfig.VOLUME_M.toFloat()
     }
 
     /** Fares from SerpApi's Google Flights API (D27), off when the build has no key. Debug builds swap in a fake. */
@@ -176,12 +179,22 @@ class AppContainer(val app: Application) {
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
 
+    /** The airport markers' fade (D42): MarkerFade from the prebuilt editor bundle, loaded once at startup. */
+    val fade = FadeMaterial()
+
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
     val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
+
+    /** The shelf's landmark pictures (D43), bundled beside the manifest. */
+    val thumbnails: PhotoLoader = LandmarkThumbnails(LandmarkSource { app.assets.open(it) })
+
+    /** The landmark shelf's state (D43): its filter, its search and what the preview shows. */
+    val shelf =
+        ShelfSession(landmarks.shelf, landmarks.loaded, containers, globeSession, airports.state, tripRepository, clock, debugCommands, mainScope)
     val landmarkDirector = LandmarkDirector(landmarks.catalog, settings.state, containers, savedTrips, tripsSession, debugCommands, mainScope)
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
-    /** SearchWindow emits `launch_window_shown` and opens the globe once per process start (SP-02). */
+    /** The globe, the launch window since D41, emits `launch_window_shown` once per process start (SP-02). */
     var launchHandled = false
 
     /**
@@ -192,8 +205,10 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        mainScope.launch { fade.load() }
         fares.start()
         landmarkDirector.start()
+        shelf.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())

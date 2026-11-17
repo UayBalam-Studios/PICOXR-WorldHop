@@ -11,7 +11,6 @@ import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
-import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
@@ -20,10 +19,10 @@ import com.pico.spatial.core.math.Quat as SdkQuat
 
 /**
  * The From and To pins (FR-15, UI-11): a stem cylinder and a head sphere from the SDK's primitives, standing on the
- * airport's normal. At the Globe level they're under L0Group, so the sphere hides back-side pins; at a cap they
- * stand on the cap's sphere in view coordinates and show only where the cap draws the airport. Each pin is a root
- * entity turned so its +y is the normal; the knowledge base doesn't say along which axis `createCylinder` lies, and
- * the stem assumes +y. Hidden (disabled) while its field is empty. Main thread.
+ * airport's normal on the level's sphere R_k, in the globe frame under the level's marker root (D42), so the globe
+ * turns them and the sphere hides back-side pins. Each pin is a root entity turned so its +y is the normal; the
+ * knowledge base doesn't say along which axis `createCylinder` lies, and the stem assumes +y. Hidden (disabled) while
+ * its field is empty. Main thread.
  */
 class PinAssembler(private val geometry: GlobeGeometry) {
     private class Pin(val root: Entity, val material: UnlitMaterial)
@@ -52,13 +51,10 @@ class PinAssembler(private val geometry: GlobeGeometry) {
         pin.root.enabled = true
     }
 
-    /** Where [airport]'s pin stands in [frame] and its normal; null when the cap doesn't draw the airport. */
-    private fun stand(frame: MarkerFrame, airport: Airport): Pair<Vec3, Vec3>? {
+    /** Where [airport]'s pin stands in [frame], on the level's sphere, and its normal. */
+    private fun stand(frame: MarkerFrame, airport: Airport): Pair<Vec3, Vec3> {
         val n = GlobeMath.unit(airport.lat, airport.lon)
-        if (!frame.isCap) return n * geometry.r0M to n
-        val u = GlobeMath.toView(frame.focus, n)
-        if (!VisibleSet.drawnOnCap(frame.level, u)) return null
-        return u * LevelSpecs[frame.level].surfaceRadiusM(geometry) to u
+        return n * LevelSpecs[frame.level].surfaceRadiusM(geometry) to n
     }
 
     private fun create(frame: MarkerFrame, color: Int): Pin {

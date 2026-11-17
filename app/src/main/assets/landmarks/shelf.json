@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "cities": [
+    {
+      "id": "seattle",
+      "name": "Seattle",
+      "place": "Seattle, Washington, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "SEA", "label": "Seattle–Tacoma"}
+      ],
+      "landmarks": ["space-needle"]
+    },
+    {
+      "id": "tijuana",
+      "name": "Tijuana",
+      "place": "Tijuana, Baja California, Mexico",
+      "region": "americas",
+      "airports": [
+        {"iata": "TIJ", "label": "Tijuana Intl"}
+      ],
+      "landmarks": ["tijuana-arch"]
+    },
+    {
+      "id": "los-angeles",
+      "name": "Los Angeles",
+      "place": "Los Angeles, California, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "LAX", "label": "Los Angeles Intl"},
+        {"iata": "BUR", "label": "Burbank"},
+        {"iata": "LGB", "label": "Long Beach"},
+        {"iata": "SNA", "label": "Orange County"},
+        {"iata": "ONT", "label": "Ontario"}
+      ],
+      "landmarks": ["griffith-observatory", "walt-disney-concert-hall"]
+    },
+    {
+      "id": "paris",
+      "name": "Paris",
+      "place": "Paris, France",
+      "region": "europe",
+      "airports": [
+        {"iata": "CDG", "label": "Charles de Gaulle"},
+        {"iata": "ORY", "label": "Orly"}
+      ],
+      "landmarks": ["eiffel-tower", "arc-de-triomphe", "notre-dame"]
+    },
+    {
+      "id": "london",
+      "name": "London",
+      "place": "London, United Kingdom",
+      "region": "europe",
+      "airports": [
+        {"iata": "LHR", "label": "Heathrow"}
+      ],
+      "landmarks": ["elizabeth-tower", "tower-bridge", "london-eye"]
+    },
+    {
+      "id": "dubai",
+      "name": "Dubai",
+      "place": "Dubai, United Arab Emirates",
+      "region": "middle_east",
+      "airports": [
+        {"iata": "DXB", "label": "Dubai Intl"}
+      ],
+      "landmarks": ["burj-khalifa", "burj-al-arab", "museum-of-the-future"]
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "place": "Tokyo, Japan",
+      "region": "asia",
+      "airports": [
+        {"iata": "HND", "label": "Haneda"}
+      ],
+      "landmarks": ["tokyo-tower", "tokyo-skytree", "sensoji-hondo"]
+    },
+    {
+      "id": "kuala-lumpur",
+      "name": "Kuala Lumpur",
+      "place": "Kuala Lumpur, Malaysia",
+      "region": "asia",
+      "airports": [
+        {"iata": "KUL", "label": "Kuala Lumpur Intl"}
+      ],
+      "landmarks": ["petronas-towers", "batu-caves", "merdeka-118"]
+    },
+    {
+      "id": "istanbul",
+      "name": "Istanbul",
+      "place": "Istanbul, Türkiye",
+      "region": "europe",
+      "airports": [
+        {"iata": "IST", "label": "Istanbul"}
+      ],
+      "landmarks": ["hagia-sophia", "blue-mosque", "galata-tower"]
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore",
+      "place": "Singapore",
+      "region": "asia",
+      "airports": [
+        {"iata": "SIN", "label": "Changi"}
+      ],
+      "landmarks": ["marina-bay-sands", "gardens-by-the-bay"]
+    },
+    {
+      "id": "chicago",
+      "name": "Chicago",
+      "place": "Chicago, Illinois, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "ORD", "label": "O'Hare"}
+      ],
+      "landmarks": ["willis-tower", "buckingham-fountain"]
+    },
+    {
+      "id": "beijing",
+      "name": "Beijing",
+      "place": "Beijing, China",
+      "region": "asia",
+      "airports": [
+        {"iata": "PEK", "label": "Capital"}
+      ],
+      "landmarks": ["temple-of-heaven", "forbidden-city", "great-wall"]
+    },
+    {
+      "id": "amsterdam",
+      "name": "Amsterdam",
+      "place": "Amsterdam, Netherlands",
+      "region": "europe",
+      "airports": [
+        {"iata": "AMS", "label": "Schiphol"}
+      ],
+      "landmarks": ["rijksmuseum", "canal-ring", "anne-frank-house"]
+    },
+    {
+      "id": "atlanta",
+      "name": "Atlanta",
+      "place": "Atlanta, Georgia, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "ATL", "label": "Hartsfield–Jackson"}
+      ],
+      "landmarks": ["georgia-state-capitol", "mercedes-benz-stadium", "fox-theatre"]
+    },
+    {
+      "id": "dallas-fort-worth",
+      "name": "Dallas–Fort Worth",
+      "place": "Dallas–Fort Worth, Texas, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "DFW", "label": "Dallas/Fort Worth Intl"}
+      ],
+      "landmarks": ["reunion-tower", "sixth-floor-museum", "fort-worth-stockyards"]
+    },
+    {
+      "id": "delhi",
+      "name": "Delhi",
+      "place": "Delhi, India",
+      "region": "asia",
+      "airports": [
+        {"iata": "DEL", "label": "Indira Gandhi Intl"}
+      ],
+      "landmarks": ["india-gate", "qutub-minar", "lotus-temple"]
+    },
+    {
+      "id": "denver",
+      "name": "Denver",
+      "place": "Denver, Colorado, USA",
+      "region": "americas",
+      "airports": [
+        {"iata": "DEN", "label": "Denver Intl"}
+      ],
+      "landmarks": ["colorado-state-capitol", "red-rocks-amphitheatre"]
+    },
+    {
+      "id": "guangzhou",
+      "name": "Guangzhou",
+      "place": "Guangzhou, China",
+      "region": "asia",
+      "airports": [
+        {"iata": "CAN", "label": "Baiyun"}
+      ],
+      "landmarks": ["canton-tower", "chen-clan-ancestral-hall"]
+    },
+    {
+      "id": "madrid",
+      "name": "Madrid",
+      "place": "Madrid, Spain",
+      "region": "europe",
+      "airports": [
+        {"iata": "MAD", "label": "Barajas"}
+      ],
+      "landmarks": ["royal-palace-of-madrid", "puerta-de-alcala", "cibeles-fountain"]
+    },
+    {
+      "id": "seoul",
+      "name": "Seoul",
+      "place": "Seoul, South Korea",
+      "region": "asia",
+      "airports": [
+        {"iata": "ICN", "label": "Incheon"}
+      ],
+      "landmarks": ["gwanghwamun", "n-seoul-tower", "lotte-world-tower"]
+    },
+    {
+      "id": "shanghai",
+      "name": "Shanghai",
+      "place": "Shanghai, China",
+      "region": "asia",
+      "airports": [
+        {"iata": "PVG", "label": "Pudong"},
+        {"iata": "SHA", "label": "Hongqiao"}
+      ],
+      "landmarks": ["the-bund", "oriental-pearl-tower", "shanghai-tower"]
+    },
+    {
+      "id": "shenzhen",
+      "name": "Shenzhen",
+      "place": "Shenzhen, China",
+      "region": "asia",
+      "airports": [
+        {"iata": "SZX", "label": "Bao'an"}
+      ],
+      "landmarks": ["ping-an-finance-centre", "window-of-the-world"]
+    }
+  ],
+  "facts": {
+    "space-needle": "Built for the 1962 World's Fair · 184 m tall",
+    "tijuana-arch": "Raised on Avenida Revolución for the year 2000",
+    "griffith-observatory": "Opened in 1935 on Mount Hollywood",
+    "walt-disney-concert-hall": "Frank Gehry's steel-clad hall, opened in 2003",
+    "eiffel-tower": "Built for the 1889 World's Fair · 330 m tall",
+    "arc-de-triomphe": "Ordered by Napoleon in 1806 · 50 m tall",
+    "notre-dame": "Gothic cathedral begun in 1163, reopened in 2024",
+    "elizabeth-tower": "Home of Big Ben since 1859 · 96 m tall",
+    "tower-bridge": "Victorian bascule bridge over the Thames, 1894",
+    "london-eye": "Opened for the millennium in 2000 · 135 m tall",
+    "burj-khalifa": "The world's tallest building since 2010 · 828 m",
+    "burj-al-arab": "Sail-shaped hotel on its own island, opened in 1999",
+    "museum-of-the-future": "A torus wrapped in Arabic calligraphy, 2022",
+    "tokyo-tower": "Opened in 1958 · 333 m tall",
+    "tokyo-skytree": "Japan's tallest structure, opened in 2012 · 634 m",
+    "sensoji-hondo": "Main hall of Sensō-ji, Tokyo's oldest temple",
+    "petronas-towers": "The world's tallest buildings in 1998–2004 · 452 m",
+    "batu-caves": "Limestone temple caves guarded by a 43 m statue",
+    "merdeka-118": "The world's second-tallest building · 679 m",
+    "hagia-sophia": "Built as a cathedral in 537 under Justinian",
+    "blue-mosque": "The Sultan Ahmed Mosque, finished in 1616",
+    "galata-tower": "Genoese stone tower over the Golden Horn, 1348",
+    "marina-bay-sands": "Three towers under one SkyPark, opened in 2010",
+    "gardens-by-the-bay": "Supertrees of vertical gardens, opened in 2012",
+    "willis-tower": "The world's tallest building in 1973–1998 · 442 m",
+    "buckingham-fountain": "One of the world's largest fountains, since 1927",
+    "temple-of-heaven": "Where Ming emperors prayed for harvests, from 1420",
+    "forbidden-city": "Palace of the Ming and Qing emperors, from 1420",
+    "great-wall": "Walls built over two millennia across northern China",
+    "rijksmuseum": "The Dutch national museum, home of The Night Watch",
+    "canal-ring": "Amsterdam's 17th-century canal ring, a World Heritage site",
+    "anne-frank-house": "Where Anne Frank hid from 1942 to 1944",
+    "georgia-state-capitol": "Gold-domed capitol, completed in 1889",
+    "mercedes-benz-stadium": "Opened in 2017 under a pinwheel retractable roof",
+    "fox-theatre": "Moorish-style movie palace, opened in 1929",
+    "reunion-tower": "Dallas's lit-up ball tower, opened in 1978 · 171 m",
+    "sixth-floor-museum": "On the life, death and legacy of John F. Kennedy",
+    "fort-worth-stockyards": "Historic cattle market with twice-daily cattle drives",
+    "india-gate": "War memorial arch completed in 1931 · 42 m tall",
+    "qutub-minar": "Brick minaret begun around 1200 · 73 m tall",
+    "lotus-temple": "Bahá'í house of worship shaped like a lotus, 1986",
+    "colorado-state-capitol": "Gold-domed capitol with a step one mile high",
+    "red-rocks-amphitheatre": "Open-air concert venue between red sandstone rocks",
+    "canton-tower": "Twisting TV tower, opened in 2010 · 600 m tall",
+    "chen-clan-ancestral-hall": "Carved clan academy completed in 1894",
+    "royal-palace-of-madrid": "Spain's official royal residence, finished in 1755",
+    "puerta-de-alcala": "Neoclassical gate built for Charles III in 1778",
+    "cibeles-fountain": "The goddess Cybele's chariot fountain, from 1782",
+    "gwanghwamun": "Main gate of Gyeongbokgung Palace, first built in 1395",
+    "n-seoul-tower": "Tower on top of Namsan Mountain · 236 m tall",
+    "lotte-world-tower": "Korea's tallest building, opened in 2017 · 555 m",
+    "the-bund": "Shanghai's riverfront of colonial-era buildings",
+    "oriental-pearl-tower": "TV tower of pink spheres, opened in 1994 · 468 m",
+    "shanghai-tower": "China's tallest building, finished in 2015 · 632 m",
+    "ping-an-finance-centre": "Shenzhen's tallest tower, finished in 2017 · 599 m",
+    "window-of-the-world": "Theme park of world landmarks in miniature, 1994"
+  }
+}

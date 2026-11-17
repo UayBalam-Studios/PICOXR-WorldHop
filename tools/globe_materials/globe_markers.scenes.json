@@ -1,0 +1,177 @@
+{
+  "activeScenePath": "Sources/Scenes/GlobeMaterials.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/GlobeMaterials.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier",
+          "name": "MarkerFadeCarrier",
+          "parentPath": "Root",
+          "path": "Root/MarkerFadeCarrier",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/MarkerFadeCarrier",
+          "path": "Root/MarkerFadeCarrier/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 2,
+      "guid": "5557e7b9-d02c-4b8e-81f7-a00487e03dbf",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "entityId": "scene:globematerials:Root/MarkerFadeCarrier/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/MarkerFadeCarrier/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier",
+          "name": "MarkerFadeCarrier",
+          "path": "Root/MarkerFadeCarrier",
+          "transform": {
+            "position": [
+              0,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:globematerials",
+      "name": "GlobeMaterials",
+      "rootCount": 1,
+      "sourcePath": "Sources/Scenes/GlobeMaterials.usda",
+      "warnings": []
+    },
+    {
+      "bundlePath": "Sources/Scenes/Hi.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [],
+      "entityCount": 0,
+      "guid": "068b2d36-78d9-466a-b04c-30e4e0bdfda7",
+      "hierarchy": [],
+      "id": "scene:hi",
+      "name": "Hi",
+      "rootCount": 0,
+      "sourcePath": "Sources/Scenes/Hi.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}

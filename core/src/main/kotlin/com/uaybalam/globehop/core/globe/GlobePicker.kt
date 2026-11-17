@@ -18,17 +18,19 @@ class GlobePicker(private val index: AirportIndex, private val geometry: GlobeGe
     /** The lat/lon under a tap at [hit] (volume meters, D-24) when the view faces [focus], at any level. */
     fun latLonAt(hit: Vec3, focus: LatLon): LatLon = GlobeMath.latLonAtView(focus, hit - center)
 
-    /** The volume point that shows [latLon] on [level] for [focus]; null when it isn't shown there (DBG `tap`). */
+    /**
+     * The volume point that shows [latLon] on [level] for [focus]; null where a pinch can't pick it, its marker under
+     * half visible (D42, DBG `tap`).
+     */
     fun surfacePoint(latLon: LatLon, focus: LatLon, level: Int = 0): Vec3? {
         val u = GlobeMath.toView(focus, GlobeMath.unit(latLon))
-        val shown = if (level == 0) u.z > 0 else VisibleSet.onCap(level, u)
-        return if (shown) center + u * LevelSpecs[level].surfaceRadiusM(geometry) else null
+        return if (VisibleSet.pickable(level, u)) center + u * LevelSpecs[level].surfaceRadiusM(geometry) else null
     }
 
     /**
-     * Airports shown at [level] that the user can pinch (facing at L0, on the detail patch at a cap) and that lie
-     * within PICK_RADIUS_M / R_k of [hit] in angle, nearest first, then by tier. Distances compare chords, which stay
-     * precise for the small angles involved.
+     * Airports shown at [level] that the user can pinch (their markers at least half visible, D42) and that lie within
+     * PICK_RADIUS_M / R_k of [hit] in angle, nearest first, then by tier. Distances compare chords, which stay precise
+     * for the small angles involved.
      */
     fun candidates(hit: LatLon, focus: LatLon, level: Int = 0): List<Airport> {
         val spec = LevelSpecs[level]

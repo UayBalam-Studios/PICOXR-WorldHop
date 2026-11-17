@@ -6,7 +6,6 @@ import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.config.ToolbarMode
-import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
@@ -55,22 +54,58 @@ class BoundsTest {
         }
     }
 
-    @Test
-    fun l0DotsInside() {
-        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
-            assertInsideForEveryFocus(DotMeshBuilder.l0(TestData.index, Tier.T1, emptySet(), geometry), geometry, "T1 dots")
+    /** Each tier's sprite: the whole atlas, as only positions matter here. */
+    private val sprites = Tier.entries.associateWith { AtlasCell(0f, 0f, 1f, 1f) }
+
+    /**
+     * D42: a level's markers hang under L0Group through a root that undoes its growth, so they stand in the volume at
+     * their own size, turned with the globe: check them turned to every focus at the level's bound.
+     */
+    private fun assertMarkersInside(mesh: MeshData, geometry: GlobeGeometry, level: Int, what: String) {
+        val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
+        for (focus in foci) {
+            assertTrue("$what at $focus for $geometry", BoundsCheck.isInside(mesh, geometry, GlobeMath.orientation(focus), offset, level))
         }
     }
 
     @Test
-    fun l0PinLabelsInside() {
+    fun everyLevelsDotsInside() {
         for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
-            // A long label (12 em) at a high latitude, the worst case for the label's reach.
-            val from = LabelRequest("from", LabelKind.FROM, 12.0, TestData.airport("ANC").latLon)
-            val to = LabelRequest("to", LabelKind.TO, 12.0, TestData.airport("HNL").latLon)
+            assertMarkersInside(DotMeshBuilder.layer(TestData.index, 0, emptySet(), sprites, geometry), geometry, 0, "L0 dots")
+        }
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR))) {
+            for (level in 1..3) assertMarkersInside(DotMeshBuilder.layer(TestData.index, level, emptySet(), sprites, geometry), geometry, level, "L$level dots")
+        }
+    }
+
+    @Test
+    fun pinLabelsInsideAtEveryLevel() {
+        // A long label (12 em) at a high latitude, the worst case for the label's reach.
+        val from = LabelRequest("from", LabelKind.FROM, 12.0, TestData.airport("ANC").latLon)
+        val to = LabelRequest("to", LabelKind.TO, 12.0, TestData.airport("HNL").latLon)
+        val cells = mapOf("from" to AtlasCell(0f, 0f, 1f, 1f), "to" to AtlasCell(0f, 0f, 1f, 1f))
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
             val labels = LabelPlanner.planL0(from, to, geometry, labelScale = 1.5)
-            val mesh = LabelQuadBuilder.build(labels, mapOf("from" to AtlasCell(0f, 0f, 1f, 1f), "to" to AtlasCell(0f, 0f, 1f, 1f)))
-            assertInsideForEveryFocus(mesh, geometry, "From/To labels")
+            assertMarkersInside(LabelQuadBuilder.build(labels, cells), geometry, 0, "L0 From/To labels")
+        }
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR))) {
+            for (level in 1..3) {
+                val labels = LabelPlanner.planTrip(level, from, to, geometry, labelScale = 1.5)
+                assertMarkersInside(LabelQuadBuilder.build(labels, cells), geometry, level, "L$level From/To labels")
+            }
+        }
+    }
+
+    @Test
+    fun everyLevelsIataLabelsInside() {
+        // Three wide ems a code at 1.5×, Settings' largest labels: the worst case for a label's reach.
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR))) {
+            for (level in 1..3) {
+                val requests = LabelPlanner.globeRequests(TestData.index, level, emptySet()) { 3.0 }
+                val plan = LabelPlanner.planGlobe(level, requests, geometry = geometry, labelScale = 1.5)
+                val cells = plan.labels.associate { it.request.key to AtlasCell(0f, 0f, 1f, 1f) }
+                assertMarkersInside(LabelQuadBuilder.build(plan.labels, cells), geometry, level, "L$level IATA labels")
+            }
         }
     }
 
@@ -121,34 +156,30 @@ class BoundsTest {
         }
     }
 
+    // The landmark preview's ring and its chip (D43), with a long chip at 1.5× (Settings' largest labels).
     @Test
-    fun capDotsInside() {
-        for (geometry in geometries) {
-            for (level in 1..3) {
-                for (focus in capFoci(level)) {
-                    for (tier in Tier.entries.filter { VisibleSet.shows(level, it) }) {
-                        val mesh = DotMeshBuilder.cap(TestData.index, tier, level, focus, emptySet(), geometry)
-                        assertCapInside(mesh, geometry, level, "L$level $tier dots at $focus")
-                    }
-                }
+    fun theRingAndItsChipInside() {
+        val cell = mapOf("ring" to AtlasCell(0f, 0f, 1f, 1f))
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            val radii = RingMeshBuilder.radii(0, geometry)
+            val halo = RingMeshBuilder.annulus(radii.outer, radii.halo, radii.lift)
+            for (iata in listOf("ANC", "HNL", "SEA")) {
+                val at = TestData.airport(iata).latLon
+                val stand = RingMeshBuilder.stand(0, at, geometry)
+                assertInsideForEveryFocus(RingMeshBuilder.placed(halo, stand), geometry, "the ring at $iata")
+                val chip = LabelPlanner.planL0(null, null, geometry, labelScale = 1.5, ring = LabelRequest("ring", LabelKind.RING, 14.0, at))
+                assertInsideForEveryFocus(LabelQuadBuilder.build(chip, cell), geometry, "the ring's chip at $iata")
             }
         }
-    }
-
-    @Test
-    fun capLabelsInside() {
-        for (geometry in geometries) {
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR))) {
             for (level in 1..3) {
-                for (focus in capFoci(level)) {
-                    // From and To at the two airports nearest the patch edge, with long text: the worst case.
-                    val orientation = GlobeMath.orientation(focus)
-                    val edge = VisibleSet.shownOnCap(TestData.index, level, focus).sortedBy { orientation.rotate(GlobeMath.unit(it.latLon)).z }
-                    val from = edge.getOrNull(0)?.let { LabelRequest("from", LabelKind.FROM, 12.0, it.latLon) }
-                    val to = edge.getOrNull(1)?.let { LabelRequest("to", LabelKind.TO, 12.0, it.latLon) }
-                    val iata = LabelPlanner.iataRequests(TestData.index, level, focus, emptySet()) { 3.0 }
-                    val plan = LabelPlanner.planCap(level, focus, from, to, iata, geometry, labelScale = 1.5)
-                    val cells = plan.labels.associate { it.request.key to AtlasCell(0f, 0f, 1f, 1f) }
-                    assertCapInside(LabelQuadBuilder.build(plan.labels, cells), geometry, level, "L$level labels at $focus")
+                val radii = RingMeshBuilder.radii(level, geometry)
+                val halo = RingMeshBuilder.annulus(radii.outer, radii.halo, radii.lift)
+                for (iata in listOf("ANC", "HNL", "SEA")) {
+                    val at = TestData.airport(iata).latLon
+                    assertMarkersInside(RingMeshBuilder.placed(halo, RingMeshBuilder.stand(level, at, geometry)), geometry, level, "L$level ring at $iata")
+                    val chip = LabelPlanner.planTrip(level, null, null, geometry, 1.5, ring = LabelRequest("ring", LabelKind.RING, 14.0, at))
+                    assertMarkersInside(LabelQuadBuilder.build(chip, cell), geometry, level, "L$level ring chip at $iata")
                 }
             }
         }

@@ -13,12 +13,13 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * The 1024² label atlas (FR-14, D-17): each label's text in Inter Bold (D3) at 40 px, white on a rounded #000000
- * plate at 55%, in a cell 64 px tall and (text + 24 px) wide, shelf-packed in rows. [widthEm] measures with the
- * same paint, so LabelPlanner's quad and the drawn cell share one aspect ratio. Thread-safe use: one atlas per
- * caller; it runs on Dispatchers.Default.
+ * The trip labels' atlas (FR-14, D-17): each label's text in Inter Bold (D3) at 40 px, white on a rounded #000000
+ * plate at 55%, in a cell 64 px tall and (text + 24 px) wide, shelf-packed in rows of an ATLAS_PX × [heightPx] bitmap.
+ * Since D42 it holds only From, To, the route, the fare and the ring's chip (the IATA labels are MarkerAtlas letters),
+ * so it's TRIP_ATLAS_HEIGHT_PX tall. [widthEm] measures with the same paint, so LabelPlanner's quad and the drawn cell
+ * share one aspect ratio. Thread-safe use: one atlas per caller; it runs on Dispatchers.Default.
  */
-class LabelAtlas(context: Context) {
+class LabelAtlas(context: Context, private val heightPx: Int = LabelConfig.TRIP_ATLAS_HEIGHT_PX) {
     private val text =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = context.resources.getFont(R.font.inter_bold)
@@ -40,7 +41,7 @@ class LabelAtlas(context: Context) {
     fun draw(labels: Map<String, String>): Drawn {
         val size = LabelConfig.ATLAS_PX
         val rowHeight = LabelConfig.CELL_HEIGHT_PX
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(size, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val baseline = rowHeight / 2f - (text.descent() + text.ascent()) / 2f
         val cells = LinkedHashMap<String, AtlasCell>()
@@ -52,11 +53,11 @@ class LabelAtlas(context: Context) {
                 x = 0
                 y += rowHeight
             }
-            if (y + rowHeight > size || width > size) continue
+            if (y + rowHeight > heightPx || width > size) continue
             val radius = rowHeight / 2f
             canvas.drawRoundRect(RectF(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + rowHeight).toFloat()), radius, radius, plate)
             canvas.drawText(label, (x + LabelConfig.CELL_PAD_PX).toFloat(), y + baseline, text)
-            cells[key] = AtlasCell(x / size.toFloat(), y / size.toFloat(), (x + width) / size.toFloat(), (y + rowHeight) / size.toFloat())
+            cells[key] = AtlasCell(x / size.toFloat(), y / heightPx.toFloat(), (x + width) / size.toFloat(), (y + rowHeight) / heightPx.toFloat())
             x += width
         }
         return Drawn(bitmap, cells)

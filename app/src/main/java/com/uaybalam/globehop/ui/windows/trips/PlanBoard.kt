@@ -79,7 +79,7 @@ import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
-import com.uaybalam.globehop.ui.windows.search.ToolIcon
+import com.uaybalam.globehop.ui.common.ToolIcon
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale

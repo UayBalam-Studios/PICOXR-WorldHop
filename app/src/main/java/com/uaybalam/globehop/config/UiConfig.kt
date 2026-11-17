@@ -4,39 +4,119 @@ import androidx.compose.ui.unit.dp
 
 /** 2D sizes from UI-01, UI-07, SP-03 and SP-11, matching the mockups (px = dp). */
 object UiConfig {
-    // SearchWindow (UI-01, SP-01)
-    val SEARCH_WIDTH = 1280.dp
-    val SEARCH_HEIGHT = 272.dp
-    val SEARCH_PADDING = 24.dp
+    // Shared sizes
 
     /** The windows' corner, the mockups' 32 dp: their dark panels are clipped to it (D34). */
     val WINDOW_CORNER = 32.dp
-    val ROW_GAP = 16.dp
-    val ROW1_HEIGHT = 56.dp
-    val ROW2_HEIGHT = 88.dp
-    val ROW3_HEIGHT = 48.dp
-    val TRIP_TYPE_WIDTH = 200.dp
-    val PASSENGERS_WIDTH = 140.dp
-    val FIELD_WIDTH = 288.dp
 
-    /** The mockups' 22 dp corner (docs/ui/05): the airport fields, the date buttons, Search flights and Show globe. */
+    /** The mockups' 22 dp corner (docs/ui/05), on the windows' larger buttons and fields. */
     val FIELD_CORNER = 22.dp
-    val DATE_BUTTON_WIDTH = 168.dp
-    val SEARCH_BUTTON_WIDTH = 184.dp
-    val GROUP_GAP = 24.dp
     val ITEM_GAP = 8.dp
 
-    // The date panel (UI-04, FR-05, docs/ui/04): an Augment in front of SearchWindow, hanging below it
+    // The landmark shelf (D43, docs/ui/mockups/V2LmStart): a planar window right of the globe, a 3-column grid of city
+    // cards under its header and region filter. A card's picture is SHELF_THUMB_HEIGHT tall, its name two lines.
+    val SHELF_WIDTH = 480.dp
+    val SHELF_HEIGHT = 720.dp
+    val SHELF_PADDING = 20.dp
+    val SHELF_GAP = 14.dp
+    val SHELF_HEADER_GAP = 12.dp
+    val SHELF_HEADER_INSET = 4.dp
+    val SHELF_REGION_HEIGHT = 44.dp
+    val SHELF_REGION_PADDING = 4.dp
+    val SHELF_REGION_GAP = 4.dp
+    val SHELF_REGION_CORNER = 26.dp
+    const val SHELF_COLUMNS = 3
+    val SHELF_GRID_GAP = 10.dp
+    val SHELF_CARD_HEIGHT = 164.dp
+    val SHELF_CARD_CORNER = 18.dp
+    val SHELF_CARD_PADDING = 8.dp
+    val SHELF_THUMB_HEIGHT = 88.dp
+    val SHELF_CARD_NAME_TOP = 6.dp
+    val SHELF_CARD_LINE_TOP = 2.dp
+    val SHELF_BADGE_HEIGHT = 20.dp
+    val SHELF_BADGE_CORNER = 10.dp
+    val SHELF_BADGE_PADDING = 7.dp
+    val SHELF_BADGE_INSET = 8.dp
+    val SHELF_FADE = 56.dp
+
+    // The landmark preview (D43, docs/ui/mockups/V2LmPreview, V2LmAirports): the volume's Augments, its pill on top
+    // and its card hanging under it, drawn at PREVIEW_AUGMENT_SCALE (a fixed-scale volume's Augments draw at 0.8 mm a
+    // dp, and the volume opens about 1.25 m away; the headset tunes it).
+    const val PREVIEW_AUGMENT_SCALE = 1.3f
+    val PREVIEW_PILL_HEIGHT = 36.dp
+    val PREVIEW_PILL_PADDING_START = 10.dp
+    val PREVIEW_PILL_PADDING_END = 14.dp
+    val PREVIEW_PILL_GAP = 8.dp
+    val PREVIEW_CARD_WIDTH = 440.dp
+    val PREVIEW_CARD_CORNER = 28.dp
+    val PREVIEW_CARD_GAP = 8.dp
+    val PREVIEW_CARD_PADDING_H = 18.dp
+    val PREVIEW_CARD_PADDING_TOP = 16.dp
+    val PREVIEW_CARD_PADDING_BOTTOM = 18.dp
+    val PREVIEW_CARD_SPACING = 10.dp
+    val PREVIEW_TITLE_GAP = 12.dp
+    val PREVIEW_SECTION_GAP = 6.dp
+    val PREVIEW_CODE_HEIGHT = 28.dp
+    val PREVIEW_CODE_PADDING = 10.dp
+    val PREVIEW_MORE_HEIGHT = 64.dp
+    val PREVIEW_MORE_THUMB = 52.dp
+    val PREVIEW_MORE_CORNER = 16.dp
+    val PREVIEW_MORE_PADDING_START = 6.dp
+    val PREVIEW_MORE_PADDING_END = 10.dp
+    val PREVIEW_AIRPORT_HEIGHT = 44.dp
+    const val PREVIEW_AIRPORT_COLUMNS = 2
+    val PREVIEW_BUTTON_HEIGHT = 52.dp
+    val PREVIEW_BUTTON_CORNER = 26.dp
+
+    // The search dock (D41, docs/ui/mockups/V2Dock): one row in an Augment under the globe
+    val DOCK_WIDTH = 656.dp
+    val DOCK_HEIGHT = 96.dp
+    val DOCK_PADDING = 12.dp
+    val DOCK_GAP = 8.dp
+    val DOCK_CORNER = 28.dp
+    val DOCK_FIELD_WIDTH = 150.dp
+    val DOCK_FIELD_HEIGHT = 72.dp
+    val DOCK_FIELD_CORNER = 20.dp
+    val DOCK_FIELD_PADDING = 14.dp
+    val DOCK_CLEAR = 36.dp
+    val DOCK_SWAP = 40.dp
+    val DOCK_DATES_WIDTH = 180.dp
+    val DOCK_SEARCH_WIDTH = 128.dp
+
+    /**
+     * The dock's, its panels' and the column's dp size, one factor (D41). An Augment of the fixed-scale globe draws at
+     * the volume's 0.8 mm a dp (`probe_container id=dock … w_m=0.52`), so at 1.0 the dock came out 0.65 of the globe's
+     * width on the emulator; V2 Space draws it at 0.85.
+     */
+    const val DOCK_SCALE = 1.3f
+
+    // The panels above the dock (D41): its lists, its hint, the dates panel, the browser card; Augments on its plane
+    val DOCK_PANEL_GAP = 12.dp
+    val DOCK_LIST_WIDTH = 380.dp
+    val DOCK_LIST_PADDING = 8.dp
+    val DOCK_LIST_CORNER = 24.dp
+    val DOCK_LIST_ROW = 60.dp
+    val DOCK_HINT_HEIGHT = 40.dp
+    val DOCK_HINT_PADDING_START = 12.dp
+    val DOCK_HINT_PADDING_END = 16.dp
+    val DOCK_HINT_ICON = 18.dp
+    val DOCK_CARD_WIDTH = 520.dp
+
+    // The controls column (D41, docs/ui/mockups/V2Space): an Augment left of the globe
+    val COLUMN_WIDTH = 72.dp
+    val COLUMN_PADDING = 8.dp
+    val COLUMN_GAP = 6.dp
+    val COLUMN_CORNER = 36.dp
+    val COLUMN_DIVIDER_WIDTH = 32.dp
+    val COLUMN_BADGE_INSET = 4.dp
+
+    // The date panel (UI-04, FR-05, docs/ui/04): an Augment above the dock since D41
     val DATES_PANEL_WIDTH = 560.dp
     val DATES_PANEL_PADDING = 28.dp
     val DATES_PANEL_CORNER = 32.dp
     val DATES_PANEL_GAP = 16.dp
 
-    /** The panel's top below SearchWindow's top: just above row 2, as on docs/ui/04. */
-    val DATES_PANEL_DROP = 80.dp
 
-    /** How far the panel sits in front of SearchWindow: the design guideline's depth for an Augment before its window. */
-    val DATES_PANEL_LIFT = 16.dp
 
     // The fares window (D28): right of SearchWindow, with one row per itinerary and its airline's logo
     val FARES_WIDTH = 560.dp
@@ -172,19 +252,12 @@ object UiConfig {
     val PLAN_SHEET_LIST = 360.dp
     val PLAN_SHEET_GAP = 16.dp
 
-    /** The search bar's Trips pill (UI-30, docs/ui/mockups/FindDates): its icon, paddings and count badge. */
-    val TRIPS_PILL_ICON = 22.dp
-    val TRIPS_PILL_START = 18.dp
-    val TRIPS_PILL_END = 14.dp
     val TRIPS_COUNT_BADGE = 28.dp
-    val TRIPS_COUNT_GAP = 8.dp
 
     /** Messages without Undo in the Trips window (UI-36). */
     const val TRIPS_MESSAGE_MS = 4000L
 
     // Suggestions (UI-02, SP-07) and the candidate list (UI-08)
-    val POPUP_OFFSET = 8.dp
-    val SUGGESTIONS_WIDTH = 520.dp
     val CANDIDATES_WIDTH = 560.dp
 
     /** FR-10's "No airports here" snack (4 s). */
@@ -196,10 +269,6 @@ object UiConfig {
     val SMALL_ICON = 20.dp
 
     // GlobeToolbar (UI-07)
-    val LEVEL_NAME_WIDTH = 140.dp
-    val SEGMENT_ITEM_WIDTH = 96.dp
-    val TOOLBAR_DIVIDER_HEIGHT = 32.dp
-    val TOOLBAR_GAP = 12.dp
 
     // SettingsWindow (SP-03, UI-09)
     val SETTINGS_WIDTH = 720.dp

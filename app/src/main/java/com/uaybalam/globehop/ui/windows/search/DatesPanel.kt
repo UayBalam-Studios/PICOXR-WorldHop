@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.DatePicker
@@ -22,16 +21,18 @@ import com.pico.spatial.ui.design.DatePickerDefaults
 import com.pico.spatial.ui.design.DateRangePicker
 import com.pico.spatial.ui.design.HeaderStyle
 import com.pico.spatial.ui.design.HorizontalDivider
+import com.pico.spatial.ui.design.NumberField
+import com.pico.spatial.ui.design.NumberFieldDefaults
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.SegmentControl
+import com.pico.spatial.ui.design.SegmentControlDefaults
+import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.rememberDatePickerState
 import com.pico.spatial.ui.design.rememberDateRangePickerState
-import com.pico.spatial.ui.foundation.geometry.DpOffset3D
-import com.pico.spatial.ui.foundation.geometry.NormalizedPoint3D
-import com.pico.spatial.ui.foundation.window.Augment
-import com.pico.spatial.ui.foundation.window.AugmentContentAlignment
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.config.TripConfig
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
@@ -51,18 +52,20 @@ sealed interface DatesPanelCommand {
 }
 
 /**
- * The date panel (UI-04, FR-05, docs/ui/04): "Select dates" over the range being picked ("Departure" over the date
- * on a one-way trip), the month grid, then Cancel and OK. SpatialUI caps a dialog at its window's height minus
- * 64 dp, which leaves 208 dp in the 272 dp SearchWindow, so the panel is an Augment instead: its own small system
- * window, its glass off for the mockups' dark popup tint (D34), in front of the bar and hanging below it. A round trip picks a range, one way a single
- * date. OK confirms through [onConfirm] (FR-05's rules apply in TripRules); [commands] lets debug builds pick and
- * confirm without taps.
+ * The date panel (UI-03, UI-04, FR-05, D41, docs/ui/mockups/V2TourDates): Round trip | One way, "Select dates" over
+ * the range being picked ("Departure" over the date on a one-way trip), the month grid, Adults, then Cancel and Done.
+ * It shows above the dock, in the panels' Augment (DockPanels), its dark popup tint drawn here (D34). A round trip
+ * picks a range, one way a single date. The trip type and the adults apply at once ([onTripType], [onPassengers]), as
+ * the bar's menus did; Done confirms the dates through [onConfirm] (FR-05's rules apply in TripRules); [commands] lets
+ * debug builds pick and confirm without taps.
  */
 @Composable
 fun DatesPanel(
     trip: TripDraft,
     today: LocalDate,
     commands: Flow<DatesPanelCommand>,
+    onTripType: (TripType) -> Unit,
+    onPassengers: (Int) -> Unit,
     onCancel: () -> Unit,
     onConfirm: (LocalDate, LocalDate?) -> Unit,
 ) {
@@ -102,73 +105,91 @@ fun DatesPanel(
             rangeBackgroundColor = GlobeHopColors.dateRange,
         )
     val header = HeaderStyle.Navigation(yearSwitchable = false)
-    Augment(
-        anchor = NormalizedPoint3D.TopFront,
-        alignment = AugmentContentAlignment.TopCenter,
-        offset = DpOffset3D(0.dp, UiConfig.DATES_PANEL_DROP, UiConfig.DATES_PANEL_LIFT),
-        cornerRadius = UiConfig.DATES_PANEL_CORNER,
-        enableMaterialBackground = false,
+    val segmentColors =
+        SegmentControlDefaults.colors(
+            selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
+            selectedItemContentColor = GlobeHopColors.onSegmentSelected,
+        )
+    Column(
+        modifier =
+            Modifier.width(UiConfig.DATES_PANEL_WIDTH)
+                .darkPanel(UiConfig.DATES_PANEL_CORNER, GlobeHopColors.popupPanel)
+                .padding(UiConfig.DATES_PANEL_PADDING),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.DATES_PANEL_GAP),
     ) {
-        Column(
-            modifier =
-                Modifier.width(UiConfig.DATES_PANEL_WIDTH)
-                    .darkPanel(UiConfig.DATES_PANEL_CORNER, GlobeHopColors.popupPanel)
-                    .padding(UiConfig.DATES_PANEL_PADDING),
-            verticalArrangement = Arrangement.spacedBy(UiConfig.DATES_PANEL_GAP),
-        ) {
-            Column {
-                Text(
-                    text = stringResource(if (oneWay) R.string.departure else R.string.select_dates),
-                    style = PicoTheme.typography.bodySmall,
-                )
-                Text(
-                    text =
-                        rangeLabel(
-                            start = start,
-                            end = end,
-                            oneWay = oneWay,
-                            format = format,
-                            departure = stringResource(R.string.departure),
-                            returnLabel = stringResource(R.string.return_label),
-                            rangeTemplate = stringResource(R.string.dates_range),
-                        ),
-                    style = PicoTheme.typography.titleLarge,
+        SegmentControl(modifier = Modifier.fillMaxWidth()) {
+            for (type in TripType.entries) {
+                SegmentItem(
+                    selected = trip.tripType == type,
+                    onClick = { if (trip.tripType != type) onTripType(type) },
+                    colors = segmentColors,
+                    title = { Text(text = stringResource(if (type == TripType.ROUND_TRIP) R.string.round_trip else R.string.one_way)) },
                 )
             }
-            HorizontalDivider()
-            if (oneWay) {
-                DatePicker(
-                    onDateSelected = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    state = single,
-                    colors = colors,
-                    headerStyle = header,
-                )
-            } else {
-                DateRangePicker(
-                    onStartSelected = {},
-                    onEndSelected = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    state = range,
-                    colors = colors,
-                    headerStyle = header,
-                )
-            }
-            Row(
+        }
+        Column {
+            Text(
+                text = stringResource(if (oneWay) R.string.departure else R.string.select_dates),
+                style = PicoTheme.typography.bodySmall,
+            )
+            Text(
+                text =
+                    rangeLabel(
+                        start = start,
+                        end = end,
+                        oneWay = oneWay,
+                        format = format,
+                        departure = stringResource(R.string.departure),
+                        returnLabel = stringResource(R.string.return_label),
+                        rangeTemplate = stringResource(R.string.dates_range),
+                    ),
+                style = PicoTheme.typography.titleLarge,
+            )
+        }
+        HorizontalDivider()
+        if (oneWay) {
+            DatePicker(
+                onDateSelected = {},
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP, Alignment.End),
+                state = single,
+                colors = colors,
+                headerStyle = header,
+            )
+        } else {
+            DateRangePicker(
+                onStartSelected = {},
+                onEndSelected = {},
+                modifier = Modifier.fillMaxWidth(),
+                state = range,
+                colors = colors,
+                headerStyle = header,
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(text = stringResource(R.string.adults), modifier = Modifier.weight(1f), style = PicoTheme.typography.bodyLarge)
+            // NumberField reports the value it already shows too, so only a change goes to the trip.
+            NumberField(
+                value = trip.passengers,
+                onValueChange = { if (it != trip.passengers) onPassengers(it) },
+                valueRange = TripConfig.MIN_PASSENGERS..TripConfig.MAX_PASSENGERS,
+                size = NumberFieldDefaults.size(UiConfig.MIN_TARGET),
+                editable = false,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP, Alignment.End),
+        ) {
+            Button(onClick = onCancel) { Text(text = stringResource(R.string.cancel)) }
+            Button(
+                onClick = ::confirm,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = GlobeHopColors.action,
+                        contentColor = PicoTheme.colorScheme.labelPrimaryLight,
+                    ),
             ) {
-                Button(onClick = onCancel) { Text(text = stringResource(R.string.cancel)) }
-                Button(
-                    onClick = ::confirm,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = GlobeHopColors.action,
-                            contentColor = PicoTheme.colorScheme.labelPrimaryLight,
-                        ),
-                ) {
-                    Text(text = stringResource(R.string.ok))
-                }
+                Text(text = stringResource(R.string.done))
             }
         }
     }

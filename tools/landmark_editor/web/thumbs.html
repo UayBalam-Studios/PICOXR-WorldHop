@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Landmark pictures</title>
+    <!-- The shelf's pictures (D43): landmark_editor.py thumbs opens this page in headless Chrome. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="thumbs.js"></script>
+    <style>
+      body { margin: 0; background: transparent; font: 12px monospace; color: #888; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <pre id="log"></pre>
+  </body>
+</html>

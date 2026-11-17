@@ -1,13 +1,9 @@
 package com.uaybalam.globehop.ecs
 
 import com.pico.spatial.core.ecs.Entity
-import com.uaybalam.globehop.core.math.LatLon
 
 /**
- * Where a level's markers go (SP-06). At the Globe level [parent] is L0Group and markers are built in the globe
- * frame (its rotation turns them); at a cap it's that CapGroup's root and markers are built in view coordinates for
- * [focus]. [focus] only matters at caps.
+ * Where a level's markers go (SP-06, D42): [parent] is the level's marker root under L0Group, which undoes the level's
+ * growth, so markers are built in the globe frame in meters on the level's sphere R_k and turn with the globe.
  */
-class MarkerFrame(val parent: Entity, val level: Int, val focus: LatLon) {
-    val isCap: Boolean get() = level > 0
-}
+class MarkerFrame(val parent: Entity, val level: Int)

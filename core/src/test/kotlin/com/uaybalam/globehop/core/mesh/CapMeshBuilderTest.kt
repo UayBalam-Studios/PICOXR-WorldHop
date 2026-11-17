@@ -28,8 +28,8 @@ class CapMeshBuilderTest {
 
     @Test
     fun theApexSitsOnTheLevelsSphere() {
-        // zoom-3d: the patch lies on the whole sphere of radius R_k, centered at the content center: 0.45, 0.70, 1.00 m.
-        for ((level, radius) in mapOf(1 to 0.45, 2 to 0.70, 3 to 1.00)) {
+        // zoom-3d: the patch lies on the whole sphere of radius R_k, centered at the content center: 0.33, 0.39, 0.46 m.
+        for ((level, radius) in mapOf(1 to 0.33, 2 to 0.39, 3 to 0.46)) {
             val apex = vertex(build(level, LatLon(10.0, 20.0)), 0)
             assertEquals(0.0, apex.x, 1e-6)
             assertEquals(0.0, apex.y, 1e-6)
@@ -39,8 +39,8 @@ class CapMeshBuilderTest {
 
     @Test
     fun theEdgeRingIsThePatchRim() {
-        // θ_k from the apex: about 0.48 m across at every level (R_k · sin θ_k), at z = R_k · cos θ_k.
-        for ((level, z) in mapOf(1 to 0.3897, 2 to 0.6578, 3 to 0.9703)) {
+        // θ_k from the apex: R_k · sin θ_k across, at z = R_k · cos θ_k (D41's radii).
+        for ((level, z) in mapOf(1 to 0.2858, 2 to 0.3665, 3 to 0.4463)) {
             val mesh = build(level)
             val halfWidth = LevelSpecs[level].patchHalfWidthM(geometry)
             for (j in 0 until 64) {

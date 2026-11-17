@@ -1,6 +1,6 @@
 package com.uaybalam.globehop.ui.theme
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
  * a clipped scrolling text shows there's more of it. The gradients are alpha masks (DstIn over an offscreen layer),
  * not colors: whatever the content's colors, its edge fades to transparent.
  */
-fun Modifier.fadingEdges(scroll: ScrollState, height: Dp): Modifier =
+fun Modifier.fadingEdges(scroll: ScrollableState, height: Dp): Modifier =
     graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         val fade = height.toPx().coerceAtMost(size.height / 2)

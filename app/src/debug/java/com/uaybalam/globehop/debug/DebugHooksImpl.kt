@@ -12,8 +12,8 @@ import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
-import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.R
+import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
@@ -21,6 +21,7 @@ import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.core.itinerary.PlanFailure
+import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
@@ -32,6 +33,7 @@ import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
+import com.uaybalam.globehop.debug.probes.FadeProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
@@ -64,6 +66,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val settings = DebugSettings(app)
     private val probes = ProbeState()
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
+    private val fadeProbe by lazy { FadeProbe(app, container.mainScope) }
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
     private var realFares: FareSource? = null
@@ -77,12 +80,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private var globe: GlobeHandle? = null
     private var hoverOn = false
 
-    /** DBG `globe_spot left|right|above|below|default` (D29, not persisted); read when GlobeVolume next opens. */
-    override var globeSpot = WindowSpot.LEFT
-        private set
-
     /** DBG `settings_spot left|right|above|below|default` (not persisted); read when SettingsWindow next opens. */
-    override var settingsSpot = WindowSpot.BELOW
+    override var settingsSpot = WindowSpot.LEFT
         private set
 
     /** DBG `fares_spot left|right|above|below|default` (D28, not persisted); read when the fares window next opens. */
@@ -93,8 +92,12 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     override var tripsSpot = WindowSpot.RIGHT
         private set
 
-    /** DBG `base_panel none|default` (zoom-3d, not persisted); read when GlobeVolume next opens. */
-    override var globeBasePanel: VolumeBasePanelType? = null
+    /** DBG `shelf_spot left|right|above|below|default` (D43, not persisted); read when the shelf next opens. */
+    override var shelfSpot = WindowSpot.RIGHT
+        private set
+
+    /** DBG `preview_spot left|right|above|below|default` (D43, not persisted); read when a preview next opens. */
+    override var previewSpot = WindowSpot.RIGHT
         private set
 
     override fun install(container: AppContainer) {
@@ -142,6 +145,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     override fun onGlobeDisposed() {
         blendProbe.remove()
+        fadeProbe.remove()
         globe = null
     }
 
@@ -155,7 +159,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val c = container
         val arg = command.arg?.trim()
         when (command.cmd) {
-            "open_globe" -> c.containers.openGlobe(reason = "debug")
             "close_globe" -> c.containers.closeGlobe(reason = "debug")
             "open_settings" -> c.containers.openSettings()
             "close_settings" -> c.containers.closeSettings()
@@ -200,21 +203,18 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
             "kill_now" -> Process.killProcess(Process.myPid())
-            "globe_spot" -> spot(arg)?.let { globeSpot = it } ?: ignored(command)
             "settings_spot" -> spot(arg)?.let { settingsSpot = it } ?: ignored(command)
             "fares_spot" -> spot(arg)?.let { faresSpot = it } ?: ignored(command)
             "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
-            "base_panel" ->
-                VolumeBasePanelType.entries.firstOrNull { it.name.equals(arg, ignoreCase = true) }?.let { type ->
-                    globeBasePanel = type
-                    GhLog.evt("debug_base_panel", "type" to type.name)
-                } ?: ignored(command)
+            "shelf_spot" -> spot(arg)?.let { shelfSpot = it } ?: ignored(command)
+            "preview_spot" -> spot(arg)?.let { previewSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
             "probe_dates" -> probes.dates.value = true
             "probe_popup" -> probes.popup.value = true
             "probe_blend" -> blendProbe.toggle(globe)
+            "probe_fade" -> fadeProbe.command(arg, globe, c.fade, (c.airports.state.value as? AirportsState.Ready)?.index)
             "probe_hover" -> setHover(arg == ON)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
             "volume" ->
@@ -344,7 +344,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "dep" to trip.departure,
             "ret" to trip.returnDate,
             "status" to SearchStatus.of(c.airports.state.value, c.searchCoordinator.check(), c.tripRepository.datesPassed.value).code,
-            "globe_open" to c.globeSession.open.value,
             "level" to view.level,
             "lat" to LatLonValue(view.focus.lat),
             "lon" to LatLonValue(view.focus.lon),
@@ -365,6 +364,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "frame_probe" to c.globeSession.frameProbe.value,
             "hover" to hoverOn,
             "blend" to blendProbe.isOn,
+            "probe_fade" to fadeProbe.isOn,
+            "fade" to (c.fade.material != null),
             "fares" to fareCode(c.fares.state.value),
             "fare_lowest" to (c.fares.state.value as? FareState.Ready)?.result?.cheapest,
             "fares_window" to if (c.containers.faresOpen.value) "open" else "closed",
@@ -377,6 +378,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" to prefs.landmarks,
             "landmarks_stage" to if (c.containers.landmarksOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
+            "shelf" to if (c.containers.shelfOpen.value) "open" else "closed",
+            "shelf_region" to (c.shelf.region.value?.code ?: "all"),
+            "shelf_query" to c.shelf.query.value.length,
+            // The grid's first visible card, 1-based like DBG shelf_scroll: Back restores it.
+            "shelf_scroll" to c.shelf.scrollIndex + 1,
+            "preview" to if (c.containers.previewOpen.value) "open" else "closed",
+            "preview_landmark" to (c.shelf.preview.value?.landmarkId ?: "-"),
+            "preview_airport" to (c.shelf.preview.value?.airport ?: "-"),
+            "ring" to (GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata ?: "-"),
             "plan" to (c.itineraries.source?.name ?: OFF),
             "plan_state" to planCode(selectedPlan),
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
@@ -493,11 +503,12 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
-                "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "show_globe",
-                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
+                "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "recents",
+                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
-                "landmarks_show", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
+                "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
+                "preview_airport", "preview_turn", "preview_destination", "preview_back", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
                 "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
             )

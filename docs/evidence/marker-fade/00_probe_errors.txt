@@ -1,0 +1,40 @@
+--------- beginning of main
+11-17 11:43:03.843  8343  8343 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+11-17 11:43:03.844  8343  8343 E BoostFramework: BoostFramework() : Exception_1 = java.lang.ClassNotFoundException: com.qualcomm.qti.Performance
+11-17 11:43:03.844  8343  8343 E BoostFramework: BoostFramework() Ux Perf: Exception = java.lang.ClassNotFoundException: com.qualcomm.qti.UxPerformance
+11-17 11:43:03.894  8343  8364 E ybalam.globehop: No implementation found for long com.pico.spatial.foundation.extensions.spatial.resource.AssetBundle.nativeLoadAssetBundleFromAssets(java.lang.String) (tried Java_com_pico_spatial_foundation_extensions_spatial_resource_AssetBundle_nativeLoadAssetBundleFromAssets and Java_com_pico_spatial_foundation_extensions_spatial_resource_AssetBundle_nativeLoadAssetBundleFromAssets__Ljava_lang_String_2) - is the library loaded, e.g. System.loadLibrary?
+11-17 11:43:03.960  8343  8343 E libc    : The property "ro.build.fingerprint" has a value with length 108 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+11-17 11:43:03.986  8343  8343 E SimpleTimeTrace: loadLibraryContext:74.313004 ms
+11-17 11:43:03.987  8343  8343 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+11-17 11:43:03.989  8343  8343 E SimpleTimeTrace: Bindings:3.006000 ms
+11-17 11:43:04.001  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.001  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.001  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.002  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-MetricsManager: onSessionPostCreated, mode:0
+11-17 11:43:04.003  8343  8343 E SPC-glob21-SpatialContext: registerSession sess:12970367411122489552 ret:1
+11-17 11:43:04.003  8343  8343 E SPC-glob21-MetricsManager: onSessionPreInit:com.uaybalam.globehop-session
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-AsyncTaskHandlerRegister: set callback success
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.003  8343  8343 E SPC-glob21-MetricsManager: onSessionReady
+11-17 11:43:04.003  8343  8343 E SPC-glob21-SpatialSession: beginSession:com.uaybalam.globehop-instance
+11-17 11:43:04.004  8343  8343 E SPC-glob21-SpatialSession: onSessionBegin: com.uaybalam.globehop-instance
+11-17 11:43:04.004  8343  8343 E SPC-glob21-Global: JobSystem::initInMainThread() can only call one time!
+11-17 11:43:04.004  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.004  8343  8343 E SPC-glob21-IPCClientService: send async, cb is null
+11-17 11:43:04.004  8343  8343 E SPC-glob21-PerfProfiler: perfL: PerfProfiler::OnSessionBegin 1
+11-17 11:43:04.004  8343  8343 E SPC-glob21-MetricsManager: onSessionPostBegin
+11-17 11:43:04.004  8343  8376 E ybalam.globehop: [###][###:174]: set property persist.pxr.log.com.uaybalam.globehop failed.
+11-17 11:43:04.005  8343  8343 E SimpleTimeTrace: loadLibraryContext:0.235000 ms
+11-17 11:43:04.005  8343  8376 E PxrNotificationClient: [PxrNotificationClient][###][###:150]: binder status check failed! info: Status(-8, EX_SERVICE_SPECIFIC): '-22: ', errorMessage: 
+11-17 11:43:04.006  8343  8376 E PxrConfigServiceClient: [###][###:62]: find configname: spruntime.input value is null, please check it!
+11-17 11:43:04.006  8343  8343 E SPPackGlue: type check failed: [12423309027427213622][12313712703045756264] has different sizeof p:[32] :e[96] ControllerActionResult:[int64_t]
+11-17 11:43:04.009  8343  8343 E SimpleTimeTrace: Bindings:4.171000 ms

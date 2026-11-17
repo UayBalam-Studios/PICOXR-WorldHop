@@ -1,0 +1,47 @@
+package com.uaybalam.globehop.core.globe
+
+import com.uaybalam.globehop.core.config.GlobeLayoutConfig
+import kotlin.math.asin
+import kotlin.math.atan
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.tan
+
+/** A point by the globe, in meters from the volume's center: +x right, +y up, +z toward the viewer. */
+data class LayoutPoint(val x: Double, val y: Double, val z: Double)
+
+/**
+ * Where the globe's attachments sit (D41): the search dock under the globe, the panels above the dock (its lists, its
+ * hint and the dates panel) and the controls column left of it. They share a plane just in front of the sphere's
+ * nearest point, so nothing they hold is ever inside the globe at any level. On that plane, seen from where PICO opens
+ * a window, the dock's top sits just below the sphere's silhouette and the column's right edge just left of it, and
+ * neither goes further than MAX_DOWN_DEG or MAX_SIDE_DEG from straight ahead: past Area the globe is wider than that,
+ * so they cross in front of its edge instead of riding the grown volume out of view (zoom-3d). Pure.
+ */
+class GlobeLayout(private val zoom: ZoomGeometry = ZoomGeometry()) {
+    /** The attachments' plane at [level]: [GlobeLayoutConfig.CLEAR_M] in front of the sphere. */
+    fun frontZ(level: Int): Double = zoom.radiusM(level) + GlobeLayoutConfig.CLEAR_M
+
+    /** The sphere's angular radius at [level], seen from [GlobeLayoutConfig.VIEW_DISTANCE_M]. */
+    fun silhouetteDeg(level: Int): Double = Math.toDegrees(asin(zoom.radiusM(level) / GlobeLayoutConfig.VIEW_DISTANCE_M))
+
+    /** The dock's top center at [level]; the panels above the dock sit on its plane, their bottom just above it. */
+    fun dockTop(level: Int): LayoutPoint {
+        val z = frontZ(level)
+        val angle = min(silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG, GlobeLayoutConfig.MAX_DOWN_DEG)
+        return LayoutPoint(0.0, -(GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), z)
+    }
+
+    /** The controls column's right edge, at its middle, at [level]. */
+    fun columnRight(level: Int): LayoutPoint {
+        val z = frontZ(level)
+        val angle = min(silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG, GlobeLayoutConfig.MAX_SIDE_DEG)
+        return LayoutPoint(-(GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), 0.0, z)
+    }
+
+    companion object {
+        /** How far off straight ahead [point] is, seen from [GlobeLayoutConfig.VIEW_DISTANCE_M] in front of the center. */
+        fun offAxisDeg(point: LayoutPoint): Double =
+            Math.toDegrees(atan(hypot(point.x, point.y) / (GlobeLayoutConfig.VIEW_DISTANCE_M - point.z)))
+    }
+}

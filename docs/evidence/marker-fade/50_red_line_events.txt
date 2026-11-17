@@ -1,0 +1,66 @@
+11-17 13:55:29.404 29825 29825 I GlobeHop: EVT app_started
+11-17 13:55:29.424 29825 29825 I GlobeHop: EVT debug_probe_results count=0
+11-17 13:55:29.424 29825 29825 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-17 13:55:29.434 29825 29825 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+11-17 13:55:29.434 29825 29825 I GlobeHop: EVT airport_selected field=TO iata=LAX source=restore
+11-17 13:55:29.434 29825 29825 I GlobeHop: EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+11-17 13:55:29.464 29825 29844 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=44
+11-17 13:55:29.537 29825 29825 I GlobeHop: EVT saved_trips_loaded count=5 ms=122
+11-17 13:55:29.642 29825 29843 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=232
+11-17 13:55:29.642 29825 29825 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+11-17 13:55:29.643 29825 29825 I GlobeHop: EVT route_shown from=TIJ to=LAX km=205.35
+11-17 13:55:29.643 29825 29825 I GlobeHop: EVT globe_focus lat=33.244 lon=-117.683 reason=route
+11-17 13:55:29.789 29825 29825 I GlobeHop: EVT globe_opened ms=34
+11-17 13:55:29.803 29825 29825 I GlobeHop: EVT lifecycle container=globe state=foreground
+11-17 13:55:29.820 29825 29825 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-17 13:55:29.833 29825 29825 I GlobeHop: EVT launch_window_shown elapsed_ms=501
+11-17 13:55:29.835 29825 29825 I GlobeHop: EVT hint kind=ready_fares
+11-17 13:55:29.882 29825 29843 I GlobeHop: EVT basemap_ready source=tiles ms=43
+11-17 13:55:30.772 29825 29825 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-17 13:55:30.785 29825 29825 I GlobeHop: EVT probe_container id=dock_panels size=372x40 unit=dp w_m=0.39 h_m=0.04
+11-17 13:55:30.803 29825 29825 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+11-17 13:55:30.822 29825 29825 I GlobeHop: EVT fade_material_loaded ms=1398 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-17 13:55:31.800 29825 29825 I GlobeHop: EVT shelf_window state=open reason=launch
+11-17 13:55:31.801 29825 29825 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 13:55:31.851 29825 29825 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 13:55:32.726 29825 29825 I GlobeHop: EVT probe_mesh_thread main_ms=10.77 mesh_ms=1807.82 texture_ms=990.86 resources_thread=default off_main_error=-
+11-17 13:55:34.715 29825 29825 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-17 13:55:35.724 29825 29825 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-17 13:55:35.726 29825 29825 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=1010 reason=first
+11-17 13:55:35.726 29825 29825 I GlobeHop: EVT globe_ready level=0 ms=5971 tris=18688 textures=1
+11-17 13:55:37.718 29825 29825 I GlobeHop: EVT labels_planned level=1 count=2 dropped=0
+11-17 13:55:39.714 29825 29825 I GlobeHop: EVT labels_planned level=1 count=278 dropped=871
+11-17 13:55:39.716 29825 29825 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=278 tris=8152 ms=1994 reason=prebuild
+11-17 13:55:41.728 29825 29825 I GlobeHop: EVT labels_planned level=2 count=2 dropped=0
+11-17 13:55:43.710 29825 29825 I GlobeHop: EVT labels_planned level=2 count=510 dropped=2732
+11-17 13:55:43.712 29825 29825 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=510 tris=11322 ms=1979 reason=prebuild
+11-17 13:55:45.711 29825 29825 I GlobeHop: EVT labels_planned level=3 count=2 dropped=0
+11-17 13:55:47.744 29825 29825 I GlobeHop: EVT labels_planned level=3 count=660 dropped=3471
+11-17 13:55:47.747 29825 29825 I GlobeHop: EVT marker_layer_ready level=3 dots=4131 labels=660 tris=12222 ms=2032 reason=prebuild
+11-17 13:55:59.817 29825 29825 I GlobeHop: EVT plane_loaded ms=22086 thread=io
+11-17 13:56:00.727 29825 29825 I GlobeHop: EVT plane_started
+11-17 13:56:27.134 29825 29825 I GlobeHop: EVT debug_cmd cmd=level arg=1
+11-17 13:56:27.137 29825 29825 I GlobeHop: EVT globe_level from=0 to=1 lat=33.244 lon=-117.683 reason=debug
+11-17 13:56:27.139 29825 29825 I GlobeHop: EVT globe_volume m=1.58
+11-17 13:56:27.210 29825 29845 I GlobeHop: EVT region_texture_composed level=1 tiles=6 w=1724 h=1389 ms=67
+11-17 13:56:28.790 29825 29825 I GlobeHop: EVT cap_build level=1 prep_ms=77.41 resources_ms=1550.19
+11-17 13:56:28.805 29825 29825 I GlobeHop: EVT globe_level_ready level=1 ms=1668 tris=11164 dots=3242 labels=280 main_ms=20.03 collider=sphere
+11-17 13:56:29.739 29825 29825 I GlobeHop: EVT globe_volume_size w_m=1.58 h_m=1.58
+11-17 13:56:29.853 29825 29825 I GlobeHop: EVT plane_started
+11-17 13:56:32.737 29825 29825 I GlobeHop: EVT globe_volume_size w_m=1.58 h_m=1.58
+11-17 13:56:45.433 29825 29825 I GlobeHop: EVT debug_cmd cmd=level arg=2
+11-17 13:56:45.433 29825 29825 I GlobeHop: EVT globe_level from=1 to=2 lat=33.244 lon=-117.683 reason=debug
+11-17 13:56:45.434 29825 29825 I GlobeHop: EVT globe_volume m=1.87
+11-17 13:56:45.525 29825 29845 I GlobeHop: EVT region_texture_composed level=2 tiles=16 w=2048 h=2048 ms=91
+11-17 13:56:46.745 29825 29825 I GlobeHop: EVT cap_build level=2 prep_ms=101.23 resources_ms=1207.19
+11-17 13:56:46.747 29825 29825 I GlobeHop: EVT globe_level_ready level=2 ms=1314 tris=14334 dots=4131 labels=512 main_ms=2.14 collider=sphere
+11-17 13:56:47.779 29825 29825 I GlobeHop: EVT globe_volume_size w_m=1.87 h_m=1.87
+11-17 13:56:48.744 29825 29825 I GlobeHop: EVT plane_started
+11-17 13:57:03.957 29825 29825 I GlobeHop: EVT debug_cmd cmd=level arg=3
+11-17 13:57:03.961 29825 29825 I GlobeHop: EVT globe_level from=2 to=3 lat=33.244 lon=-117.683 reason=debug
+11-17 13:57:03.964 29825 29825 I GlobeHop: EVT globe_volume m=2.11
+11-17 13:57:04.096 29825 29845 I GlobeHop: EVT region_texture_composed level=3 tiles=12 w=2048 h=1740 ms=130
+11-17 13:57:05.790 29825 29825 I GlobeHop: EVT cap_build level=3 prep_ms=152.62 resources_ms=1668.91
+11-17 13:57:05.795 29825 29825 I GlobeHop: EVT globe_level_ready level=3 ms=1834 tris=15234 dots=4131 labels=662 main_ms=3.64 collider=sphere
+11-17 13:57:06.756 29825 29825 I GlobeHop: EVT globe_volume_size w_m=2.11 h_m=2.11
+11-17 13:57:06.904 29825 29825 I GlobeHop: EVT plane_started
