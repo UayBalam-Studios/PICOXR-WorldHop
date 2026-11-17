@@ -34,10 +34,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Planar DefaultWindowContainer Configuration -->
+            <!-- Volumetric DefaultWindowContainer Configuration (D41): the globe is the launch window, and the search
+                 dock and the controls column are Augments of it. -->
 
-            <!-- The unique name/id of a WindowContainer -->
-            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="search"/>
+            <!-- The unique name/id of a WindowContainer; ContainerIds.GLOBE -->
+            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="globe"/>
 
             <!-- Form/style of the WindowContainer
                 "0": Form.Automatic, a system default setting, set to Form.Planar currently (default)
@@ -46,18 +47,19 @@
              -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.style"
-                android:value="1" />
+                android:value="2" />
 
             <!-- Default size of the WindowContainer
-                 "[width]x[height]", uses dp as the unit unless specified otherwise
+                 "[width]x[height]x[depth]", uses dp as the unit unless specified otherwise
+                 GlobeHop: GlobeConfig.VOLUME_M on every side (D41); MainApp's windowConstraints then follow each zoom level.
              -->
-            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1280x272" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1.42x1.42x1.42" />
 
             <!-- Unit of default size for the WindowContainer
                  "dp" — uses density-independent pixels (default)
                  "meters" — uses meters as the unit
              -->
-            <meta-data android:name="pico.spatial.windowcontainer.defaultsize.unit" android:value="dp" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize.unit" android:value="meters" />
 
             <!-- Resize type of the WindowContainer
                 "0": ContainerResizeType.Automatic, a system default setting, set to ContainerResizeType.ContentMinSize currently (default)
@@ -81,7 +83,20 @@
                 "1": WorldScale.Dynamic, dynamic scale, the window stays comfortably legible and interactive at any distance by scaling up as it moves away and scaling down as it moves closer, creating the illusion of a consistent size
                 "2": WorldScale.Fixed, fixed scale, the window maintains a consistent scale but appears smaller as it moves farther along the z-axis, mimicking how objects in the real world look smaller with distance
              -->
-            <meta-data android:name="pico.spatial.windowcontainer.worldscaletype" android:value="1" />
+            <!-- GlobeHop: "2", fixed (D41), so the globe keeps its size in meters. -->
+            <meta-data android:name="pico.spatial.windowcontainer.worldscaletype" android:value="2" />
+
+            <!-- Volume alignment of a Volumetric WindowContainer
+                "0": Gravity mode, its vertical axis follows gravity and its bottom is parallel to the ground (default)
+                "1": Tilt mode, it tilts toward the user
+             -->
+            <meta-data android:name="pico.spatial.windowcontainer.volumealignment" android:value="0" />
+
+            <!-- Base panel of a Volumetric WindowContainer
+                "0": shown during interaction (default)
+                "1": never shown
+             -->
+            <meta-data android:name="pico.spatial.windowcontainer.volumebasepanel" android:value="0" />
 
             <!-- Caption bar type of the WindowContainer
                 "0": CaptionBarType.Default, the caption bar is always visible (default)
@@ -92,7 +107,7 @@
             <!-- Material background of the WindowContainer
                 "0": false, no material background
                 "1": true, uses Material.Regular as the background (default)
-                GlobeHop: "0" since D34; SearchWindow draws the mockups' dark panel instead.
+                GlobeHop: "0" since D34; the globe has no glass, and its Augments draw the mockups' dark panel.
              -->
             <meta-data
                 android:name="pico.spatial.windowcontainer.materialbackground"

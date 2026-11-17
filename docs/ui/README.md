@@ -1,4 +1,4 @@
-# GlobeHop UI mockups
+# World Hop (GlobeHop) UI mockups
 
 Imported on 2026-10-25 from the claude.ai design canvas "GlobeHop Mockups" (https://claude.ai/artifact/DWhike76iSeJQDR3F7z9b9, version 1792955004-09b7, created 2026-10-22). The human chose to use them in place of `docs/ui/01_concept_sketch.png`. PRD §6.6 lists that sketch, but it was never supplied (docs/PROGRESS.md, D1). Wherever docs/PRD.md says to open the concept sketch, open `01_main.png` and the boards below. Every board was refreshed on 2026-10-29 from canvas version 1793304199-022a, when the canvas moved to the Uay Balam brand colors (D33).
 
@@ -21,6 +21,11 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `13_trips_things.png` | 4 · Trips window — Things to do | The same window on Things to do: the All, Beaches, Food and Tours filters (in the app, the trip's own categories) and six place cards with photos, kinds, distances and ratings | D31, UI-37, UI-40, FR-43 | Saved trips Part 2 |
 | `15_trips_plan.png` | 4b · Trips window — Plan my trip | The Trips window on its third tab, Plan my trip: the Number of days stepper (8) with "Wed, Dec 9 – Wed, Dec 16 · from your flights" and Plan again; "Your plan · 8 days · 20 stops" with "Days 1–3 of 8" and ‹ ›; day columns of stop cards, Day 1 starting with the pinned "9:50 AM · Your flight / Land at SJD"; a whale-watching stop being dragged to Day 2; and the AI footnote. The page's other view, "How many days are you staying?", asks for the days first | D38 | Plan my trip |
 | `14_brand_colors.png` | Brand colors — from the Uay Balam logo | The studio logo, the four brand colors with their uses and contrast, and a strip of them in use: Search flights, the Pick control, a selected trip card, a switch and a date range | D3, D33 | Brand colors |
+| `16_v2_space.png` | V2 · In your space — globe first, results open | The V2 layout: the globe large and straight ahead, the controls column on its left (zoom in, the level, zoom out, Reset, Trips with its count, Settings), the search dock under it, and the flight results to its right. The results' restyle is a later round | D41 | V2 round 1 |
+| `17_v2_proportions.png` | V2 · Proportions to scale — V1 vs V2 | What fills the view, 8 px a degree: V1's 66° × 16° bar and 11° globe against V2's 36° globe, 37° × 6° dock, 29° × 40° results and 4° × 20° controls | D41 | V2 round 1 |
+| `18_v2_icon.png` | V2 · App icon — layered for PICO OS 6 | The World Hop icon: the cobalt back layer and the globe, path and plane front layer, set apart, their four files, the sizes, the app library and the flat icon | D40 | V2 round 1 |
+| `19_v2_dock.png` | V2 · Search dock — recent, typing, a hint, ready | The dock's states: an empty field with recent searches above it, typing with matching airports, a hint for a conflict ("From and To are the same airport"), and ready | D41 | V2 round 1 |
+| `20_v2_tour_dates.png` | Tour 3 · When? Dates open above the dock | The date panel above the dock: Round trip \| One way, the month, Adults and Done (the board's tour card isn't built yet) | D41 | V2 round 1 (the tour is a later round) |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
 
@@ -100,6 +105,19 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **While Claude plans,** a card says "Planning 8 days. This can take a minute." with Cancel. A first plan that fails says why and offers Try again; a Plan again that fails keeps the plan and says why. The board has neither state.
   - **No outlines:** the pinned stop and the day columns keep their fills without the board's hairlines; the verifier forbids app-authored borders.
 
+- **V2 round 1 (D40, D41, 2026-11-16).** The icon and the globe-first layout follow boards 16–20, with these differences:
+  - **The icon (18).** Its front layer is opaque, as PICO's layered-icon rules require: the globe's 34 → 10% white fill is one solid tint (`#4378C8`), and the 60% grid a solid light blue (`#B4C9E9`). The system adds the highlights and shadows. The masks are distance fields like the template's, not the board's hard silhouettes. The flat icon is full-bleed; the system masks it. `tools/app_icon/` builds them all.
+  - **The distance (17).** PICO opens a window's center 1.75 m away, not the 1.3 m the board assumed, so the globe's volume is 1.42 m (a 1.14 m globe), which keeps the board's 36°.
+  - **The dock (19).**
+    - It's an Augment of the globe drawn at 1.3× (`UiConfig.DOCK_SCALE`), since an Augment of the fixed-scale volume draws at 0.8 mm a dp.
+    - It sits on a plane just in front of the sphere, with its lists, the hint and the date panel above it, so they keep clear of the globe and in view as it grows (`:core`'s GlobeLayout).
+    - The fields are SpatialUI TextFields under a caption, the value in `bodyMedium` rather than 18 px semibold, so "Los Angeles" fits.
+    - **No outlines:** the focused field gets a brighter fill instead of the board's blue ring and glow, and the active field keeps the accent globe in its caption.
+    - The hint pill also carries the globe's "No airports here" and "Link copied".
+  - **The date panel (20).** It's today's panel with the board's Trip type and Adults added. It keeps Cancel beside Done.
+  - **The controls column (16).** It has no Pick From/To: tapping a dock field makes it the one a pinch fills.
+  - **The windows.** Results and Trips open to the globe's right, as on 16, and Settings to its left. The results keep their current look.
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -110,6 +128,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **`BrandColors`** ("Brand colors — from the Uay Balam logo"), imported on 2026-10-29 with the refresh (D33).
   - **`TripPlan`** (board 4b, "Trips window — Plan my trip", 1560×980), imported on 2026-11-05 from the "GlobeHop Mockups" artifact the human pointed at. It isn't in `canvas.json`. Its `view` prop picks "Itinerary" (the default, rendered in `15_trips_plan.png`) or "Ask for days"; without the runtime the page shows the itinerary.
   - The saved-trips prompt names a kit (`GlobeHop_SavedTrips_Kit_v2.zip`) that wasn't supplied, so they came from the canvas the human linked. Its other trip boards (In your space, Compare, the globe) aren't imported.
+  - **V2 pages** (the canvas's "Trip planner V2" page), imported on 2026-11-16 from canvas version 1794893504-2c3e: `V2Space`, `V2Proportions`, `V2Icon`, `V2Dock` and `V2TourDates`, rendered as boards 16–20. The page's other boards (Flight results, the rest of the tour, the landmark shelf) are later rounds and aren't imported. `canvas.json` is still the 2026-10-29 index.
 - **`canvas.json`.** The canvas index: board titles, sizes and order.
 - **`assets/`.**
   - `905ffa83…jpg` is the room photo behind every board (a mockup backdrop only).

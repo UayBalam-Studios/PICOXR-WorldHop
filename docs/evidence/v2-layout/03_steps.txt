@@ -1,0 +1,33 @@
+23:21:39 rming Streamed Install
+Success
+23:21:41 launch
+23:21:58 capture 11_launch
+23:21:58 DBG fares fake
+23:22:00 DBG destination fake
+23:22:02 DBG field_focus to
+23:22:05 typed can
+23:22:15 capture 12_suggestions
+23:22:15 DBG recents from
+23:22:25 capture 13_recents
+23:22:26 DBG dates_panel open
+23:22:38 capture 14_dates_panel
+23:22:38 DBG dates_panel cancel
+23:22:41 DBG level 3
+23:22:59 capture 15_closeup
+23:23:00 DBG level 0
+23:23:08 DBG search
+23:23:21 capture 16_fares_hint
+23:23:21 DBG trips
+23:23:38 capture 17_trips_landmarks
+23:23:38 DBG landmarks_show SEA
+23:23:55 capture 18_landmarks_sea
+23:23:56 DBG landmarks_show auto
+23:23:58 DBG open_settings
+23:24:03 DBG close_globe
+23:24:11 after close_globe: mCurrentFocus=Window{da7910d u0 com.pxr.scenarioprovider/com.unity3d.player.UnityPlayerActivity} |   mCurrentFocus=Window{8af8b81 u0 com.picoxr.launcher/com.picoxr.launcher.MainActivity}
+23:24:12 launch
+23:24:32 capture 19_relaunch
+23:24:32 sleep
+23:24:37 wake
+23:24:43 DBG dump_state
+23:24:45 done

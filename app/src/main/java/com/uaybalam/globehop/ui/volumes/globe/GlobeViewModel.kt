@@ -23,8 +23,6 @@ import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
-import com.uaybalam.globehop.core.trip.Field
-import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.FlightRunner
 import com.uaybalam.globehop.domain.LevelRunner
@@ -50,14 +48,12 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -100,11 +96,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     val gestures = GlobeGestures { this }
 
     val view: StateFlow<GlobeViewState> = session.view
-    val active: StateFlow<Field> =
-        app.tripRepository.state
-            .map { it.active }
-            .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.Eagerly, app.tripRepository.state.value.active)
 
     private var index: AirportIndex? = null
     private var l0Markers: LevelMarkers? = null
@@ -149,7 +140,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             GhLog.evt(
                 "globe_ready",
                 "level" to session.view.value.level,
-                "ms" to app.containers.msSinceGlobeRequest(),
+                "ms" to app.containers.msSinceGlobeCreated(),
                 "tris" to triangles,
                 "textures" to stats.textures,
             )
@@ -193,10 +184,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     fun isGlobeEntity(entity: Entity): Boolean = assembler.contains(entity) || director.contains(entity)
 
-    /** The toolbar's Pick segment (D-13, FR-03). */
-    fun onPick(field: Field) = app.tripRepository.dispatch(TripAction.SetActive(field))
-
-    /** The toolbar's Reset: the Globe level facing From, or the default focus (UI-07, FR-12). */
+    /** The controls column's Reset: the Globe level facing From, or the default focus (UI-07, FR-12). */
     fun onReset() {
         val index = (app.airports.state.value as? AirportsState.Ready)?.index ?: return
         val from = app.tripRepository.state.value.from?.let(index::get)
@@ -204,7 +192,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         session.dispatch(GlobeAction.Reset(target, now()))
     }
 
-    /** The toolbar's + and − (UI-07). */
+    /** The controls column's + and − (UI-07). */
     fun onZoomIn() = session.dispatch(GlobeAction.ZoomIn(now()))
 
     fun onZoomOut() = session.dispatch(GlobeAction.ZoomOut(now()))
@@ -370,7 +358,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)
 
-    /** GlobeVolume's side during level changes (zoom-3d); AppContainer.globeVolumeAtOpen sets it as the volume opens. */
+    /** GlobeVolume's side during level changes (zoom-3d); AppContainer.onGlobeClosed resets it when the globe closes. */
     private fun setVolume(sideM: Double) {
         val side = sideM.toFloat()
         if (app.globeVolumeM.value == side) return

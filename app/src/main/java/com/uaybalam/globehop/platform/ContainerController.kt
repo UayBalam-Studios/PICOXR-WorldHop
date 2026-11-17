@@ -15,11 +15,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Opens and closes GlobeVolume, SettingsWindow, the fares window (D28), the Trips window (D30) and the debug WebView
- * window through the Context container API, so UI intents and DBG commands share one path, and emits their EVTs (SP-02,
- * SP-03, SP-09, SP-20). Each container is opened with its id as the tag, which keeps a single instance. The fares and
- * Trips windows share their spot right of SearchWindow: opening either closes the other. The landmarks Stage (D37)
- * opens in the Mixed style, which puts the app in Full Space while it lasts. Main thread.
+ * Opens and closes SettingsWindow, the fares window (D28), the Trips window (D30) and the debug WebView window through
+ * the Context container API, so UI intents and DBG commands share one path, and emits their EVTs (SP-03, SP-09, SP-20).
+ * Each is opened with its id as the tag, which keeps a single instance. The fares and Trips windows share their spot
+ * right of the globe: opening either closes the other. The globe is the launch window since D41: the system opens it,
+ * and closing it closes the others. The landmarks Stage (D37) opens in the Mixed style, which puts the app in Full Space
+ * while it lasts. Main thread.
  */
 class ContainerController(
     private val app: Application,
@@ -45,31 +46,37 @@ class ContainerController(
     private var landmarksCloseReason: String? = null
 
     private var globeCloseReason: String? = null
-    private var globeRequestedAtMs: Long? = null
+    private var globeCreatedAtMs: Long? = null
 
-    fun openGlobe(reason: String, context: Context? = null) {
-        GhLog.evt("globe_open_requested", "reason" to reason)
-        globeRequestedAtMs = clock.elapsedRealtimeMs()
-        (context ?: context()).openWindowContainer(ContainerIds.GLOBE, ContainerIds.GLOBE)
-    }
-
+    /** Closes the globe, the launch window (D41), which has no tag. The app's other windows close with it. */
     fun closeGlobe(reason: String) {
         if (!session.open.value) return
         globeCloseReason = reason
-        context().closeWindowContainer(ContainerIds.GLOBE, ContainerIds.GLOBE)
+        context().closeWindowContainer(ContainerIds.GLOBE)
     }
 
-    /** Milliseconds since the last `globe_open_requested`, for `globe_opened` and `globe_ready` (PERF-02). */
-    fun msSinceGlobeRequest(): Long? = globeRequestedAtMs?.let { clock.elapsedRealtimeMs() - it }
+    /** The globe's container was created (its first composition): the base for `globe_opened` and `globe_ready`. */
+    fun onGlobeCreated() {
+        globeCreatedAtMs = clock.elapsedRealtimeMs()
+    }
+
+    /** Milliseconds since the globe's container was created, for `globe_opened` and `globe_ready` (PERF-02). */
+    fun msSinceGlobeCreated(): Long? = globeCreatedAtMs?.let { clock.elapsedRealtimeMs() - it }
 
     fun onGlobeShown() = session.setOpen(true)
 
-    /** GlobeVolume's content left composition: closed by us (debug), by the user, or by the system. */
+    /**
+     * GlobeVolume's content left composition: closed by us (debug), by the user, or by the system. The globe is the
+     * launch window (D41), so the windows around it close too; the landmarks Stage follows the Trips window.
+     */
     fun onGlobeGone() {
         val reason = globeCloseReason ?: REASON_USER
         globeCloseReason = null
         session.setOpen(false)
         GhLog.evt("globe_closed", "reason" to reason)
+        closeFares(REASON_GLOBE)
+        closeTrips(REASON_GLOBE)
+        if (_settingsOpen.value) closeSettings()
     }
 
     fun toggleSettings(context: Context? = null) = if (_settingsOpen.value) closeSettings() else openSettings(context)
@@ -90,7 +97,7 @@ class ContainerController(
     }
 
     /**
-     * The fares window (D28), beside SearchWindow, in the Trips window's place (`trips_window … reason=search`); Search
+     * The fares window (D28), right of the globe, in the Trips window's place (`trips_window … reason=search`); Search
      * flights opens it again while it shows, which keeps it.
      */
     fun openFares(reason: String, context: Context? = null) {
@@ -133,7 +140,7 @@ class ContainerController(
         context().closeWindowContainer(ContainerIds.TRIPS, ContainerIds.TRIPS)
     }
 
-    /** The search bar's Trips pill (UI-30): it opens the Trips window, or closes it while it shows. */
+    /** The controls column's Trips button (UI-30, D41): it opens the Trips window, or closes it while it shows. */
     fun toggleTrips(context: Context? = null) {
         if (_tripsOpen.value) closeTrips(REASON_BUTTON) else openTrips(REASON_BUTTON, context)
     }
@@ -197,5 +204,6 @@ class ContainerController(
         const val REASON_SEARCH = "search"
         const val REASON_TRIPS = "trips"
         const val REASON_BUTTON = "button"
+        const val REASON_GLOBE = "globe"
     }
 }

@@ -2707,3 +2707,97 @@ They approved the plan. One change from the design pass: an app-drawn drag inste
 - [ ] **Add a stop:** type a stop in the sheet with the system keyboard and add it; pick a place from the list.
 - [ ] **Plan again** on an edited plan asks for a second tap; a single tap does nothing after 3 s.
 - [ ] **If the drag doesn't hold on the headset** (the pointer stream breaks mid-drag, or long presses don't arrive), say so: the fallback is Android's drag-and-drop for the gesture only, with the OS's lifted card.
+
+## V2 round 1: the World Hop icon, and the globe first (2026-11-16)
+
+The human's feedback (2026-11-16): "1. Missing custom app icon 2. Flight search panel is huge and globe is small, I think the proportions should be reversed, so the earth is bigger and the search panel sits below it smaller." The mocks are the "Trip planner V2" page of the GlobeHop Mockups canvas (boards 16–20 in docs/ui). Asked, they chose:
+- **the name:** rename the app to World Hop;
+- **the globe first:** the globe is the window the system opens, with the search dock attached under it, so closing the globe closes the app;
+- **the zoom:** re-space the levels, so each still grows, up to the system's cap;
+- **the scope:** layout only (the results' restyle, the first-flight tour and the landmark shelf are later rounds);
+- **the size:** the board's 36°. The knowledge base puts a window's center 1.75 m away, not the 1.3 m the board assumed, so that's a 1.42 m volume, and Close-up grows the globe 1.64×.
+
+They approved the plan. Changes from it, found on the emulator, are under Findings.
+
+#### D40. The World Hop icon and name (2026-11-16)
+- **The icon** is board 18's, as PICO OS 6's layered icon (knowledge base `spatial-design_foundation_icon_app-icon-and-layered-design.md`). The files keep the template's names and its manifest wiring (`icon.3d.list`, `icon.sdf.list`):
+  - `icon_3d_layer_0.png`: the back, a cobalt radial disc drawn 4 px past the inscribed circle, so no pixel inside it is transparent;
+  - `icon_3d_layer_1.png`: the front, the globe, the gold dotted path and the plane, opaque, as the rules require of a foreground layer. The board's translucent fill and grid are solid colors pre-blended over the back's middle tone;
+  - `icon_3d_sdf_0/1.png`: their distance-field masks, in the template's form (0 at the shape's edge, rising 8 a pixel to 255 at 32 px inside, RGB = alpha);
+  - `ic_spatial_launcher.png`: the flat icon (1424 px, full-bleed), framed as the board's flat variant so the plane stays inside a round mask.
+- The unused adaptive icon (`ic_launcher*`) is gone.
+- **The tool:** `tools/app_icon/` (SVGs and `build_app_icon.py`: headless Chrome draws each SVG on black and on white, the alpha comes from the difference, and Pillow composes the files) with `--self-test`.
+- **The name:** "World Hop" in `app_name`, the 13 other visible strings and the clipboard label. Internal names stay GlobeHop: the package, classes, the log tag, prefs, files, themes, the docs' project name and the Wikivoyage User-Agent.
+
+#### D41. The globe is the launch window, with the search dock under it (2026-11-16)
+- **The launch window.**
+  - The manifest's launcher is the globe: id `globe`, Volumetric, `1.42x1.42x1.42` meters, ContentSize, fixed world scale, gravity alignment, the default base panel, no glass.
+  - `MainApp` hosts `GlobeRoot` there: GlobeVolume plus its Augments. The volume follows each zoom level through `windowConstraints`, capped at 2,700 dp (`globe_volume_clamped`).
+  - SearchWindow, its `search` id and Show globe are gone.
+  - `launch_window_shown` comes from the globe, and `globe_opened` and `globe_ready` count from the container's creation.
+- **Closing the globe** (`closeWindowContainer(GLOBE)`, no tag) closes the fares, Trips and Settings windows; the landmarks Stage follows the Trips window. The session goes back to the Globe level and 1.42 m, so a relaunch in the same process opens as the manifest says.
+- **Where things sit** (`:core`'s `GlobeLayout`): the dock, the panels above it and the controls column share a plane 10 cm in front of the sphere's nearest point.
+  - The dock's top sits 1.5° below the sphere's silhouette as seen from 1.75 m, and the column's right edge 1.5° left of it. Neither goes past 30° from straight ahead.
+  - At Close-up the globe is wider than 30°, so they cross in front of its edge instead of riding the grown volume out of view.
+  - The app turns the points into each Augment's anchor, normalized to the volume's current size.
+- **The search dock** (board 19, `SearchDock`) is an Augment under the globe, 656 × 96 dp at `DOCK_SCALE` 1.3, focusable:
+  - From and To are SpatialUI TextFields under a caption ("From" with the code in DM Mono), with the round Swap between them;
+  - the Dates button reads "Round trip · 2 adults" over "Feb 3 – Feb 14", "Dec 9" or "Add dates";
+  - Search is cobalt when ready, with ↗ when fares are off;
+  - the active field has the accent globe in its caption;
+  - while the date panel is open, the dock and the column are disabled.
+- **Above the dock** (`DockPanels`) one Augment shows, in this order:
+  1. the browser card (Copy link; it was a dialog);
+  2. the date panel (board 20: Round trip | One way, the month, Adults 1–9, Cancel and Done);
+  3. "Which airport?";
+  4. the matching airports;
+  5. the recent searches, while a field is focused and empty;
+  6. the hint pill: the status sentence with a warning or a check, the globe's "No airports here" or "Link copied".
+  
+  It isn't focusable, so a field keeps the keyboard.
+- **The controls column** (board 16, `GlobeControls`) is an Augment left of the globe: zoom in, the level's name, zoom out, Reset, then Trips with its count and Settings. The Pick From/To segment is gone: tapping a field makes it the active one.
+- **The windows:** results (fares) and Trips open right of the globe and still close each other; Settings opens left of it.
+- **The zoom.**
+  - `VOLUME_M` is 1.42: Globe is a 1.14 m globe, 37.9° across at 1.75 m.
+  - The caps are re-spaced to radii of 0.33/0.39/0.46 in volumes of 0.78/0.92/1.04 (reference meters). On the device that's 0.67/0.79/0.93 m in 1.58/1.87/2.11 m, so Close-up is 1.64× Globe.
+  - Area's volume has room for its edge labels.
+  - θ_k and the latitude limits don't change, and everything else keeps scaling with `VOLUME_M`: the pick radius is 4.1 cm in the world, 455 km on the ground at Globe and 386/327/277 km at the caps.
+- **EVT:** `recents_shown field count`, `hint kind`, `globe_volume_clamped dp max_dp`; `trips_window`/`fares_window … reason=globe`.
+- **DBG:**
+  - `recents from|to` focuses an empty field, and `recent menu` is gone.
+  - `show_globe`, `open_globe`, `globe_spot` and `base_panel` are gone, and `close_globe` stays.
+  - `settings_spot` defaults to LEFT.
+
+#### Findings on the emulator
+- **Where the globe opens.** The globe's solved pose, (−0.81, 0.12, −0.93), against the head at (−0.81, 0.18, 0.82) puts its center 1.75 m straight ahead, as the knowledge base says. The fares window opens at (0.11, 0.12, −0.02) turned 44°, Trips at (0.29, 0.12, 0.28), and Settings at (−1.76, 0.12, 0.03) turned −46° (`02_placement.txt`, `03_placement.txt`).
+- **An Augment of the fixed-scale volume draws at the volume's 0.8 mm a dp.** At 1.0 the dock was 0.52 m wide (`probe_container id=dock … w_m=0.52`), 0.65 of the globe's width against board 16's 0.85; 1.3 brings it there.
+- **Typing works in the dock's Augment.** `field_focus to` then `input text can` gave `suggestions field=TO query=can`, and the system keyboard's container (`com.bytedance.pico.inputmethod`) opened in front of the user, though `mCurrentFocus` names the launch Activity's window.
+- **Lists are Augments, not SpatialPopups:** a popup is cut to about its window's height (CLAUDE.md), which in the 96 dp dock is one row.
+- **The plane moved from 3 cm to 10 cm in front of the sphere:** at 3 cm the route's "LAX → HND · 5,476 mi" label drew over the recent searches.
+- **TextField, not SearchField:** SearchField always keeps room for a leading icon, which left "Los A". At `bodyLarge` the TextField's own end room still cut "Los Angele", so the value is `bodyMedium`.
+- **A capture during a growth caught Close-up's globe as a ring,** its front missing. Captures 12 s after the level change show the whole globe at Area and Close-up (`10_area.png`, `15_closeup.png`), so it was the growth in progress, not clipping. The container's size had grown in all three axes (`updateSize … depth 5274`).
+- **Area's volume is 0.92, not the plan's 0.90:** BoundsTest's `capLabelsInside` found Area's edge labels reaching 0.436 m against a 0.43 m half-volume.
+- **Landmarks:** with the globe straight ahead, the first slots, (±0.9, −3.0), stand beside its silhouette, partly behind it: HND's Skytree showed left of the globe and SEA's Space Needle right of it (`17_trips_landmarks.png`, `18_landmarks_sea.png`). The editor's preview box is now the globe.
+
+### Evidence
+- **`docs/evidence/v2-icon/`:** `01_launcher.png`, the PICO app library with World Hop's icon and name; `02_icon_closeup.png`.
+- **`docs/evidence/v2-layout/`:**
+  - `01_launch.png` and `01_events.txt`: the first globe-first launch, the dock at scale 1.0;
+  - `02_placement.txt` and `03_placement.txt`: the solved poses, and the head pose;
+  - `03_steps.txt`, `03_events.txt` and `03_meminfo.txt`: the final run, with TOTAL PSS 278,120 KB after it. The run covered typing, the recent searches, the date panel, Close-up and back, fake fares, Trips with HND's landmarks, SEA's landmarks, `close_globe` with Trips, Settings and the Stage open, a relaunch in the same process (no second `launch_window_shown`), sleep and wake;
+  - `10_area.png`, then `11_launch.png` to `20_dock_fields.png`: Area, the launch, the suggestions, the recent searches, the date panel, Close-up, the fares hint, the landmarks, the relaunch and the dock's fields.
+- **The human's emulator data** was backed up first and restored after; it matched byte for byte. Fares and destinations were fake: no SerpApi, Claude or PromptLayer request.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test :app:compileReleaseKotlin :app:lintDebug` passed. There are 444 `:core` tests: 6 new (`GlobeLayoutTest`, the device volume cap in `LevelSpecTest`) and new expected values in `LevelSpecTest`, `ZoomGeometryTest`, `CapMeshBuilderTest`, `CapDragTest`, `PickResolverTest` and `LabelPlannerTest`. There are 29 app tests, 4 of them new (`DockDatesTest`).
+  - Lint has 0 errors. The UnusedResources warnings are the template's leftovers; the old bar's resources are deleted.
+  - The verifier reports only D34's R1b.
+  - `build_app_icon.py --self-test` and the landmark editor's `--self-test` pass.
+
+### Human checklist
+- [ ] **The icon on the headset:** the library shows World Hop's icon, and its layers lift apart on hover.
+- [ ] **The proportions:** the globe straight ahead at about 36°, the dock under it, the column on its left; say whether the dock's 1.3× (`DOCK_SCALE`) reads right.
+- [ ] **The dock with real pinches:** a field takes the system keyboard; the recent searches show above an empty field; suggestions show while typing; the date panel's trip type, Adults and Done.
+- [ ] **Zooming to Close-up:** comfort as the globe grows to 1.87 m across and its near side comes about 0.37 m closer, whether the dock and the column stay comfortable, and the side windows (the globe reaches about 0.22 m into them).
+- [ ] **The windows:** results and Trips open right of the globe, Settings left.
+- [ ] **Landmarks:** whether the front slots, partly behind the globe now, should move out to the sides (that would change the manifest's positions).
+- [ ] **Closing the globe** closes the app's windows; relaunching opens the globe at the Globe level.

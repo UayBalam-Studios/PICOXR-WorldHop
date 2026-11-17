@@ -1,6 +1,6 @@
 package com.uaybalam.globehop.core.config
 
-/** Where GlobeToolbar lives (SP-04). Phase 1 records the mode that works on the device. */
+/** Where the globe's controls live (SP-04): the system Toolbar until D41, Augments since; PANEL lifts the globe. */
 enum class ToolbarMode { TOOLBAR, AUGMENT, PANEL }
 
 /**
@@ -11,8 +11,25 @@ enum class ToolbarMode { TOOLBAR, AUGMENT, PANEL }
  */
 object GlobeConfig {
     const val REFERENCE_VOLUME_M = 0.70
-    const val VOLUME_M = 0.70
-    val TOOLBAR_MODE = ToolbarMode.TOOLBAR
+
+    /**
+     * The Globe level's volume (D41, the human's choice 2026-11-16): a 1.14 m globe in a 1.42 m volume, 36° across at
+     * the 1.75 m where PICO opens a window's center, as the V2 Proportions board draws it. Every meter value scales
+     * with it (D-25).
+     */
+    const val VOLUME_M = 1.42
+
+    /** D41: the controls column and the search dock are Augments beside and under the volume (no geometry change). */
+    val TOOLBAR_MODE = ToolbarMode.AUGMENT
+
+    /**
+     * The system's largest volume side (knowledge base `spatial-design_foundation_window.md`: at most 2700 dp a side):
+     * 2.16 m at the emulator's 0.8 mm a dp. The app clamps a level's volume to it (`globe_volume_clamped`).
+     */
+    const val MAX_VOLUME_DP = 2700f
+
+    /** The emulator's dp size (`LocalPhysicalLengthConverter`, Phase 1: 875 dp = 0.70 m), for the volume-cap test. */
+    const val EMULATOR_M_PER_DP = 0.0008
 
     const val R0_M = 0.28
     const val CONTENT_CENTER_Y_M = 0.0

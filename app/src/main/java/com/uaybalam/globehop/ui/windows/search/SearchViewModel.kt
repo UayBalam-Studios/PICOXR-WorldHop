@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Process
+import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportSearch
 import com.uaybalam.globehop.core.airports.AirportsState
@@ -45,12 +46,17 @@ import java.time.format.DateTimeParseException
 /** The field being typed in and its text. [suggestions] is null until the debounced search has run. */
 data class Typing(val field: Field, val query: String, val suggestions: List<Suggestion>?)
 
+/** A one-line message in the dock's hint pill (D41), where SearchWindow showed snacks. */
+enum class DockMessage { NO_AIRPORTS_HERE, LINK_COPIED }
+
 /**
- * SearchWindow's state holder (UI-01–UI-06, UI-10). The trip lives in the app-scoped TripRepository, so a globe pick
- * shows in the fields; this holds what only the window needs: the field being typed in, its suggestions, and whether
- * the recent-searches menu or the date panel is open. Choosing an airport by text flies the globe to it, and choosing
- * a recent search flies it to that search's From. DBG `field`, `type`, `suggest`, `clear`, `swap`, `trip`, `pax`,
- * `dates`, `dates_panel`, `search`, `recent` and `show_globe` arrive here like UI intents (TECH-03). Main thread.
+ * The search dock's state holder (UI-01–UI-06, UI-10, D41), shared with the controls column at the globe's root. The
+ * trip lives in the app-scoped TripRepository, so a globe pick shows in the fields; this holds what only the dock
+ * needs: the field being typed in, its suggestions, whether the date panel is open, and the hint pill's message. A
+ * focused, empty field shows the recent searches. Choosing an airport by text flies the globe to it, and choosing a
+ * recent search flies it to that search's From. DBG `field`, `field_focus`, `type`, `suggest`, `clear`, `swap`,
+ * `trip`, `pax`, `dates`, `dates_panel`, `search`, `trips`, `recent` and `recents` arrive here like UI intents
+ * (TECH-03). Main thread.
  */
 class SearchViewModel(private val app: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -62,9 +68,12 @@ class SearchViewModel(private val app: AppContainer) {
     val savedTrips: StateFlow<List<SavedTrip>> = app.savedTrips.items
     val savedTripsLoaded: StateFlow<Boolean> = app.savedTrips.loaded
     val settings: StateFlow<AppSettings> = app.settings.state
-    val globeOpen: StateFlow<Boolean> = app.globeSession.open
     val failedUrl: StateFlow<String?> = app.searchCoordinator.failedUrl
-    val globeMessages: SharedFlow<GlobeMessage> = app.globeSession.messages
+
+    /** The hint pill's one-line message (D41): the globe's "No airports here" (FR-10) or "Link copied", for a while. */
+    private val _message = MutableStateFlow<DockMessage?>(null)
+    val message: StateFlow<DockMessage?> = _message.asStateFlow()
+    private var messageJob: Job? = null
 
     /** The trip's fares (D27), for the status line and the fares panel. */
     val fares: StateFlow<FareState> = app.fares.state
@@ -76,10 +85,7 @@ class SearchViewModel(private val app: AppContainer) {
     /** The airport field that has the keyboard focus, if any. */
     private var focusedField: Field? = null
 
-    private val _recentsOpen = MutableStateFlow(false)
-    val recentsOpen: StateFlow<Boolean> = _recentsOpen.asStateFlow()
-
-    /** The date panel (UI-04): while it's open, the rest of the bar is disabled. */
+    /** The date panel (UI-04): while it's open, the rest of the dock and the controls column are disabled. */
     private val _datesOpen = MutableStateFlow(false)
     val datesOpen: StateFlow<Boolean> = _datesOpen.asStateFlow()
 
@@ -93,6 +99,13 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
+        scope.launch {
+            app.globeSession.messages.collect { message ->
+                when (message) {
+                    GlobeMessage.NO_AIRPORTS_HERE -> show(DockMessage.NO_AIRPORTS_HERE)
+                }
+            }
+        }
         // A selection from anywhere else (a globe pick, Swap, Clear) ends the query in that field.
         scope.launch {
             var previous = trip.value
@@ -106,16 +119,32 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun dispose() = scope.cancel()
 
-    /** Once per process start: `launch_window_shown` (PERF-01), then GlobeVolume opens (SP-02). */
-    fun onFirstComposition(context: Context) {
+    /** Once per process start: `launch_window_shown` (PERF-01). The globe is the launch window since D41. */
+    fun onFirstComposition() {
         if (app.launchHandled) return
         app.launchHandled = true
         GhLog.evt(
             "launch_window_shown",
             "elapsed_ms" to app.clock.elapsedRealtimeMs() - Process.getStartElapsedRealtime(),
         )
-        app.containers.openGlobe(reason = "launch", context = context)
     }
+
+    /** The hint pill shows [message] for HINT_MESSAGE_MS (D41); a newer one replaces it. */
+    private fun show(message: DockMessage) {
+        messageJob?.cancel()
+        _message.value = message
+        messageJob =
+            scope.launch {
+                delay(HINT_MESSAGE_MS)
+                _message.value = null
+            }
+    }
+
+    /** The recent searches showed above a focused, empty field (`recents_shown`, D41). */
+    fun onRecentsShown(field: Field, count: Int) = GhLog.evt("recents_shown", "field" to field, "count" to count)
+
+    /** The hint pill's content changed (`hint kind`, D41): a status, a message, or nothing. */
+    fun onHintShown(kind: String) = GhLog.evt("hint", "kind" to kind)
 
     /** The status line (UI-05, FR-19), checked against today's date (debug builds may fix it). */
     fun status(trip: TripDraft, airports: AirportsState, datesPassed: Boolean): SearchStatus =
@@ -239,30 +268,22 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun onSearch(context: Context) = app.searchCoordinator.search(context)
 
-    /** UI-06's Copy link: the URL goes on the clipboard as plain text (`link_copied`). */
+    /** UI-06's Copy link: the URL goes on the clipboard as plain text (`link_copied`), and the hint says so. */
     fun onCopyLink(context: Context) {
         val url = failedUrl.value ?: return
         context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, url))
         GhLog.evt("link_copied")
         app.searchCoordinator.dismissFailure()
+        show(DockMessage.LINK_COPIED)
     }
 
     fun onDismissFailure() = app.searchCoordinator.dismissFailure()
 
-    fun onShowGlobe(context: Context) = app.containers.openGlobe(reason = "button", context = context)
-
+    /** The controls column's Settings (D41): SettingsWindow opens left of the globe, or closes while it shows. */
     fun onSettings(context: Context) = app.containers.toggleSettings(context)
 
-    /** The Trips pill (UI-30): the Trips window opens, or closes while it shows (`trips_window … reason=button`). */
+    /** The column's Trips (UI-30): the Trips window opens, or closes while it shows (`trips_window … reason=button`). */
     fun onTrips(context: Context) = app.containers.toggleTrips(context)
-
-    fun onRecentsOpen() {
-        _recentsOpen.value = true
-    }
-
-    fun onRecentsDismiss() {
-        _recentsOpen.value = false
-    }
 
     /**
      * A recent search (UI-10); [index] is 0-based. It's restored like the saved trip (FR-19: `recent_applied`), and
@@ -271,7 +292,6 @@ class SearchViewModel(private val app: AppContainer) {
     fun onRecentChosen(index: Int) {
         val recent = recents.value.getOrNull(index) ?: return
         val loaded = (airports.value as? AirportsState.Ready)?.index ?: return
-        _recentsOpen.value = false
         onDismissSuggestions()
         app.tripRepository.applyRecent(recent, loaded, position = index + 1)
         if (routeComplete()) return
@@ -313,10 +333,10 @@ class SearchViewModel(private val app: AppContainer) {
             "dates" -> dates(arg)?.let { (departure, returnDate) -> onDates(departure, returnDate) }
             "dates_panel" -> datesPanel(arg)
             "search" -> onSearch(app.containers.context())
-            "show_globe" -> onShowGlobe(app.containers.context())
             "trips" -> onTrips(app.containers.context())
-            // `recent N` chooses row N; `recent menu` (a debug addition) opens the menu for screenshots.
-            "recent" -> if (arg == RECENT_MENU) onRecentsOpen() else arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
+            "recent" -> arg?.toIntOrNull()?.let { onRecentChosen(it - 1) }
+            // `recents from|to` (D41): focuses the field with nothing typed, which shows the recent searches.
+            "recents" -> field(arg)?.let(_focusRequests::tryEmit)
         }
     }
 
@@ -354,9 +374,9 @@ class SearchViewModel(private val app: AppContainer) {
     }
 
     private companion object {
-        const val CLIP_LABEL = "GlobeHop"
-        const val RECENT_MENU = "menu"
+        const val CLIP_LABEL = "World Hop"
         const val NANOS_PER_MS = 1_000_000.0
         const val DATES_COMMAND_BUFFER = 4
+        const val HINT_MESSAGE_MS = UiConfig.NO_AIRPORTS_SNACK_MS
     }
 }

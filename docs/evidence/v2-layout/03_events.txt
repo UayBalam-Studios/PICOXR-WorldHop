@@ -1,0 +1,132 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=LAX source=restore
+EVT airport_selected field=TO iata=HND source=restore
+EVT trip_restored from=LAX to=HND dep=2027-02-03 ret=2027-02-14 cleared=false
+EVT landmarks_loaded destinations=28 landmarks=70 ms=38
+EVT saved_trips_loaded count=5 ms=147
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=266
+EVT globe_opened ms=23
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+EVT launch_window_shown elapsed_ms=424
+EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+EVT probe_container id=column size=72x349 unit=dp w_m=0.07 h_m=0.36
+EVT globe_focus lat=33.943 lon=-118.408 reason=default
+EVT route_shown from=LAX to=HND km=8812.05
+EVT globe_focus lat=47.721 lon=-168.625 reason=route
+EVT basemap_ready source=tiles ms=35
+EVT probe_container id=dock_panels size=372x40 unit=dp w_m=0.39 h_m=0.04
+EVT hint kind=ready_fares
+EVT globe_volume_size w_m=1.42 h_m=1.42
+EVT globe_volume_size w_m=1.42 h_m=1.42
+EVT globe_volume_size w_m=1.42 h_m=1.42
+EVT probe_mesh_thread main_ms=12.64 mesh_ms=109.31 texture_ms=179.12 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=731 tris=23284 textures=1
+EVT plane_loaded ms=797 thread=io
+EVT plane_started
+EVT debug_cmd cmd=fares arg=fake
+EVT debug_fares action=fake
+EVT debug_cmd cmd=destination arg=fake
+EVT debug_destination action=fake
+EVT debug_cmd cmd=field_focus arg=to
+EVT field_active field=TO reason=user
+EVT recents_shown field=TO count=8
+EVT trip_saved
+EVT suggestions field=TO query=ca count=6 first=CAG ms=9.41
+EVT suggestions field=TO query=can count=6 first=CAN ms=9.01
+EVT debug_cmd cmd=recents arg=from
+EVT field_active field=FROM reason=user
+EVT trip_saved
+EVT recents_shown field=FROM count=8
+EVT debug_cmd cmd=dates_panel arg=open
+EVT dates_panel state=open
+EVT debug_cmd cmd=dates_panel arg=cancel
+EVT dates_panel state=closed reason=cancel
+EVT hint kind=ready_fares
+EVT debug_cmd cmd=level arg=3
+EVT globe_level from=0 to=3 lat=47.721 lon=-168.625 reason=debug
+EVT globe_volume m=2.11
+EVT region_texture_composed level=3 tiles=12 w=2048 h=1740 ms=88
+EVT globe_volume_size w_m=2.11 h_m=2.11
+EVT plane_started
+EVT labels_planned level=3 count=5 dropped=54
+EVT cap_build level=3 prep_ms=106.38 resources_ms=1880.54 markers_ms=2007.68
+EVT globe_level_ready level=3 ms=4022 tris=3372 dots=59 labels=5 main_ms=5.29 collider=sphere
+EVT debug_cmd cmd=level arg=0
+EVT globe_level from=3 to=0 lat=47.721 lon=-168.625 reason=debug
+EVT globe_volume m=1.42
+EVT globe_level_ready level=0 ms=743 tris=23284 dots=1149 labels=3 main_ms=0.00 collider=sphere
+EVT globe_volume_size w_m=1.42 h_m=1.42
+EVT plane_started
+EVT debug_cmd cmd=search arg=-
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=LAX to=HND type=ROUND_TRIP pax=2 dep=2027-02-03 ret=2027-02-14
+EVT fares_requested from=LAX to=HND dep=2027-02-03 ret=2027-02-14 pax=2 type=ROUND_TRIP currency=USD
+EVT fares_ready ms=54 count=4 lowest=142 level=low currency=USD cached=false
+EVT recents_saved count=8
+EVT fares_window state=open reason=search
+EVT lifecycle container=fares state=foreground
+EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+EVT hint kind=fares
+EVT logo_loaded code=AM source=disk ms=1 bytes=1806
+EVT logo_loaded code=VB source=disk ms=1 bytes=1209
+EVT logo_loaded code=Y4 source=disk ms=2 bytes=2101
+EVT labels_planned level=0 count=4 dropped=0
+EVT debug_cmd cmd=trips arg=-
+EVT saved_trip_selected id=93448575-d0a8-474b-bf4d-f76a23149c01 index=1 source=default
+EVT destination_requested iata=HND lang=en parts=about
+EVT landmarks_shown iata=HND count=3 source=trip
+EVT landmarks_stage state=open result=allowed
+EVT trips_window state=open reason=button
+EVT lifecycle container=trips state=foreground
+EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+EVT logo_loaded code=UA source=disk ms=1 bytes=4060
+EVT photo_loaded host=encrypted-tbn3.gstatic.com source=disk ms=6 bytes=120935
+EVT destination_loaded iata=HND lang=en about=false places=0 source=fake ms=309
+EVT lifecycle container=landmarks state=foreground
+EVT lifecycle container=fares state=background
+EVT fares_window state=closed reason=trips
+EVT landmark_loaded iata=HND id=sensoji-hondo ms=2795 thread=io
+EVT globe_volume_size w_m=1.42 h_m=1.42
+EVT landmark_loaded iata=HND id=tokyo-skytree ms=3010 thread=io
+EVT landmark_loaded iata=HND id=tokyo-tower ms=2030 thread=io
+EVT debug_cmd cmd=landmarks_show arg=SEA
+EVT debug_landmarks destination=SEA
+EVT landmarks_shown iata=SEA count=1 source=debug
+EVT landmark_loaded iata=SEA id=space-needle ms=948 thread=io
+EVT debug_cmd cmd=landmarks_show arg=auto
+EVT debug_landmarks destination=-
+EVT landmarks_shown iata=HND count=3 source=trip
+EVT debug_cmd cmd=open_settings arg=-
+EVT settings_opened
+EVT lifecycle container=settings state=foreground
+EVT probe_container id=settings size=720x760 unit=dp w_m=0.58 h_m=0.61
+EVT debug_cmd cmd=close_globe arg=-
+EVT lifecycle container=globe state=background
+EVT globe_closed reason=debug
+EVT lifecycle container=trips state=background
+EVT landmarks_hidden reason=window
+EVT trips_window state=closed reason=globe
+EVT lifecycle container=settings state=background
+EVT settings_closed
+EVT lifecycle container=landmarks state=background
+EVT landmarks_stage state=closed reason=window
+EVT globe_opened ms=57
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+EVT hint kind=fares
+EVT basemap_ready source=tiles ms=84
+EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+EVT probe_container id=dock_panels size=415x40 unit=dp w_m=0.43 h_m=0.04
+EVT probe_container id=column size=72x349 unit=dp w_m=0.07 h_m=0.36
+EVT probe_mesh_thread main_ms=35.60 mesh_ms=1726.34 texture_ms=1007.44 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=4 dropped=0
+EVT globe_ready level=0 ms=6047 tris=23286 textures=1
+EVT lifecycle container=globe state=background
+EVT lifecycle container=globe state=foreground
+EVT plane_loaded ms=18936 thread=io
+EVT plane_started
+EVT debug_cmd cmd=dump_state arg=-
+EVT state from=LAX to=HND active=FROM trip=ROUND_TRIP pax=2 dep=2027-02-03 ret=2027-02-14 status=READY level=0 lat=47.721 lon=-168.625 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-16 frame_probe=false hover=false blend=false fares=ready fare_lowest=142 fares_window=closed saved_trips=5 trips_window=closed trip_selected=1 trip_new=- trip_tab=overview destination=fake landmarks=true landmarks_stage=closed landmarks_shown=- plan=network plan_state=- plan_days=- plan_stops=- plan_edited=-

@@ -47,15 +47,18 @@ data class LevelSpec(
 }
 
 /**
- * The four levels: Globe, Region, Area, Close-up (FR-09). zoom-3d: the globe grows 0.28 → 0.45 → 0.70 → 1.00 m in a
- * volume of 0.70 → 1.02 → 1.52 → 2.12 m, which fits the sphere, the tallest route arc and the plane at its apex with
- * SP-05's margin; the emulator grants at most 2.16 m (2,700 dp). Each patch is about 0.48 m across.
+ * The four levels: Globe, Region, Area, Close-up (FR-09), in 0.70 m reference meters (D-25). zoom-3d: each level shows
+ * the whole globe, in a volume that fits the sphere, the tallest route arc and the plane at its apex with SP-05's
+ * margin (BoundsTest's tightest check). D41 re-spaced them for the 1.42 m Globe level, so Close-up stays under the
+ * system's 2,700 dp: radii 0.28 → 0.33 → 0.39 → 0.46 in volumes 0.70 → 0.78 → 0.92 → 1.04, which is 0.57 → 0.67 → 0.79
+ * → 0.93 m in 1.42 → 1.58 → 1.87 → 2.11 m volumes on the device (Area's room is for its edge labels); Close-up shows
+ * the globe 1.64× its Globe size.
  */
 object LevelSpecs {
     val L0 = LevelSpec(level = 0, thetaDeg = null, radiusM = null, volumeM = 0.70, maxTier = 1, dotRadiusM = 0.0025, maxLabelTier = 0)
-    val L1 = LevelSpec(level = 1, thetaDeg = 30.0, radiusM = 0.45, volumeM = 1.02, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1)
-    val L2 = LevelSpec(level = 2, thetaDeg = 20.0, radiusM = 0.70, volumeM = 1.52, maxTier = 3, dotRadiusM = 0.0035, maxLabelTier = 2)
-    val L3 = LevelSpec(level = 3, thetaDeg = 14.0, radiusM = 1.00, volumeM = 2.12, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3)
+    val L1 = LevelSpec(level = 1, thetaDeg = 30.0, radiusM = 0.33, volumeM = 0.78, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1)
+    val L2 = LevelSpec(level = 2, thetaDeg = 20.0, radiusM = 0.39, volumeM = 0.92, maxTier = 3, dotRadiusM = 0.0035, maxLabelTier = 2)
+    val L3 = LevelSpec(level = 3, thetaDeg = 14.0, radiusM = 0.46, volumeM = 1.04, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3)
 
     val ALL = listOf(L0, L1, L2, L3)
 

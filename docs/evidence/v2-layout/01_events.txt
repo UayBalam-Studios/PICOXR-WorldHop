@@ -1,0 +1,24 @@
+EVT app_started
+EVT debug_probe_results count=0
+EVT debug_settings link_opener=real today=-
+EVT airport_selected field=FROM iata=LAX source=restore
+EVT airport_selected field=TO iata=HND source=restore
+EVT trip_restored from=LAX to=HND dep=2027-02-03 ret=2027-02-14 cleared=false
+EVT landmarks_loaded destinations=28 landmarks=70 ms=219
+EVT saved_trips_loaded count=5 ms=747
+EVT globe_opened ms=108
+EVT lifecycle container=globe state=foreground
+EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=1549
+EVT launch_window_shown elapsed_ms=1966
+EVT globe_focus lat=33.943 lon=-118.408 reason=default
+EVT route_shown from=LAX to=HND km=8812.05
+EVT globe_focus lat=47.721 lon=-168.625 reason=route
+EVT basemap_ready source=tiles ms=299
+EVT probe_container id=dock size=656x96 unit=dp w_m=0.52 h_m=0.08
+EVT probe_container id=column size=72x347 unit=dp w_m=0.06 h_m=0.28
+EVT probe_container id=dock_panels size=373x40 unit=dp w_m=0.30 h_m=0.03
+EVT hint kind=ready_fares
+EVT probe_mesh_thread main_ms=72.98 mesh_ms=2100.20 texture_ms=979.88 resources_thread=default off_main_error=-
+EVT labels_planned level=0 count=3 dropped=0
+EVT globe_ready level=0 ms=6764 tris=23284 textures=1

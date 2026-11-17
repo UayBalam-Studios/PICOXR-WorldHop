@@ -18,7 +18,7 @@ Then open http://127.0.0.1:8770. Ctrl-C stops the server.
 - **Destinations.** Find one by city, airport or IATA code. The destinations that already have landmarks are listed under the search.
 - **Add landmark.** Pick one of the app's models, or upload a GLB. You can also drop a `.glb` anywhere on the page to add it to the models. A new landmark starts 2 m tall on the floor ahead of you, at the first free spot.
 - **The preview** shows your room as the landmarks Stage sees it.
-  - The origin is on the floor where you stand when the landmarks open, facing −z. The grid is 1 m, and the blue box is roughly where GlobeHop's windows open.
+  - The origin is on the floor where you stand when the landmarks open, facing −z. The grid is 1 m, and the blue box is roughly where the globe opens (D41): windows draw over the landmarks, so one behind it is hidden.
   - **Move** (W) drags the selected landmark across the floor, and **Turn** (E) turns it about the vertical. **Snap** rounds to 5 cm and 5°.
   - **Overview**, **Your eyes** and **Frame** (F) move the camera. Your eyes uses a headset-like 75° field of view, so it shows whether the windows hide a landmark.
 - **The inspector** sets the name, id, model, height, position and turn.

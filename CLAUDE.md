@@ -8,7 +8,7 @@
 
 # GlobeHop
 
-GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search opens the results in the browser.
+GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
 - Full spec: docs/PRD.md
 - Progress: docs/PROGRESS.md
 - Evidence: docs/evidence/
@@ -34,7 +34,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Spatial Editor | 6.1.7 |
 | Headset | PICO Space Pro, PICO OS 6. OS build and refresh rate: <recorded by the human> |
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
-| Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` needs it |
+| Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` and `tools/app_icon/build_app_icon.py` (D40) need it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
 | Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
@@ -48,7 +48,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - `WindowContainerSize(width: Dp, height: Dp, depth: Dp)`.
 - In the manifest, `pico.spatial.windowcontainer.defaultsize` is `"<width>x<height>x<depth>"`, with the unit from `pico.spatial.windowcontainer.defaultsize.unit`.
 - Depth applies only to Volumetric containers. Planar depth is fixed at 640 dp; the Volumetric default is 1280x1280x1280 dp.
-- So GlobeVolume (SP-02) can use `WindowContainerSize(0.70f, 0.70f, 0.70f, unit = LengthUnit.Meters)`. Phase 1 confirms this at runtime.
+- Since D41 the globe is the launch window, sized by the manifest's `1.42x1.42x1.42` in `meters`. Until then GlobeVolume used `WindowContainerSize(0.70f, 0.70f, 0.70f, unit = LengthUnit.Meters)`.
 
 **Emulator capabilities.** From knowledge base 6.1 (`spatial-toolkit_pico-emulator_understand-the-differences-between-the-pico-emulator-and-the-actual-device.md`, `spatial-toolkit_pico-emulator_hand-tracking.md`) and Phase 0 checks:
 - **Volumetric WindowContainers** aren't on the emulator's unsupported list. Phase 1 confirms they open and render.
@@ -72,10 +72,10 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Container sizes | SearchWindow 1280×272 dp = 1.02 × 0.22 m. GlobeVolume 875 dp = 0.70 m: `windowConstraints` from `LocalPhysicalLengthConverter.lengthToDp(0.70, Meters)`, so 0.0008 m/dp on the emulator. SettingsWindow 720×760 dp. webprobe 1024×768 dp | `probe_container` in docs/evidence/phase-1/01_launch.txt, 05_webview.txt and 08_settings.txt |
-| Placement | Since D29 (2026-10-27), GlobeVolume opens left of the bar (`Placement.left(search)`), Settings below it (`Placement.bottom`) and the fares window right of it (D28). The system logs each container's solved pose: `pico-cli log -n 0 \| grep onCreateSolveTransform` (`windowPlacement` 1 top, 2 bottom, 3 left, 4 right). On the emulator the bar sits 1.75 m away at dynamic world scale 2.21. The fixed-scale globe lands 2.33 m left of the bar's center, 3.0 m from the user and about 51° off-center, outside the camera's ±40°. Settings sits 1.03 m under the bar's center, 41° down. Before D29 the globe opened 1.56 m under the bar, 2.6 m away. In debug builds DBG `globe_spot`, `settings_spot` and `fares_spot` (`left\|right\|above\|below\|default`) move a container for screenshots; `default` is `Placement.none()`, below the bar | globe-left/02_placement.txt, 01_launch.png, 03_settings_below.png |
+| Container sizes | **Since D41:** the globe, the launch window, 1775 dp = 1.42 m; its Augments draw at the volume's 0.8 mm a dp, so the 656 × 96 dp dock and the 72 × 349 dp column are drawn at `DOCK_SCALE` 1.3 (0.68 × 0.10 m, 0.07 × 0.36 m). Before: SearchWindow 1280×272 dp = 1.02 × 0.22 m. GlobeVolume 875 dp = 0.70 m: `windowConstraints` from `LocalPhysicalLengthConverter.lengthToDp(0.70, Meters)`, so 0.0008 m/dp on the emulator. SettingsWindow 720×760 dp. webprobe 1024×768 dp | `probe_container` in docs/evidence/phase-1/01_launch.txt, 05_webview.txt and 08_settings.txt |
+| Placement | **Since D41:** the globe opens 1.75 m straight ahead (its solved pose against `open stage headPose` in the log), results and Trips right of it (`Placement.right(globe)`, turned about 44° and 53° toward you), Settings left (`Placement.left`, −46°); the dock and the column are Augments on a plane in front of the sphere (`:core`'s GlobeLayout). The camera's ±40° sees the globe and its Augments, not the side windows. Before: since D29 (2026-10-27), GlobeVolume opened left of the bar (`Placement.left(search)`), Settings below it (`Placement.bottom`) and the fares window right of it (D28). The system logs each container's solved pose: `pico-cli log -n 0 \| grep onCreateSolveTransform` (`windowPlacement` 1 top, 2 bottom, 3 left, 4 right). On the emulator the bar sits 1.75 m away at dynamic world scale 2.21. The fixed-scale globe lands 2.33 m left of the bar's center, 3.0 m from the user and about 51° off-center, outside the camera's ±40°. Settings sits 1.03 m under the bar's center, 41° down. Before D29 the globe opened 1.56 m under the bar, 2.6 m away. In debug builds DBG `globe_spot`, `settings_spot` and `fares_spot` (`left\|right\|above\|below\|default`) move a container for screenshots; `default` is `Placement.none()`, below the bar | globe-left/02_placement.txt, 01_launch.png, 03_settings_below.png |
 | VOLUME_M | 0.70 m: the default, adopted for Phase 2 by the human's decision (2026-10-25) until the headset checks run; the human may still pick 0.50–1.00 there | — |
-| TOOLBAR_MODE | TOOLBAR (system `Toolbar`, as Conjure ran it under a volume; adopted for Phase 2). It sits under the volume, out of the emulator's view; the headset confirms it | — |
+| TOOLBAR_MODE | AUGMENT since D41: the controls are an Augment column left of the globe and the search dock an Augment under it; the system `Toolbar` is gone. Until then TOOLBAR (system `Toolbar`, as Conjure ran it under a volume), under the volume, out of the emulator's view | docs/evidence/v2-layout/ |
 | FLIP_V / WINDING_CCW | **`true`** / `true`. The runtime samples `MeshModel.uv0` with a bottom-left origin, which the knowledge base doesn't document. Phase 2's emulator captures with FLIP_V false showed every basemap label upside down at the opposite latitude ("30S 120W" next to Tijuana), and the label quads drew nothing (they sampled the atlas's empty rows). Phase 2 sets FLIP_V true, as Phase 1's human step prescribes; the headset confirms the labels read correctly. WINDING_CCW: the emulator shows the outer surface | phase-1/01_globe.png, phase-2/09_labels_*.png |
 | Globe orientation (D-24) | GlobeMath matches the rendered frame. At focus (32.54, −116.97), the (60°N, 135°E) marker, 108° west of center, shows on the left, and (45°N, 0°), 117° east, on the right. `frame_probe`'s eastward λ0 turn brings the east side toward the front. In-place `setQuaternion` updates render | 02_focus.png, 03_frame.png |
 | Transform updates | Every `Entity` is created with a `TransformComponent`. `components.set(TransformComponent(…))` replaces it, but the SDK's Scene Inspector logs each replacement at error level (8 per globe build), so GlobeHop changes it in place through `Entity.transform` | 99_errors.txt |
@@ -87,10 +87,10 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 | Mesh threading | `MeshResource.createWithMeshModel` and `TextureResource.create(Bitmap)` run on `Dispatchers.Default` without error. On the emulator, meshes took 0.10–0.44 s and textures 0.22–1.18 s; meshes took 9.7 s on the first launch after a cold boot. Entities, components and materials stay on Main: 8.5–48.6 ms with the final APK (above the 16 ms frame on a fresh launch; Phase 6 audits it). With everything on Main, the build took 1,986–2,402 ms there | `probe_mesh_thread` in 01_launch.txt, 07_close_reopen.txt and 10_process_death.txt |
 | Per-frame path | ECS System, `registerSystem<FrameDriver>()` while GlobeVolume is open. `frame_probe` turned λ0 21.2° in 5.33 s (3.97°/s) | 03_frame.txt, 03_frame.png |
 | Date millis | UTC midnight. The knowledge base doesn't say, but the 6.1.9 design library's `CalendarModelImpl` builds the picker's values with `ZoneOffset.UTC` and `atStartOfDay` (`javap`). `DateMillis` (SearchWindow) converts through UTC, so no time zone shifts a day (`DateMillisTest`). The headset's Dates probe confirms it | — |
-| SUGGEST_MODE | POPUP, the human's Phase 2 decision (2026-10-25). Emulator: the `SpatialPopup` extends below SearchWindow's bottom edge, but it stops at about 280 dp tall (the window is 272 dp): of the probe's 6 rows (≈450 dp), 3.7 show. So the suggestion list scrolls inside the popup. The knowledge base documents only minimum sizes (`defaultMinWidth`/`defaultMinHeight`). The headset may show the whole list | phase-1/06_popup.png |
+| SUGGEST_MODE | **Since D41:** an Augment above the dock (`DockPanels`), as tall as its rows, not a SpatialPopup, which is cut to about its window's height (one row in the 96 dp dock). Before: POPUP, the human's Phase 2 decision (2026-10-25). Emulator: the `SpatialPopup` extends below SearchWindow's bottom edge, but it stops at about 280 dp tall (the window is 272 dp): of the probe's 6 rows (≈450 dp), 3.7 show. So the suggestion list scrolls inside the popup. The knowledge base documents only minimum sizes (`defaultMinWidth`/`defaultMinHeight`). The headset may show the whole list | phase-1/06_popup.png |
 | GLOBE_HOVER | `false`, adopted for Phase 2 until the human judges `probe_hover on` | — |
-| Default container | The knowledge base documents no way to reopen it, so there's no "Search bar" button (SP-09) | — |
-| Lifecycle | Closing the globe logs `lifecycle globe background`, then `globe_closed`, and SearchWindow shows "Show globe". KEYCODE_HOME has no effect on the emulator; KEYCODE_SLEEP backgrounds both containers. After a force-stop the system restores nothing: relaunching shows SearchWindow, which opens the globe once (`reason=launch`) | 07_close_reopen.txt, 07_show_globe.png, 09_lifecycle.txt, 10_process_death.txt |
+| Default container | The globe since D41. The knowledge base documents no way to reopen it, so closing it closes the app's other windows too (the human's choice); relaunching from the library opens it again | v2-layout/03_events.txt |
+| Lifecycle | **Since D41:** closing the globe logs `globe_closed`, closes the fares, Trips and Settings windows (`reason=globe`) and the landmarks Stage, and resets the Globe level, so a relaunch in the same process opens at 1.42 m; Show globe is gone. Before: closing the globe logged `lifecycle globe background`, then `globe_closed`, and SearchWindow showed "Show globe". KEYCODE_HOME has no effect on the emulator; KEYCODE_SLEEP backgrounds both containers. After a force-stop the system restores nothing: relaunching shows SearchWindow, which opens the globe once (`reason=launch`) | 07_close_reopen.txt, 07_show_globe.png, 09_lifecycle.txt, 10_process_death.txt |
 | Memory baseline (TOTAL PSS) | Emulator: 144,073 KB with SearchWindow only (after `close_globe`); 176,615 KB 10 s after `globe_ready`. The +32.5 MB is almost all ashmem (523 → 33,299 KB): one copy of the two 2048² RGBA hemisphere images (2 × 16 MiB). Graphics reads 0 on the emulator. Headset: <the human's values> | meminfo_search.txt, meminfo_globe.txt |
 
 **SpatialUI notes (Phase 2, 6.1.9).** Each was checked in the knowledge base's component pages and, for signatures, with `javap` of the design jar.
@@ -129,7 +129,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 
 **EVT additions to §5.7 (search bar pass).**
 - `dates_panel state=open|closed reason=ok|cancel`.
-- Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"`, `show_globe` (SearchWindow's button) and `field_focus from|to` (focuses a field for key events; Commands, "Real typing"). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
+- Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"`, and `field_focus from|to` (focuses a dock field for key events; Commands, "Real typing"); `show_globe` went with SearchWindow (D41). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
 
 **Fares (D27, 2026-10-26; the fares window, D28, 2026-10-27).**
 - **Flow.** Fares load only when Search flights runs (D28):
@@ -139,8 +139,8 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - Without a key, Search opens the browser as before (`mode=browser`).
   - `core/fares/SerpApiFlights` builds the URL and parses the response, now with each segment's airports, local departure, carrier and number (`FareSegment`) and the itinerary's `airline_logo`.
 - **UI.**
-  - **Status line.** Before Search: "Ready. Search shows fares from Google Flights.". Then "Finding fares…", then "From $X, a low price. Choose a flight to open it.". With fares off it names the provider, as before. Search flights shows its open-outside arrow only then.
-  - **The fares window** (`ui/windows/fares/FaresWindow`) is a 560×640 dp WindowContainer `fares` at `Placement.right(search)`. Its rows are `ListItem`s with `Modifier.clickable`; each shows the logo (40 dp), airlines and stops, times and duration over the flight numbers in DM Mono, and the price. The flight numbers tell apart look-alike itineraries that differ only in a connecting flight. With no fares or a failure, it offers "Open {provider}" (today's browser link).
+  - **Status line** (the dock's hint pill since D41). Before Search: "Ready. Search shows fares from Google Flights.". Then "Finding fares…", then "From $X, a low price. Choose a flight to open it.". With fares off it names the provider, as before. Search flights shows its open-outside arrow only then.
+  - **The fares window** (`ui/windows/fares/FaresWindow`) is a 560×640 dp WindowContainer `fares` at `Placement.right(search)`, right of the globe since D41 (`beside(…)` anchors to it). Its rows are `ListItem`s with `Modifier.clickable`; each shows the logo (40 dp), airlines and stops, times and duration over the flight numbers in DM Mono, and the price. The flight numbers tell apart look-alike itineraries that differ only in a connecting flight. With no fares or a failure, it offers "Open {provider}" (today's browser link).
   - **Settings** moved to `Placement.left(search)` (`WindowSpot`); D29 has since moved it below the bar, with the globe on the left. The old `FaresPanel` Subwindow is gone: a Subwindow is fixed at 360 dp × its window's height.
   - **On the globe,** "from $…" mirrors the route label across the arc (`RouteLabel.price`); stacked above it, it left the PANEL volume. It follows `FareState.Ready`, which now comes only after Search.
   - **Every price carries its currency code** (`core/fares/FareFormat.money`, 2026-10-27): the locale's format, then a no-break space and the ISO code ("$142 USD", "MX$2,345 MXN"), unless the locale already writes the code ("CHF99"). Mexico writes the peso as a bare "$", so the code is what tells it from the dollar.
@@ -427,6 +427,43 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - `state` adds `plan_stops plan_edited`.
 - **Captures:** the drag's slot and lifted card sit near the top of the day row, so `trips_spot below` shows them; the remove area is at the bottom, with `above`.
 
+**V2 round 1: the World Hop icon, and the globe first (D40, D41, 2026-11-16; boards 16–20; the human's feedback: "the proportions should be reversed, so the earth is bigger and the search panel sits below it smaller").**
+- **The human's choices:** the name World Hop; the globe as the launch window, with the dock attached (closing the globe closes the app); the zoom levels re-spaced; layout only; the board's 36°.
+- **The icon (D40).** PICO's layered-icon rules are in the knowledge base (`spatial-design_foundation_icon_app-icon-and-layered-design.md`):
+  - 1024 px layers, all inside the inscribed circle;
+  - the background opaque there;
+  - foregrounds with sharp edges and no translucency, highlights or shadows, since the system adds them;
+  - the SDFs drive the glow. PICO's Android Studio plugin generates them; ours are the template's form, a ramp 0 → 255 over 32 px inside the edge, RGB = alpha.
+  - `tools/app_icon/` builds them (Commands).
+- **The name.** "World Hop" is in `app_name`, the visible strings and the clipboard label. Internal names (package, classes, the log tag, prefs, themes, the Wikivoyage User-Agent) stay GlobeHop.
+- **The launch window (D41).** `DefaultWindowContainer` is the globe (`GlobeRoot`), Volumetric, 1.42 m, fixed scale.
+  - `launch_window_shown` comes from its first composition, and `globe_opened` and `globe_ready` count from the container's creation.
+  - Closing it (`closeWindowContainer(GLOBE)`: a default container has no tag) closes the fares, Trips and Settings windows, and `AppContainer.onGlobeClosed` resets the Globe level and the volume.
+  - The volume follows each level through `windowConstraints`, capped at `GlobeConfig.MAX_VOLUME_DP` (2,700 dp, the knowledge base's maximum; `globe_volume_clamped`).
+- **Augments of a volume** are documented (knowledge base `spatial-design_foundation_window.md`: they face the user by themselves) and work on the emulator.
+  - **Their scale:** they draw at the volume's fixed 0.8 mm a dp, so `UiConfig.DOCK_SCALE` (1.3) scales the dock's, its panels' and the column's `LocalDensity` inside `DockScaled`, and `scaled()` their Augment corners.
+  - **Text input:** a focusable Augment takes it.
+  - **Defaults:** `focusable` and `enableMaterialBackground` default to true (`javap`), so the column and the panels pass false.
+- **Where they sit** (`:core`'s `GlobeLayout`, `GlobeLayoutConfig`, `GlobeLayoutTest`):
+  - On a plane `CLEAR_M` (10 cm) in front of the sphere's nearest point. At 3 cm the route's label drew over the lists.
+  - The dock's top and the column's right edge sit `MARGIN_DEG` outside the sphere's silhouette, as seen from `VIEW_DISTANCE_M` (1.75 m, where PICO opens a window's center), and never past 30°.
+  - `GlobeRoot`'s `anchorIn` turns a point into an anchor normalized to the current volume: +y down, and z = 1 is the front (`NormalizedPoint3D.Front`, `javap`).
+- **The dock** (`ui/windows/search/SearchDock`, `DockDatesButton`, `DockPanels`, `RecentsPanel`, `StatusLine`'s `statusHint` and `HintPill`, `BrowserFailureCard`, `ui/volumes/globe/CandidateListPanel`):
+  - **The fields** are SpatialUI `TextField`s. SearchField always keeps room for a leading icon, which cut the city to "Los A". The value is `bodyMedium`, because the TextField keeps room at its end. `TextField` takes `keyboardOptions`/`keyboardActions` for the search action, a nullable `trailingContent` (the clear icon while focused), and `TextFieldDefaults.textFieldColors(backgroundColor, focusedColor, …)`.
+  - **The panels above the dock** are one non-focusable Augment, bottom-aligned on the dock's top. Its order: the browser card, the date panel, "Which airport?", the suggestions, the recents (focused empty field), then the hint pill.
+  - **The date panel** adds Round trip | One way (`SegmentControl`) and Adults (`NumberField`, which reports the value it shows too, so only a change applies).
+- **The controls column** (`GlobeControls`) has zoom in, the level's name, zoom out, Reset, Trips (`CountBadge`) and Settings, from `ui/common/ToolIcon`.
+- **The zoom.** `VOLUME_M` is 1.42 and the caps are re-spaced: reference radii 0.33/0.39/0.46 in volumes 0.78/0.92/1.04, which is 0.67/0.79/0.93 m in 1.58/1.87/2.11 m on the device. Area's 0.92 is for its edge labels (BoundsTest `capLabelsInside`). `LevelSpecTest` checks every level's volume against 2,700 dp at the emulator's dp size (`GlobeConfig.EMULATOR_M_PER_DP`), on the device geometry.
+- **Captures:**
+  - The emulator's camera sees the globe and its Augments; the side windows are outside its ±40°.
+  - Wait about 12 s after a level change: a capture during a growth caught Close-up's globe with its front missing.
+  - The landmarks' first slots, (±0.9, −3.0), stand partly behind the globe.
+- **EVT:** `recents_shown field count`, `hint kind` (on change: `blocked_<reason>`, `ready`, `ready_fares`, `finding`, `fares`, `fares_failed`, `dates_passed`, `data_failed` or `message_<message>`) and `globe_volume_clamped dp max_dp`; `fares_window` and `trips_window … reason=globe`.
+- **DBG:**
+  - `recents from|to` focuses an empty field, showing the recent searches; `recent menu` is gone.
+  - `show_globe`, `open_globe`, `globe_spot` and `base_panel` are gone. `close_globe` stays.
+  - `settings_spot` defaults to `left`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -513,7 +550,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
 
 **Zoom-3D prototype** (branch `zoom-3d`, 2026-10-25/26; the human decides on the headset whether it replaces the lenses). Iteration 2, the human's "Re-tune zoom to fit" (2026-10-26), replaced iteration 1's globe grown past a clipping volume.
 - **The whole globe at every level, in a volume grown to fit.**
-  - Spheres of 0.28, 0.45, 0.70 and 1.00 m (`LevelSpec.radiusM`) sit centered in volumes of 0.70, 1.02, 1.52 and 2.12 m (`LevelSpec.volumeM`). Each volume fits its sphere, the tallest route arc and the plane with SP-05's 2 cm margin (BoundsTest).
+  - Spheres of 0.28, 0.45, 0.70 and 1.00 m (`LevelSpec.radiusM`) sat centered in volumes of 0.70, 1.02, 1.52 and 2.12 m (`LevelSpec.volumeM`); D41 re-spaced them for the 1.42 m Globe level (below). Each volume fits its sphere, the tallest route arc and the plane with SP-05's 2 cm margin (BoundsTest).
   - Each cap's sharp patch reaches θ_k = 30°, 20° and 14° from the focus (about 0.48 m across), so the focus latitude limits are 59°, 69° and 75°.
   - The trade-off: Close-up magnifies 3.6× instead of 17.5×, so the 2 cm pick radius covers 283, 182 and 127 km at L1–L3, and dense clusters pick from the candidate list.
 - **Volume size.**
@@ -536,7 +573,7 @@ GlobeHop is a flight-search launcher for PICO OS 6. You spin a 3D globe showing 
   - cap drags log `globe_focus reason=drag`; `reason=pan` is gone with FR-11's pan-on-release;
   - `route_hidden` now only means cleared;
   - debug builds: DBG `volume <m>` (`debug_volume m`) and DBG `base_panel none|default` (`debug_base_panel type`, read at the next open).
-- **"Show globe" is a `Button`** with the globe icon in SearchWindow's row 3 while GlobeVolume is closed; it was a small text `Link`. DBG `show_globe` runs its handler (`globe_open_requested reason=button`).
+- **"Show globe" was a `Button`** in SearchWindow's row 3 while GlobeVolume was closed. D41 removed it with SearchWindow: the globe is the launch window.
 - **Fixed on the branch, still needed on main:** since Phase 5, choosing one airport didn't fly the globe to it. The trip's SetRoute stopped the fly-to that the choice had just started. Now SetRoute interrupts a flight only when it brings a new route (`GlobeSession.interruptsFlight`).
 
 Log tag: GlobeHop
@@ -553,17 +590,18 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
-  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer` (SearchWindow) plus the `globe`, `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers, and the `landmarks` Stage (D37). `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
+  - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer`, the globe since D41 (`ui/volumes/globe/GlobeRoot`: GlobeVolume plus its Augments, the search dock, the panels above it and the controls column), plus the `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers, and the `landmarks` Stage (D37). `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
-- **Launcher window meta-data:**
-  - id `search` (Phase 1; the template had `YourPlanarWindowContainer`)
-  - style `1` (Planar)
-  - `1280x272` dp (Phase 1; the template had `1080x640`)
+- **Launcher window meta-data** (the globe since D41):
+  - id `globe` (D41; `search` from Phase 1, the template had `YourPlanarWindowContainer`)
+  - style `2` (Volumetric; `1`, Planar, until D41)
+  - `1.42x1.42x1.42` in `meters` (D41; `1280x272` dp from Phase 1, the template had `1080x640`)
   - resizetype `2` (Phase 1; the template had `1`, ContentMinSize)
   - resizerestriction `0`
-  - worldscaletype `1` (Dynamic)
+  - worldscaletype `2` (Fixed, D41; `1`, Dynamic, until then)
+  - volumealignment `0` (gravity) and volumebasepanel `0` (shown during interaction), D41
   - captionbar `0`
-  - materialbackground `1`
+  - materialbackground `0` (D34)
 - **Template sample asset:** `app/src/main/assets/box.usdz` (unused).
 - **Modules:** `:app` (Android) and `:core` (pure Kotlin JVM through `org.jetbrains.kotlin.jvm` at the pinned Kotlin version, with JUnit from the version catalog).
 
@@ -587,6 +625,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
 - Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it. Since D32 the app flies `narrowbody_airliner.glb` and ships no PH_plane.glb, so only run it to bring the placeholder back.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
+- App icon (D40): `tools/.venv/bin/python -I tools/app_icon/build_app_icon.py` draws the layered icon (`icon_3d_layer_0/1`, `icon_3d_sdf_0/1`) and the flat `ic_spatial_launcher` from the SVGs beside it, with headless Chrome and Pillow, then self-tests them. `--self-test` alone checks the committed files.
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.
   - `--self-test` runs its tests and checks the committed manifest: the rules, the models, scales within 1% and the editor's format.
@@ -616,8 +655,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
 - **Real typing.** DBG `type` sets the query without the keyboard. To type with key events:
-  - DBG `close_globe` first: while the globe is open its toolbar's window has the key focus (`pico-cli shell "dumpsys window | grep mCurrentFocus"`), and Tab never reaches SearchWindow.
-  - Then DBG `field_focus from|to` focuses a field, as a pinch would.
+  - Since D41 the fields are in the globe's dock, so there's no need to close the globe: DBG `field_focus from|to` focuses a field, as a pinch would. `mCurrentFocus` names the launch Activity's window even then, and the system keyboard's container (`com.bytedance.pico.inputmethod`) opens in front of you.
   - `pico-cli shell "input text <letters>"` types into it; `input keyevent KEYCODE_ENTER` is the keyboard's search action.
   - Each key logs `suggestions … query=…` after the debounce.
 - Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.globehop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.globehop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
@@ -639,12 +677,12 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - **The mockups' look (D3, the human's decision 2026-10-25).** `ui/theme/GlobeHopTheme` wraps PicoTheme with Inter on every type role (DM Mono for IATA codes). The mockups' accents are app-owned tokens in `ui/theme/GlobeHopColors` (each annotated `// design-style: fixed-figma-color`), used directly where they apply. D3 kept the native ColorScheme and the system glass; D34 replaced both for the windows (below).
   - **Dark panels (D34, the human's decision 2026-10-29: "darken the panels", then "App dark theme").**
     - **Glass off.** Every planar window turns PICO's glass off and draws the mockups' dark panel with `Modifier.darkPanel()` (`ui/theme/GlobeHopTheme`), clipped to `UiConfig.WINDOW_CORNER`:
-      - SearchWindow, through the manifest's `materialbackground` `"0"`;
+      - the globe, the launch window since D41, through the manifest's `materialbackground` `"0"`, and its Augments (the dock, its panels, the column), through `enableMaterialBackground = false`, each drawing its own dark panel;
       - Settings, fares and Trips, through `enableMaterialBackground = false`;
       - the date panel's Augment, through `enableMaterialBackground = false`, drawing `popupPanel`;
-      - the globe's system `Toolbar`, through `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)`.
+      - until D41, the globe's system `Toolbar`, through `ToolbarDefaults.contentConfiguration(enableMaterial = false, backgroundColor = popupPanel)`.
     - **The dark scheme.** `GlobeHopTheme(dark = true)` passes PicoTheme a dark ColorScheme: the native scheme's `copy(…)` with the mockups' light labels and translucent-white fills, each pinned with `withVibrant(Vibrant.None)`. It also provides `LocalContentColor` = its `labelPrimary`.
-    - **PICO's own glass** can't be darkened for Menus and `AlertDialog`. The `SpatialPopup` lists (the suggestions, the globe's candidate list) stay on it too, though SpatialPopup could turn it off (`disableMaterialBackground`). Content there uses `OnSystemGlass { … }` (`GlobeHopTheme(dark = false)`). A new menu, popup or dialog must be wrapped the same way, or its text turns light on light glass.
+    - **PICO's own glass** can't be darkened for Menus and `AlertDialog`. Since D41 the suggestions, the recent searches and the candidate list are dark panels in an Augment above the dock, not SpatialPopups on that glass. Content there uses `OnSystemGlass { … }` (`GlobeHopTheme(dark = false)`). A new menu, popup or dialog must be wrapped the same way, or its text turns light on light glass.
     - **The verifier** reports exactly one error for this: R1b at `GlobeHopTheme.kt`, the scheme override, which is the human's exception. Any other finding is a real one.
   - **The brand colors (D33, 2026-10-29).** Since D33 those accents are the Uay Balam brand colors (docs/ui/14_brand_colors.png).
     - **The palette:** `jaguarCobalt` `#094BAB`, `eyeIndigo` `#1D3E8E`, `cobaltLight` `#5A98F2`, `bone` `#FFFFFF`, and `ink` `#000000` for the toast's text.

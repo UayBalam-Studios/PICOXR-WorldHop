@@ -8,8 +8,8 @@ import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
-import com.uaybalam.globehop.core.config.GlobeGeometry
-import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
@@ -80,13 +80,13 @@ class AppContainer(val app: Application) {
     val globeVolumeM = MutableStateFlow(GlobeConfig.VOLUME_M.toFloat())
 
     /**
-     * GlobeVolume's side as it opens (zoom-3d): its session level's, which can change while it's closed (a route
-     * framed from SearchWindow, DBG `level`). Main thread.
+     * The globe closed (D41: it's the launch window, and the app's windows went with it): the session goes back to the
+     * Globe level and the volume to its size, so a launch in this same process opens as the manifest declares. Main
+     * thread.
      */
-    fun globeVolumeAtOpen(): Float {
-        val side = LevelSpecs[globeSession.view.value.level].volumeM(GlobeGeometry()).toFloat()
-        globeVolumeM.value = side
-        return side
+    fun onGlobeClosed() {
+        globeSession.dispatch(GlobeAction.SetLevel(0, LevelReason.RESET, clock.uptimeMs()))
+        globeVolumeM.value = GlobeConfig.VOLUME_M.toFloat()
     }
 
     /** Fares from SerpApi's Google Flights API (D27), off when the build has no key. Debug builds swap in a fake. */
@@ -181,7 +181,7 @@ class AppContainer(val app: Application) {
     val landmarkDirector = LandmarkDirector(landmarks.catalog, settings.state, containers, savedTrips, tripsSession, debugCommands, mainScope)
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
-    /** SearchWindow emits `launch_window_shown` and opens the globe once per process start (SP-02). */
+    /** The globe, the launch window since D41, emits `launch_window_shown` once per process start (SP-02). */
     var launchHandled = false
 
     /**

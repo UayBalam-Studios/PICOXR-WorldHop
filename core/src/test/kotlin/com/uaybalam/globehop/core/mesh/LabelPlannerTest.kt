@@ -148,9 +148,10 @@ class LabelPlannerTest {
             val tiers = LabelPlanner.planCap(2, at, null, null, iata(2, at), geometry).labels.map { it.request.tier }
             assertEquals(iata, tiers.sorted(), tiers)
         }
-        // Around London large airports fill all 40 places; around Reykjavik medium ones get labels too.
+        // Large airports come first. D41's smaller Area sphere leaves room for fewer labels in meters, so around London,
+        // as around Reykjavik, medium airports get the places the large ones' labels can't take without overlapping.
         val lhr = TestData.airport("LHR").latLon
-        assertEquals(setOf(1), LabelPlanner.planCap(2, lhr, null, null, iata(2, lhr), geometry).labels.map { it.request.tier }.toSet())
+        assertEquals(setOf(1, 2), LabelPlanner.planCap(2, lhr, null, null, iata(2, lhr), geometry).labels.map { it.request.tier }.toSet())
         val kef = TestData.airport("KEF").latLon
         assertEquals(setOf(1, 2), LabelPlanner.planCap(2, kef, null, null, iata(2, kef), geometry).labels.map { it.request.tier }.toSet())
     }

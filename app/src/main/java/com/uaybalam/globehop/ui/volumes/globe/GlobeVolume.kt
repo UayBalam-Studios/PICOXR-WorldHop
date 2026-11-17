@@ -3,13 +3,11 @@ package com.uaybalam.globehop.ui.volumes.globe
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
@@ -26,29 +24,29 @@ import com.uaybalam.globehop.ui.common.logVolumeResizes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
- * GlobeVolume (SP-02, SP-06): a SpatialView filling the 0.70 m volume, with the tap, drag and scale detectors
- * targeted to L0Group and the cap entity (one `pointerInput` each), and GlobeToolbar under it (SP-04 TOOLBAR mode).
+ * GlobeVolume (SP-02, SP-06): a SpatialView filling the volume, the launch window since D41, with the tap, drag and
+ * scale detectors targeted to L0Group and the cap entity (one `pointerInput` each). Its controls are Augments around it
+ * (GlobeRoot). Closing it closes the app's other windows and returns the session to the Globe level.
  */
 @Composable
-fun GlobeVolume(modifier: Modifier = Modifier) {
+fun GlobeVolume(viewModel: GlobeViewModel, modifier: Modifier = Modifier) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val density = LocalDensity.current
     val converter = LocalPhysicalLengthConverter.current
-    val viewModel = remember { GlobeViewModel(app) }
-    val view by viewModel.view.collectAsStateWithLifecycle()
 
     ContainerLifecycle(
         container = ContainerIds.GLOBE,
         onShown = {
             app.containers.onGlobeShown()
-            GhLog.evt("globe_opened", "ms" to app.containers.msSinceGlobeRequest())
+            GhLog.evt("globe_opened", "ms" to app.containers.msSinceGlobeCreated())
             FrameDriver.acquire()
         },
         onGone = {
             viewModel.dispose()
             FrameDriver.release()
             app.containers.onGlobeGone()
+            app.onGlobeClosed()
         },
         onForeground = viewModel::onForeground,
         onBackground = viewModel::onBackground,
@@ -90,19 +88,4 @@ fun GlobeVolume(modifier: Modifier = Modifier) {
             initial = { content, _ -> viewModel.attach(content) },
         )
     }
-
-    val active by viewModel.active.collectAsStateWithLifecycle()
-    GlobeToolbar(
-        level = view.level,
-        transitioning = view.transitioning,
-        active = active,
-        candidates = view.candidates,
-        onZoomOut = viewModel::onZoomOut,
-        onZoomIn = viewModel::onZoomIn,
-        onPick = viewModel::onPick,
-        onReset = viewModel::onReset,
-        onChoose = viewModel::onChooseCandidate,
-        onZoomInHere = viewModel::onZoomInHere,
-        onCancel = viewModel::onCancelCandidates,
-    )
 }

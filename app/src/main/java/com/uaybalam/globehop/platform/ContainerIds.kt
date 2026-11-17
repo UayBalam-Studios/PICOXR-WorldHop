@@ -2,8 +2,10 @@ package com.uaybalam.globehop.platform
 
 /** Spatial container ids (§5.4). Each is opened with its id as the tag, so the system keeps one instance. */
 object ContainerIds {
-    /** Must match `pico.spatial.windowcontainer.id` on the launcher in AndroidManifest.xml (SP-01). */
-    const val SEARCH = "search"
+    /**
+     * The globe, the launch window since D41: must match `pico.spatial.windowcontainer.id` on the launcher in
+     * AndroidManifest.xml. The search dock and the controls column are Augments of it, not containers.
+     */
     const val GLOBE = "globe"
     const val SETTINGS = "settings"
 
