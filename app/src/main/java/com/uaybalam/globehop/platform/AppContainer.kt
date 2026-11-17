@@ -27,6 +27,7 @@ import com.uaybalam.globehop.data.itinerary.PlanCapture
 import com.uaybalam.globehop.data.itinerary.PromptLayerSource
 import com.uaybalam.globehop.data.landmarks.AssetLandmarkRepository
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
+import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
 import com.uaybalam.globehop.data.links.ExternalLinkOpener
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.data.store.FileDestinationStore
@@ -44,6 +45,7 @@ import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
+import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
@@ -178,6 +180,13 @@ class AppContainer(val app: Application) {
 
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
     val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
+
+    /** The shelf's landmark pictures (D43), bundled beside the manifest. */
+    val thumbnails: PhotoLoader = LandmarkThumbnails(LandmarkSource { app.assets.open(it) })
+
+    /** The landmark shelf's state (D43): its filter, its search and what the preview shows. */
+    val shelf =
+        ShelfSession(landmarks.shelf, landmarks.loaded, containers, globeSession, airports.state, tripRepository, clock, debugCommands, mainScope)
     val landmarkDirector = LandmarkDirector(landmarks.catalog, settings.state, containers, savedTrips, tripsSession, debugCommands, mainScope)
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
@@ -194,6 +203,7 @@ class AppContainer(val app: Application) {
     fun start() {
         fares.start()
         landmarkDirector.start()
+        shelf.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())

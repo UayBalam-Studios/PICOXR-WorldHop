@@ -20,6 +20,7 @@ import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.core.itinerary.PlanFailure
+import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
@@ -86,6 +87,14 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /** DBG `trips_spot left|right|above|below|default` (D30, not persisted); read when the Trips window next opens. */
     override var tripsSpot = WindowSpot.RIGHT
+        private set
+
+    /** DBG `shelf_spot left|right|above|below|default` (D43, not persisted); read when the shelf next opens. */
+    override var shelfSpot = WindowSpot.RIGHT
+        private set
+
+    /** DBG `preview_spot left|right|above|below|default` (D43, not persisted); read when a preview next opens. */
+    override var previewSpot = WindowSpot.RIGHT
         private set
 
     override fun install(container: AppContainer) {
@@ -193,6 +202,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "settings_spot" -> spot(arg)?.let { settingsSpot = it } ?: ignored(command)
             "fares_spot" -> spot(arg)?.let { faresSpot = it } ?: ignored(command)
             "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
+            "shelf_spot" -> spot(arg)?.let { shelfSpot = it } ?: ignored(command)
+            "preview_spot" -> spot(arg)?.let { previewSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
@@ -360,6 +371,15 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" to prefs.landmarks,
             "landmarks_stage" to if (c.containers.landmarksOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
+            "shelf" to if (c.containers.shelfOpen.value) "open" else "closed",
+            "shelf_region" to (c.shelf.region.value?.code ?: "all"),
+            "shelf_query" to c.shelf.query.value.length,
+            // The grid's first visible card, 1-based like DBG shelf_scroll: Back restores it.
+            "shelf_scroll" to c.shelf.scrollIndex + 1,
+            "preview" to if (c.containers.previewOpen.value) "open" else "closed",
+            "preview_landmark" to (c.shelf.preview.value?.landmarkId ?: "-"),
+            "preview_airport" to (c.shelf.preview.value?.airport ?: "-"),
+            "ring" to (GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata ?: "-"),
             "plan" to (c.itineraries.source?.name ?: OFF),
             "plan_state" to planCode(selectedPlan),
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
@@ -480,7 +500,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
-                "landmarks_show", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
+                "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
+                "preview_airport", "preview_turn", "preview_destination", "preview_back", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
                 "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
             )

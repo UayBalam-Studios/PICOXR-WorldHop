@@ -60,6 +60,12 @@
     <string name="no_airports_here">No airports here. Zoom out or type a city.</string>
     <string name="label_from">FROM · %1$s</string>
     <string name="label_to">TO · %1$s</string>
+    <!-- The ring's chip on the globe (D43, boards 22–23): the city and its airport, or how many airports it has -->
+    <string name="ring_label">%1$s · %2$s</string>
+    <plurals name="ring_label_airports">
+        <item quantity="one">%1$s · %2$d airport</item>
+        <item quantity="other">%1$s · %2$d airports</item>
+    </plurals>
 
     <!-- Phase 3: trip memory and recent searches (FR-19, UI-10). -->
     <string name="dates_passed">Those dates have passed. Choose new dates.</string>
@@ -354,4 +360,40 @@
     <string name="plan_failed_too_long">That plan ran too long. Try fewer days.</string>
     <string name="plan_failed_parse">The plan came back in a form World Hop can\'t read. Try again.</string>
     <string name="credit_plans">Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer</string>
+    <!-- The landmark shelf (D43, docs/ui/21–24) -->
+    <string name="landmarks_button">Landmarks</string>
+    <string name="shelf_title">Landmarks</string>
+    <plurals name="shelf_count">
+        <item quantity="one">%1$d in %2$d city · pinch one to see it in 3D</item>
+        <item quantity="other">%1$d in %2$d cities · pinch one to see it in 3D</item>
+    </plurals>
+    <string name="shelf_search">Search landmarks</string>
+    <string name="shelf_search_close">Close the search</string>
+    <string name="shelf_region_all">All</string>
+    <string name="shelf_region_americas">Americas</string>
+    <string name="shelf_region_europe">Europe</string>
+    <string name="shelf_region_asia">Asia</string>
+    <string name="shelf_region_middle_east">Middle East</string>
+    <string name="shelf_region_africa">Africa</string>
+    <string name="shelf_region_oceania">Oceania</string>
+    <string name="shelf_more_airports">+%1$d</string>
+    <string name="shelf_more_landmarks">+%1$d</string>
+    <plurals name="shelf_more_landmarks_cd">
+        <item quantity="one">%d more landmark in this city</item>
+        <item quantity="other">%d more landmarks in this city</item>
+    </plurals>
+    <string name="shelf_card_open">See %1$s in 3D</string>
+    <string name="shelf_no_match">No landmarks match “%1$s”</string>
+    <string name="shelf_off">The landmarks aren\'t available in this build.</string>
+    <string name="preview_turn">Pinch and drag to turn it</string>
+    <string name="preview_loading">Loading…</string>
+    <string name="preview_failed">Couldn\'t load this landmark</string>
+    <string name="preview_back">Back to all landmarks</string>
+    <string name="preview_more">More in %1$s</string>
+    <string name="preview_fly_into">Fly into</string>
+    <string name="preview_set_destination">Set as destination</string>
+    <string name="preview_set_destination_at">Set %1$s as destination</string>
+    <string name="preview_your_destination">Your destination</string>
+    <string name="status_shelf_prompt">Pick a landmark on the right, or pinch an airport on the globe</string>
+    <string name="status_destination_set">%1$s is your destination. Now pick where you\'re flying from.</string>
 </resources>

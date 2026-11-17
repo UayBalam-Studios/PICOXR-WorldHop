@@ -23,11 +23,12 @@ import com.uaybalam.globehop.core.mesh.RouteLabel
 import com.uaybalam.globehop.log.GhLog
 
 /**
- * A level's labels (FR-14): "FROM · TIJ" and "TO · CUN", plus the route's at L0 (FR-17) and the IATA labels at a
- * cap, planned by `:core`'s LabelPlanner, drawn into this assembler's LabelAtlas, and shown as one mesh under the
- * frame's parent with a TRANSPARENT unlit material (Phase 1's blend probe). At a cap the From/To labels show only
- * where the cap draws the airport. Rebuilt off the main thread when From, To, the route or the Settings label size
- * (UI-13) changes; the swap happens on Main. Main thread.
+ * A level's labels (FR-14): "FROM · TIJ" and "TO · CUN", the landmark preview ring's chip ("Seattle · SEA", D43), plus
+ * the route's at L0 (FR-17) and the IATA labels at a cap, planned by `:core`'s LabelPlanner, drawn into this
+ * assembler's LabelAtlas, and shown as one mesh under the frame's parent with a TRANSPARENT unlit material (Phase 1's
+ * blend probe). At a cap the From/To labels and the chip show only where the cap draws the airport, and the ring's
+ * airport gets no IATA label. Rebuilt off the main thread when From, To, the ring, the route or the Settings label
+ * size (UI-13) changes; the swap happens on Main. Main thread.
  */
 class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
     private val atlas = LabelAtlas(context)
@@ -50,8 +51,8 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
     private class Built(val mesh: MeshResource, val texture: TextureResource, val bitmap: Bitmap, val triangles: Int)
 
     /**
-     * Shows [frame]'s labels for [from] and [to] at [labelScale] (FR-14), plus the [route]'s label at L0 (FR-17);
-     * returns the mesh's triangle count.
+     * Shows [frame]'s labels for [from] and [to] at [labelScale] (FR-14), the [ring]'s chip (D43), plus the [route]'s
+     * label at L0 (FR-17); returns the mesh's triangle count.
      */
     suspend fun show(
         frame: MarkerFrame,
@@ -60,15 +61,18 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         to: Airport?,
         labelScale: Double,
         route: RouteMarker? = null,
+        ring: RingMarker? = null,
     ): Int {
         val texts = LinkedHashMap<String, String>()
         from?.let { texts[KEY_FROM] = String.format(fromFormat, it.iata) }
         to?.let { texts[KEY_TO] = String.format(toFormat, it.iata) }
         route?.let { texts[KEY_ROUTE] = it.text }
         route?.price?.let { texts[KEY_ROUTE_PRICE] = it }
+        val ringAirport = ring?.let { index[it.iata] }
+        if (ring != null && ringAirport != null) texts[KEY_RING] = ring.text
         val (plan, built) =
             MeshFactory.offMain {
-                val plan = plan(frame, index, from, to, route, texts, labelScale)
+                val plan = plan(frame, index, from, to, route, ringAirport, texts, labelScale)
                 plan to if (plan.labels.isEmpty()) null else build(plan, texts)
             }
         GhLog.evt("labels_planned", "level" to frame.level, "count" to plan.labels.size, "dropped" to plan.dropped)
@@ -110,13 +114,17 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         )
     }
 
-    /** L0's From/To and route labels, or a cap's: From/To where the cap draws them, then the level's IATA labels. */
+    /**
+     * L0's From/To, route and ring labels, or a cap's: From/To and the ring's chip where the cap draws them, then the
+     * level's IATA labels.
+     */
     private fun plan(
         frame: MarkerFrame,
         index: AirportIndex,
         from: Airport?,
         to: Airport?,
         route: RouteMarker?,
+        ring: Airport?,
         texts: Map<String, String>,
         labelScale: Double,
     ): LabelPlan {
@@ -131,11 +139,12 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
                 }
             val fromLabel = request(KEY_FROM, LabelKind.FROM, from)
             val toLabel = request(KEY_TO, LabelKind.TO, to)
-            return LabelPlan(LabelPlanner.planL0(fromLabel, toLabel, geometry, labelScale, routeLabel), dropped = 0)
+            val ringLabel = request(KEY_RING, LabelKind.RING, ring)
+            return LabelPlan(LabelPlanner.planL0(fromLabel, toLabel, geometry, labelScale, routeLabel, ringLabel), dropped = 0)
         }
         fun drawn(airport: Airport?): Airport? =
             airport?.takeIf { VisibleSet.drawnOnCap(frame.level, GlobeMath.toView(frame.focus, GlobeMath.unit(it.latLon))) }
-        val iata = LabelPlanner.iataRequests(index, frame.level, frame.focus, setOfNotNull(from?.iata, to?.iata), atlas::widthEm)
+        val iata = LabelPlanner.iataRequests(index, frame.level, frame.focus, setOfNotNull(from?.iata, to?.iata, ring?.iata), atlas::widthEm)
         return LabelPlanner.planCap(
             frame.level,
             frame.focus,
@@ -144,6 +153,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
             iata,
             geometry,
             labelScale,
+            request(KEY_RING, LabelKind.RING, drawn(ring)),
         )
     }
 
@@ -166,6 +176,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         const val KEY_TO = "to"
         const val KEY_ROUTE = "route"
         const val KEY_ROUTE_PRICE = "route_price"
+        const val KEY_RING = "ring"
         const val MESH_NAME = "labels"
     }
 }

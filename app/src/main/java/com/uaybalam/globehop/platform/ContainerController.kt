@@ -15,12 +15,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Opens and closes SettingsWindow, the fares window (D28), the Trips window (D30) and the debug WebView window through
- * the Context container API, so UI intents and DBG commands share one path, and emits their EVTs (SP-03, SP-09, SP-20).
- * Each is opened with its id as the tag, which keeps a single instance. The fares and Trips windows share their spot
- * right of the globe: opening either closes the other. The globe is the launch window since D41: the system opens it,
- * and closing it closes the others. The landmarks Stage (D37) opens in the Mixed style, which puts the app in Full Space
- * while it lasts. Main thread.
+ * Opens and closes SettingsWindow, the fares window (D28), the Trips window (D30), the landmark shelf and its preview
+ * (D43) and the debug WebView window through the Context container API, so UI intents and DBG commands share one path,
+ * and emits their EVTs (SP-03, SP-09, SP-20). Each is opened with its id as the tag, which keeps a single instance. The
+ * fares, Trips, shelf and preview windows share their place right of the globe, kept by [RightSpots]: opening one
+ * closes the others. The globe is the launch window since D41: the system opens it, and closing it closes the others.
+ * The landmarks Stage (D37) opens in the Mixed style, which puts the app in Full Space while it lasts. Main thread.
  */
 class ContainerController(
     private val app: Application,
@@ -31,15 +31,22 @@ class ContainerController(
     private val _settingsOpen = MutableStateFlow(false)
     val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()
 
-    private val _faresOpen = MutableStateFlow(false)
-    val faresOpen: StateFlow<Boolean> = _faresOpen.asStateFlow()
-    private var faresOpenReason: String? = null
-    private var faresCloseReason: String? = null
+    private val spots = RightSpots()
+    private val shown = RightSpot.entries.associateWith { MutableStateFlow(false) }
 
-    private val _tripsOpen = MutableStateFlow(false)
-    val tripsOpen: StateFlow<Boolean> = _tripsOpen.asStateFlow()
-    private var tripsOpenReason: String? = null
-    private var tripsCloseReason: String? = null
+    val faresOpen: StateFlow<Boolean> = shown.getValue(RightSpot.FARES).asStateFlow()
+    val tripsOpen: StateFlow<Boolean> = shown.getValue(RightSpot.TRIPS).asStateFlow()
+
+    /** The landmark shelf's window shows (D43). */
+    val shelfOpen: StateFlow<Boolean> = shown.getValue(RightSpot.SHELF).asStateFlow()
+
+    /** A landmark's preview volume shows (D43). */
+    val previewOpen: StateFlow<Boolean> = shown.getValue(RightSpot.PREVIEW).asStateFlow()
+
+    private val _landmarksWanted = MutableStateFlow(false)
+
+    /** The shelf or the preview is asked for or showing (D43): the column's Landmarks button is pressed, even mid-swap. */
+    val landmarksWanted: StateFlow<Boolean> = _landmarksWanted.asStateFlow()
 
     private val _landmarksOpen = MutableStateFlow(false)
     val landmarksOpen: StateFlow<Boolean> = _landmarksOpen.asStateFlow()
@@ -74,8 +81,7 @@ class ContainerController(
         globeCloseReason = null
         session.setOpen(false)
         GhLog.evt("globe_closed", "reason" to reason)
-        closeFares(REASON_GLOBE)
-        closeTrips(REASON_GLOBE)
+        run(spots.closeAll(REASON_GLOBE))
         if (_settingsOpen.value) closeSettings()
     }
 
@@ -97,65 +103,94 @@ class ContainerController(
     }
 
     /**
-     * The fares window (D28), right of the globe, in the Trips window's place (`trips_window … reason=search`); Search
-     * flights opens it again while it shows, which keeps it.
+     * The fares window (D28), right of the globe, in the others' place (`trips_window … reason=search`); Search flights
+     * opens it again while it shows, which keeps it.
      */
-    fun openFares(reason: String, context: Context? = null) {
-        closeTrips(REASON_SEARCH)
-        if (!_faresOpen.value) faresOpenReason = reason
-        (context ?: context()).openWindowContainer(ContainerIds.FARES, ContainerIds.FARES)
-    }
+    fun openFares(reason: String, context: Context? = null) = run(spots.open(RightSpot.FARES, reason), context)
 
     /** Closes the fares window with [reason]; a close already on its way keeps its own reason. */
-    fun closeFares(reason: String) {
-        if (!_faresOpen.value || faresCloseReason != null) return
-        faresCloseReason = reason
-        context().closeWindowContainer(ContainerIds.FARES, ContainerIds.FARES)
-    }
+    fun closeFares(reason: String) = run(spots.close(RightSpot.FARES, reason))
 
-    fun onFaresShown() {
-        _faresOpen.value = true
-        GhLog.evt("fares_window", "state" to "open", "reason" to (faresOpenReason ?: REASON_SYSTEM))
-        faresOpenReason = null
-    }
+    fun onFaresShown() = onShown(RightSpot.FARES)
 
     /** The fares window's content left composition: closed by us (trip change, debug), by the user or the system. */
-    fun onFaresGone() {
-        _faresOpen.value = false
-        GhLog.evt("fares_window", "state" to "closed", "reason" to (faresCloseReason ?: REASON_USER))
-        faresCloseReason = null
-    }
+    fun onFaresGone() = onGone(RightSpot.FARES)
 
-    /** The Trips window (D30), in the fares window's place, which closes (`fares_window … reason=trips`). */
-    fun openTrips(reason: String, context: Context? = null) {
-        closeFares(REASON_TRIPS)
-        if (!_tripsOpen.value) tripsOpenReason = reason
-        (context ?: context()).openWindowContainer(ContainerIds.TRIPS, ContainerIds.TRIPS)
-    }
+    /** The Trips window (D30), in the others' place, which close (`fares_window … reason=trips`). */
+    fun openTrips(reason: String, context: Context? = null) = run(spots.open(RightSpot.TRIPS, reason), context)
 
     /** Closes the Trips window with [reason]; a close already on its way keeps its own reason. */
-    fun closeTrips(reason: String) {
-        if (!_tripsOpen.value || tripsCloseReason != null) return
-        tripsCloseReason = reason
-        context().closeWindowContainer(ContainerIds.TRIPS, ContainerIds.TRIPS)
-    }
+    fun closeTrips(reason: String) = run(spots.close(RightSpot.TRIPS, reason))
 
     /** The controls column's Trips button (UI-30, D41): it opens the Trips window, or closes it while it shows. */
     fun toggleTrips(context: Context? = null) {
-        if (_tripsOpen.value) closeTrips(REASON_BUTTON) else openTrips(REASON_BUTTON, context)
+        if (spots.isWanted(RightSpot.TRIPS)) closeTrips(REASON_BUTTON) else openTrips(REASON_BUTTON, context)
     }
 
-    fun onTripsShown() {
-        _tripsOpen.value = true
-        GhLog.evt("trips_window", "state" to "open", "reason" to (tripsOpenReason ?: REASON_SYSTEM))
-        tripsOpenReason = null
-    }
+    fun onTripsShown() = onShown(RightSpot.TRIPS)
 
     /** The Trips window's content left composition: closed by us (search, debug), by the user or by the system. */
-    fun onTripsGone() {
-        _tripsOpen.value = false
-        GhLog.evt("trips_window", "state" to "closed", "reason" to (tripsCloseReason ?: REASON_USER))
-        tripsCloseReason = null
+    fun onTripsGone() = onGone(RightSpot.TRIPS)
+
+    /** The landmark shelf (D43), in the others' place (`… reason=shelf`). */
+    fun openShelf(reason: String, context: Context? = null) = run(spots.open(RightSpot.SHELF, reason), context)
+
+    fun closeShelf(reason: String) = run(spots.close(RightSpot.SHELF, reason))
+
+    /** The start screen (board 21): the shelf opens beside the globe, unless something holds the right side already. */
+    fun openShelfAtLaunch() {
+        if (!spots.anyWanted()) openShelf(REASON_LAUNCH)
+    }
+
+    /** The column's Landmarks button (D43): the shelf opens, or the shelf or the preview closes while either shows. */
+    fun toggleShelf(context: Context? = null) {
+        if (spots.isWanted(RightSpot.SHELF) || spots.isWanted(RightSpot.PREVIEW)) {
+            closeShelf(REASON_BUTTON)
+            closePreview(REASON_BUTTON)
+        } else {
+            openShelf(REASON_BUTTON, context)
+        }
+    }
+
+    fun onShelfShown() = onShown(RightSpot.SHELF)
+
+    fun onShelfGone() = onGone(RightSpot.SHELF)
+
+    /** A landmark's preview (D43), in the shelf's place (`shelf_window … reason=preview`). */
+    fun openPreview(reason: String, context: Context? = null) = run(spots.open(RightSpot.PREVIEW, reason), context)
+
+    fun closePreview(reason: String) = run(spots.close(RightSpot.PREVIEW, reason))
+
+    /** The preview is asked for or showing, not on its way out (D43). */
+    fun previewWanted(): Boolean = spots.isWanted(RightSpot.PREVIEW)
+
+    fun onPreviewShown() = onShown(RightSpot.PREVIEW)
+
+    fun onPreviewGone() = onGone(RightSpot.PREVIEW)
+
+    private fun onShown(spot: RightSpot) {
+        val (event, next) = spots.shown(spot)
+        shown.getValue(spot).value = true
+        GhLog.evt(spot.evt, "state" to "open", "reason" to event.reason)
+        run(next)
+    }
+
+    private fun onGone(spot: RightSpot) {
+        val (event, next) = spots.gone(spot)
+        shown.getValue(spot).value = false
+        GhLog.evt(spot.evt, "state" to "closed", "reason" to event.reason)
+        run(next)
+    }
+
+    private fun run(commands: List<SpotCommand>, context: Context? = null) = commands.forEach { run(it, context) }
+
+    private fun run(command: SpotCommand?, context: Context? = null) {
+        when (command) {
+            is SpotCommand.Open -> (context ?: context()).openWindowContainer(command.spot.id, command.spot.id)
+            is SpotCommand.Close -> context().closeWindowContainer(command.spot.id, command.spot.id)
+            null -> Unit
+        }
+        _landmarksWanted.value = spots.isWanted(RightSpot.SHELF) || spots.isWanted(RightSpot.PREVIEW)
     }
 
     /**
@@ -199,11 +234,10 @@ class ContainerController(
     fun context(): Context = activities.contextOr(app)
 
     private companion object {
-        const val REASON_USER = "user"
         const val REASON_SYSTEM = "system"
-        const val REASON_SEARCH = "search"
-        const val REASON_TRIPS = "trips"
+        const val REASON_USER = "user"
         const val REASON_BUTTON = "button"
         const val REASON_GLOBE = "globe"
+        const val REASON_LAUNCH = "launch"
     }
 }

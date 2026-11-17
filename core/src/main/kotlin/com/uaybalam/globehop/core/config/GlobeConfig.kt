@@ -52,6 +52,17 @@ object GlobeConfig {
     const val PIN_STEM_R_M = 0.0012
     const val PIN_HEAD_R_M = 0.0042
 
+    /**
+     * The landmark preview's ring (D43, board 22): a white ring and a translucent gold halo around the previewed
+     * airport, flat in its tangent plane RING_LIFT_M above the surface (over the dots, at DOT_LIFT_M). Radii are
+     * multiples of the level's dot radius; at caps the IATA labels keep clear of the white ring, not of the halo.
+     */
+    const val RING_LIFT_M = 0.0015
+    const val RING_INNER_DOTS = 3.6
+    const val RING_OUTER_DOTS = 4.4
+    const val RING_HALO_DOTS = 7.0
+    const val RING_SEGMENTS = 48
+
     const val PICK_RADIUS_M = 0.020
     const val LIST_MAX = 5
 

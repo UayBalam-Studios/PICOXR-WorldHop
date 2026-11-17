@@ -19,6 +19,10 @@ class DebugHooksImpl(app: Application) : DebugHooks {
 
     override val tripsSpot: WindowSpot = WindowSpot.RIGHT
 
+    override val shelfSpot: WindowSpot = WindowSpot.RIGHT
+
+    override val previewSpot: WindowSpot = WindowSpot.RIGHT
+
     override fun declareContainers(scope: SpatialAppScope) = Unit
 
     override fun onGlobeAssembled(globe: GlobeHandle) = Unit

@@ -13,6 +13,61 @@ object UiConfig {
     val FIELD_CORNER = 22.dp
     val ITEM_GAP = 8.dp
 
+    // The landmark shelf (D43, docs/ui/mockups/V2LmStart): a planar window right of the globe, a 3-column grid of city
+    // cards under its header and region filter. A card's picture is SHELF_THUMB_HEIGHT tall, its name two lines.
+    val SHELF_WIDTH = 480.dp
+    val SHELF_HEIGHT = 720.dp
+    val SHELF_PADDING = 20.dp
+    val SHELF_GAP = 14.dp
+    val SHELF_HEADER_GAP = 12.dp
+    val SHELF_HEADER_INSET = 4.dp
+    val SHELF_REGION_HEIGHT = 44.dp
+    val SHELF_REGION_PADDING = 4.dp
+    val SHELF_REGION_GAP = 4.dp
+    val SHELF_REGION_CORNER = 26.dp
+    const val SHELF_COLUMNS = 3
+    val SHELF_GRID_GAP = 10.dp
+    val SHELF_CARD_HEIGHT = 164.dp
+    val SHELF_CARD_CORNER = 18.dp
+    val SHELF_CARD_PADDING = 8.dp
+    val SHELF_THUMB_HEIGHT = 88.dp
+    val SHELF_CARD_NAME_TOP = 6.dp
+    val SHELF_CARD_LINE_TOP = 2.dp
+    val SHELF_BADGE_HEIGHT = 20.dp
+    val SHELF_BADGE_CORNER = 10.dp
+    val SHELF_BADGE_PADDING = 7.dp
+    val SHELF_BADGE_INSET = 8.dp
+    val SHELF_FADE = 56.dp
+
+    // The landmark preview (D43, docs/ui/mockups/V2LmPreview, V2LmAirports): the volume's Augments, its pill on top
+    // and its card hanging under it, drawn at PREVIEW_AUGMENT_SCALE (a fixed-scale volume's Augments draw at 0.8 mm a
+    // dp, and the volume opens about 1.25 m away; the headset tunes it).
+    const val PREVIEW_AUGMENT_SCALE = 1.3f
+    val PREVIEW_PILL_HEIGHT = 36.dp
+    val PREVIEW_PILL_PADDING_START = 10.dp
+    val PREVIEW_PILL_PADDING_END = 14.dp
+    val PREVIEW_PILL_GAP = 8.dp
+    val PREVIEW_CARD_WIDTH = 440.dp
+    val PREVIEW_CARD_CORNER = 28.dp
+    val PREVIEW_CARD_GAP = 8.dp
+    val PREVIEW_CARD_PADDING_H = 18.dp
+    val PREVIEW_CARD_PADDING_TOP = 16.dp
+    val PREVIEW_CARD_PADDING_BOTTOM = 18.dp
+    val PREVIEW_CARD_SPACING = 10.dp
+    val PREVIEW_TITLE_GAP = 12.dp
+    val PREVIEW_SECTION_GAP = 6.dp
+    val PREVIEW_CODE_HEIGHT = 28.dp
+    val PREVIEW_CODE_PADDING = 10.dp
+    val PREVIEW_MORE_HEIGHT = 64.dp
+    val PREVIEW_MORE_THUMB = 52.dp
+    val PREVIEW_MORE_CORNER = 16.dp
+    val PREVIEW_MORE_PADDING_START = 6.dp
+    val PREVIEW_MORE_PADDING_END = 10.dp
+    val PREVIEW_AIRPORT_HEIGHT = 44.dp
+    const val PREVIEW_AIRPORT_COLUMNS = 2
+    val PREVIEW_BUTTON_HEIGHT = 52.dp
+    val PREVIEW_BUTTON_CORNER = 26.dp
+
     // The search dock (D41, docs/ui/mockups/V2Dock): one row in an Augment under the globe
     val DOCK_WIDTH = 656.dp
     val DOCK_HEIGHT = 96.dp

@@ -1,0 +1,128 @@
+11-17 07:59:08.002 23656 23656 I GlobeHop: EVT app_started
+11-17 07:59:08.024 23656 23656 I GlobeHop: EVT debug_probe_results count=0
+11-17 07:59:08.024 23656 23656 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-17 07:59:08.044 23656 23656 I GlobeHop: EVT airport_selected field=FROM iata=LAX source=restore
+11-17 07:59:08.044 23656 23656 I GlobeHop: EVT airport_selected field=TO iata=HND source=restore
+11-17 07:59:08.045 23656 23656 I GlobeHop: EVT trip_restored from=LAX to=HND dep=2027-02-03 ret=2027-02-14 cleared=false
+11-17 07:59:08.081 23656 23678 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=63
+11-17 07:59:08.163 23656 23656 I GlobeHop: EVT saved_trips_loaded count=5 ms=150
+11-17 07:59:08.284 23656 23675 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=276
+11-17 07:59:08.364 23656 23656 I GlobeHop: EVT globe_opened ms=26
+11-17 07:59:08.370 23656 23656 I GlobeHop: EVT lifecycle container=globe state=foreground
+11-17 07:59:08.383 23656 23656 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-17 07:59:08.396 23656 23656 I GlobeHop: EVT launch_window_shown elapsed_ms=481
+11-17 07:59:08.401 23656 23656 I GlobeHop: EVT globe_focus lat=33.943 lon=-118.408 reason=default
+11-17 07:59:08.402 23656 23656 I GlobeHop: EVT route_shown from=LAX to=HND km=8812.05
+11-17 07:59:08.402 23656 23656 I GlobeHop: EVT globe_focus lat=47.721 lon=-168.625 reason=route
+11-17 07:59:08.447 23656 23678 I GlobeHop: EVT basemap_ready source=tiles ms=44
+11-17 07:59:09.335 23656 23656 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-17 07:59:09.359 23656 23656 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+11-17 07:59:09.368 23656 23656 I GlobeHop: EVT probe_container id=dock_panels size=372x40 unit=dp w_m=0.39 h_m=0.04
+11-17 07:59:09.377 23656 23656 I GlobeHop: EVT hint kind=ready_fares
+11-17 07:59:10.365 23656 23656 I GlobeHop: EVT shelf_window state=open reason=launch
+11-17 07:59:10.366 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 07:59:10.416 23656 23656 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 07:59:11.302 23656 23656 I GlobeHop: EVT probe_mesh_thread main_ms=11.90 mesh_ms=1802.07 texture_ms=1012.72 resources_thread=default off_main_error=-
+11-17 07:59:14.324 23656 23656 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-17 07:59:14.327 23656 23656 I GlobeHop: EVT globe_ready level=0 ms=5989 tris=23284 textures=1
+11-17 07:59:24.536 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 07:59:24.782 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_spot arg=below
+11-17 07:59:26.289 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=background
+11-17 07:59:26.391 23656 23656 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-17 07:59:28.070 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 07:59:28.389 23656 23656 I GlobeHop: EVT shelf_window state=open reason=debug
+11-17 07:59:28.392 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 07:59:28.579 23656 23656 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 07:59:38.354 23656 23656 I GlobeHop: EVT plane_loaded ms=23056 thread=io
+11-17 07:59:39.295 23656 23656 I GlobeHop: EVT plane_started
+11-17 07:59:58.496 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=-
+11-17 07:59:58.497 23656 23656 I GlobeHop: EVT debug_cmd_ignored cmd=shelf arg=-
+11-17 07:59:58.743 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_spot arg=-
+11-17 07:59:58.743 23656 23656 I GlobeHop: EVT debug_cmd_ignored cmd=shelf_spot arg=-
+11-17 07:59:58.978 23656 23656 I GlobeHop: EVT debug_cmd cmd=volume arg=-
+11-17 07:59:58.979 23656 23656 I GlobeHop: EVT debug_cmd_ignored cmd=volume arg=-
+11-17 08:00:03.325 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:00:55.170 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 08:00:56.306 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_spot arg=default
+11-17 08:00:56.350 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=background
+11-17 08:00:56.399 23656 23656 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-17 08:00:56.595 23656 23656 I GlobeHop: EVT debug_cmd cmd=volume arg=0.25
+11-17 08:00:56.595 23656 23656 I GlobeHop: EVT debug_volume m=0.25
+11-17 08:00:57.311 23656 23656 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 08:00:59.385 23656 23656 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 08:01:01.365 23656 23656 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 08:01:01.369 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:01:03.370 23656 23656 I GlobeHop: EVT shelf_window state=open reason=debug
+11-17 08:01:03.372 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 08:01:03.533 23656 23656 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 08:01:42.505 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_region arg=europe
+11-17 08:01:42.508 23656 23656 I GlobeHop: EVT shelf_region value=europe count=5
+11-17 08:01:50.623 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_search arg=alcala
+11-17 08:01:51.134 23656 23656 I GlobeHop: EVT shelf_search chars=6 count=1
+11-17 08:01:59.267 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_search arg=off
+11-17 08:01:59.769 23656 23656 I GlobeHop: EVT shelf_search chars=0 count=5
+11-17 08:02:28.963 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_search arg=alcala
+11-17 08:02:29.474 23656 23656 I GlobeHop: EVT shelf_search chars=6 count=1
+11-17 08:02:59.260 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_search arg=off
+11-17 08:02:59.763 23656 23656 I GlobeHop: EVT shelf_search chars=0 count=5
+11-17 08:03:00.480 23656 23656 I GlobeHop: EVT debug_cmd cmd=fares arg=fake
+11-17 08:03:00.481 23656 23656 I GlobeHop: EVT debug_fares action=fake
+11-17 08:03:01.303 23656 23656 I GlobeHop: EVT debug_cmd cmd=search arg=-
+11-17 08:03:01.312 23656 23656 I GlobeHop: EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=LAX to=HND type=ROUND_TRIP pax=2 dep=2027-02-03 ret=2027-02-14
+11-17 08:03:01.403 23656 23656 I GlobeHop: EVT fares_requested from=LAX to=HND dep=2027-02-03 ret=2027-02-14 pax=2 type=ROUND_TRIP currency=USD
+11-17 08:03:01.474 23656 23656 I GlobeHop: EVT fares_ready ms=65 count=4 lowest=142 level=low currency=USD cached=false
+11-17 08:03:01.476 23656 23656 I GlobeHop: EVT recents_saved count=8
+11-17 08:03:02.380 23656 23656 I GlobeHop: EVT fares_window state=open reason=search
+11-17 08:03:02.380 23656 23656 I GlobeHop: EVT lifecycle container=fares state=foreground
+11-17 08:03:02.504 23656 23656 I GlobeHop: EVT probe_container id=fares size=560x640 unit=dp w_m=0.45 h_m=0.51
+11-17 08:03:02.567 23656 23656 I GlobeHop: EVT hint kind=fares
+11-17 08:03:02.573 23656 23748 I GlobeHop: EVT logo_loaded code=Y4 source=disk ms=2 bytes=2101
+11-17 08:03:02.574 23656 23746 I GlobeHop: EVT logo_loaded code=AM source=disk ms=2 bytes=1806
+11-17 08:03:02.574 23656 23678 I GlobeHop: EVT logo_loaded code=VB source=disk ms=1 bytes=1209
+11-17 08:03:03.421 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=background
+11-17 08:03:03.443 23656 23656 I GlobeHop: EVT shelf_window state=closed reason=search
+11-17 08:03:03.456 23656 23656 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-17 08:03:07.824 23656 23656 I GlobeHop: EVT debug_cmd cmd=trips arg=-
+11-17 08:03:08.411 23656 23656 I GlobeHop: EVT saved_trip_selected id=93448575-d0a8-474b-bf4d-f76a23149c01 index=1 source=default
+11-17 08:03:08.419 23656 23656 I GlobeHop: EVT landmarks_shown iata=HND count=3 source=trip
+11-17 08:03:08.447 23656 23656 I GlobeHop: EVT trips_window state=open reason=button
+11-17 08:03:08.450 23656 23656 I GlobeHop: EVT lifecycle container=trips state=foreground
+11-17 08:03:08.705 23656 23656 I GlobeHop: EVT probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+11-17 08:03:08.795 23656 23748 I GlobeHop: EVT logo_loaded code=UA source=disk ms=1 bytes=4060
+11-17 08:03:08.800 23656 23748 I GlobeHop: EVT photo_loaded host=encrypted-tbn3.gstatic.com source=disk ms=4 bytes=120935
+11-17 08:03:08.806 23656 23656 I GlobeHop: EVT destination_loaded iata=HND lang=en about=true places=12 source=disk ms=390
+11-17 08:03:08.807 23656 23656 I GlobeHop: EVT landmarks_stage state=open result=allowed
+11-17 08:03:09.455 23656 23656 I GlobeHop: EVT lifecycle container=fares state=background
+11-17 08:03:09.472 23656 23656 I GlobeHop: EVT fares_window state=closed reason=trips
+11-17 08:03:10.338 23656 23656 I GlobeHop: EVT lifecycle container=landmarks state=foreground
+11-17 08:03:13.326 23656 23656 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 08:03:13.373 23656 23656 I GlobeHop: EVT landmark_loaded iata=HND id=sensoji-hondo ms=2993 thread=io
+11-17 08:03:14.324 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=toggle
+11-17 08:03:15.381 23656 23656 I GlobeHop: EVT shelf_window state=open reason=button
+11-17 08:03:15.384 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 08:03:15.516 23656 23656 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 08:03:16.304 23656 23656 I GlobeHop: EVT lifecycle container=trips state=background
+11-17 08:03:16.337 23656 23656 I GlobeHop: EVT landmarks_hidden reason=window
+11-17 08:03:16.339 23656 23656 I GlobeHop: EVT trips_window state=closed reason=shelf
+11-17 08:03:16.371 23656 23656 I GlobeHop: EVT landmark_loaded iata=HND id=tokyo-skytree ms=2998 thread=io
+11-17 08:03:18.338 23656 23656 I GlobeHop: EVT landmark_loaded iata=HND id=tokyo-tower ms=1965 thread=io
+11-17 08:03:20.271 23656 23656 I GlobeHop: EVT lifecycle container=landmarks state=background
+11-17 08:03:20.327 23656 23656 I GlobeHop: EVT landmarks_stage state=closed reason=window
+11-17 08:03:20.783 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 08:03:21.020 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:03:22.262 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-17 08:03:22.309 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=background
+11-17 08:03:22.340 23656 23656 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-17 08:03:22.566 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-17 08:03:23.334 23656 23656 I GlobeHop: EVT shelf_window state=open reason=debug
+11-17 08:03:23.337 23656 23656 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 08:03:23.463 23656 23656 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 08:03:30.999 23656 23656 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-17 08:03:31.001 23656 23656 I GlobeHop: EVT state from=LAX to=HND active=FROM trip=ROUND_TRIP pax=2 dep=2027-02-03 ret=2027-02-14 status=READY level=0 lat=47.721 lon=-168.625 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=false reduce_motion=false label_scale=1.0 units=MI recents=8 today=2026-11-17 frame_probe=false hover=false blend=false fares=ready fare_lowest=142 fares_window=closed saved_trips=5 trips_window=closed trip_selected=1 trip_new=- trip_tab=overview destination=network landmarks=true landmarks_stage=closed landmarks_shown=- shelf=open shelf_region=all shelf_query=0 preview=closed preview_landmark=- preview_airport=- plan=network plan_state=- plan_days=- plan_stops=- plan_edited=-
+11-17 08:03:47.454 23656 23656 I GlobeHop: EVT debug_cmd cmd=shelf_spot arg=right
+11-17 08:03:47.712 23656 23656 I GlobeHop: EVT debug_cmd cmd=volume arg=1.42
+11-17 08:03:47.715 23656 23656 I GlobeHop: EVT debug_volume m=1.42
+11-17 08:03:47.954 23656 23656 I GlobeHop: EVT debug_cmd cmd=fares arg=real
+11-17 08:03:47.955 23656 23656 I GlobeHop: EVT fares_cleared reason=debug
+11-17 08:03:47.955 23656 23656 I GlobeHop: EVT debug_fares action=real
+11-17 08:03:48.380 23656 23656 I GlobeHop: EVT globe_volume_size w_m=0.26 h_m=0.26

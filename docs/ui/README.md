@@ -26,6 +26,10 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `18_v2_icon.png` | V2 · App icon — layered for PICO OS 6 | The World Hop icon: the cobalt back layer and the globe, path and plane front layer, set apart, their four files, the sizes, the app library and the flat icon | D40 | V2 round 1 |
 | `19_v2_dock.png` | V2 · Search dock — recent, typing, a hint, ready | The dock's states: an empty field with recent searches above it, typing with matching airports, a hint for a conflict ("From and To are the same airport"), and ready | D41 | V2 round 1 |
 | `20_v2_tour_dates.png` | Tour 3 · When? Dates open above the dock | The date panel above the dock: Round trip \| One way, the month, Adults and Done (the board's tour card isn't built yet) | D41 | V2 round 1 (the tour is a later round) |
+| `21_v2_landmarks_start.png` | Start screen with landmarks | The landmark shelf right of the globe at launch: Landmarks pressed in the column; the 480 × 720 shelf with "Landmarks", "56 in 22 cities · pinch one to see it in 3D", search, the All · Americas · Europe · Asia · Middle East filter and the city cards ("Los Angeles · LAX +4", a "+1" badge); the dock's hint "Pick a landmark on the right, or pinch an airport on the globe" | D43 | V2 round 2 |
+| `22_v2_landmark_preview.png` | Landmark in 3D | A pinch on Seattle's card: the Space Needle on a glass base ("Pinch and drag to turn it") and its card (Back, the name, "Seattle, Washington, USA", SEA, the fact, Place in my room, Set as destination); the globe rings SEA with "Seattle · SEA" | D43 | V2 round 2 |
+| `23_v2_landmark_airports.png` | Landmark with several airports | Griffith Observatory: "More in Los Angeles", "Fly into" (LAX, BUR, LGB, SNA, ONT) and "Set LAX as destination"; the globe's chip reads "Los Angeles · 5 airports" | D43 | V2 round 2 |
+| `24_v2_landmark_destination.png` | Landmark set as destination | Seattle is the To: the globe's TO · SEA pin, the hint "Seattle is your destination. Now pick where you're flying from." and "Your destination" | D43 | V2 round 2 |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
 
@@ -118,6 +122,16 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **The controls column (16).** It has no Pick From/To: tapping a dock field makes it the one a pinch fills.
   - **The windows.** Results and Trips open to the globe's right, as on 16, and Settings to its left. The results keep their current look.
 
+- **V2 round 2 (D43, 2026-11-17).** The landmark shelf, its 3D preview, Set as destination and the globe's ring follow boards 21–24, with these differences:
+  - **No highlight from a look (21).** PICO OS draws hover itself and never tells the app (gaze hover is private), so the globe can't ring the card you look at. The ring follows a pinch, as on 22. The cards and the model have PICO's own hover highlight.
+  - **No outlines.** The pressed Landmarks button is filled (`selectedFill`) without the board's ring. The shown landmark's "More in" chip is filled the same way, and the chosen region and airport are white with cobalt text (`segmentSelected`). The verifier forbids app-authored borders.
+  - **The chip (22–23)** has the globe labels' one style, white on 55% black, without the board's gold landmark icon. The ring is drawn as on the board, a white ring in a translucent gold halo, sized from the level's dot radius.
+  - **The glass base (22)** is the app's own faint disc: the volume's system base panel only shows while you look at its bottom.
+  - **Place in my room isn't built** (the human's choice, 2026-11-17). The card's one button, Set as destination, spans its width.
+  - **The preview** is a 0.48 × 0.54 × 0.48 m volume right of the globe, in place of the shelf. Its card is an Augment under it, drawn at 1.3× like the dock.
+  - **The pictures** are rendered from the models (`landmark_editor.py thumbs`: three-quarters on, on a transparent background), not the board's photos.
+  - **The hints (21, 24) come from the trip,** not timed messages. "Seattle is your destination…" shows for any trip with a To and no From, however the To was chosen.
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -128,7 +142,8 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **`BrandColors`** ("Brand colors — from the Uay Balam logo"), imported on 2026-10-29 with the refresh (D33).
   - **`TripPlan`** (board 4b, "Trips window — Plan my trip", 1560×980), imported on 2026-11-05 from the "GlobeHop Mockups" artifact the human pointed at. It isn't in `canvas.json`. Its `view` prop picks "Itinerary" (the default, rendered in `15_trips_plan.png`) or "Ask for days"; without the runtime the page shows the itinerary.
   - The saved-trips prompt names a kit (`GlobeHop_SavedTrips_Kit_v2.zip`) that wasn't supplied, so they came from the canvas the human linked. Its other trip boards (In your space, Compare, the globe) aren't imported.
-  - **V2 pages** (the canvas's "Trip planner V2" page), imported on 2026-11-16 from canvas version 1794893504-2c3e: `V2Space`, `V2Proportions`, `V2Icon`, `V2Dock` and `V2TourDates`, rendered as boards 16–20. The page's other boards (Flight results, the rest of the tour, the landmark shelf) are later rounds and aren't imported. `canvas.json` is still the 2026-10-29 index.
+  - **V2 pages** (the canvas's "Trip planner V2" page), imported on 2026-11-16 from canvas version 1794893504-2c3e: `V2Space`, `V2Proportions`, `V2Icon`, `V2Dock` and `V2TourDates`, rendered as boards 16–20. `canvas.json` is still the 2026-10-29 index.
+  - **V2 landmark pages,** imported on 2026-11-17 from canvas version 1794927051-c1e2: `V2LmStart`, `V2LmPreview`, `V2LmAirports` and `V2LmDestination`, rendered as boards 21–24. Their 15 images (the globe views and the landmarks' pictures) are in `assets/`. The page's other boards (Flight results, the rest of the tour) are later rounds and aren't imported.
 - **`canvas.json`.** The canvas index: board titles, sizes and order.
 - **`assets/`.**
   - `905ffa83…jpg` is the room photo behind every board (a mockup backdrop only).

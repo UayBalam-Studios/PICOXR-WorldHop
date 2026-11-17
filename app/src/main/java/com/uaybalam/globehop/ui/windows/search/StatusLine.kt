@@ -26,19 +26,27 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
 import java.util.Locale
 
-/** What the hint pill says (D41): the sentence, its [kind] for the `hint` EVT, and whether it's a [warning]. */
-data class HintLine(val text: String, val kind: String, val warning: Boolean, val ready: Boolean)
+/**
+ * What the hint pill says (D41): the sentence, its [kind] for the `hint` EVT, and its icon: a [warning], the check when
+ * [ready] (or a destination set), or the [landmark] columns for the shelf's prompt (D43).
+ */
+data class HintLine(val text: String, val kind: String, val warning: Boolean, val ready: Boolean, val landmark: Boolean = false)
 
 /**
  * The trip's status (UI-05), the dock's hint since D41: what's missing, in FR-04's order, or Ready. After a recent
  * search whose dates had passed, FR-19's line replaces "Choose your dates." When Ready with fares on, it follows the
  * [fares] of the last Search (D27, D28): "Finding fares…", then the cheapest fare and Google's price level; with fares
- * off, it names the Settings provider that Search opens. While the airports load, there's nothing to say yet.
+ * off, it names the Settings provider that Search opens. While the airports load, there's nothing to say yet. With
+ * To chosen first, it names [cityName] of it and asks for From (board 24); with the shelf showing and no airport yet,
+ * it points at the shelf (board 21).
  */
 @Composable
-fun statusHint(status: SearchStatus, provider: FlightProvider, fares: FareState): HintLine? =
+fun statusHint(status: SearchStatus, provider: FlightProvider, fares: FareState, cityName: (String) -> String): HintLine? =
     when (status) {
         SearchStatus.Loading -> null
+        SearchStatus.ShelfPrompt -> HintLine(stringResource(R.string.status_shelf_prompt), "shelf_prompt", warning = false, ready = false, landmark = true)
+        is SearchStatus.DestinationSet ->
+            HintLine(stringResource(R.string.status_destination_set, cityName(status.to)), "destination_set", warning = false, ready = true)
         SearchStatus.DataFailed -> HintLine(stringResource(R.string.data_failed), "data_failed", warning = true, ready = false)
         SearchStatus.Ready -> {
             val failed = fares is FareState.Failed
@@ -83,7 +91,7 @@ private fun fareKind(fares: FareState): String =
  * when the trip is ready, its tint the dock's popup panel.
  */
 @Composable
-fun HintPill(text: String, warning: Boolean, ready: Boolean) {
+fun HintPill(text: String, warning: Boolean, ready: Boolean, landmark: Boolean = false) {
     Row(
         modifier =
             Modifier.height(UiConfig.DOCK_HINT_HEIGHT)
@@ -95,6 +103,7 @@ fun HintPill(text: String, warning: Boolean, ready: Boolean) {
         when {
             warning -> HintIcon(R.drawable.ic_gh_warning, PicoTheme.colorScheme.error)
             ready -> HintIcon(R.drawable.ic_gh_check, GlobeHopColors.activeField)
+            landmark -> HintIcon(R.drawable.ic_gh_landmark, GlobeHopColors.activeField)
         }
         Text(text = text, style = PicoTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

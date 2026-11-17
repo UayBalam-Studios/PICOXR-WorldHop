@@ -17,12 +17,14 @@ import com.uaybalam.globehop.core.globe.GlobeViewState
 import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.globe.Route
 import com.uaybalam.globehop.core.globe.ZoomGeometry
+import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
+import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.FlightRunner
 import com.uaybalam.globehop.domain.LevelRunner
@@ -33,6 +35,7 @@ import com.uaybalam.globehop.ecs.GlobeAssembler
 import com.uaybalam.globehop.ecs.GlobeGestures
 import com.uaybalam.globehop.ecs.LevelMarkers
 import com.uaybalam.globehop.ecs.MarkerFrame
+import com.uaybalam.globehop.ecs.RingMarker
 import com.uaybalam.globehop.ecs.RouteAssembler
 import com.uaybalam.globehop.ecs.RouteMarker
 import com.uaybalam.globehop.ecs.TapSample
@@ -46,6 +49,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +58,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /**
@@ -135,7 +140,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 l0Markers = markers
                 val trip = app.tripRepository.state.value
                 val route = session.view.value.route?.let { routeMarker(it, units(), app.fares.state.value) }
-                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale, route)
+                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale, route, currentRing())
             }
             GhLog.evt(
                 "globe_ready",
@@ -172,9 +177,9 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 val currentRoute = session.view.map { it.route }.distinctUntilChanged()
                 val routeLabel =
                     combine(currentRoute, units, app.fares.state) { route, unit, fares -> route?.let { routeMarker(it, unit, fares) } }
-                combine(airportPair, scale, routeLabel, ::Triple).collect { (pair, labelScale, route) ->
-                    l0Markers?.show(pair.first, pair.second, labelScale, route)
-                    director.cap?.markers?.show(pair.first, pair.second, labelScale)
+                combine(airportPair, scale, routeLabel, ringMarkers(airportPair), ::MarkerInputs).collect { (pair, labelScale, route, ring) ->
+                    l0Markers?.show(pair.first, pair.second, labelScale, route, ring)
+                    director.cap?.markers?.show(pair.first, pair.second, labelScale, ring = ring)
                 }
             }
             launch { session.frameProbe.collect(::setFrameProbe) }
@@ -311,15 +316,57 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             from = trip.from,
             to = trip.to,
             labelScale = app.settings.state.value.labelScale,
+            ring = currentRing(),
         )
     }
 
-    /** A cap built while From, To or the label size changed catches up once it's shown. */
+    /** A cap built while From, To, the ring or the label size changed catches up once it's shown. */
     private fun onCapShown(cap: CapGroup) {
         scope.launch {
             val trip = app.tripRepository.state.value
-            cap.markers.show(trip.from, trip.to, app.settings.state.value.labelScale)
+            cap.markers.show(trip.from, trip.to, app.settings.state.value.labelScale, ring = currentRing())
         }
+    }
+
+    /** What every level's markers follow: From and To, the Settings label size, L0's route label and the ring. */
+    private data class MarkerInputs(
+        val airports: Pair<String?, String?>,
+        val labelScale: LabelScale,
+        val route: RouteMarker?,
+        val ring: RingMarker?,
+    )
+
+    /**
+     * The ring around the landmark preview's airport (D43, board 22): it follows the shelf's preview and the trip's
+     * [airports] (none on From or To, whose pins mark them), and logs `globe_ring iata|none` when it changes.
+     */
+    private fun ringMarkers(airports: Flow<Pair<String?, String?>>): Flow<RingMarker?> {
+        var logged: GlobeRing? = null
+        return combine(app.shelf.preview, app.landmarks.shelf, airports) { selection, catalog, (from, to) ->
+            GlobeRing.of(selection, catalog, from, to)
+        }.distinctUntilChanged()
+            .onEach { ring ->
+                if (ring != logged) {
+                    GhLog.evt("globe_ring", "iata" to (ring?.iata ?: NO_RING))
+                    logged = ring
+                }
+            }.map { it?.let(::ringMarker) }
+    }
+
+    private fun currentRing(): RingMarker? {
+        val trip = app.tripRepository.state.value
+        return GlobeRing.of(app.shelf.preview.value, app.landmarks.shelf.value, trip.from, trip.to)?.let(::ringMarker)
+    }
+
+    /** The ring's chip (boards 22–23): "Seattle · SEA", or "Los Angeles · 5 airports" for a city with several. */
+    private fun ringMarker(ring: GlobeRing): RingMarker {
+        val text =
+            if (ring.airports > 1) {
+                app.app.resources.getQuantityString(R.plurals.ring_label_airports, ring.airports, ring.city, ring.airports)
+            } else {
+                app.app.getString(R.string.ring_label, ring.city, ring.iata)
+            }
+        return RingMarker(ring.iata, text)
     }
 
     /**
@@ -477,5 +524,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private companion object {
         const val MS_PER_S = 1000.0
         const val QUAT_SIZE = 4
+        const val NO_RING = "none"
     }
 }

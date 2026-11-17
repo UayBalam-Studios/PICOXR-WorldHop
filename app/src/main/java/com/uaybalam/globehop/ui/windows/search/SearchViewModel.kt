@@ -147,8 +147,8 @@ class SearchViewModel(private val app: AppContainer) {
     fun onHintShown(kind: String) = GhLog.evt("hint", "kind" to kind)
 
     /** The status line (UI-05, FR-19), checked against today's date (debug builds may fix it). */
-    fun status(trip: TripDraft, airports: AirportsState, datesPassed: Boolean): SearchStatus =
-        SearchStatus.of(airports, TripRules.check(trip, app.clock.today()), datesPassed)
+    fun status(trip: TripDraft, airports: AirportsState, datesPassed: Boolean, shelfShowing: Boolean = false): SearchStatus =
+        SearchStatus.of(airports, TripRules.check(trip, app.clock.today()), datesPassed, trip.to, shelfShowing)
 
     fun airport(iata: String?): Airport? = iata?.let { (airports.value as? AirportsState.Ready)?.index?.get(it) }
 
@@ -284,6 +284,9 @@ class SearchViewModel(private val app: AppContainer) {
 
     /** The column's Trips (UI-30): the Trips window opens, or closes while it shows (`trips_window … reason=button`). */
     fun onTrips(context: Context) = app.containers.toggleTrips(context)
+
+    /** The column's Landmarks (D43): the shelf opens, or the shelf or the preview closes (`shelf_window … reason=button`). */
+    fun onLandmarks(context: Context) = app.containers.toggleShelf(context)
 
     /**
      * A recent search (UI-10); [index] is 0-based. It's restored like the saved trip (FR-19: `recent_applied`), and

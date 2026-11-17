@@ -38,6 +38,8 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
         onDispose { search.dispose() }
     }
     LaunchedEffect(Unit) { search.onFirstComposition() }
+    // The start screen (D43, board 21): each globe window opens the shelf beside it.
+    LaunchedEffect(Unit) { app.shelf.openAtLaunch() }
 
     GlobeVolume(viewModel = globe, modifier = modifier)
 

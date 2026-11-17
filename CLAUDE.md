@@ -90,7 +90,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | SUGGEST_MODE | **Since D41:** an Augment above the dock (`DockPanels`), as tall as its rows, not a SpatialPopup, which is cut to about its window's height (one row in the 96 dp dock). Before: POPUP, the human's Phase 2 decision (2026-10-25). Emulator: the `SpatialPopup` extends below SearchWindow's bottom edge, but it stops at about 280 dp tall (the window is 272 dp): of the probe's 6 rows (≈450 dp), 3.7 show. So the suggestion list scrolls inside the popup. The knowledge base documents only minimum sizes (`defaultMinWidth`/`defaultMinHeight`). The headset may show the whole list | phase-1/06_popup.png |
 | GLOBE_HOVER | `false`, adopted for Phase 2 until the human judges `probe_hover on` | — |
 | Default container | The globe since D41. The knowledge base documents no way to reopen it, so closing it closes the app's other windows too (the human's choice); relaunching from the library opens it again | v2-layout/03_events.txt |
-| Lifecycle | **Since D41:** closing the globe logs `globe_closed`, closes the fares, Trips and Settings windows (`reason=globe`) and the landmarks Stage, and resets the Globe level, so a relaunch in the same process opens at 1.42 m; Show globe is gone. Before: closing the globe logged `lifecycle globe background`, then `globe_closed`, and SearchWindow showed "Show globe". KEYCODE_HOME has no effect on the emulator; KEYCODE_SLEEP backgrounds both containers. After a force-stop the system restores nothing: relaunching shows SearchWindow, which opens the globe once (`reason=launch`) | 07_close_reopen.txt, 07_show_globe.png, 09_lifecycle.txt, 10_process_death.txt |
+| Lifecycle | **Since D41:** closing the globe logs `globe_closed`, closes the fares, Trips and Settings windows (`reason=globe`), the shelf and the landmark preview (D43) and the landmarks Stage, and resets the Globe level, so a relaunch in the same process opens at 1.42 m; Show globe is gone. Before: closing the globe logged `lifecycle globe background`, then `globe_closed`, and SearchWindow showed "Show globe". KEYCODE_HOME has no effect on the emulator; KEYCODE_SLEEP backgrounds both containers. After a force-stop the system restores nothing: relaunching shows SearchWindow, which opens the globe once (`reason=launch`) | 07_close_reopen.txt, 07_show_globe.png, 09_lifecycle.txt, 10_process_death.txt |
 | Memory baseline (TOTAL PSS) | Emulator: 144,073 KB with SearchWindow only (after `close_globe`); 176,615 KB 10 s after `globe_ready`. The +32.5 MB is almost all ashmem (523 → 33,299 KB): one copy of the two 2048² RGBA hemisphere images (2 × 16 MiB). Graphics reads 0 on the emulator. Headset: <the human's values> | meminfo_search.txt, meminfo_globe.txt |
 
 **SpatialUI notes (Phase 2, 6.1.9).** Each was checked in the knowledge base's component pages and, for signatures, with `javap` of the design jar.
@@ -464,6 +464,68 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `show_globe`, `open_globe`, `globe_spot` and `base_panel` are gone. `close_globe` stays.
   - `settings_spot` defaults to `left`.
 
+**V2 round 2: the landmark shelf beside the globe (D43, 2026-11-17; boards 21–24; the human's request: "start planning out the implementation of the landmark shelf beside the globe").**
+- **The human's choices:** the shelf opens at launch (board 21's start screen); Place in my room stays hidden; Claude drafts the fact and place lines and the human reviews them (docs/evidence/v2-landmarks/01_facts.md).
+- **The data** is `landmarks/shelf.json`, a sidecar to `landmarks.json`, which doesn't change: `{"version":1,"cities":[{"id","name","place","region","airports":[{"iata","label"}],"landmarks":[ids]}],"facts":{"<id>":"<text>"}}`.
+  - **The rules** (`:core`'s `ShelfCodec`, mirrored in the editor's `validate_shelf`, so a change goes in both):
+    - every `landmarks.json` destination is in exactly one city, and each of a city's airports has exactly the city's landmark ids there;
+    - a city has 1–8 airports and 1–6 landmarks; its first landmark is its card's;
+    - ids are unique slugs; `name` ≤ 32 and `place` ≤ 48 aren't blank, `label` ≤ 24 (blank: the airport's name);
+    - `region` is americas, europe, asia, middle_east, africa or oceania, the filter's order;
+    - facts are keyed by known landmark ids, at most 60 code points.
+  - A broken `shelf.json` turns off only the shelf (`shelf_failed reason errors`); `landmarks_loaded` adds `cities`.
+  - City names on the cards, the globe's chip and the hint come from `shelf.json`: the airport data's cities aren't display names (KUL is "Sepang").
+  - 22 cities, 56 landmarks, 56 facts. The editor's `add` joins the airport's city or creates one (`--city --place --region --label CODE=NAME`, and `--fact`).
+- **The pictures** are `landmarks/thumbs/<Model>.png`, 264 × 176, drawn by `landmark_editor.py thumbs`:
+  - headless Chrome opens `web/thumbs.html` (three.js, RoomEnvironment, three-quarters on, a transparent background);
+  - each PNG carries its GLB's SHA-256 in a `tEXt` chunk (`GlobeHop-model-sha256`), and the editor's self-test fails on a stale or orphan picture;
+  - the app reads them through `data/landmarks/LandmarkThumbnails`, a PhotoLoader for `asset://landmarks/thumbs/…` (an LruCache of 32; `thumb_failed model reason`).
+- **Four windows share the globe's right:** the fares, Trips, the shelf (`shelf`, Planar 480 × 720 dp) and the preview (`landmark_preview`, Volumetric 0.48 × 0.54 × 0.48 m, fixed scale). `platform/RightSpots` (pure, RightSpotsTest) runs them:
+  - each is CLOSED, OPENING, OPEN or CLOSING;
+  - an open closes the others with the opener's reason (fares `search`, Trips `trips`, shelf `shelf`, preview `preview`), and a close already on its way keeps its reason;
+  - a close sent while a window opens runs once it shows, and an open while it closes waits until it's gone (step 0's probe: a reopen 100 ms after a close was lost);
+  - losing the globe closes them all (`reason=globe`) and drops a pending reopen.
+  - `openFares`, `openTrips` and `toggleTrips` are wrappers, so their EVTs didn't change. Settings, on the left, isn't part of it, and `landmarks` stays the room Stage's id.
+- **The shelf** (`ui/windows/shelf/ShelfWindow`; `domain/ShelfSession`, app-scoped):
+  - **At launch** it opens once per globe container (`openAtLaunch`): after the landmark files load, if there are cities, after LAUNCH_DELAY_MS, and only while nothing holds the right side.
+  - **The header:** "Landmarks", "56 in 22 cities · pinch one to see it in 3D" and the search button. Search is a `SearchField`; it covers every region and gives a card per matching landmark (`:core`'s `LandmarkShelf`, accents folded).
+  - **The region chips** are `ToggleableChip`s in a sideways scroll on a `panelFill` pill (`SegmentControl` shares its width equally).
+  - **The grid** is a 3-column `LazyVerticalGrid` of city cards: the picture, the name in two lines, "Los Angeles · LAX +4" with the codes in DM Mono, and a "+N" badge (`SmallBadge`), fading at its edges.
+  - **Back** from the preview finds the region, the search and the scroll position as they were (`beginShow` returns where the grid starts); any other open starts at All.
+  - **The column:** the Landmarks button (`ToolToggle`, SpatialUI's `ToggleIconButton`) is checked while the shelf or the preview is wanted; Trips and Settings are ToolToggles too.
+- **The preview** (`ui/volumes/preview/PreviewVolume` and `PreviewViewModel`, `ecs/PreviewProp`):
+  - **A card** opens it (`landmark_previewed`), closing the shelf (`reason=preview`) and flying the globe to the city's first airport (`globe_focus reason=landmark`).
+  - **PreviewProp** holds the stand (a translucent cylinder) and a pivot. Each model loads through LandmarkLoader into a disabled holder, is measured with `getVisualBounds` and fitted by `:core`'s `PreviewFit`: the scale fits its turned extent and its height; the offset (−cx, −minY, −cz) stands it on the stand, the AMS models sunk under their origins included. A box collider covers any turn, with the system's hover highlight. The last KEPT_MODELS (3) stay, disabled, so More in switches back at once.
+  - **Turning:** `detectSpatialDragGesture(…, TargetEntity.hit(pivot))`, TURN_DEG_PER_M a meter of hand travel; each landmark starts at START_YAW_DEG.
+  - **Augments** at `PREVIEW_AUGMENT_SCALE` (1.3): the pill on top ("Pinch and drag to turn it", "Loading…", "Couldn't load this landmark") and the card under the volume (Back, the name, the place, the code chip for a one-airport city, the fact, "More in …", "Fly into" and Set as destination).
+- **Set as destination** dispatches `TripAction.SelectAirport(iata, TO, SelectSource.LANDMARK)` (`landmark_destination`): From becomes active by itself, and the button turns into "Your destination" with a check.
+- **The hints** are statuses: `SearchStatus.ShelfPrompt` (neither airport, the shelf showing: "Pick a landmark on the right, or pinch an airport on the globe", with the landmark icon) and `DestinationSet(to)` (a To and no From, however it was chosen: "%1$s is your destination. Now pick where you're flying from.").
+- **The ring** (`:core`'s `GlobeRing`, `RingMeshBuilder` and `LabelKind.RING`; `ecs/RingAssembler`):
+  - a white ring in a translucent gold halo around the preview's airport, flat RING_LIFT_M over its tangent plane, its radii RING_*_DOTS times the level's dot radius;
+  - none on From or To, whose pins mark them; placed like the pins (the globe frame at L0, a cap's sphere where the cap draws the airport);
+  - its chip ("Seattle · SEA", "Los Angeles · 5 airports") sits north of the halo, moved up off the other labels. At caps the IATA labels keep clear of it and of the white ring, and the ring's airport gets no IATA label, so a level's labels can reach 43.
+- **SDK facts (6.1.9, the knowledge base and `javap`):**
+  - `Entity.getVisualBounds(relativeTo, recursive, enabledOnly)` returns a BoundingBox (min, max, size, center). PreviewProp measures a model while its holder is disabled, so no frame shows it at the wrong size.
+  - `ToggleIconButton(checked, onCheckedChange, modifier, colors, size, shape, enabled, …)` with `ToggleIconButtonDefaults.toggleIconButtonSize(dp)` and `toggleIconButtonColors(…)`.
+  - `ToggleableChip(label, isToggleOn, onClick, modifier, leadingIcon, trailingIcon, enabled, chipSize, colors, interactionSource)` with `ChipsDefaults.chipSize(height)` and `toggleableChipColors(contentColor, backgroundColor, activeContentColor, activeBackgroundColor)`.
+  - `SearchField(value, onValueChange, onSearch, placeholder, modifier)`; SpatialUI's `Text` takes `minLines`.
+  - A Volumetric WindowContainer beside the globe (fixed scale, ContentSize, glass off, gravity, the default base panel) works on the emulator; its Augments draw at 0.8 mm a dp, like the dock's.
+  - Placement.none (DBG spot `default`) places a window relative to the container that opened it: a preview opened from the shelf landed by the shelf.
+- **EVT:**
+  - `shelf_window state=open|closed reason=launch|button|back|search|trips|preview|globe|debug|user|system` and `preview_window … reason=card|button|back|search|trips|shelf|globe|debug|user|system`;
+  - `shelf_region value count` and `shelf_search chars count` (never the text);
+  - `landmark_previewed city id airport source=card|more|debug`, `preview_ready id ms cached`, `preview_failed id`, `preview_turned id deg source=drag|debug` and `preview_airport city iata`;
+  - `landmark_destination city iata`, beside `airport_selected … source=landmark`;
+  - `globe_focus reason=landmark` and `globe_ring iata` (`none` when it goes);
+  - `hint kind=shelf_prompt|destination_set`;
+  - `shelf_failed reason errors`, `thumb_failed model reason`, and `landmarks_loaded … cities`.
+- **DBG:**
+  - `shelf open|close|toggle`, `shelf_region <code>|all`, `shelf_search "<text>"`, `shelf_scroll <n>` and `shelf_card <n>` (1-based, in the grid's order);
+  - while a preview shows: `preview_landmark <id>`, `preview_airport <IATA>`, `preview_turn <deg>`, `preview_destination` and `preview_back`;
+  - `shelf_spot` and `preview_spot left|right|above|below|default` (not persisted), read when the window next opens;
+  - `dump_state` adds `shelf shelf_region shelf_query shelf_scroll preview preview_landmark preview_airport ring`.
+- **Captures:** the shelf and the preview open right of the globe, out of the camera's view. DBG `volume 0.25` with `shelf_spot above` and `preview_spot above` puts them over the small globe, in view. A relaunch resets all three.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -631,7 +693,8 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - `--self-test` runs its tests and checks the committed manifest: the rules, the models, scales within 1% and the editor's format.
   - Its rules mirror `:core`'s `LandmarkCodec`, so change both.
   - `add "<file>.glb" --iata CDG[,ORY]` adds a landmark the way the editor does. Its options: `--name`, `--id`, `--height`, `--position=x,y,z`, `--yaw`, `--model-name`, `--replace`, `--any-airport`, `--dry-run` and `--json`. It exits 1 with the problems when it adds nothing.
-  - `find <code, city or airport>` lists GlobeHop's airports.
+  - `find <code, city or airport>` lists GlobeHop's airports, with the shelf city each one is in.
+  - `thumbs [--model <Model.glb>…] [--force] [--chrome <path>]` (D43) draws the shelf's pictures of the models whose picture is missing or stale (all of them with `--force`), with headless Chrome and WebGL in SwiftShader, and needs cdn.jsdelivr.net for three.js. Run it after adding or replacing a model.
   - Package the Cowork skill: `mkdir -p build/skills && (cd tools/landmark_editor/skill && zip -r -X ../../../build/skills/globehop-add-landmark.zip globehop-add-landmark -x '*.DS_Store')`. Then upload the zip in the Claude app (Settings → Capabilities → Skills → Upload skill) and start a new Cowork session. A file card here doesn't install a skill.
   - For captures, add `--use-angle=swiftshader --enable-unsafe-swiftshader` to docs/ui/README.md's headless Chrome command (and drop `--disable-gpu`), so WebGL draws.
 

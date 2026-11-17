@@ -2801,3 +2801,111 @@ They approved the plan. Changes from it, found on the emulator, are under Findin
 - [ ] **The windows:** results and Trips open right of the globe, Settings left.
 - [ ] **Landmarks:** whether the front slots, partly behind the globe now, should move out to the sides (that would change the manifest's positions).
 - [ ] **Closing the globe** closes the app's windows; relaunching opens the globe at the Globe level.
+
+## V2 round 2: the landmark shelf beside the globe (2026-11-17)
+
+The human's request (2026-11-16): "start planning out the implementation of the landmark shelf beside the globe", from the GlobeHop Mockups canvas's "Trip planner V2" page (boards 21–24 in docs/ui). Asked, they chose:
+- **the start screen:** the shelf opens at launch, as board 21 draws it;
+- **Place in my room:** hidden for now;
+- **the facts:** Claude drafts the fact and place lines, and the human reviews them before anything is committed (`docs/evidence/v2-landmarks/01_facts.md`).
+
+They approved the plan. Another session had written its marker-fade plan (D42) into the shared plan file, so this round is D43; that session was stopped before it changed any code, and the ring went in without it.
+
+#### D43. A landmark shelf beside the globe, a landmark in 3D, and Set as destination (2026-11-17)
+- **The data** is a sidecar, `landmarks/shelf.json`: 22 cities, in the board's order, with their places, regions and airports (a label for each of a big city's airports), and a fact for each of the 56 landmarks. `landmarks.json` and D37's room landmarks don't change.
+  - `:core`'s `ShelfCodec` holds the rules: every destination in exactly one city, and each city airport with exactly the city's landmarks. The landmark editor checks the same rules on every save, and its `add` joins a city or creates one.
+  - A broken `shelf.json` turns off only the shelf.
+- **The pictures** are drawn from the models by the editor's new `thumbs` command (headless Chrome, three.js). Each is stamped with its model's SHA-256, so the self-test catches a picture that's stale or that no model uses. The 56 add 1.4 MB.
+- **The shelf** (board 21) is a 480 × 720 dp window right of the globe. It has:
+  - the header and search;
+  - the region chips;
+  - a 3-column grid of city cards, with the lead landmark's picture, the name, "Los Angeles · LAX +4" and a badge for the city's other landmarks.
+
+  The column has a Landmarks button, and Trips and Settings now show when their windows are open, as toggles. At launch the shelf opens once the landmark files load, unless something already holds the right side.
+- **The right side.** The fares, Trips, the shelf and the preview now share the globe's right through one small state machine (`platform/RightSpots`), since four windows swapping quickly race with plain flags:
+  - an open closes the others with the opener's reason;
+  - a close sent while a window is opening waits until it shows;
+  - an open sent while it closes waits until it's gone.
+- **The preview** (boards 22–23) replaces the shelf with a 0.48 × 0.54 × 0.48 m volume:
+  - the landmark on a faint glass stand, fitted from its own bounds by `:core`'s `PreviewFit` and turned by a drag;
+  - the pill "Pinch and drag to turn it";
+  - a card under it: Back, the name, the place, the airport, the fact, "More in Los Angeles", "Fly into" and Set as destination.
+
+  Opening it flies the globe to the city's airport, and Back reopens the shelf where it was.
+- **Set as destination** (board 24) makes the airport the trip's To. From becomes the active field by itself, so the next pinch on the globe fills it, and the button turns into "Your destination".
+- **The hints** are statuses, not timed messages:
+  - "Pick a landmark on the right, or pinch an airport on the globe" while the trip is empty and the shelf shows;
+  - "Seattle is your destination. Now pick where you're flying from." for any trip with a To and no From.
+- **The ring** (board 22): a white ring in a translucent gold halo around the previewed airport, at every level, with a chip, "Seattle · SEA" or "Los Angeles · 5 airports". There's no ring on the trip's From or To, whose pins mark them, and at caps the airport labels keep clear of it.
+- **Not as drawn** (docs/ui/README, V2 round 2):
+  - no highlight from a look, since PICO OS keeps gaze hover from apps;
+  - fills instead of outlines;
+  - the chip in the globe labels' style;
+  - the app's own glass stand;
+  - no Place in my room.
+
+#### Findings on the emulator
+- **Step 0's probes** (`00_probe_*`):
+  - A Volumetric container beside the globe works. Its Augments draw at the volume's 0.8 mm a dp, so the preview's card is drawn at 1.3× like the dock: 440 dp is 0.46 m.
+  - The Space Needle measured 48.8 × 184.4 × 48.8 model units with its base at its origin, which `PreviewFitTest` keeps.
+  - The planar fallback (a SpatialView in a 480 × 720 window) gave only a 0.35 × 0.34 m box, so the volume stayed.
+- **A reopen 100 ms after a close was lost:** the window ended closed. RightSpots therefore holds an open sent while a window closes until the system reports it gone. Quick shelf open/close/open and shelf ↔ preview swaps then left exactly one window.
+- **Placement.none places a window relative to the container that opened it:** with `preview_spot default`, the preview opened from the shelf landed by the shelf, off camera. The captures use DBG `volume 0.25` with `shelf_spot above` and `preview_spot above`.
+- **Models load in 1–6 s** at the emulator's 2–3 FPS (the Mac's screen was locked; `PxrMetric: FPS=2/60`). Switching back to a kept landmark took 1 ms (`preview_ready … cached=true`).
+- **Memory:**
+  - TOTAL PSS was 269,470 KB with the shelf open, and 350,442 KB right after ten previews opened and closed.
+  - The jump was mostly Ashmem (+36.5 MB) and Dalvik garbage. A few minutes later it was back to 293,929 KB, under PERF-08's 297.7 MB: the SDK frees a closed model's resources late at 2–3 FPS.
+  - About 25 MB of native and SDK memory stays above the shelf-only baseline. The SDK's image pools held only the globe texture and the label atlases (`18_meminfo_*.txt`).
+- **The ring's cap builds** took 5 s at 2–3 FPS (`cap_build … markers_ms=5042`): each SDK resource call waits for a frame, and the ring adds two meshes. They can't be timed on the emulator with the screen locked.
+- **APK:** 114.3 MB (1.4 MB of pictures).
+
+#### Done
+- **`:core`:**
+  - `landmarks/`: ShelfCodec, ShelfCatalog (ShelfCity, CityAirport, ShelfRegion), LandmarkShelf (ShelfCard), PreviewSelection, PreviewFit (ModelBox) and GlobeRing;
+  - `mesh/RingMeshBuilder` (RingRadii, RingStand) and `LabelKind.RING` in LabelPlanner;
+  - `config/ShelfConfig` and `PreviewConfig`, and GlobeConfig's RING_*;
+  - `FocusReason.LANDMARK` and `SelectSource.LANDMARK`.
+- **`:app`:**
+  - `platform/RightSpots`; `domain/ShelfSession`; `data/landmarks/LandmarkThumbnails`;
+  - `ui/windows/shelf/ShelfWindow`; `ui/volumes/preview/` (PreviewVolume, PreviewViewModel);
+  - `ecs/PreviewProp` and `ecs/RingAssembler`;
+  - ToolToggle and SmallBadge in `ui/common/ToolIcon`;
+  - the statuses `ShelfPrompt` and `DestinationSet`;
+  - three icons (`ic_gh_landmark`, `ic_gh_pin`, `ic_gh_turn`).
+- **The editor:**
+  - the shelf rules, `add --city --place --region --label --fact`, `find` with the city;
+  - the `thumbs` command (`web/thumbs.html`, `thumbs.js`);
+  - the README and the Cowork skill, which now drafts the city and the fact and runs `thumbs` after `add`.
+- **Tests:**
+  - `:core`: ShelfCodecTest, LandmarkShelfTest, PreviewFitTest, PreviewSelectionTest, RingMeshBuilderTest and GlobeRingTest; ring cases in LabelPlannerTest and BoundsTest; a landmark case in TripReducerTest;
+  - the app: RightSpotsTest and SearchStatusTest, and `theShippedShelf` in BundledLandmarksTest;
+  - the editor: ShelfRulesTest, ShelfFormatTest, SyncShelfTest, ShelfWorkspaceTest and ThumbTest.
+
+### Evidence (`docs/evidence/v2-landmarks/`)
+- `00_probe_*`: step 0's probes (the volume, its spots and a turn; the planar fallback) and their events.
+- `01_facts.md`: the drafted facts and places for review, the doubtful ones marked ⚠.
+- `03_thumbs.png`: the 56 pictures on one sheet.
+- **The shelf:** `05_shelf.png` (and `05_shelf_events.txt`), `06_shelf_europe.png` (it lagged and shows All), `07_shelf_search.png` ("alcala" finds Puerta de Alcalá), `09_shelf_scrolled.png` (scrolled to card 10), `12_shelf_back_asia.png` (Back restored Asia).
+- **The preview:** `08_preview_sea.png` (the Space Needle), `10_preview_la.png` (Griffith Observatory with More in and Fly into), `11_preview_la_bur.png` (BUR chosen, the model turned 90°), and `10_preview_events.txt`.
+- **The destination:** `13_shelf_prompt.png` (board 21's hint with the trip empty), `14_destination_sea.png` ("Your destination" and board 24's hint), and `14_destination_events.txt`.
+- **The ring:** `15_ring_lax.png` (around LAX, "Los Angeles · 5 airports", beside the TO · SEA pin), `16_ring_bur_closeup.png` (at Close-up around BUR, the airport labels clear of it), and `17_ring_events.txt`.
+- **Memory and errors:** `18_meminfo_shelf.txt`, `18_meminfo_previews.txt` and `18_meminfo_settled.txt`; `99_errors.txt` (system lines and activity-timeout dumps, as in earlier rounds; no exception from the app).
+- **Also checked:**
+  - Search with fake fares closes the shelf (`reason=search`), and Trips closes it (`reason=trips`), with D37's Tokyo landmarks still opening the room Stage.
+  - `close_globe` with the preview open closes it (`reason=globe`), and a relaunch opens the shelf again (`reason=launch`).
+  - The column clears the dock at Close-up.
+- **The human's emulator data** was backed up first and restored after; it matched byte for byte. Fares and destinations were fake: no SerpApi, Claude or PromptLayer request.
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test :app:compileReleaseKotlin :app:lintDebug` passed: 475 `:core` tests (31 new) and 39 app tests (10 new).
+  - Lint has 0 errors; its 43 warnings were there before (the template's leftovers and dependency versions). It caught a `remember` that returned Unit in the shelf's first draft.
+  - The verifier reports only D34's R1b.
+  - The landmark editor's `--self-test` passes its 46 tests and checks the committed manifest, shelf and pictures.
+
+### Human checklist
+- [ ] **Review the drafted facts and places** in `docs/evidence/v2-landmarks/01_facts.md` before the commit, above all Tijuana Arch's (⚠: built for the year 2000?). Merdeka 118, Qutub Minar, the Colorado State Capitol and the Bund have notes.
+- [ ] **The shelf at launch on the headset:** it opens right of the globe; the pictures read at that size; pinching a card opens its landmark.
+- [ ] **Turning a model by hand:** a pinch and drag on the model turns it; say whether TURN_DEG_PER_M (360° a meter) feels right.
+- [ ] **The preview's place and size:** the volume right of the globe, and the card's 1.3× (`PREVIEW_AUGMENT_SCALE`).
+- [ ] **The ring:** whether it reads well at Globe and Close-up, and whether the halo hides too many neighbors.
+- [ ] **Memory while browsing:** open a dozen landmarks in a row and see that the headset stays smooth.
+- [ ] **After the merge:** upload the updated Cowork skill (`globehop-add-landmark`) again; the copy in the Claude app is the old one.

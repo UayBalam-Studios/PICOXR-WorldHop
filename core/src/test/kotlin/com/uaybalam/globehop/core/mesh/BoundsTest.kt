@@ -154,6 +154,38 @@ class BoundsTest {
         }
     }
 
+    // The landmark preview's ring and its chip (D43), with a long chip at 1.5× (Settings' largest labels).
+    @Test
+    fun theRingAndItsChipInside() {
+        val cell = mapOf("ring" to AtlasCell(0f, 0f, 1f, 1f))
+        for (geometry in listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.70, ToolbarMode.PANEL))) {
+            val radii = RingMeshBuilder.radii(0, geometry)
+            val halo = RingMeshBuilder.annulus(radii.outer, radii.halo, radii.lift)
+            for (iata in listOf("ANC", "HNL", "SEA")) {
+                val at = TestData.airport(iata).latLon
+                val stand = checkNotNull(RingMeshBuilder.stand(0, LatLon(0.0, 0.0), at, geometry))
+                assertInsideForEveryFocus(RingMeshBuilder.placed(halo, stand), geometry, "the ring at $iata")
+                val chip = LabelPlanner.planL0(null, null, geometry, labelScale = 1.5, ring = LabelRequest("ring", LabelKind.RING, 14.0, at))
+                assertInsideForEveryFocus(LabelQuadBuilder.build(chip, cell), geometry, "the ring's chip at $iata")
+            }
+        }
+        for (geometry in geometries) {
+            for (level in 1..3) {
+                val radii = RingMeshBuilder.radii(level, geometry)
+                val halo = RingMeshBuilder.annulus(radii.outer, radii.halo, radii.lift)
+                for (focus in capFoci(level)) {
+                    // On the airport nearest the patch edge: the worst case.
+                    val orientation = GlobeMath.orientation(focus)
+                    val edge = VisibleSet.shownOnCap(TestData.index, level, focus).minByOrNull { orientation.rotate(GlobeMath.unit(it.latLon)).z } ?: continue
+                    val stand = checkNotNull(RingMeshBuilder.stand(level, focus, edge.latLon, geometry)) { "L$level ${edge.iata} isn't drawn" }
+                    assertCapInside(RingMeshBuilder.placed(halo, stand), geometry, level, "L$level ring at ${edge.iata}")
+                    val plan = LabelPlanner.planCap(level, focus, null, null, emptyList(), geometry, 1.5, LabelRequest("ring", LabelKind.RING, 14.0, edge.latLon))
+                    assertCapInside(LabelQuadBuilder.build(plan.labels, cell), geometry, level, "L$level ring chip at ${edge.iata}")
+                }
+            }
+        }
+    }
+
     // The route (Phase 5): the tallest arc, the plane at its apex, and its label.
     private val longest = listOf(TestData.airport("SFO").latLon to TestData.airport("SIN").latLon, LatLon(10.0, 20.0) to LatLon(-10.0, -160.0))
 

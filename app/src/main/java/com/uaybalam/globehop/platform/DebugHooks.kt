@@ -9,8 +9,8 @@ data class DebugCommand(val cmd: String, val arg: String?)
 
 /**
  * Where a window opens next to the globe, the launch window since D41: SettingsWindow on its left, and the fares window
- * (D28) or the Trips window (D30) on its right, or, in debug builds for the emulator's fixed camera, elsewhere (DBG
- * `settings_spot`, `fares_spot`, `trips_spot`).
+ * (D28), the Trips window (D30), the landmark shelf or its preview (D43) on its right, or, in debug builds for the
+ * emulator's fixed camera, elsewhere (DBG `settings_spot`, `fares_spot`, `trips_spot`, `shelf_spot`, `preview_spot`).
  */
 enum class WindowSpot { LEFT, RIGHT, ABOVE, BELOW, DEFAULT }
 
@@ -32,6 +32,12 @@ interface DebugHooks {
 
     /** Where the Trips window opens next (D30); DBG `trips_spot` moves it the same way. Always RIGHT in release builds. */
     val tripsSpot: WindowSpot
+
+    /** Where the landmark shelf opens next (D43); DBG `shelf_spot` moves it the same way. Always RIGHT in release builds. */
+    val shelfSpot: WindowSpot
+
+    /** Where a landmark's preview opens next (D43); DBG `preview_spot` moves it. Always RIGHT in release builds. */
+    val previewSpot: WindowSpot
 
     /** Declares debug-only containers (Phase 1: `webprobe`). */
     fun declareContainers(scope: SpatialAppScope)

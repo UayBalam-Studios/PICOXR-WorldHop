@@ -73,6 +73,7 @@ class CapGroup private constructor(
             from: String?,
             to: String?,
             labelScale: LabelScale,
+            ring: RingMarker? = null,
         ): CapGroup {
             val startNs = SystemClock.elapsedRealtimeNanos()
             val prepared = withContext(Dispatchers.Default) { prepare(geometry, basemap, level, focus) }
@@ -94,7 +95,7 @@ class CapGroup private constructor(
 
             val markersStartNs = SystemClock.elapsedRealtimeNanos()
             val markers = LevelMarkers(context, geometry, MarkerFrame(markersRoot, level, focus), index)
-            val markerTriangles = markers.show(from, to, labelScale)
+            val markerTriangles = markers.show(from, to, labelScale, ring = ring)
             GhLog.evt(
                 "cap_build",
                 "level" to level,

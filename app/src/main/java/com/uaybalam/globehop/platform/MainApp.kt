@@ -13,19 +13,25 @@ import com.pico.spatial.ui.foundation.dsl.Placement
 import com.pico.spatial.ui.foundation.dsl.PlacementContext
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.Stage
+import com.pico.spatial.ui.foundation.dsl.VolumeAlignment
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
+import com.pico.spatial.ui.foundation.dsl.WorldScale
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
+import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.PreviewConfig
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.ui.stage.LandmarksStage
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
 import com.uaybalam.globehop.ui.volumes.globe.GlobeRoot
+import com.uaybalam.globehop.ui.volumes.preview.PreviewVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
+import com.uaybalam.globehop.ui.windows.shelf.ShelfWindow
 import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
 /**
@@ -127,6 +133,61 @@ fun mainApp(scope: SpatialAppScope) =
                             maxWidth = UiConfig.TRIPS_WIDTH,
                             minHeight = UiConfig.TRIPS_HEIGHT,
                             maxHeight = UiConfig.TRIPS_HEIGHT,
+                        )
+                )
+            }
+        }
+
+        // The landmark shelf (D43, board 21): right of the globe, in the fares and Trips windows' place, which it shares
+        // with them; it opens at launch. Debug builds can move it into the emulator's view.
+        WindowContainer(
+            id = ContainerIds.SHELF,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(width = UiConfig.SHELF_WIDTH, height = UiConfig.SHELF_HEIGHT),
+            resizeType = ContainerResizeType.ContentSize,
+            placement = { beside(container.debugHooks.shelfSpot) },
+            enableMaterialBackground = false,
+        ) {
+            AppRoot(container) {
+                ShelfWindow(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = UiConfig.SHELF_WIDTH,
+                            maxWidth = UiConfig.SHELF_WIDTH,
+                            minHeight = UiConfig.SHELF_HEIGHT,
+                            maxHeight = UiConfig.SHELF_HEIGHT,
+                        )
+                )
+            }
+        }
+
+        // A landmark's 3D preview (D43, boards 22–23): a small fixed-scale volume in the shelf's place, pinned to its size
+        // in meters (from the SDK's own converter), its stand on a gravity-aligned floor. Its card and pill are Augments.
+        WindowContainer(
+            id = ContainerIds.PREVIEW,
+            form = Form.Volumetric,
+            defaultSize = WindowContainerSize(PreviewConfig.VOLUME_W_M, PreviewConfig.VOLUME_H_M, PreviewConfig.VOLUME_D_M, LengthUnit.Meters),
+            resizeType = ContainerResizeType.ContentSize,
+            enableMaterialBackground = false,
+            volumeAlignment = VolumeAlignment.Gravity,
+            defaultVolumeBasePanelType = VolumeBasePanelType.Default,
+            placement = { beside(container.debugHooks.previewSpot) },
+            worldScale = WorldScale.Fixed,
+        ) {
+            AppRoot(container) {
+                val converter = LocalPhysicalLengthConverter.current
+                val width = converter.lengthToDp(PreviewConfig.VOLUME_W_M, LengthUnit.Meters)
+                val height = converter.lengthToDp(PreviewConfig.VOLUME_H_M, LengthUnit.Meters)
+                val depth = converter.lengthToDp(PreviewConfig.VOLUME_D_M, LengthUnit.Meters)
+                PreviewVolume(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = width,
+                            maxWidth = width,
+                            minHeight = height,
+                            maxHeight = height,
+                            minDepth = depth,
+                            maxDepth = depth,
                         )
                 )
             }

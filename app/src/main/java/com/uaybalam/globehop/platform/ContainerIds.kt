@@ -15,6 +15,12 @@ object ContainerIds {
     /** The Trips window (D30, SP-20): the saved trips, in the fares window's place. */
     const val TRIPS = "trips"
 
+    /** The landmark shelf (D43), right of the globe like the fares and Trips windows, which it shares a place with. */
+    const val SHELF = "shelf"
+
+    /** A landmark's 3D preview (D43): a small fixed-scale volume in the shelf's place, its card an Augment under it. */
+    const val PREVIEW = "landmark_preview"
+
     /** The Stage for a trip's landmarks (D37): Mixed style, so the props stand in the room in Full Space. */
     const val LANDMARKS = "landmarks"
 

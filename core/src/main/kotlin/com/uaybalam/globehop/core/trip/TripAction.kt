@@ -9,6 +9,9 @@ enum class SelectSource(val code: String) {
     LIST("list"),
     RECENT("recent"),
     RESTORE("restore"),
+
+    /** A landmark preview's Set as destination (D43). */
+    LANDMARK("landmark"),
 }
 
 /** Changes to the trip draft (FR-03). */

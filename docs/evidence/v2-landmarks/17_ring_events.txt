@@ -1,0 +1,35 @@
+11-17 08:32:35.563 29009 29009 I GlobeHop: EVT globe_focus lat=38.113 lon=-95.946 reason=default
+11-17 08:32:38.356 29009 29009 I GlobeHop: EVT shelf_window state=open reason=launch
+11-17 08:32:41.318 29009 29009 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+11-17 08:32:50.206 29009 29009 I GlobeHop: EVT debug_cmd cmd=shelf_card arg=3
+11-17 08:32:50.207 29009 29009 I GlobeHop: EVT landmark_previewed city=los-angeles id=griffith-observatory airport=LAX source=debug
+11-17 08:32:50.248 29009 29009 I GlobeHop: EVT globe_ring iata=LAX
+11-17 08:32:50.403 29009 29009 I GlobeHop: EVT preview_window state=open reason=card
+11-17 08:32:51.477 29009 29009 I GlobeHop: EVT globe_focus lat=33.943 lon=-118.408 reason=landmark
+11-17 08:32:52.457 29009 29009 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-17 08:32:52.470 29009 29009 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+11-17 08:33:25.662 29009 29009 I GlobeHop: EVT debug_cmd cmd=preview_airport arg=BUR
+11-17 08:33:25.664 29009 29009 I GlobeHop: EVT preview_airport city=los-angeles iata=BUR
+11-17 08:33:25.667 29009 29009 I GlobeHop: EVT globe_ring iata=BUR
+11-17 08:33:26.340 29009 29009 I GlobeHop: EVT globe_focus lat=34.203 lon=-118.358 reason=landmark
+11-17 08:33:27.312 29009 29009 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+11-17 08:33:29.995 29009 29009 I GlobeHop: EVT debug_cmd cmd=level arg=3
+11-17 08:33:29.996 29009 29009 I GlobeHop: EVT globe_level from=0 to=3 lat=34.203 lon=-118.358 reason=debug
+11-17 08:33:36.342 29009 29009 I GlobeHop: EVT labels_planned level=3 count=15 dropped=117
+11-17 08:33:36.347 29009 29009 I GlobeHop: EVT cap_build level=3 prep_ms=146.71 resources_ms=1152.79 markers_ms=5042.25
+11-17 08:33:36.365 29009 29009 I GlobeHop: EVT globe_level_ready level=3 ms=6368 tris=4016 dots=131 labels=15 main_ms=5.01 collider=sphere
+11-17 08:34:23.807 29009 29009 I GlobeHop: EVT debug_cmd cmd=preview_back arg=-
+11-17 08:34:24.371 29009 29009 I GlobeHop: EVT shelf_window state=open reason=back
+11-17 08:34:24.790 29009 29009 I GlobeHop: EVT preview_window state=closed reason=back
+11-17 08:34:24.790 29009 29009 I GlobeHop: EVT globe_ring iata=none
+11-17 08:34:25.338 29009 29009 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+11-17 08:34:27.307 29009 29009 I GlobeHop: EVT labels_planned level=3 count=17 dropped=115
+11-17 08:34:30.321 29009 29009 I GlobeHop: EVT debug_cmd cmd=level arg=0
+11-17 08:34:30.323 29009 29009 I GlobeHop: EVT globe_level from=3 to=0 lat=34.203 lon=-118.358 reason=debug
+11-17 08:34:31.362 29009 29009 I GlobeHop: EVT globe_level_ready level=0 ms=1039 tris=23478 dots=1150 labels=1 main_ms=0.00 collider=sphere
+11-17 08:34:42.808 29009 29009 I GlobeHop: EVT debug_cmd cmd=shelf_card arg=1
+11-17 08:34:42.809 29009 29009 I GlobeHop: EVT landmark_previewed city=seattle id=space-needle airport=SEA source=debug
+11-17 08:34:43.324 29009 29009 I GlobeHop: EVT preview_window state=open reason=card
+11-17 08:34:43.374 29009 29009 I GlobeHop: EVT globe_focus lat=47.448 lon=-122.310 reason=landmark
+11-17 08:34:44.430 29009 29009 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-17 08:34:55.327 29009 29009 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-

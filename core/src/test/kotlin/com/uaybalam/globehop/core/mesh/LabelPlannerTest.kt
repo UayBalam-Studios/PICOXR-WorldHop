@@ -90,6 +90,53 @@ class LabelPlannerTest {
         assertEquals(route.center dot GlobeMath.unit(arc.midpoint), fare.center dot GlobeMath.unit(arc.midpoint), 1e-9)
     }
 
+    // The landmark preview's ring (D43): its chip north of the ring, clear of the pins' labels.
+    @Test
+    fun theRingsChipSitsJustNorthOfTheRing() {
+        val sea = TestData.airport("SEA").latLon
+        val chip = LabelPlanner.planL0(null, null, geometry, ring = request(LabelKind.RING, "SEA")).single()
+        val n = GlobeMath.unit(sea)
+        val radii = RingMeshBuilder.radii(0, geometry)
+        assertEquals(LabelKind.RING, chip.request.kind)
+        // In the tangent plane at the ring's height, its bottom edge LABEL_GAP_M north of the halo.
+        assertEquals(geometry.r0M + radii.lift, chip.center dot n, 1e-9)
+        val ring = n * (geometry.r0M + radii.lift)
+        assertEquals(radii.halo + 0.002, ((chip.center - ring) dot chip.up) - chip.heightM / 2, 1e-9)
+    }
+
+    @Test
+    fun theRingsChipMovesUpOffTheFromLabel() {
+        val ring = request(LabelKind.RING, "BUR", widthEm = 12.0)
+        val alone = LabelPlanner.planL0(null, null, geometry, ring = ring).single()
+        val (from, chip) = LabelPlanner.planL0(request(LabelKind.FROM, "LAX"), null, geometry, ring = ring)
+        // Burbank is about 1.3 mm north of LAX at L0, so its chip would cover the From label where it starts.
+        assertTrue(LabelPlanner.conflicts(from, alone, 0.002))
+        assertFalse(LabelPlanner.conflicts(from, chip, 0.002))
+        assertEquals(LabelKind.RING, chip.request.kind)
+    }
+
+    @Test
+    fun capsKeepTheirIataLabelsOffTheRingAndItsChip() {
+        val lax = TestData.airport("LAX").latLon
+        val bur = TestData.airport("BUR").latLon
+        for (level in 1..3) {
+            val plan = LabelPlanner.planCap(level, lax, null, null, iata(level, lax, setOf("BUR")), geometry, ring = request(LabelKind.RING, "BUR", widthEm = 12.0))
+            val chip = plan.labels.single { it.request.kind == LabelKind.RING }
+            val limit = LevelSpecs[level].patchHalfWidthM(geometry) + 0.02
+            assertTrue("L$level", LabelPlanner.rect(chip).within(limit + 1e-9))
+            val radii = RingMeshBuilder.radii(level, geometry)
+            val c = GlobeMath.toView(lax, GlobeMath.unit(bur)) * (LevelSpecs[level].surfaceRadiusM(geometry) + radii.lift)
+            val ringBox = LabelPlanner.Rect(c.x - radii.outer, c.y - radii.outer, c.x + radii.outer, c.y + radii.outer)
+            val iataLabels = plan.labels.filter { it.request.kind == LabelKind.IATA }
+            assertTrue("L$level", iataLabels.isNotEmpty())
+            for (label in iataLabels) {
+                val box = LabelPlanner.rect(label)
+                assertTrue("L$level ${label.request.key} on the chip", box.clearOf(LabelPlanner.rect(chip), 0.002 - 1e-9))
+                assertTrue("L$level ${label.request.key} on the ring", box.clearOf(ringBox, 0.002 - 1e-9))
+            }
+        }
+    }
+
     // Caps (Phase 4): IATA labels around busy foci, and across the date line.
     private val capFoci = listOf("JFK", "LHR", "HND", "NAN").map { TestData.airport(it).latLon }
 

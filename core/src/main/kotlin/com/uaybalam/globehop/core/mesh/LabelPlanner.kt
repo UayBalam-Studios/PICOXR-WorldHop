@@ -17,8 +17,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** What a label marks. ROUTE arrives in Phase 5. */
-enum class LabelKind { FROM, TO, ROUTE, IATA }
+/** What a label marks. ROUTE arrives in Phase 5, RING (the landmark preview's airport, D43) in V2 round 2. */
+enum class LabelKind { FROM, TO, ROUTE, IATA, RING }
 
 /**
  * One label to place. [widthEm] is the text's measured width in ems at the atlas text size (LabelAtlas measures it),
@@ -51,7 +51,7 @@ data class LabelPlan(val labels: List<PlacedLabel>, val dropped: Int) {
     val iataCount: Int get() = labels.count { it.request.kind == LabelKind.IATA }
 }
 
-/** Label placement (FR-14, pure): the From/To labels at every level, and the IATA labels at the caps. */
+/** Label placement (FR-14, pure): the From/To and ring labels at every level, and the IATA labels at the caps. */
 object LabelPlanner {
     fun quadHeight(geometry: GlobeGeometry, labelScale: Double): Double =
         LabelConfig.QUAD_HEIGHT_EM * LabelConfig.LABEL_TEXT_M * labelScale * geometry.scale
@@ -67,6 +67,8 @@ object LabelPlanner {
      * dropped: in the tangent plane at the arc's midpoint, LABEL_LIFT_M above the tube's top, shifted north by half
      * its height + LABEL_GAP_M so it sits beside the arc. The fare's label (D27), if any, mirrors it south of the arc,
      * so the pair is no taller than the route label alone (stacked above, it left the PANEL volume, BoundsTest).
+     * The [ring]'s chip (D43) comes last, also never dropped: north of the ring (see [ringLabel]), moved up like the
+     * To label until it clears the labels before it.
      */
     fun planL0(
         from: LabelRequest?,
@@ -74,10 +76,13 @@ object LabelPlanner {
         geometry: GlobeGeometry = GlobeGeometry(),
         labelScale: Double = 1.0,
         route: RouteLabel? = null,
+        ring: LabelRequest? = null,
     ): List<PlacedLabel> {
         val frame = Frame(Quat.IDENTITY, Vec3.ZERO, geometry.r0M, viewFrame = false)
         val pins = pinLabels(from, to, frame, geometry, labelScale)
-        return if (route == null) pins else pins + routeLabels(route, frame, geometry, labelScale)
+        val placed = if (route == null) pins else pins + routeLabels(route, frame, geometry, labelScale)
+        val gap = LabelConfig.LABEL_GAP_M * geometry.scale
+        return if (ring == null) placed else placed + movedClear(ringLabel(ring, 0, frame, geometry, labelScale), placed, gap)
     }
 
     private fun routeLabels(route: RouteLabel, frame: Frame, geometry: GlobeGeometry, labelScale: Double): List<PlacedLabel> {
@@ -101,7 +106,10 @@ object LabelPlanner {
      * (|x|, |y| ≤ the detail patch's half width + LABEL_BOX_MARGIN_M) is shifted back inside it. Then the IATA labels, by tier,
      * then by angle from the focus: each sits LABEL_OFFSET_M right of its dot, LABEL_LIFT_M above the surface. One is
      * kept when its rectangle in the view's x/y plane keeps LABEL_GAP_M from every kept label and pin head, stays
-     * inside the label box, and fewer than MAX_LABELS IATA labels are kept; otherwise it's dropped.
+     * inside the label box, and fewer than MAX_LABELS IATA labels are kept; otherwise it's dropped. The [ring]'s chip
+     * (D43) follows From and To, never dropped: placed as at L0, moved clear of them, then shifted inside the box; the
+     * IATA labels keep clear of it and of the white ring (the halo may lie under them). The caller leaves the ring's
+     * airport out of [iata]: its chip names it.
      */
     fun planCap(
         level: Int,
@@ -111,14 +119,17 @@ object LabelPlanner {
         iata: List<LabelRequest>,
         geometry: GlobeGeometry = GlobeGeometry(),
         labelScale: Double = 1.0,
+        ring: LabelRequest? = null,
     ): LabelPlan {
         val orientation = GlobeMath.orientation(focus)
         val frame = Frame(orientation, Vec3.ZERO, LevelSpecs[level].surfaceRadiusM(geometry), viewFrame = true)
         val limit = LevelSpecs[level].patchHalfWidthM(geometry) + LabelConfig.LABEL_BOX_MARGIN_M * geometry.scale
         val gap = LabelConfig.LABEL_GAP_M * geometry.scale
         val kept = pinLabels(from, to, frame, geometry, labelScale).map { keepInside(it, limit) }.toMutableList()
+        ring?.let { kept += keepInside(movedClear(ringLabel(it, level, frame, geometry, labelScale), kept, gap), limit) }
         val obstacles = kept.map(::rect).toMutableList()
         obstacles += listOfNotNull(from, to).map { pinHead(it, frame, geometry) }
+        ring?.let { obstacles += ringRect(it, level, frame, geometry) }
 
         val height = quadHeight(geometry, labelScale)
         val lift = frame.radius + LabelConfig.LABEL_LIFT_M * geometry.scale
@@ -255,6 +266,37 @@ object LabelPlanner {
         val (right, up) = frame.basis(request.at, u)
         val north = height / 2 + LabelConfig.PIN_LABEL_NORTH_M * geometry.scale
         return PlacedLabel(request, frame.center + u * radius + up * north, right, up, width, height)
+    }
+
+    /**
+     * The ring's chip (D43): in the tangent plane at the ring's height on [frame], north of the ring by its halo, then
+     * LABEL_GAP_M, then half its own height, so it sits just above the ring (board 22).
+     */
+    private fun ringLabel(request: LabelRequest, level: Int, frame: Frame, geometry: GlobeGeometry, labelScale: Double): PlacedLabel {
+        val radii = RingMeshBuilder.radii(level, geometry)
+        val height = quadHeight(geometry, labelScale)
+        val u = frame.direction(request.at)
+        val (right, up) = frame.basis(request.at, u)
+        val north = radii.halo + LabelConfig.LABEL_GAP_M * geometry.scale + height / 2
+        return PlacedLabel(request, frame.center + u * (frame.radius + radii.lift) + up * north, right, up, quadWidth(request.widthEm, geometry, labelScale), height)
+    }
+
+    /** The white ring's square in the view's x/y plane: what a cap's IATA labels keep clear of. */
+    private fun ringRect(request: LabelRequest, level: Int, frame: Frame, geometry: GlobeGeometry): Rect {
+        val radii = RingMeshBuilder.radii(level, geometry)
+        val c = frame.center + frame.direction(request.at) * (frame.radius + radii.lift)
+        return Rect(c.x - radii.outer, c.y - radii.outer, c.x + radii.outer, c.y + radii.outer)
+    }
+
+    /** [label] moved up by its height + [gap] until it clears every one of [others], at most MAX_TO_MOVES times. */
+    private fun movedClear(label: PlacedLabel, others: List<PlacedLabel>, gap: Double): PlacedLabel {
+        var moved = label
+        var moves = 0
+        while (moves < LabelConfig.MAX_TO_MOVES && others.any { conflicts(it, moved, gap) }) {
+            moved = moved.copy(center = moved.center + moved.up * (moved.heightM + gap))
+            moves++
+        }
+        return moved
     }
 
     /** The pin head's rectangle: its sphere at the top of the stem. */

@@ -1,0 +1,81 @@
+11-17 07:21:04.506 18595 18595 I GlobeHop: EVT app_started
+11-17 07:21:04.533 18595 18595 I GlobeHop: EVT debug_probe_results count=0
+11-17 07:21:04.533 18595 18595 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-17 07:21:04.547 18595 18595 I GlobeHop: EVT airport_selected field=FROM iata=LAX source=restore
+11-17 07:21:04.547 18595 18595 I GlobeHop: EVT airport_selected field=TO iata=HND source=restore
+11-17 07:21:04.547 18595 18595 I GlobeHop: EVT trip_restored from=LAX to=HND dep=2027-02-03 ret=2027-02-14 cleared=false
+11-17 07:21:04.557 18595 18619 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 ms=33
+11-17 07:21:04.680 18595 18595 I GlobeHop: EVT saved_trips_loaded count=5 ms=162
+11-17 07:21:04.772 18595 18616 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=259
+11-17 07:21:04.773 18595 18595 I GlobeHop: EVT globe_focus lat=33.943 lon=-118.408 reason=default
+11-17 07:21:04.773 18595 18595 I GlobeHop: EVT route_shown from=LAX to=HND km=8812.05
+11-17 07:21:04.773 18595 18595 I GlobeHop: EVT globe_focus lat=47.721 lon=-168.625 reason=route
+11-17 07:21:05.347 18595 18595 I GlobeHop: EVT globe_opened ms=21
+11-17 07:21:05.355 18595 18595 I GlobeHop: EVT lifecycle container=globe state=foreground
+11-17 07:21:05.367 18595 18595 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-17 07:21:05.384 18595 18595 I GlobeHop: EVT launch_window_shown elapsed_ms=960
+11-17 07:21:05.386 18595 18595 I GlobeHop: EVT hint kind=ready_fares
+11-17 07:21:05.428 18595 18616 I GlobeHop: EVT basemap_ready source=tiles ms=41
+11-17 07:21:06.348 18595 18595 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-17 07:21:06.361 18595 18595 I GlobeHop: EVT probe_container id=dock_panels size=372x40 unit=dp w_m=0.39 h_m=0.04
+11-17 07:21:06.378 18595 18595 I GlobeHop: EVT probe_container id=column size=72x349 unit=dp w_m=0.07 h_m=0.36
+11-17 07:21:08.280 18595 18595 I GlobeHop: EVT probe_mesh_thread main_ms=17.37 mesh_ms=1818.88 texture_ms=994.30 resources_thread=default off_main_error=-
+11-17 07:21:11.271 18595 18595 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-17 07:21:11.272 18595 18595 I GlobeHop: EVT globe_ready level=0 ms=5947 tris=23284 textures=1
+11-17 07:21:30.305 18595 18595 I GlobeHop: EVT plane_loaded ms=18037 thread=io
+11-17 07:21:31.261 18595 18595 I GlobeHop: EVT plane_started
+11-17 07:21:34.837 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_spot arg=below
+11-17 07:21:35.072 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview arg=volume
+11-17 07:21:35.093 18595 18595 I GlobeHop: EVT debug_probe_preview action=volume
+11-17 07:21:35.274 18595 18595 I GlobeHop: EVT probe_preview state=open form=volume
+11-17 07:21:35.281 18595 18595 I GlobeHop: EVT lifecycle container=probe_preview state=foreground
+11-17 07:21:35.283 18595 18595 I GlobeHop: EVT probe_container id=probe_preview size=600x675 unit=dp w_m=0.48 h_m=0.54
+11-17 07:21:36.275 18595 18595 I GlobeHop: EVT probe_preview_turn form=volume deg=-30.00 source=start
+11-17 07:21:36.282 18595 18595 I GlobeHop: EVT probe_container id=probe_preview_pill size=179x37 unit=dp w_m=0.19 h_m=0.04
+11-17 07:21:36.291 18595 18595 I GlobeHop: EVT probe_container id=probe_preview_card size=440x172 unit=dp w_m=0.46 h_m=0.18
+11-17 07:21:37.287 18595 18595 I GlobeHop: EVT landmark_loaded iata=SEA id=space-needle ms=1013 thread=io
+11-17 07:21:37.290 18595 18595 I GlobeHop: EVT probe_preview_ready form=volume ms=1999 box=0.480x0.540x0.480 model=48.800x184.400x48.800 min_y=0.00 scale=0.00 fit_h_m=0.45 fit_r_m=0.08
+11-17 07:23:52.255 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_spot arg=default
+11-17 07:23:52.496 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_reopen arg=-
+11-17 07:23:52.497 18595 18595 I GlobeHop: EVT probe_reopen step=close
+11-17 07:23:52.599 18595 18595 I GlobeHop: EVT probe_reopen step=open
+11-17 07:23:52.620 18595 18595 I GlobeHop: EVT lifecycle container=probe_preview state=background
+11-17 07:23:52.641 18595 18595 I GlobeHop: EVT probe_preview state=closed form=volume
+11-17 07:24:55.594 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview arg=volume
+11-17 07:24:55.660 18595 18595 I GlobeHop: EVT debug_probe_preview action=volume
+11-17 07:24:56.362 18595 18595 I GlobeHop: EVT probe_preview state=open form=volume
+11-17 07:24:56.386 18595 18595 I GlobeHop: EVT lifecycle container=probe_preview state=foreground
+11-17 07:24:56.395 18595 18595 I GlobeHop: EVT probe_container id=probe_preview size=600x675 unit=dp w_m=0.48 h_m=0.54
+11-17 07:24:57.286 18595 18595 I GlobeHop: EVT probe_preview_turn form=volume deg=-30.00 source=start
+11-17 07:24:57.319 18595 18595 I GlobeHop: EVT probe_container id=probe_preview_pill size=179x37 unit=dp w_m=0.19 h_m=0.04
+11-17 07:24:57.358 18595 18595 I GlobeHop: EVT probe_container id=probe_preview_card size=440x172 unit=dp w_m=0.46 h_m=0.18
+11-17 07:24:58.442 18595 18595 I GlobeHop: EVT landmark_loaded iata=SEA id=space-needle ms=1156 thread=io
+11-17 07:24:58.445 18595 18595 I GlobeHop: EVT probe_preview_ready form=volume ms=2017 box=0.480x0.540x0.480 model=48.800x184.400x48.800 min_y=0.00 scale=0.00 fit_h_m=0.45 fit_r_m=0.08
+11-17 07:25:38.259 18595 18595 I GlobeHop: EVT debug_cmd cmd=volume arg=0.25
+11-17 07:25:38.260 18595 18595 I GlobeHop: EVT debug_volume m=0.25
+11-17 07:25:39.320 18595 18595 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 07:25:41.357 18595 18595 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 07:25:43.343 18595 18595 I GlobeHop: EVT globe_volume_size w_m=0.25 h_m=0.25
+11-17 07:26:17.420 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview_turn arg=60
+11-17 07:26:17.422 18595 18595 I GlobeHop: EVT probe_preview_turn form=volume deg=60.00 source=debug
+11-17 07:26:17.422 18595 18595 I GlobeHop: EVT debug_cmd_ignored cmd=probe_preview_turn arg=60
+11-17 07:26:26.527 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview arg=off
+11-17 07:26:26.533 18595 18595 I GlobeHop: EVT debug_probe_preview action=off
+11-17 07:26:27.346 18595 18595 I GlobeHop: EVT lifecycle container=probe_preview state=background
+11-17 07:26:27.444 18595 18595 I GlobeHop: EVT probe_preview state=closed form=volume
+11-17 07:26:30.289 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview arg=planar
+11-17 07:26:30.339 18595 18595 I GlobeHop: EVT debug_probe_preview action=planar
+11-17 07:26:31.310 18595 18595 I GlobeHop: EVT probe_preview state=open form=planar box_w_m=0.35 box_h_m=0.34 depth_m=0.51
+11-17 07:26:31.311 18595 18595 I GlobeHop: EVT lifecycle container=probe_planar state=foreground
+11-17 07:26:31.330 18595 18595 I GlobeHop: EVT probe_container id=probe_planar size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 07:26:32.295 18595 18595 I GlobeHop: EVT probe_preview_turn form=planar deg=-30.00 source=start
+11-17 07:26:33.315 18595 18595 I GlobeHop: EVT landmark_loaded iata=SEA id=space-needle ms=1020 thread=io
+11-17 07:26:33.325 18595 18595 I GlobeHop: EVT probe_preview_ready form=planar ms=1960 box=0.352x0.336x0.352 model=48.800x184.400x48.800 min_y=0.00 scale=0.00 fit_h_m=0.25 fit_r_m=0.05
+11-17 07:27:06.315 18595 18595 I GlobeHop: EVT debug_cmd cmd=probe_preview arg=off
+11-17 07:27:06.320 18595 18595 I GlobeHop: EVT debug_probe_preview action=off
+11-17 07:27:06.563 18595 18595 I GlobeHop: EVT debug_cmd cmd=volume arg=1.42
+11-17 07:27:06.563 18595 18595 I GlobeHop: EVT debug_volume m=1.42
+11-17 07:21:04.376  1250  1250 I WorldSpaceNative: ContainerTransformSolverComponent::onCreateSolveTransform  ContainerID=32 PackageName=com.uaybalam.globehop ContainerName=globe StartupParams=callerContainerID:2 callerPackageName:com.picoxr.systemui containerName:Launchpad placementAnchorWindowContainerID:4294967295 windowPlacement:0 placementOffset:112 Result=1 Position=vec3(-0.850983, 0.455032, -1.231278) Rotation=quat(0.999936, {0.000000, -0.011346, 0.000000}).
+11-17 07:21:35.100  1250  1250 I WorldSpaceNative: ContainerTransformSolverComponent::onCreateSolveTransform  ContainerID=33 PackageName=com.uaybalam.globehop ContainerName=probe_preview StartupParams=callerContainerID:32 callerPackageName:com.uaybalam.globehop containerName:globe placementAnchorWindowContainerID:32 windowPlacement:2 placementOffset:112 Result=1 Position=vec3(-0.869293, -0.731261, -0.424565) Rotation=quat(0.999936, {0.000000, -0.011346, 0.000000}).
+11-17 07:24:55.704  1250  1250 I WorldSpaceNative: ContainerTransformSolverComponent::onCreateSolveTransform  ContainerID=34 PackageName=com.uaybalam.globehop ContainerName=probe_preview StartupParams=callerContainerID:32 callerPackageName:com.uaybalam.globehop containerName:globe placementAnchorWindowContainerID:4294967295 windowPlacement:0 placementOffset:112 Result=1 Position=vec3(-0.852457, 0.457301, -1.166334) Rotation=quat(0.999936, {0.000000, -0.011346, 0.000000}).
+11-17 07:26:30.354  1250  1250 I WorldSpaceNative: ContainerTransformSolverComponent::onCreateSolveTransform  ContainerID=35 PackageName=com.uaybalam.globehop ContainerName=probe_planar StartupParams=callerContainerID:32 callerPackageName:com.uaybalam.globehop containerName:globe placementAnchorWindowContainerID:4294967295 windowPlacement:0 placementOffset:112 Result=1 Position=vec3(-0.852457, 0.457301, -1.166334) Rotation=quat(0.999936, {0.000000, -0.011346, 0.000000}).
