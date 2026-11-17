@@ -17,8 +17,8 @@ import com.pico.spatial.core.math.Quat as SdkQuat
 /**
  * The ring around the landmark preview's airport (D43, board 22): a white ring in a translucent gold halo, `:core`'s
  * RingMeshBuilder annuli for the frame's level, made once (off the main thread) and moved in place. It stands like the
- * pins: in the globe frame at L0, so the sphere hides it on the back, and on a cap's sphere only where the cap draws the
- * airport. Hidden (disabled) without a ring. Main thread.
+ * pins: in the globe frame on the level's sphere (D42), so the sphere hides it on the back. Hidden (disabled) without
+ * a ring. Main thread.
  */
 class RingAssembler(private val geometry: GlobeGeometry) {
     private var root: Entity? = null
@@ -28,7 +28,7 @@ class RingAssembler(private val geometry: GlobeGeometry) {
         private set
 
     suspend fun show(frame: MarkerFrame, airport: Airport?) {
-        val stand = airport?.let { RingMeshBuilder.stand(frame.level, frame.focus, it.latLon, geometry) }
+        val stand = airport?.let { RingMeshBuilder.stand(frame.level, it.latLon, geometry) }
         if (stand == null) {
             root?.enabled = false
             return

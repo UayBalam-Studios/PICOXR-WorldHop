@@ -1,0 +1,61 @@
+11-17 11:41:49.525  7861  7861 I GlobeHop: EVT app_started
+11-17 11:41:49.596  7861  7861 I GlobeHop: EVT debug_probe_results count=0
+11-17 11:41:49.596  7861  7861 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-17 11:41:49.627  7861  7861 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+11-17 11:41:49.627  7861  7861 I GlobeHop: EVT airport_selected field=TO iata=LAX source=restore
+11-17 11:41:49.628  7861  7861 I GlobeHop: EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+11-17 11:41:49.709  7861  7879 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=132
+11-17 11:41:49.984  7861  7861 I GlobeHop: EVT saved_trips_loaded count=5 ms=421
+11-17 11:41:50.824  7861  7878 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=1276
+11-17 11:41:54.159  7861  7861 I GlobeHop: EVT fade_material_loaded ms=4561 thread=main params=focus_dir,cos_outer,cos_inner,atlas
+11-17 11:41:54.534  7861  7861 I GlobeHop: EVT globe_opened ms=62
+11-17 11:41:54.551  7861  7861 I GlobeHop: EVT lifecycle container=globe state=foreground
+11-17 11:41:54.593  7861  7861 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-17 11:41:54.633  7861  7861 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+11-17 11:41:54.635  7861  7861 I GlobeHop: EVT route_shown from=TIJ to=LAX km=205.35
+11-17 11:41:54.635  7861  7861 I GlobeHop: EVT globe_focus lat=33.244 lon=-117.683 reason=route
+11-17 11:41:54.639  7861  7861 I GlobeHop: EVT launch_window_shown elapsed_ms=5366
+11-17 11:41:54.778  7861  7878 I GlobeHop: EVT basemap_ready source=tiles ms=125
+11-17 11:41:55.391  7861  7861 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-17 11:41:55.484  7861  7861 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+11-17 11:41:55.511  7861  7861 I GlobeHop: EVT probe_container id=dock_panels size=372x40 unit=dp w_m=0.39 h_m=0.04
+11-17 11:41:55.539  7861  7861 I GlobeHop: EVT hint kind=ready_fares
+11-17 11:41:56.352  7861  7861 I GlobeHop: EVT shelf_window state=open reason=launch
+11-17 11:41:56.355  7861  7861 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-17 11:41:56.540  7861  7861 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-17 11:41:57.262  7861  7861 I GlobeHop: EVT probe_mesh_thread main_ms=28.95 mesh_ms=1293.09 texture_ms=1121.33 resources_thread=default off_main_error=-
+11-17 11:42:00.116  7861  7861 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-17 11:42:00.120  7861  7861 I GlobeHop: EVT globe_ready level=0 ms=5648 tris=23284 textures=1
+11-17 11:42:06.935  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg=on
+11-17 11:42:07.147  7861  7861 I GlobeHop: EVT probe_fade state=on dots=1151 labels=50 ms=209 params=focus_dir,cos_outer,cos_inner,atlas
+11-17 11:42:18.048  7861  7861 I GlobeHop: EVT debug_cmd cmd=frame_probe arg=on
+11-17 11:42:25.258  7861  7861 I GlobeHop: EVT plane_loaded ms=24132 thread=io
+11-17 11:42:26.148  7861  7861 I GlobeHop: EVT plane_started
+11-17 11:42:36.420  7861  7861 I GlobeHop: EVT debug_cmd cmd=frame_probe arg=off
+11-17 11:42:39.737  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg="band 180 179"
+11-17 11:42:39.740  7861  7861 I GlobeHop: EVT probe_fade band_inner=180.00 band_outer=179.00
+11-17 11:42:46.765  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg="band 55 75"
+11-17 11:42:46.766  7861  7861 I GlobeHop: EVT probe_fade band_inner=55.00 band_outer=75.00
+11-17 11:42:46.996  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg="opacity 0.3"
+11-17 11:42:47.002  7861  7861 I GlobeHop: EVT probe_fade opacity=0.30
+11-17 11:42:54.029  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg="opacity 1"
+11-17 11:42:54.033  7861  7861 I GlobeHop: EVT probe_fade opacity=1.00
+11-17 11:42:54.261  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg=unlit
+11-17 11:42:54.265  7861  7861 I GlobeHop: EVT probe_fade material=unlit
+11-17 11:42:54.266  7861  7861 I GlobeHop: EVT fade_param_failed name=focus_dir reason=IllegalStateException
+11-17 11:43:01.379  7861  7861 I GlobeHop: EVT debug_cmd cmd=probe_fade arg=shader
+11-17 11:43:03.853  8343  8343 I GlobeHop: EVT app_started
+11-17 11:43:03.885  8343  8343 I GlobeHop: EVT debug_probe_results count=0
+11-17 11:43:03.885  8343  8343 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-17 11:43:03.901  8343  8343 I GlobeHop: EVT airport_selected field=FROM iata=TIJ source=restore
+11-17 11:43:03.901  8343  8343 I GlobeHop: EVT airport_selected field=TO iata=LAX source=restore
+11-17 11:43:03.902  8343  8343 I GlobeHop: EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+11-17 11:43:03.930  8343  8365 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=58
+11-17 11:43:04.018  8343  8343 I GlobeHop: EVT saved_trips_loaded count=5 ms=151
+11-17 11:43:04.060  8343  8363 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=199
+11-17 11:43:04.115  8343  8343 I GlobeHop: EVT fade_material_loaded ms=229 thread=main params=focus_dir,cos_outer,cos_inner,atlas
+11-17 11:43:04.115  8343  8343 I GlobeHop: EVT debug_cmd cmd=state arg=""
+11-17 11:43:04.116  8343  8343 I GlobeHop: EVT debug_cmd_ignored cmd=state arg=""
+11-17 11:43:04.117  8343  8343 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=default
+11-17 11:43:04.117  8343  8343 I GlobeHop: EVT route_shown from=TIJ to=LAX km=205.35
+11-17 11:43:04.117  8343  8343 I GlobeHop: EVT globe_focus lat=33.244 lon=-117.683 reason=route

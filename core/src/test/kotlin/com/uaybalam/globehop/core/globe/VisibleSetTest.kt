@@ -33,46 +33,42 @@ class VisibleSetTest {
     }
 
     @Test
-    fun capsShowEveryAirportOfTheirTiersClearOfTheEdge() {
-        val foci = listOf(jfk, LatLon(0.0, 0.0), TestData.airport("SYD").latLon, LatLon(0.0, 179.0))
-        for (level in 1..3) {
-            val theta = checkNotNull(LevelSpecs[level].thetaDeg)
-            for (focus in foci) {
-                val shown = VisibleSet.shownOnCap(TestData.index, level, focus).map { it.iata }.toSet()
-                for (airport in TestData.index.airports) {
-                    val angle = angleDeg(focus, airport.latLon)
-                    val what = "L$level at $focus: ${airport.iata} ${airport.tier} at $angle°"
-                    if (!VisibleSet.shows(level, airport.tier)) {
-                        assertFalse(what, airport.iata in shown)
-                        continue
-                    }
-                    if (airport.iata in shown) assertTrue(what, angle <= theta - 0.3 + 1e-9)
-                    if (angle <= theta - 0.4) assertTrue(what, airport.iata in shown)
-                }
-            }
+    fun picksLandWhereTheMarkerIsAtLeastHalfVisible() {
+        // D42: a pinch picks where MarkerFade's opacity is ≥ 0.5: within 60.3° of the focus at the Globe level, 57.2° at
+        // Region, 53.3° at Area and 48.7° at Close-up (about 98% of the visible disc's radius at every level).
+        val orientation = GlobeMath.orientation(jfk)
+        fun pickable(level: Int, iata: String) = VisibleSet.pickable(level, orientation, GlobeMath.unit(TestData.airport(iata).latLon))
+        assertTrue(pickable(0, "LGA"))
+        assertFalse(pickable(0, "SYD"))
+        assertTrue(pickable(3, "LGA"))
+        // From JFK: DUB is 45.9°, LHR 49.8°, CDG 52.5°, FRA 55.7°, FCO 61.8° and GRU 68.9°.
+        assertTrue(pickable(0, "FRA"))
+        assertFalse(pickable(0, "GRU"))
+        assertTrue(pickable(1, "CDG"))
+        assertFalse(pickable(1, "FCO"))
+        assertTrue(pickable(2, "LHR"))
+        assertFalse(pickable(2, "FRA"))
+        assertTrue(pickable(3, "DUB"))
+        assertFalse(pickable(3, "CDG"))
+    }
+
+    @Test
+    fun theFacingRimIsntPickableAtTheGlobeLevel() {
+        // 70° from the focus along the equator: facing the user, but under half visible.
+        val rim = GlobeMath.toView(LatLon(0.0, 0.0), GlobeMath.unit(LatLon(0.0, 70.0)))
+        assertTrue(rim.z > 0)
+        assertFalse(VisibleSet.pickable(0, rim))
+        for (level in 0..LevelSpecs.MAX_LEVEL) {
+            val half = Math.toDegrees(acos(MarkerFade.pickCos(level)))
+            val inside = GlobeMath.toView(LatLon(0.0, 0.0), GlobeMath.unit(LatLon(0.0, half - 0.1)))
+            val outside = GlobeMath.toView(LatLon(0.0, 0.0), GlobeMath.unit(LatLon(0.0, half + 0.1)))
+            assertTrue("L$level at ${half - 0.1}°", VisibleSet.pickable(level, inside))
+            assertFalse("L$level at ${half + 0.1}°", VisibleSet.pickable(level, outside))
         }
     }
 
     @Test
-    fun closeUpOnJfkShowsAbout250Airports() {
-        // zoom-3d: Close-up's patch reaches 14° from the focus (it was 3.5°, about 48 airports).
-        assertEquals(248.0, VisibleSet.shownOnCap(TestData.index, 3, jfk).size.toDouble(), 5.0)
-    }
-
-    @Test
-    fun picksLandOnTheLensAndOnTheFacingSide() {
-        val orientation = GlobeMath.orientation(jfk)
-        val lga = GlobeMath.unit(TestData.airport("LGA").latLon)
-        val syd = GlobeMath.unit(TestData.airport("SYD").latLon)
-        assertTrue(VisibleSet.pickable(0, orientation, lga))
-        assertFalse(VisibleSet.pickable(0, orientation, syd))
-        assertTrue(VisibleSet.pickable(3, orientation, lga))
-        // DEN is about 23.5° from JFK: on Region's 30° patch, off Area's 20°. MIA, about 15.8°, is off Close-up's 14°.
-        val den = GlobeMath.unit(TestData.airport("DEN").latLon)
-        assertTrue(VisibleSet.pickable(1, orientation, den))
-        assertFalse(VisibleSet.pickable(2, orientation, den))
-        val mia = GlobeMath.unit(TestData.airport("MIA").latLon)
-        assertTrue(VisibleSet.pickable(2, orientation, mia))
-        assertFalse(VisibleSet.pickable(3, orientation, mia))
+    fun angleHelperAgrees() {
+        assertEquals(23.47, angleDeg(jfk, TestData.airport("DEN").latLon), 0.01)
     }
 }

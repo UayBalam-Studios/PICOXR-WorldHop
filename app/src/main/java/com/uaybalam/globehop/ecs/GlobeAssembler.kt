@@ -18,6 +18,8 @@ import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.globe.MarkerFade
 import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
@@ -53,8 +55,11 @@ class GlobeBuildStats(val triangles: Int, val textures: Int)
  * Builds the globe (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit meshes
  * (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture edge
  * falls on 0° and the wrap at ±180° lands on the same meridian (D26). The same globe shows every level (zoom-3d):
- * [applyZoom] grows it to the level's sphere, whole and centered in a volume grown to fit, and L0's markers sit in
- * [l0Markers] so they can step aside at caps. Taps, drags and scales target the hit sphere, an unscaled entity under
+ * [applyZoom] grows it to the level's sphere, whole and centered in a volume grown to fit. Each level's markers (its
+ * dots and IATA labels, the trip's pins and labels, D42) sit under its own [markerRoot] in L0Group, scaled by 1 / the
+ * level's growth so they're built in meters on the level's sphere; only the shown level's root is enabled. Every
+ * orientation change also turns the fade material's band ([fade]'s focus), so the markers fade as the globe turns
+ * without a rebuild. Taps, drags and scales target the hit sphere, an unscaled entity under
  * GlobeRoot with the level's sphere collider and InteractableComponent. Bitmaps, mesh models, meshes and the texture
  * are made on Dispatchers.Default; entities and components are made on the main thread, and `probe_mesh_thread`
  * reports the split (TECH-07).
@@ -62,10 +67,13 @@ class GlobeBuildStats(val triangles: Int, val textures: Int)
 class GlobeAssembler(
     override val geometry: GlobeGeometry,
     private val basemap: BasemapSource,
+    private val fade: FadeMaterial? = null,
 ) : GlobeHandle {
+    private val zoom = ZoomGeometry(geometry)
     private var rootEntity: Entity? = null
     private var l0Entity: Entity? = null
-    private var l0MarkersEntity: Entity? = null
+    private val markerRoots = arrayOfNulls<Entity>(LevelSpecs.ALL.size)
+    private val focusDir = DoubleArray(AXES)
     private var hitEntity: Entity? = null
     private var hitShape: ShapeResource? = null
     private val resources = mutableListOf<Resource>()
@@ -74,8 +82,11 @@ class GlobeAssembler(
     override val root: Entity get() = checkNotNull(rootEntity) { "globe not built" }
     override val l0Group: Entity get() = checkNotNull(l0Entity) { "globe not built" }
 
-    /** L0's dots, pins and labels, in the globe frame under L0Group (zoom-3d). */
-    val l0Markers: Entity get() = checkNotNull(l0MarkersEntity) { "globe not built" }
+    /** L0's markers, in the globe frame under L0Group (zoom-3d). */
+    val l0Markers: Entity get() = markerRoot(0)
+
+    /** [level]'s marker root under L0Group (D42): scaled by 1 / the level's growth, enabled only while the level shows. */
+    fun markerRoot(level: Int): Entity = checkNotNull(markerRoots[level]) { "globe not built" }
 
     override var shownFocus: LatLon = LatLon(0.0, 0.0)
         private set
@@ -104,14 +115,23 @@ class GlobeAssembler(
             l0.addChild(Entity().apply { components.set(ModelComponent(created.meshes.getValue(hemisphere), material)) })
             triangles += prepared.models.getValue(hemisphere).triangleIndices.size / 3
         }
-        val markers = Entity().also { l0.addChild(it) }
+        for (level in LevelSpecs.ALL.indices) {
+            val shrink = (1.0 / zoom.pose(level).scale).toFloat()
+            markerRoots[level] =
+                Entity().apply {
+                    if (level > 0) {
+                        transform.setScaleVector(Vector3(shrink, shrink, shrink))
+                        enabled = false
+                    }
+                }.also { l0.addChild(it) }
+        }
         val globeRoot = Entity().apply { transform.setPosition(Vector3(0f, geometry.contentCenterYM.toFloat(), 0f)) }
         globeRoot.addChild(l0)
         content.addEntity(globeRoot)
         rootEntity = globeRoot
         l0Entity = l0
-        l0MarkersEntity = markers
         shownFocus = focus
+        setFadeFocus(focus)
         setHitSphere(geometry.r0M)
         val mainMs = (SystemClock.elapsedRealtimeNanos() - mainStartNs) / NANOS_PER_MS
         GhLog.evt(
@@ -147,6 +167,7 @@ class GlobeAssembler(
     fun applyFocus(focus: LatLon) {
         shownFocus = focus
         l0Entity?.transform?.setQuaternion(rotationFor(focus))
+        setFadeFocus(focus)
     }
 
     /**
@@ -155,6 +176,16 @@ class GlobeAssembler(
      */
     fun applyOrientation(q: DoubleArray) {
         l0Entity?.transform?.setQuaternion(SdkQuat(q[0].toFloat(), q[1].toFloat(), q[2].toFloat(), q[3].toFloat()))
+        val shown = fade ?: return
+        MarkerFade.focusDirInto(q, focusDir)
+        shown.setFocus(focusDir[0].toFloat(), focusDir[1].toFloat(), focusDir[2].toFloat())
+    }
+
+    /** The fade's band centered on [focus] (D42): its unit vector in the globe frame. */
+    private fun setFadeFocus(focus: LatLon) {
+        val shown = fade ?: return
+        val f = GlobeMath.unit(focus)
+        shown.setFocus(f.x.toFloat(), f.y.toFloat(), f.z.toFloat())
     }
 
     /** Grows L0Group to [pose] (zoom-3d), in place (ecs/Transforms.kt). One SDK vector per call (D4). Main thread. */
@@ -199,7 +230,7 @@ class GlobeAssembler(
         rootEntity?.destroy()
         rootEntity = null
         l0Entity = null
-        l0MarkersEntity = null
+        markerRoots.fill(null)
         hitEntity = null
         hitShape?.let { runCatching { it.close() } }
         hitShape = null
@@ -244,6 +275,7 @@ class GlobeAssembler(
 
     private companion object {
         const val NANOS_PER_MS = 1_000_000.0
+        const val AXES = 3
 
         fun rotationFor(focus: LatLon): SdkQuat {
             val q = GlobeMath.orientation(focus)

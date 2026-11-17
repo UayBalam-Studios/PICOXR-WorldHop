@@ -18,12 +18,12 @@ data class RouteMarker(val text: String, val midpoint: LatLon, val apexM: Double
 data class RingMarker(val iata: String, val text: String)
 
 /**
- * One level's markers in [frame] (FR-13 to FR-15): the dots, the From/To pins, the landmark preview's ring (D43) and
- * the labels, kept in step with From, To, the ring and the Settings label size. L0Group has one for the volume's life;
- * each CapGroup has its own. Updates run one at a time, so the last one asked for is the one shown. Main thread.
+ * One level's trip markers in [frame] (FR-14, FR-15): the From/To pins, the landmark preview's ring (D43) and their
+ * labels, kept in step with From, To, the ring and the Settings label size. Since D42 each level's marker root under
+ * L0Group has one for the volume's life, in the globe frame; the airport dots and IATA labels are the level's
+ * MarkerLayer. Updates run one at a time, so the last one asked for is the one shown. Main thread.
  */
 class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame: MarkerFrame, private val index: AirportIndex) {
-    private val dots = DotsAssembler(geometry)
     private val pins = PinAssembler(geometry)
     private val rings = RingAssembler(geometry)
     private val labels = LabelAssembler(context, geometry)
@@ -33,14 +33,12 @@ class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame:
     private var shownRing: RingMarker? = null
     private val updates = Mutex()
 
-    val dotCount: Int get() = dots.dots
     val labelCount: Int get() = labels.count
-    val triangles: Int get() = dots.triangles + labels.triangles + rings.triangles
+    val triangles: Int get() = labels.triangles + rings.triangles
 
     /**
-     * Rebuilds the dots without [from] and [to] and moves the pins when the airports change, moves the [ring] when it
-     * changes, and redraws the labels when the airports, [labelScale] (UI-13), the L0 [route] label or the ring
-     * change; returns the dots', ring's and labels' triangles.
+     * Moves the pins when the airports change, moves the [ring] when it changes, and redraws the labels when the
+     * airports, [labelScale] (UI-13), the L0 [route] label or the ring change; returns the ring's and labels' triangles.
      */
     suspend fun show(from: String?, to: String?, labelScale: LabelScale, route: RouteMarker? = null, ring: RingMarker? = null): Int =
         updates.withLock {
@@ -49,7 +47,6 @@ class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame:
             val fromAirport = from?.let(index::get)
             val toAirport = to?.let(index::get)
             if (airports != shownAirports) {
-                dots.show(frame, index, setOfNotNull(from, to))
                 pins.show(frame, fromAirport, toAirport)
                 shownAirports = airports
             }
@@ -65,7 +62,6 @@ class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame:
         labels.dispose()
         rings.dispose()
         pins.dispose()
-        dots.dispose()
         shownAirports = null
         shownScale = null
         shownRoute = null

@@ -49,6 +49,7 @@ import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
+import com.uaybalam.globehop.ecs.FadeMaterial
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -178,6 +179,9 @@ class AppContainer(val app: Application) {
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
 
+    /** The airport markers' fade (D42): MarkerFade from the prebuilt editor bundle, loaded once at startup. */
+    val fade = FadeMaterial()
+
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
     val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
 
@@ -201,6 +205,7 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        mainScope.launch { fade.load() }
         fares.start()
         landmarkDirector.start()
         shelf.start()

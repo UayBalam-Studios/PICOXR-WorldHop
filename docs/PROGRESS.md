@@ -2909,3 +2909,142 @@ They approved the plan. Another session had written its marker-fade plan (D42) i
 - [ ] **The ring:** whether it reads well at Globe and Close-up, and whether the halo hides too many neighbors.
 - [ ] **Memory while browsing:** open a dozen landmarks in a row and see that the headset stays smooth.
 - [ ] **After the merge:** upload the updated Cowork skill (`globehop-add-landmark`) again; the copy in the Claude app is the old one.
+
+## Airport markers that are always there, faded by view (2026-11-17)
+
+The human's request (2026-11-17), with a Region capture marked "Opacity 1", ".5" and "Opacity 0" from the globe's middle out: "I don't like that delay when you rotate the Globe and all of the airport points need to load. Plan out how we could potentially render all of the airports and only show the ones that get into a focused view. Those materials might need a custom shader so we can fade them in." Asked, they chose:
+- dots and labels both;
+- a pinch can pick any airport at least half visible;
+- a gentle edge fade at the Globe level too;
+- the material as a prebuilt Spatial Editor bundle, not an editor-asset Gradle module.
+
+They approved the plan. D43 landed on the branch in the meantime, so they asked for the latest commit to be read first, and this round folds D43's ring and chip in.
+
+#### D42. Every airport drawn at every level, faded by its angle from the focus (2026-11-17)
+- **The cause** (`docs/evidence/marker-fade/00_baseline_*`):
+  - At Region, Area and Close-up, the dots and IATA labels belonged to the detail patch, limited to θ_k around the focus.
+  - Every drag ended in a patch rebuild (`globe_detail_ready … ms=234` at 60 FPS, seconds at 2 FPS).
+  - The baseline turned the globe 48° at Region: North America showed no dots until the turn stopped.
+- **The material.** MarkerFade is a Shader Graph, the only custom shader PICO SDK 6.1.9 loads, and only from a Spatial Editor bundle.
+  - **Its opacity** is atlas alpha × smoothstep(cos θ_out, cos θ_in, dot(normalize(object-space normal), focus_dir)).
+  - **The meshes** carry each airport's direction as every vertex's normal, so a label fades as one with its dot.
+  - **Turning the globe** sets one parameter (`GlobeAssembler.applyFocus`/`applyOrientation`) and rebuilds nothing.
+  - **Shipping:** `app/src/main/assets/globe_markers.bundle` (46 KB), built from `tools/globe_materials/` (its README has the graph and how to pack it again). No Gradle plugin, no new dependency.
+- **The layers.** Each level has a marker root under L0Group, scaled by 1 / the level's growth, so its markers are built in meters on R_k in the globe frame. The root holds:
+  - **the level's `MarkerLayer`:** every airport of its tiers as a sprite quad, then the IATA labels over the whole sphere, in one mesh;
+  - **its `LevelMarkers`:** the pins, the ring and the trip labels.
+
+  Only the shown level's root is enabled.
+  - **When they build:** the Globe level's before `globe_ready`, the others in the background right after. A level's layer rebuilds only when From, To, the ring or the label size changes; the shown level does at once, the others when they next show.
+  - **`CapGroup`** is imagery only, and still refreshes after a drag.
+- **The band** is the same for every level and set on screen: full opacity out to 90% of the visible disc's radius seen from VIEW_DISTANCE_M (1.75 m), gone at the rim (GlobeConfig's `FADE_INNER_DISC`/`FADE_OUTER_DISC`). `MarkerFade.angleForDisc` turns it into each level's angles. The first build set an angle band per level; the human's reports changed that (below).
+
+  | Level | Full to | Gone at the rim | Pickable to (α ≥ 0.5) |
+  | --- | --- | --- | --- |
+  | Globe | 48.2° | 71.1° | 60.3° |
+  | Region | 45.5° | 67.5° | 57.2° |
+  | Area | 42.1° | 63.1° | 53.3° |
+  | Close-up | 38.2° | 57.8° | 48.7° |
+
+  DBG `fade_band "<level> <inner> <outer>"` tunes a level by eye, as disc fractions.
+- **The labels.**
+  - **Placement** (`LabelPlanner.planGlobe`): each level's IATA labels are laid out once over the whole sphere, as the caps placed them. By tier, then fewest same-tier neighbors, then code, a label is kept when it's clear of the kept labels, the trip labels, the pin heads and D43's white ring. There's no label box and no 40-label cap: the fade decides what shows.
+  - **Drawing:** each label is its letters' quads (`GlyphLabelBuilder`) from `MarkerAtlas`'s letter cells. The cells carry the 55% plate's ends and repeat their edges into a gutter, so the letters join into today's label; kerning is dropped.
+  - **Counts at the default size:** Region keeps 278, Area 510 and Close-up 660.
+- **Departures from the PRD** (the PRD file stays unchanged):
+  - FR-10: picking is where α ≥ 0.5, not "facing at L0, on the patch at a cap";
+  - FR-13: every airport of the level's tiers, always, faded, as sprite quads (D-16's hexagons are gone; one mesh per level, not per tier);
+  - FR-14: whole-globe IATA labels, no 40-label cap;
+  - D-17: IATA labels come from the marker atlas's letter cells, and the 1024² label atlas is now four 1024 × 256 trip-label atlases;
+  - PERF-07: the levels draw 18,688 / 11,164 / 14,334 / 15,234 triangles (`globe_level_ready tris`), under 40,000 without the plane, in one draw call per layer instead of one per tier plus the labels.
+
+#### Findings on the emulator
+- **The probe** (DBG `probe_fade`, `docs/evidence/marker-fade/1x_probe_*`) answered all six questions:
+  1. the bundle loads (`params=focus_dir,cos_outer,cos_inner,atlas`);
+  2. it draws on a code-built mesh with the same FLIP_V and colors as UnlitMaterial;
+  3. per-frame `setParameter` moves the band while `frame_probe` turns the globe;
+  4. object-space normals follow L0Group;
+  5. `OpacityControllerComponent` multiplies its opacity (0.3 dims it);
+  6. depth write off with depth test on lets the opaque globe hide the back side, and labels draw over dots.
+- **Two fixes came out of the probe:**
+  - **The material is made global.** The SDK closes a material a ModelComponent stops using, as it does meshes: swapping it out and back crashed ("You can't set material for ModelComponent with a closed ShaderGraphMaterial").
+  - **The load retries.** Right after launch, `AssetBundle.load` on IO hit `UnsatisfiedLinkError` (the native loader wasn't registered yet); a retry 500 ms later on IO works (836–1,076 ms in all, nothing on Main).
+- **The managed editor workflow can't finish on Spatial Editor 6.1.7:**
+  - its headless material capture uses `camera_mode=set_transform`, refused for offscreen captures, and "open the editor window" left the session headless;
+  - its final check needs orthographic captures, which 6.1.7 doesn't have.
+
+  At the human's choice, the material was applied with the editor's MCP tools (validate, preview in the GUI, commit) and packed with `pico-cli editor pack`, so its provenance says `UNMANAGED_EDITOR_PACKAGE`. Also: `get_viewport_screenshot`'s `look_at` uses the screenshot height (720) as the camera height unless `camera_height` is given.
+- **The run** (`20_markers_*`, `2x`–`31` captures):
+  - **Turning:** `frame_probe` at Region brought Europe's dots and labels in as they turned into view.
+  - **No marker rebuilds** on drags, turns or level changes (no `marker_layer_ready` after the prebuild); `globe_detail_ready` still refreshed the imagery.
+  - **Label size:** a change rebuilt only the shown level (`reason=trip`, 984–995 ms at 2–3 FPS).
+  - **Picking at Region:** YUL at 35.6° from the focus opened the pick list (22 candidates), YQB at 37.3° too, and YHZ at 42.8° was unpickable (`result=invisible`).
+  - **`fade off`** shows the whole facing half, cluttered: the reason for the fade.
+- **Timing:**
+  - The run's startup ran at 2–3 FPS (the Mac's screen was locked): `globe_ready ms=6997`, of which the sphere's own resources took 2.8 s. The atlas now draws while the sphere builds, and the final build's crash check, also at 2 FPS, had `globe_ready ms=5968`.
+  - Startup at 60 FPS wasn't measured this round; the probe's 60 FPS run had `globe_ready ms=740` before the layers.
+  - The layers built in 1.0–2.0 s each at 2–3 FPS. The emulator held 62–69 FPS whenever it wasn't throttled.
+- **Memory:** TOTAL PSS was 240,616 KB at the end of the run (Globe level, the shelf open), against D43's 269,470 KB with the shelf open. Each cap no longer draws a 1024² label atlas.
+
+#### Done
+- **`:core`:**
+  - `globe/MarkerFade`;
+  - `VisibleSet.pickable` by α ≥ 0.5 (`drawnOnCap`, `shownOnCap` and `onCap` are gone);
+  - GlobeConfig's `FADE_INNER_DISC`/`FADE_OUTER_DISC`, one band for every level;
+  - `DotMeshBuilder.layer` (sprite quads; `l0` and `cap` are gone);
+  - LabelPlanner's `planTrip`, `planGlobe` and `globeRequests` (`planCap`, `iataRequests` and the label box are gone);
+  - `GlyphLabelBuilder` (GlyphCell, GlyphCells, GlyphPosition) and `MeshData.concat`;
+  - `RingMeshBuilder.stand` in the globe frame;
+  - GlobeConfig's `DOT_SPRITE_FILL` (`CAP_VISIBLE_MARGIN_DEG` is gone) and LabelConfig's `MAX_GLOBE_LABELS` and `TRIP_ATLAS_HEIGHT_PX` (`MAX_LABELS`, `LABEL_BOX_MARGIN_M` and `POLE_BASIS_LAT_DEG` are gone).
+- **`:app`:**
+  - `ecs/FadeMaterial`, `ecs/MarkerAtlas` and `ecs/MarkerLayer` (LayerInputs);
+  - GlobeAssembler's marker roots and fade focus;
+  - LevelDirector's `LevelLayers`, and LevelFade over lists;
+  - CapGroup as imagery only, and LevelMarkers without dots (`DotsAssembler` is gone);
+  - LabelAssembler for trip labels, and pins and the ring in the globe frame;
+  - GlobeViewModel's layers, prebuild, DBG `fade` and `fade_band`;
+  - `noCompress` "bundle".
+- **Debug:** `debug/probes/FadeProbe` (DBG `probe_fade`).
+- **The material:** `tools/globe_materials/` (MarkerFade.usda, the editor project, the sidecars, the README) and `app/src/main/assets/globe_markers.bundle`.
+- **Tests:**
+  - new: MarkerFadeTest and GlyphLabelBuilderTest;
+  - rewritten: DotMeshBuilderTest, the cap parts of LabelPlannerTest and BoundsTest, VisibleSetTest's picking, and RingMeshBuilderTest's stand.
+
+#### The band on screen (the human's reports, 2026-11-17)
+- **The first report:** "The fade out is not working consistently across different Zoom levels. Currently, the medium Zoom behaves the best, out of the three."
+- **The cause:** each band was an angle on its level's sphere. The spheres grow (0.57, 0.67, 0.79 and 0.93 m) while the viewer stays 1.75 m from their center, so the same angle lands at a different spot on screen (`MarkerFadeTest.theOldAngleBandsDriftedOnScreen`):
+  - the Globe level's 55° → 75° started at 95% of the visible disc's radius;
+  - Region's 30° → 45° spanned 69% → 90%;
+  - Area's 20° → 30° spanned 53% → 73.3%;
+  - Close-up's 14° → 21° spanned 42% → 60%.
+- **A wrong turn:** I took "the medium zoom" for Area, the middle of Region, Area and Close-up, and gave every zoom level Area's 53% → 73.3%.
+  - The human answered "the middle zoom now has a smaller visible range".
+  - The emulator log showed they had visited only Globe, Region and Area. So their middle zoom was Region, the band from their sketch.
+- **The red line:** the human then drew the band on a Region and a Close-up capture: "The [fade] should start along that red line and be equivalent on all zoom sizes". The circles sat at about 87% and 92% of the visible disc.
+- **The fix:** one band for every level, as fractions of the visible disc: full to 90%, gone at the rim.
+  - `MarkerFade.angleForDisc` turns it into each level's angles (the table above), with `discAt` as its inverse.
+  - LevelSpec's per-level fade fields and the Globe level's own band are gone.
+  - DBG `fade_band` takes fractions and logs the angles.
+- **Picking follows:** α ≥ 0.5 falls at about 98% of the disc at every level. That's 60.3° from the focus at Globe (was 65.4°), 57.2° at Region (was 38.1°), 53.3° at Area (was 25.5°) and 48.7° at Close-up (was 17.8°).
+- **On the emulator** (all at the focus 33.244, −117.683; the Mac's screen was locked, 2–3 FPS):
+  - `54_before_after.png` puts the first build's bands above the red line's. The first build's are `40`–`43_*_first_band`: the Globe level at 95% → the rim, the others set with DBG `fade_band` and their fractions. The red line's are `50`–`53_*_red_line`.
+  - Before, the markers covered a different share of each globe: almost all of the Globe level's, a small patch at Close-up. After, every level shows them out to 90% of its disc and fades them only at the rim.
+  - `50_red_line_events.txt` has the run's events: no crash, and the bundle's first IO load retried as before (`attempts=2`).
+- **Checks:** `:core:test testDebugUnitTest :app:assembleDebug :app:compileReleaseKotlin :app:lintDebug` pass, with 488 `:core` tests and 39 app tests; lint has 0 errors and the same 43 warnings.
+- **The human's emulator data** was backed up before each install and restored byte for byte after each run (18 files, nothing added).
+
+### Evidence (`docs/evidence/marker-fade/`)
+- `00_baseline_*`: today's Region before the change (the recording, start, turned, refreshed, events, FPS).
+- **The probe:** `00_probe_*` and `02_probe_turning_*` (the first run: today's dots beside the probe's, and the swap that closed the material; its other captures are superseded) and `10_probe_*` and `1x_probe_*` (the second run: the 55/75 and 30/45 bands, turning, opacity 0.3, unlit and back). The recordings are re-encoded at 1080 px. `14_probe_band_all.png` shows nothing: `band 180 179` puts smoothstep's edges backwards (DBG `fade_band` now refuses that).
+- **The run:** `20_globe_level`, `21_region`, `22_region_picked`, `23_region_turning_*` (and the `.mp4`), `24_region_after_turn`, `25_region_dragged`, `26_area`, `27_closeup`, `28_closeup_turning`, `29_closeup_fade_off`, `30_closeup_band_8_12`, `31_back_to_globe`, with `20_markers_events.txt`, `_errors`, `_crash` (none), `_fps` and `_meminfo`.
+- **The last build's crash check:** `30_smoke_*` and `32_region_final.png`.
+- **Checks:** `testDebugUnitTest :core:test :app:assembleDebug :app:compileReleaseKotlin :app:lintDebug` pass: 486 `:core` tests (11 new) and 39 app tests; lint has 0 errors and the same 43 warnings as before. No Compose change, so the design verifier wasn't needed.
+- **The human's emulator data** was backed up and restored byte for byte. Their trip had changed during the session (at 10:47, TIJ → LAX), so the restore used the 11:45 backup. Nothing networked ran: no SerpApi, Claude or PromptLayer request.
+
+### Human checklist
+- [ ] **The band on the headset** at each level: markers stay full out to your red line, 90% of the visible disc, and fade out at the rim, the same at every level. Tune a level with DBG `fade_band "<level> <inner> <outer>"` (disc fractions) if needed.
+- [ ] **Labels** read well near the band's edges, and the letter quads show no seams at a distance.
+- [ ] **Pinching a half-faded airport** near the globe's edge (about 98% of the way out) picks it.
+- [ ] **Startup and frame rate:** `globe_ready` (PERF-02) and FPS while turning at Close-up (PERF-05), since the emulator was throttled this round.
+- [ ] **At the caps, markers outside the sharp patch** float about 8 mm over the base sphere (BASE_SINK_M + lift); say if that shows as parallax.
+- [ ] **Keep or drop the probe:** `probe_fade` and its code can go once the headset confirms the fade.

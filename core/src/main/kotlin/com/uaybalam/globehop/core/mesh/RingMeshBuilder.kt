@@ -3,7 +3,6 @@ package com.uaybalam.globehop.core.mesh
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
-import com.uaybalam.globehop.core.globe.VisibleSet
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Quat
@@ -76,16 +75,12 @@ object RingMeshBuilder {
     }
 
     /**
-     * Where the ring stands for the airport at [at]: at L0 on the globe's sphere in the globe frame (L0Group turns it,
-     * and the sphere hides it on the back); at a cap on the cap's sphere in view coordinates around [focus], and nowhere
-     * (null) when the cap doesn't draw the airport (VisibleSet), as for the pins.
+     * Where the ring stands for the airport at [at] on [level]'s sphere R_k, in the globe frame (D42): the level's
+     * marker root under L0Group turns it with the globe, and the sphere hides it on the back, as for the pins.
      */
-    fun stand(level: Int, focus: LatLon, at: LatLon, geometry: GlobeGeometry): RingStand? {
+    fun stand(level: Int, at: LatLon, geometry: GlobeGeometry): RingStand {
         val n = GlobeMath.unit(at)
-        if (level == 0) return RingStand(n * geometry.r0M, n)
-        val u = GlobeMath.toView(focus, n)
-        if (!VisibleSet.drawnOnCap(level, u)) return null
-        return RingStand(u * LevelSpecs[level].surfaceRadiusM(geometry), u)
+        return RingStand(n * LevelSpecs[level].surfaceRadiusM(geometry), n)
     }
 
     /** [mesh] as an entity standing at [stand] shows it: turned +y onto the normal, then moved to the base (BoundsTest). */

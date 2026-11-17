@@ -66,8 +66,19 @@ object GlobeConfig {
     const val PICK_RADIUS_M = 0.020
     const val LIST_MAX = 5
 
-    /** At caps, dots and labels show for airports within θ_k − this of the focus (FR-13), clear of its edge. */
-    const val CAP_VISIBLE_MARGIN_DEG = 0.3
+    /**
+     * The markers' fade at every level (D42), as fractions of the visible disc's radius seen from VIEW_DISTANCE_M: full
+     * opacity out to [FADE_INNER_DISC], none at [FADE_OUTER_DISC], the rim. The human drew it on 2026-11-17 as a red
+     * line about 90% of the way out, "equivalent on all zoom sizes"; `MarkerFade` turns it into each level's angles.
+     */
+    const val FADE_INNER_DISC = 0.90
+    const val FADE_OUTER_DISC = 1.0
+
+    /**
+     * The tier dot sprites' disc fills this much of its atlas cell (D42), the rest an antialiased margin: a dot's quad is
+     * the level's dot radius / this, so the disc keeps FR-13's radius.
+     */
+    const val DOT_SPRITE_FILL = 0.875
 
     /**
      * True: an `OpacityControllerComponent`'s `opacity` can change in place, so level crossfades animate without

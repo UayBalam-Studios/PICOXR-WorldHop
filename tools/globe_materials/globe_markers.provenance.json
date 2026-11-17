@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "spatialcraft.editor-pack-provenance/v1",
+  "managed": false,
+  "generatedAt": "2026-11-17T19:36:12.375Z",
+  "bundle": {
+    "path": "/Users/sergionunez/myCodeStash/PicoXrProjects/PICOXR-WorldHop/app/src/main/assets/globe_markers.bundle",
+    "digest": {
+      "algorithm": "sha256",
+      "value": "38f985f9519e72aacbc91081400b7c28f583bbf7a775d828474dd2dfc208bb1b"
+    },
+    "scenesPath": "tools/globe_materials/globe_markers.scenes.json",
+    "scenesDigest": {
+      "algorithm": "sha256",
+      "value": "1fd81a92786891103ba12298c81a2b26a87e234f7c992a7c5f0fb95d52759cc5"
+    },
+    "entryScene": "Sources/Scenes/GlobeMaterials.usda",
+    "sceneCount": 2
+  },
+  "packageGate": {
+    "status": "pass",
+    "sceneManifestWritten": true,
+    "acceptedSceneMatched": true
+  },
+  "warnings": [
+    {
+      "code": "UNMANAGED_EDITOR_PACKAGE",
+      "message": "This bundle was packaged outside a managed Spatial Editor Workflow Run and has no accepted revision or gate proof."
+    }
+  ]
+}

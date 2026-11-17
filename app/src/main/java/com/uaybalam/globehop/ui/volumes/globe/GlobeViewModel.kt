@@ -14,6 +14,7 @@ import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.GlobeEffect
 import com.uaybalam.globehop.core.globe.GlobeEvents
 import com.uaybalam.globehop.core.globe.GlobeViewState
+import com.uaybalam.globehop.core.globe.MarkerFade
 import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.globe.Route
 import com.uaybalam.globehop.core.globe.ZoomGeometry
@@ -28,8 +29,16 @@ import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.FlightRunner
 import com.uaybalam.globehop.domain.LevelRunner
+import com.pico.spatial.core.ecs.resource.BlendingMode
+import com.pico.spatial.core.ecs.resource.Material
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.ecs.CapGroup
 import com.uaybalam.globehop.ecs.FrameDriver
+import com.uaybalam.globehop.ecs.LayerInputs
+import com.uaybalam.globehop.ecs.MarkerAtlas
+import com.uaybalam.globehop.ecs.MarkerLayer
+import com.uaybalam.globehop.ecs.MeshFactory
 import com.uaybalam.globehop.ecs.GestureSink
 import com.uaybalam.globehop.ecs.GlobeAssembler
 import com.uaybalam.globehop.ecs.GlobeGestures
@@ -46,6 +55,7 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -60,12 +70,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlin.math.cos
 
 /**
  * GlobeVolume's state holder (one per open volume). It builds the globe with L0's markers, runs the session's level
  * transitions and detail refreshes through [LevelDirector] (the globe grows to each level's sphere and carries a
- * CapGroup patch per level and focus, zoom-3d), shows the route at the Globe level through [RouteAssembler] (FR-17),
- * and keeps every level's markers in step with the trip and the Settings label size and units. It's the sink for the
+ * CapGroup patch of imagery per level and focus, zoom-3d), shows the route at the Globe level through [RouteAssembler]
+ * (FR-17), and keeps every level's markers in step with the trip, the ring and the Settings label size and units.
+ * Each level's markers (D42) are its [MarkerLayer] (every airport's dot and the IATA labels over the whole sphere,
+ * faded by the shared MarkerFade material) and its [LevelMarkers] (pins, ring, trip labels), under the level's marker
+ * root: the Globe level's are built before `globe_ready`, the others in the background after it, and a level's are
+ * rebuilt only when the trip, the ring or the label size changes. DBG `fade on|off` swaps in the unfaded fallback, and
+ * `fade_band "<level> <inner> <outer>"` tunes a band live. It's the sink for the
  * globe's gestures (taps pick, drags turn the globe live at every level, two-hand scales zoom) and the session's
  * [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16), the growth, crossfades, the arc's growth and the
  * plane. An idle timer sends Tick while the volume is in the foreground.
@@ -76,7 +92,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val session = app.globeSession
     private val geometry = GlobeGeometry()
-    private val assembler = GlobeAssembler(geometry, app.basemapSource)
+    private val assembler = GlobeAssembler(geometry, app.basemapSource, app.fade)
     private val zoom = ZoomGeometry(geometry)
     private val director =
         LevelDirector(
@@ -85,11 +101,19 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             zoom = zoom,
             clock = ::now,
             buildCap = ::buildCap,
-            l0Counts = ::l0Counts,
+            layers = object : LevelLayers {
+                override fun root(level: Int): Entity = assembler.markerRoot(level)
+
+                override suspend fun prepare(level: Int) = showMarkers(level, REASON_LEVEL)
+
+                override fun counts(level: Int): LevelCounts = markerCounts(level)
+
+                override fun onShown(level: Int) = applyBand(level)
+            },
             onAnimationChanged = ::updateTicker,
             onGrowing = { routeChanged.tryEmit(Unit) },
             onVolume = ::setVolume,
-            onCapShown = ::onCapShown,
+            onCapShown = {},
             onDone = { level, focus -> session.dispatch(GlobeAction.TransitionDone(level, focus)) },
         )
     private val levelRunner =
@@ -103,8 +127,18 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     val view: StateFlow<GlobeViewState> = session.view
 
     private var index: AirportIndex? = null
-    private var l0Markers: LevelMarkers? = null
     private var hemisphereTriangles = 0
+
+    /** D42: each level's dots and IATA labels, and its pins, ring and trip labels; the atlas and materials they share. */
+    private val layers = arrayOfNulls<MarkerLayer>(LevelSpecs.ALL.size)
+    private val tripMarkers = arrayOfNulls<LevelMarkers>(LevelSpecs.ALL.size)
+    private var atlas: MarkerAtlas? = null
+    private var fallback: UnlitMaterial? = null
+    private var fadeOn = true
+    private val bandOverrides = HashMap<Int, Pair<Double, Double>>()
+
+    /** What every level's markers follow; null until the airports load. */
+    private var markerInputs: MarkerInputs? = null
     private val routes = RouteAssembler(geometry)
 
     /** Asks for the route to follow the session and the globe's scale; [syncRoute] runs one request at a time. */
@@ -131,16 +165,20 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         scope.launch {
             val airports = app.airports.state.first { it !is AirportsState.Loading }
             val start = session.view.value
+            // The marker atlas draws off the main thread while the sphere builds (D42).
+            val drawing = (airports as? AirportsState.Ready)?.let { ready -> async(Dispatchers.Default) { drawAtlas(ready.index) } }
             val stats = assembler.build(content, start.focus)
             hemisphereTriangles = stats.triangles
             var triangles = stats.triangles
-            if (airports is AirportsState.Ready) {
+            if (airports is AirportsState.Ready && drawing != null) {
                 index = airports.index
-                val markers = LevelMarkers(app.app, geometry, MarkerFrame(assembler.l0Markers, 0, start.focus), airports.index)
-                l0Markers = markers
+                prepareMarkers(airports.index, drawing.await())
                 val trip = app.tripRepository.state.value
                 val route = session.view.value.route?.let { routeMarker(it, units(), app.fares.state.value) }
-                triangles += markers.show(trip.from, trip.to, app.settings.state.value.labelScale, route, currentRing())
+                markerInputs = MarkerInputs(trip.from to trip.to, app.settings.state.value.labelScale, route, currentRing())
+                applyBand(0)
+                showMarkers(0, REASON_FIRST)
+                triangles = markerCounts(0).triangles
             }
             GhLog.evt(
                 "globe_ready",
@@ -164,6 +202,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             }
             launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
             launch { idleTimer() }
+            launch { prebuildMarkers() }
             launch { routeChanged.collect { syncRoute() } }
             launch {
                 session.view.map { Triple(it.route, it.routeShown, it.reduceMotion) }.distinctUntilChanged().collect {
@@ -177,9 +216,11 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 val currentRoute = session.view.map { it.route }.distinctUntilChanged()
                 val routeLabel =
                     combine(currentRoute, units, app.fares.state) { route, unit, fares -> route?.let { routeMarker(it, unit, fares) } }
-                combine(airportPair, scale, routeLabel, ringMarkers(airportPair), ::MarkerInputs).collect { (pair, labelScale, route, ring) ->
-                    l0Markers?.show(pair.first, pair.second, labelScale, route, ring)
-                    director.cap?.markers?.show(pair.first, pair.second, labelScale, ring = ring)
+                combine(airportPair, scale, routeLabel, ringMarkers(airportPair), ::MarkerInputs).collect { inputs ->
+                    if (inputs == markerInputs) return@collect
+                    markerInputs = inputs
+                    // The shown level follows at once; the others catch up when they show (LevelLayers.prepare).
+                    showMarkers(session.view.value.level, REASON_TRIP)
                 }
             }
             launch { session.frameProbe.collect(::setFrameProbe) }
@@ -231,7 +272,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         director.dispose()
         if (assembler.isBuilt) app.debugHooks.onGlobeDisposed()
         routes.dispose()
-        l0Markers?.dispose()
+        layers.forEach { it?.dispose() }
+        tripMarkers.forEach { it?.dispose() }
+        fallback?.let { runCatching { it.close() } }
+        atlas?.dispose()
         assembler.dispose()
     }
 
@@ -303,29 +347,55 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         if (flight != null) session.dispatch(GlobeAction.Settle(stop()))
     }
 
-    /** A cap at [level] around [focus] with the trip's markers, for LevelDirector. */
-    private suspend fun buildCap(level: Int, focus: LatLon): CapGroup {
-        val trip = app.tripRepository.state.value
-        return CapGroup.build(
-            context = app.app,
-            geometry = geometry,
-            basemap = app.basemapSource,
-            index = index ?: AirportIndex(emptyList()),
-            level = level,
-            focus = focus,
-            from = trip.from,
-            to = trip.to,
-            labelScale = app.settings.state.value.labelScale,
-            ring = currentRing(),
-        )
+    /** A cap's imagery at [level] around [focus], for LevelDirector (D42: its markers are the level's own). */
+    private suspend fun buildCap(level: Int, focus: LatLon): CapGroup = CapGroup.build(geometry, app.basemapSource, level, focus)
+
+    /**
+     * The markers' shared pieces (D42): the atlas (off the main thread) and its global texture, MarkerFade (waiting for
+     * the startup load, about a second on the emulator) with the atlas set, the unfaded fallback, and each level's
+     * layer and trip markers under its root.
+     */
+    private suspend fun prepareMarkers(index: AirportIndex, built: MarkerAtlas) {
+        val texture = MeshFactory.offMain { built.createTexture() }
+        atlas = built
+        if (app.fade.load() != null) app.fade.setAtlas(texture)
+        fallback = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColorTexture(texture)
+            toGlobal()
+        }
+        for (level in LevelSpecs.ALL.indices) {
+            layers[level] = MarkerLayer(app.app, level, geometry)
+            tripMarkers[level] = LevelMarkers(app.app, geometry, MarkerFrame(assembler.markerRoot(level), level), index)
+        }
     }
 
-    /** A cap built while From, To, the ring or the label size changed catches up once it's shown. */
-    private fun onCapShown(cap: CapGroup) {
-        scope.launch {
-            val trip = app.tripRepository.state.value
-            cap.markers.show(trip.from, trip.to, app.settings.state.value.labelScale, ring = currentRing())
-        }
+    /** The marker atlas for every character of [index]'s IATA codes. Off the main thread. */
+    private fun drawAtlas(index: AirportIndex): MarkerAtlas = MarkerAtlas.build(app.app, index.airports.flatMapTo(HashSet()) { it.iata.toList() })
+
+    /** Brings [level]'s markers up to [markerInputs]; each part rebuilds only when its inputs changed. */
+    private suspend fun showMarkers(level: Int, reason: String) {
+        val inputs = markerInputs ?: return
+        val shownIndex = index ?: return
+        val shownAtlas = atlas ?: return
+        val (from, to) = inputs.airports
+        tripMarkers[level]?.show(from, to, inputs.labelScale, inputs.route.takeIf { level == 0 }, inputs.ring)
+        layers[level]?.show(assembler.markerRoot(level), shownIndex, shownAtlas, markerMaterial(), LayerInputs(from, to, inputs.ring, inputs.labelScale), reason)
+    }
+
+    /** After `globe_ready`, the other levels' markers build in the background, so a first zoom never waits for them. */
+    private suspend fun prebuildMarkers() {
+        for (level in 1..LevelSpecs.MAX_LEVEL) showMarkers(level, REASON_PREBUILD)
+    }
+
+    /** MarkerFade, or the unfaded fallback when it failed to load or DBG `fade off` asked for it. */
+    private fun markerMaterial(): Material = app.fade.material?.takeIf { fadeOn } ?: checkNotNull(fallback)
+
+    /** [level]'s fade band: LevelSpec's disc fractions, or DBG `fade_band`'s, as angles on the level's sphere. */
+    private fun applyBand(level: Int) {
+        val override = bandOverrides[level]
+        val inner = override?.let { MarkerFade.angleForDisc(level, it.first) } ?: MarkerFade.innerDeg(level)
+        val outer = override?.let { MarkerFade.angleForDisc(level, it.second) } ?: MarkerFade.outerDeg(level)
+        app.fade.setBand(cos(Math.toRadians(inner)).toFloat(), cos(Math.toRadians(outer)).toFloat())
     }
 
     /** What every level's markers follow: From and To, the Settings label size, L0's route label and the ring. */
@@ -413,9 +483,12 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         GhLog.evt("globe_volume", "m" to sideM)
     }
 
-    private fun l0Counts(): LevelCounts {
-        val markers = l0Markers
-        return LevelCounts(hemisphereTriangles + (markers?.triangles ?: 0), markers?.dotCount ?: 0, markers?.labelCount ?: 0)
+    /** What [level]'s markers show (at the Globe level with the hemispheres), for `globe_level_ready` and `globe_ready`. */
+    private fun markerCounts(level: Int): LevelCounts {
+        val layer = layers[level]
+        val trip = tripMarkers[level]
+        val sphere = if (level == 0) hemisphereTriangles else 0
+        return LevelCounts(sphere + (layer?.triangles ?: 0) + (trip?.triangles ?: 0), layer?.dots ?: 0, (layer?.labels ?: 0) + (trip?.labelCount ?: 0))
     }
 
     /** FR-16's idle check: Tick when the spin may start, IDLE_BEFORE_SPIN_MS after the last interaction or showing. */
@@ -500,7 +573,46 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                     onScale(factor)
                     onScaleEnd(cancelled = false)
                 }
+            "fade" -> setFade(arg)
+            "fade_band" -> setFadeBand(arg)
         }
+    }
+
+    /** DBG `fade on|off` (D42): every built layer swaps to MarkerFade or to the unfaded fallback. */
+    private fun setFade(arg: String?) {
+        val on =
+            when (arg) {
+                "on" -> true
+                "off" -> false
+                else -> return
+            }
+        fadeOn = on
+        val material = markerMaterial()
+        layers.forEach { it?.setMaterial(material) }
+        GhLog.evt("debug_fade", "state" to if (on && app.fade.material != null) "on" else "off")
+    }
+
+    /**
+     * DBG `fade_band "<level> <inner> <outer>"` (D42): a band to tune by eye, as fractions of the visible disc's radius,
+     * 0 ≤ inner < outer ≤ 1 (LevelSpec's are 0.53 and 0.733 at the zoom levels).
+     */
+    private fun setFadeBand(arg: String?) {
+        val parts = arg?.split(Regex("\\s+"))?.mapNotNull { it.toDoubleOrNull() } ?: return
+        if (parts.size != FADE_BAND_ARGS) return
+        val level = parts[0].toInt()
+        val inner = parts[1]
+        val outer = parts[2]
+        if (level !in LevelSpecs.ALL.indices || inner < 0 || outer > 1 || inner >= outer) return
+        bandOverrides[level] = inner to outer
+        if (level == session.view.value.level) applyBand(level)
+        GhLog.evt(
+            "debug_fade_band",
+            "level" to level,
+            "inner" to inner,
+            "outer" to outer,
+            "inner_deg" to MarkerFade.angleForDisc(level, inner),
+            "outer_deg" to MarkerFade.angleForDisc(level, outer),
+        )
     }
 
     /** DBG `tap "lat lon"`: the surface point that shows it, through the real tap path, or `result=invisible`. */
@@ -525,5 +637,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         const val MS_PER_S = 1000.0
         const val QUAT_SIZE = 4
         const val NO_RING = "none"
+        const val REASON_FIRST = "first"
+        const val REASON_PREBUILD = "prebuild"
+        const val REASON_LEVEL = "level"
+        const val REASON_TRIP = "trip"
+        const val FADE_BAND_ARGS = 3
     }
 }

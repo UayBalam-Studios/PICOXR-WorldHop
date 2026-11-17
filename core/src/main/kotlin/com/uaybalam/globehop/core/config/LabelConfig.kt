@@ -22,15 +22,16 @@ object LabelConfig {
     /** IATA labels (Phase 4): the gap from the dot's center to the label's left edge, the lift above the surface. */
     const val LABEL_OFFSET_M = 0.005
     const val LABEL_LIFT_M = 0.002
-    const val MAX_LABELS = 40
 
-    /** A cap's labels stay within |x|, |y| ≤ its detail patch's half width + this (zoom-3d). */
-    const val LABEL_BOX_MARGIN_M = 0.02
+    /**
+     * D42: a level's IATA labels cover the whole sphere and MarkerFade decides which show, so no label box or 40-label
+     * cap; this only bounds the mesh (Close-up keeps 660 of its 4,131 requests at the default label size).
+     */
+    const val MAX_GLOBE_LABELS = 3000
 
-    /** Beyond this latitude a label's axes are the view's +x and +y projected onto the tangent plane (FR-14). */
-    const val POLE_BASIS_LAT_DEG = 85.0
-
+    /** The trip labels' atlas (From, To, the route, the fare, the ring's chip): ATLAS_PX wide, this tall. */
     const val ATLAS_PX = 1024
+    const val TRIP_ATLAS_HEIGHT_PX = 256
     const val TEXT_PX = 40
     const val CELL_HEIGHT_PX = 64
     const val CELL_PAD_PX = 12

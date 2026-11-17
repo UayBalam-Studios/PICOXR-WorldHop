@@ -38,6 +38,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
 | Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
+| Marker fade (D42, 2026-11-17) | The Shader Graph material MarkerFade in the prebuilt `app/src/main/assets/globe_markers.bundle` (46 KB), authored with Spatial Editor 6.1.7's MCP material tools and packed by `pico-cli editor pack` from `tools/globe_materials/`. No Gradle plugin and no new dependency; the app's build doesn't need Spatial Editor |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
@@ -502,8 +503,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **The hints** are statuses: `SearchStatus.ShelfPrompt` (neither airport, the shelf showing: "Pick a landmark on the right, or pinch an airport on the globe", with the landmark icon) and `DestinationSet(to)` (a To and no From, however it was chosen: "%1$s is your destination. Now pick where you're flying from.").
 - **The ring** (`:core`'s `GlobeRing`, `RingMeshBuilder` and `LabelKind.RING`; `ecs/RingAssembler`):
   - a white ring in a translucent gold halo around the preview's airport, flat RING_LIFT_M over its tangent plane, its radii RING_*_DOTS times the level's dot radius;
-  - none on From or To, whose pins mark them; placed like the pins (the globe frame at L0, a cap's sphere where the cap draws the airport);
-  - its chip ("Seattle · SEA", "Los Angeles · 5 airports") sits north of the halo, moved up off the other labels. At caps the IATA labels keep clear of it and of the white ring, and the ring's airport gets no IATA label, so a level's labels can reach 43.
+  - none on From or To, whose pins mark them; placed like the pins (since D42, the globe frame on the level's sphere at every level);
+  - its chip ("Seattle · SEA", "Los Angeles · 5 airports") sits north of the halo, moved up off the other labels. The IATA labels keep clear of it and of the white ring, and the ring's airport gets no IATA label (D42: the whole-globe layout rebuilds when the ring moves).
 - **SDK facts (6.1.9, the knowledge base and `javap`):**
   - `Entity.getVisualBounds(relativeTo, recursive, enabledOnly)` returns a BoundingBox (min, max, size, center). PreviewProp measures a model while its holder is disabled, so no frame shows it at the wrong size.
   - `ToggleIconButton(checked, onCheckedChange, modifier, colors, size, shape, enabled, …)` with `ToggleIconButtonDefaults.toggleIconButtonSize(dp)` and `toggleIconButtonColors(…)`.
@@ -525,6 +526,46 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `shelf_spot` and `preview_spot left|right|above|below|default` (not persisted), read when the window next opens;
   - `dump_state` adds `shelf shelf_region shelf_query shelf_scroll preview preview_landmark preview_airport ring`.
 - **Captures:** the shelf and the preview open right of the globe, out of the camera's view. DBG `volume 0.25` with `shelf_spot above` and `preview_spot above` puts them over the small globe, in view. A relaunch resets all three.
+
+**Marker layers and the fade (D42, 2026-11-17; the human's request: "render all of the airports and only show the ones that get into a focused view", with a Region capture sketching the band).**
+- **The human's choices:** dots and labels both; a pinch picks any airport at least half visible; a gentle rim fade at the Globe level too (since their red line, one band at every level); the material as a prebuilt Spatial Editor bundle (no Gradle plugin).
+- **Why:** at the caps, the dots and IATA labels belonged to the detail patch, limited to θ_k, and every drag ended in a patch rebuild (`cap_build` 0.2–0.9 s on the emulator, seconds at 2 FPS), so what turned into view had no dots until it landed (docs/evidence/marker-fade/00_baseline_*).
+- **The layers.** Each level has a marker root under L0Group (`GlobeAssembler.markerRoot`), scaled by 1 / the level's growth (`ZoomGeometry.pose`), so its markers are built in meters on R_k in the globe frame and turn with the globe; only the shown level's root is enabled.
+  - **`ecs/MarkerLayer`:** every airport of the level's tiers as a sprite quad (`:core`'s `DotMeshBuilder.layer`), then the level's IATA labels over the whole sphere (`LabelPlanner.planGlobe`, `GlyphLabelBuilder`), in one mesh with MarkerFade. Labels come after the dots, so they draw on top: one transparent mesh draws in index order.
+  - **`LevelMarkers`:** the trip's pins, ring and labels (`LabelPlanner.planTrip`), per level, in the same root.
+  - **Building:** the Globe level's at `globe_ready`, the others in the background right after (`reason=prebuild`); a level's rebuild only when From, To, the ring or the label size changes (`reason=trip`, the shown level at once, the others when they next show). Drags, fly-tos and the spin rebuild nothing.
+  - **`CapGroup`** is imagery only, and `RefreshDetail` still rebuilds it after a drag, now without markers.
+- **The fade.** MarkerFade's opacity is atlas alpha × smoothstep(cos θ_out, cos θ_in, dot(normalize(object-space normal), focus_dir)).
+  - The meshes carry each airport's direction as every vertex's normal, so a label fades as one with its dot.
+  - `GlobeAssembler.applyFocus`/`applyOrientation` set `focus_dir` (`MarkerFade.focusDirInto`, no allocation but the SDK Vector3).
+  - **One band for every level, set on screen** (the human's red line, 2026-11-17: "equivalent on all zoom sizes"):
+    - GlobeConfig's `FADE_INNER_DISC`/`FADE_OUTER_DISC` are fractions of the visible disc's radius seen from `GlobeLayoutConfig.VIEW_DISTANCE_M`: full opacity out to 90%, gone at the rim.
+    - `MarkerFade.angleForDisc` turns them into each level's angles on R_k: 48.2° → 71.1° at Globe, 45.5° → 67.5° at Region, 42.1° → 63.1° at Area and 38.2° → 57.8° at Close-up. `applyBand` sets them when a level shows.
+    - The first build set an angle band per level (55/75, then θ_k/1.5 θ_k), and those landed at different spots on screen as the globe grew.
+  - `:core`'s `MarkerFade` is the same formula; `VisibleSet.pickable` is α ≥ 0.5 (60.3°, 57.2°, 53.3° and 48.7°, about 98% of the disc), for taps and DBG `tap`.
+- **The material** is `globe_markers.bundle` in assets (`noCompress` "bundle"), built from `tools/globe_materials/` (its README has the graph and how to pack it again; Commands, Tools).
+  - `ecs/FadeMaterial` loads it once at startup on IO (`AssetBundle.load("asset://globe_markers.bundle")`, then `ShaderGraphMaterial.loadFromAssetBundle(bundle, "GlobeMaterials/Root/MarkerFadeCarrier/DefaultMaterial")`), and sets TRANSPARENT, depth write off, depth test on, cull BACK in code too.
+  - It's made global (`toGlobal()`); so are the marker atlas texture and the unfaded fallback (`UnlitMaterial` TRANSPARENT with the atlas), used when the bundle fails or with DBG `fade off`.
+- **The marker atlas** (`ecs/MarkerAtlas`, about 1024 × 512): the three tier discs (filling `DOT_SPRITE_FILL` of their 64 px cell) and Inter Bold 40 px letter cells for every character of the IATA codes, in FIRST/MIDDLE/LAST plate variants (the 55% plate's rounded ends and CELL_PAD_PX), each cell's edges repeated into a 4 px gutter so abutting letter quads don't seam. A label is its letters' quads; kerning is dropped. `LabelAtlas` keeps only the trip labels, at 1024 × 256.
+- **The whole-globe labels** (`planGlobe`): placed as the caps did (LABEL_OFFSET_M east of the dot, LABEL_LIFT_M up); by tier, then fewest same-tier neighbors, then code, kept when clear of kept labels, the trip labels, the pin heads and the white ring (`conflicts`, a 3D grid finds neighbors); at most MAX_GLOBE_LABELS. No label box or 40-label cap: the fade decides what shows.
+- **SDK facts (6.1.9, the knowledge base, `javap` and D42's probe):**
+  - Only `ShaderGraphMaterial` runs a custom shader, and only from an editor AssetBundle. `setParameter(name, float | Vector3 | TextureResource | …)` takes the material's promoted inputs (`getParameterNames()`: `focus_dir,cos_outer,cos_inner,atlas`); per-frame calls are fine.
+  - It draws on a code-built mesh; its Normal node in object space is the mesh's normal attribute in the entity's frame (the band followed `frame_probe`). Its image node samples UV0 with the same FLIP_V as UnlitMaterial. `OpacityControllerComponent` multiplies its opacity. With depth write off and depth test on, the opaque globe hides the back side.
+  - **The SDK closes a material a ModelComponent stops using**, as it does meshes: swapping a ShaderGraphMaterial out and back in crashed ("You can't set material for ModelComponent with a closed ShaderGraphMaterial") until it was made global.
+  - **Right after launch, `AssetBundle.load` on IO fails** with `UnsatisfiedLinkError` (`nativeLoadAssetBundleFromAssets`): the SDK hasn't registered its native loader yet. A retry 500 ms later on IO works (`fade_material_loaded … thread=io attempts=2`, 836 ms).
+  - The editor writes a material's render state as customData on the Material prim: `blendingMode`, `cullingMode`, `depthTest`, `depthWrite`, `materialType = "SHADER_GRAPH"`, `opacityThreshold`, `applyToneMapping`.
+  - `smoothstep` with low > high gives 0 everywhere (DBG `fade_band` refuses inner ≥ outer).
+  - **Spatial Editor 6.1.7 and the managed workflow:** headless offscreen captures refuse `camera_mode=set_transform`, `preview_material_usda` needs the GUI (`show_editor_window`), and `get_viewport_screenshot`'s `look_at` takes the screenshot `height` (720) as the camera height unless `camera_height` is given. The workflow's final check needs orthographic captures, which 6.1.7 lacks, so the bundle is packed with `pico-cli editor pack` (`UNMANAGED_EDITOR_PACKAGE`).
+- **EVT:**
+  - `fade_material_loaded ms thread attempts params` and `fade_material_failed reason detail`; `fade_param_failed name reason` (once per input);
+  - `marker_layer_ready level dots labels tris ms reason=first|prebuild|level|trip`;
+  - `labels_planned level count dropped` (the whole-globe plan);
+  - `cap_build` lost `markers_ms`; `globe_level_ready dots labels` count the level's layer and trip labels.
+- **DBG:**
+  - `fade on|off` (`debug_fade state`): every built layer swaps to MarkerFade or the unfaded fallback;
+  - `fade_band "<level> <inner> <outer>"` (`debug_fade_band level inner outer inner_deg outer_deg`): a band as disc fractions (0 ≤ inner < outer ≤ 1) to tune by eye, until the volume closes;
+  - `probe_fade on|off|band <inner> <outer>|opacity <0..1>|unlit|shader` (debug probes): D42's gate, a test mesh of the Globe-level airports and 50 labels;
+  - `state` adds `probe_fade fade`.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -561,7 +602,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - The new group is attached under GlobeRoot, crossfaded with `ecs/LevelFade` over LEVEL_FADE_MS (at once with reduce motion), and the old cap is destroyed.
   - A target replaced while it builds is dropped unshown.
 - **`globe_level_ready ms`** runs from the Rebuild (the director's request) to the attach, when the fade starts. PERF-03 is measured on it.
-- **Markers.** Each level's dots (one mesh per tier), pins and labels are an `ecs/LevelMarkers` in a `MarkerFrame`: L0Group's in the globe frame, a cap's in view coordinates. Updates run one at a time.
+- **Markers.** Since D42 each level's markers sit under its marker root in the globe frame: its MarkerLayer (every dot and the IATA labels, one mesh with MarkerFade) and its `ecs/LevelMarkers` (pins, ring, trip labels). Updates run one at a time.
 - **No volume.** With GlobeVolume closed, the session lands a Rebuild at once, and closing it mid-transition lands the transition.
 - **Idle spin (FR-16).** It lives in the reducer: `spinStartMs` and the focus define what's drawn (`AutoSpin.focusAt`), so any action that carries a time settles the spin where it's drawn.
   - GlobeViewModel's idle timer sends Tick at `AutoSpin.startAtMs` while the volume is in the foreground.
@@ -687,6 +728,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - Set up the venv once: `python3 -m venv tools/.venv`, then `tools/.venv/bin/pip install "Pillow>=10"`.
 - Placeholder models (Phase 5, standard library only): `python3 -I tools/gen_placeholder_models.py --out app/src/main/assets/models` writes PH_plane.glb and self-tests it; `--self-test` alone checks it. Since D32 the app flies `narrowbody_airliner.glb` and ships no PH_plane.glb, so only run it to bring the placeholder back.
 - UI mockups: docs/ui/README.md (it also has the command that renders a board again with headless Chrome).
+- Marker material (D42): `tools/globe_materials/README.md` has the graph (`MarkerFade.usda`) and how to apply it with the Spatial Editor MCP tools; then pack it with `pico-cli editor pack --project tools/globe_materials/GlobeMaterials/GlobeMaterials.spatialproject --output-path app/src/main/assets/globe_markers.bundle --bundle-name globe_markers --sidecar-dir tools/globe_materials --format json`.
 - App icon (D40): `tools/.venv/bin/python -I tools/app_icon/build_app_icon.py` draws the layered icon (`icon_3d_layer_0/1`, `icon_3d_sdf_0/1`) and the flat `ic_spatial_launcher` from the SVGs beside it, with headless Chrome and Pillow, then self-tests them. `--self-test` alone checks the committed files.
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.

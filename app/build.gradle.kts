@@ -60,7 +60,7 @@ android {
         buildConfig = true
     }
     androidResources {
-        noCompress += listOf("jpg", "glb")
+        noCompress += listOf("jpg", "glb", "bundle")
     }
 }
 

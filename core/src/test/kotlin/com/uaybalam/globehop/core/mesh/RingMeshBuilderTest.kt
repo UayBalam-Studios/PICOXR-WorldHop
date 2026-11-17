@@ -7,7 +7,6 @@ import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
@@ -58,23 +57,21 @@ class RingMeshBuilderTest {
     }
 
     @Test
-    fun itStandsWhereTheLevelDrawsTheAirport() {
+    fun itStandsOnTheLevelsSphereInTheGlobeFrame() {
+        // D42: every level's markers hang under L0Group in the globe frame, so the ring stands on R_k at its airport.
         val sea = TestData.airport("SEA").latLon
-        val l0 = RingMeshBuilder.stand(0, LatLon(0.0, 0.0), sea, geometry)!!
-        assertEquals(geometry.r0M, l0.base.length(), 1e-12)
         val n = GlobeMath.unit(sea)
-        assertEquals(1.0, l0.normal dot n, 1e-12)
-        // At a cap, in view coordinates around its focus (the focus faces +z), and nowhere when the cap doesn't draw it.
-        val cap = RingMeshBuilder.stand(3, sea, sea, geometry)!!
-        assertEquals(LevelSpecs[3].surfaceRadiusM(geometry), cap.base.length(), 1e-9)
-        assertEquals(1.0, cap.normal.z, 1e-9)
-        assertNull(RingMeshBuilder.stand(3, sea, TestData.airport("HND").latLon, geometry))
+        for (level in 0..3) {
+            val stand = RingMeshBuilder.stand(level, sea, geometry)
+            assertEquals("L$level", LevelSpecs[level].surfaceRadiusM(geometry), stand.base.length(), 1e-9)
+            assertEquals("L$level", 1.0, stand.normal dot n, 1e-12)
+        }
     }
 
     @Test
     fun placedItLiesOverTheTangentPlane() {
         val sea = TestData.airport("SEA").latLon
-        val stand = RingMeshBuilder.stand(0, LatLon(0.0, 0.0), sea, geometry)!!
+        val stand = RingMeshBuilder.stand(0, sea, geometry)
         val radii = RingMeshBuilder.radii(0, geometry)
         val placed = RingMeshBuilder.placed(RingMeshBuilder.annulus(radii.outer, radii.halo, radii.lift), stand)
         for (i in 0 until placed.vertexCount) {

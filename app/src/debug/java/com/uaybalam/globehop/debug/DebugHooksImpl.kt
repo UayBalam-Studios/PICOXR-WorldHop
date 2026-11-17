@@ -13,6 +13,7 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
+import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
@@ -32,6 +33,7 @@ import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
+import com.uaybalam.globehop.debug.probes.FadeProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
@@ -64,6 +66,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val settings = DebugSettings(app)
     private val probes = ProbeState()
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
+    private val fadeProbe by lazy { FadeProbe(app, container.mainScope) }
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
     private var realFares: FareSource? = null
@@ -142,6 +145,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     override fun onGlobeDisposed() {
         blendProbe.remove()
+        fadeProbe.remove()
         globe = null
     }
 
@@ -210,6 +214,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_dates" -> probes.dates.value = true
             "probe_popup" -> probes.popup.value = true
             "probe_blend" -> blendProbe.toggle(globe)
+            "probe_fade" -> fadeProbe.command(arg, globe, c.fade, (c.airports.state.value as? AirportsState.Ready)?.index)
             "probe_hover" -> setHover(arg == ON)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
             "volume" ->
@@ -359,6 +364,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "frame_probe" to c.globeSession.frameProbe.value,
             "hover" to hoverOn,
             "blend" to blendProbe.isOn,
+            "probe_fade" to fadeProbe.isOn,
+            "fade" to (c.fade.material != null),
             "fares" to fareCode(c.fares.state.value),
             "fare_lowest" to (c.fares.state.value as? FareState.Ready)?.result?.cheapest,
             "fares_window" to if (c.containers.faresOpen.value) "open" else "closed",
@@ -497,7 +504,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "recents",
-                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "settings_scroll",
+                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
                 "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
