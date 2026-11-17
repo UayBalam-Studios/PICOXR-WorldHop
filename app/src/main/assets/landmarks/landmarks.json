@@ -1,6 +1,64 @@
 {
   "version": 1,
   "destinations": {
+    "AMS": [
+      {
+        "id": "rijksmuseum",
+        "name": "Rijksmuseum",
+        "model": "models/Rijksmuseum.glb",
+        "heightM": 1.15,
+        "scale": 1.00142,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "canal-ring",
+        "name": "Canal Ring",
+        "model": "models/CanalRing.glb",
+        "heightM": 1.09,
+        "scale": 0.995498,
+        "position": [-2.4, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "anne-frank-house",
+        "name": "Anne Frank House",
+        "model": "models/AnneFrankHouse.glb",
+        "heightM": 1.01,
+        "scale": 1.00193,
+        "position": [4.2, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "ATL": [
+      {
+        "id": "georgia-state-capitol",
+        "name": "Georgia State Capitol",
+        "model": "models/GeorgiaStateCapitol.glb",
+        "heightM": 2.0,
+        "scale": 0.983025,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "mercedes-benz-stadium",
+        "name": "Mercedes-Benz Stadium",
+        "model": "models/MercedesBenzStadium.glb",
+        "heightM": 0.91,
+        "scale": 0.992961,
+        "position": [-2.4, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "fox-theatre",
+        "name": "Fox Theatre",
+        "model": "models/FoxTheatre.glb",
+        "heightM": 1.77,
+        "scale": 1.00223,
+        "position": [3.95, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
     "BUR": [
       {
         "id": "griffith-observatory",
@@ -9,6 +67,287 @@
         "heightM": 0.92,
         "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "walt-disney-concert-hall",
+        "name": "Walt Disney Concert Hall",
+        "model": "models/WaltDisneyConcertHall.glb",
+        "heightM": 1.1,
+        "scale": 0.997114,
+        "position": [-2.35, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "CAN": [
+      {
+        "id": "canton-tower",
+        "name": "Canton Tower",
+        "model": "models/CantonTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "chen-clan-ancestral-hall",
+        "name": "Chen Clan Ancestral Hall",
+        "model": "models/ChenClanAncestralHall.glb",
+        "heightM": 0.84,
+        "scale": 0.993556,
+        "position": [-1.1, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "CDG": [
+      {
+        "id": "eiffel-tower",
+        "name": "Eiffel Tower",
+        "model": "models/EiffelTower.glb",
+        "heightM": 2.0,
+        "scale": 0.00606061,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "arc-de-triomphe",
+        "name": "Arc de Triomphe",
+        "model": "models/ArcDeTriomphe.glb",
+        "heightM": 2.0,
+        "scale": 0.0399202,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "notre-dame",
+        "name": "Notre Dame",
+        "model": "models/NotreDame.glb",
+        "heightM": 2.0,
+        "scale": 0.0208333,
+        "position": [2.9, 0.0, -1.2],
+        "yawDeg": 0.0
+      }
+    ],
+    "DEL": [
+      {
+        "id": "india-gate",
+        "name": "India Gate",
+        "model": "models/IndiaGate.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "qutub-minar",
+        "name": "Qutub Minar",
+        "model": "models/QutubMinar.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "lotus-temple",
+        "name": "Lotus Temple",
+        "model": "models/LotusTemple.glb",
+        "heightM": 1.35,
+        "scale": 0.995967,
+        "position": [3.55, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "DEN": [
+      {
+        "id": "colorado-state-capitol",
+        "name": "Colorado State Capitol",
+        "model": "models/ColoradoStateCapitol.glb",
+        "heightM": 2.0,
+        "scale": 0.895627,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "red-rocks-amphitheatre",
+        "name": "Red Rocks Amphitheatre",
+        "model": "models/RedRocksAmphitheatre.glb",
+        "heightM": 1.24,
+        "scale": 1.00253,
+        "position": [-2.1, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "DFW": [
+      {
+        "id": "reunion-tower",
+        "name": "Reunion Tower",
+        "model": "models/ReunionTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "sixth-floor-museum",
+        "name": "Sixth Floor Museum",
+        "model": "models/SixthFloorMuseum.glb",
+        "heightM": 1.31,
+        "scale": 1.00105,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "fort-worth-stockyards",
+        "name": "Fort Worth Stockyards",
+        "model": "models/FortWorthStockyards.glb",
+        "heightM": 0.72,
+        "scale": 0.994548,
+        "position": [2.9, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "DXB": [
+      {
+        "id": "burj-khalifa",
+        "name": "Burj Khalifa",
+        "model": "models/BurjKhalifa.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "burj-al-arab",
+        "name": "Burj Al Arab",
+        "model": "models/BurjAlArab.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "museum-of-the-future",
+        "name": "Museum of the Future",
+        "model": "models/MuseumOfTheFuture.glb",
+        "heightM": 1.83,
+        "scale": 0.998592,
+        "position": [2.9, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "HND": [
+      {
+        "id": "sensoji-hondo",
+        "name": "Sensoji Hondo",
+        "model": "models/SensojiHondo.glb",
+        "heightM": 1.63,
+        "scale": 0.0542624,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "tokyo-skytree",
+        "name": "Tokyo Skytree",
+        "model": "models/TokyoSkytree.glb",
+        "heightM": 2.0,
+        "scale": 0.00315457,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "tokyo-tower",
+        "name": "Tokyo Tower",
+        "model": "models/TokyoTower.glb",
+        "heightM": 2.0,
+        "scale": 0.00600781,
+        "position": [-2.1, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "ICN": [
+      {
+        "id": "gwanghwamun",
+        "name": "Gwanghwamun",
+        "model": "models/Gwanghwamun.glb",
+        "heightM": 0.78,
+        "scale": 0.992889,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "n-seoul-tower",
+        "name": "N Seoul Tower",
+        "model": "models/NSeoulTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [-1.25, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "lotte-world-tower",
+        "name": "Lotte World Tower",
+        "model": "models/LotteWorldTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [2.85, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "IST": [
+      {
+        "id": "hagia-sophia",
+        "name": "Hagia Sophia",
+        "model": "models/HagiaSophia.glb",
+        "heightM": 1.82,
+        "scale": 0.999275,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "blue-mosque",
+        "name": "Blue Mosque",
+        "model": "models/BlueMosque.glb",
+        "heightM": 1.39,
+        "scale": 0.998772,
+        "position": [-1.65, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "galata-tower",
+        "name": "Galata Tower",
+        "model": "models/GalataTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [2.95, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "KUL": [
+      {
+        "id": "petronas-towers",
+        "name": "Petronas Towers",
+        "model": "models/PetronasTowers.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "batu-caves",
+        "name": "Batu Caves",
+        "model": "models/BatuCaves.glb",
+        "heightM": 2.0,
+        "scale": 0.885617,
+        "position": [-1.15, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "merdeka-118",
+        "name": "Merdeka 118",
+        "model": "models/Merdeka118.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [2.1, 0.0, -2.4],
         "yawDeg": 0.0
       }
     ],
@@ -21,6 +360,15 @@
         "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
         "yawDeg": 0.0
+      },
+      {
+        "id": "walt-disney-concert-hall",
+        "name": "Walt Disney Concert Hall",
+        "model": "models/WaltDisneyConcertHall.glb",
+        "heightM": 1.1,
+        "scale": 0.997114,
+        "position": [-2.35, 0.0, -3.0],
+        "yawDeg": 0.0
       }
     ],
     "LGB": [
@@ -32,6 +380,73 @@
         "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
         "yawDeg": 0.0
+      },
+      {
+        "id": "walt-disney-concert-hall",
+        "name": "Walt Disney Concert Hall",
+        "model": "models/WaltDisneyConcertHall.glb",
+        "heightM": 1.1,
+        "scale": 0.997114,
+        "position": [-2.35, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "LHR": [
+      {
+        "id": "elizabeth-tower",
+        "name": "Elizabeth Tower",
+        "model": "models/ElizabethTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "tower-bridge",
+        "name": "Tower Bridge",
+        "model": "models/TowerBridge.glb",
+        "heightM": 0.67,
+        "scale": 1.00319,
+        "position": [-1.1, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "london-eye",
+        "name": "London Eye",
+        "model": "models/LondonEye.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [2.35, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "MAD": [
+      {
+        "id": "royal-palace-of-madrid",
+        "name": "Royal Palace of Madrid",
+        "model": "models/RoyalPalaceMadrid.glb",
+        "heightM": 1.31,
+        "scale": 1.00252,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "puerta-de-alcala",
+        "name": "Puerta de Alcalá",
+        "model": "models/PuertaDeAlcala.glb",
+        "heightM": 1.65,
+        "scale": 1.00007,
+        "position": [-2.25, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "cibeles-fountain",
+        "name": "Cibeles Fountain",
+        "model": "models/CibelesFountain.glb",
+        "heightM": 0.77,
+        "scale": 1.00204,
+        "position": [4.05, 0.0, -2.4],
+        "yawDeg": 0.0
       }
     ],
     "ONT": [
@@ -42,6 +457,122 @@
         "heightM": 0.92,
         "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "walt-disney-concert-hall",
+        "name": "Walt Disney Concert Hall",
+        "model": "models/WaltDisneyConcertHall.glb",
+        "heightM": 1.1,
+        "scale": 0.997114,
+        "position": [-2.35, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "ORD": [
+      {
+        "id": "willis-tower",
+        "name": "Willis Tower",
+        "model": "models/WillisTower.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "buckingham-fountain",
+        "name": "Buckingham Fountain",
+        "model": "models/BuckinghamFountain.glb",
+        "heightM": 1.04,
+        "scale": 0.998809,
+        "position": [-1.05, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "ORY": [
+      {
+        "id": "eiffel-tower",
+        "name": "Eiffel Tower",
+        "model": "models/EiffelTower.glb",
+        "heightM": 2.0,
+        "scale": 0.00606061,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "arc-de-triomphe",
+        "name": "Arc de Triomphe",
+        "model": "models/ArcDeTriomphe.glb",
+        "heightM": 2.0,
+        "scale": 0.0399202,
+        "position": [-0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "notre-dame",
+        "name": "Notre Dame",
+        "model": "models/NotreDame.glb",
+        "heightM": 2.0,
+        "scale": 0.0208333,
+        "position": [2.9, 0.0, -1.2],
+        "yawDeg": 0.0
+      }
+    ],
+    "PEK": [
+      {
+        "id": "forbidden-city",
+        "name": "Forbidden City",
+        "model": "models/ForbiddenCity.glb",
+        "heightM": 0.85,
+        "scale": 0.99756,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "temple-of-heaven",
+        "name": "Temple of Heaven",
+        "model": "models/TempleOfHeaven.glb",
+        "heightM": 1.41,
+        "scale": 0.996732,
+        "position": [-2.4, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "great-wall",
+        "name": "Great Wall",
+        "model": "models/GreatWall.glb",
+        "heightM": 0.78,
+        "scale": 0.995467,
+        "position": [4.2, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "PVG": [
+      {
+        "id": "the-bund",
+        "name": "The Bund",
+        "model": "models/TheBund.glb",
+        "heightM": 1.86,
+        "scale": 0.020852,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "oriental-pearl-tower",
+        "name": "Oriental Pearl Tower",
+        "model": "models/OrientalPearlTower.glb",
+        "heightM": 2.0,
+        "scale": 0.0042735,
+        "position": [-1.2, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "shanghai-tower",
+        "name": "Shanghai Tower",
+        "model": "models/ShanghaiTower.glb",
+        "heightM": 2.0,
+        "scale": 0.00316456,
+        "position": [-2.1, 0.0, -2.4],
         "yawDeg": 0.0
       }
     ],
@@ -56,6 +587,55 @@
         "yawDeg": 0.0
       }
     ],
+    "SHA": [
+      {
+        "id": "the-bund",
+        "name": "The Bund",
+        "model": "models/TheBund.glb",
+        "heightM": 1.86,
+        "scale": 0.020852,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "oriental-pearl-tower",
+        "name": "Oriental Pearl Tower",
+        "model": "models/OrientalPearlTower.glb",
+        "heightM": 2.0,
+        "scale": 0.0042735,
+        "position": [-1.2, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "shanghai-tower",
+        "name": "Shanghai Tower",
+        "model": "models/ShanghaiTower.glb",
+        "heightM": 2.0,
+        "scale": 0.00316456,
+        "position": [-2.1, 0.0, -2.4],
+        "yawDeg": 0.0
+      }
+    ],
+    "SIN": [
+      {
+        "id": "marina-bay-sands",
+        "name": "Marina Bay Sands",
+        "model": "models/MarinaBaySands.glb",
+        "heightM": 1.75,
+        "scale": 0.998094,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "gardens-by-the-bay",
+        "name": "Gardens by the Bay",
+        "model": "models/GardensByTheBay.glb",
+        "heightM": 0.74,
+        "scale": 0.996841,
+        "position": [-2.4, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
     "SNA": [
       {
         "id": "griffith-observatory",
@@ -64,6 +644,35 @@
         "heightM": 0.92,
         "scale": 0.0245532,
         "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "walt-disney-concert-hall",
+        "name": "Walt Disney Concert Hall",
+        "model": "models/WaltDisneyConcertHall.glb",
+        "heightM": 1.1,
+        "scale": 0.997114,
+        "position": [-2.35, 0.0, -3.0],
+        "yawDeg": 0.0
+      }
+    ],
+    "SZX": [
+      {
+        "id": "ping-an-finance-centre",
+        "name": "Ping An Finance Centre",
+        "model": "models/PingAnFinanceCentre.glb",
+        "heightM": 2.0,
+        "scale": 0.668896,
+        "position": [0.9, 0.0, -3.0],
+        "yawDeg": 0.0
+      },
+      {
+        "id": "window-of-the-world",
+        "name": "Window of the World",
+        "model": "models/WindowOfTheWorld.glb",
+        "heightM": 2.0,
+        "scale": 0.689838,
+        "position": [-0.9, 0.0, -3.0],
         "yawDeg": 0.0
       }
     ],
