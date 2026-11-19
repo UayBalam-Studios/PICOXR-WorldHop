@@ -1,0 +1,57 @@
+D45 step 0: the data and the Blender look-dev, 2026-11-19.
+
+== Sources (tools/input/basemap/, git-ignored), under https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/
+bmng-base/december/world.200412.3x21600x10800.jpg   23,931,114 B   sha256 b0ffc9d12205689aeaec66116bbae2c4c263fcd98a0cbadba8d5488567b53278
+topography/gebco_08_rev_elev_21600x10800.tif         233,345,166 B  sha256 d74416ee4de4b9b2cbc20f25f8975e213a4148f6810d1d60e104a4ed6150dbcf
+bathymetry/gebco_08_rev_bath_21600x10800.tif         233,345,166 B  sha256 4a860410b3d842969d4a8210f38adac847ac9ae233c69db4b810deed66b26ed2
+The plain map is RGB JPEG; both GEBCO images are 8-bit gray, uncompressed, 21600 x 10800, pixel-aligned with it.
+
+== Encodings, read at known places (60 px a degree)
+Elevation: 0-255 is 0-6400 m, linear (25.1 m a step). 0 is the sea, and land at or below sea level.
+  Titicaca 152 = 3,815 m (real 3,812), Greenland summit 128 = 3,213 m (3,216), Kansas 20 = 502 m, Tibet 183 = 4,593 m,
+  Lake Superior 7 = 176 m (183), Aconcagua 248 = 6,224 m (its 1' cell), Everest 255 (clamped at 6,400 m).
+Depth: 255 is 0 m and 0 is 8000 m or deeper, linear (31.4 m a step). Land is 255.
+  Grand Banks 253 = 63 m, mid-Pacific 113 = 4,455 m, Challenger Deep 0 (clamped), the Dead Sea 242, the Caspian 241.
+Lakes above sea level (Titicaca, the Great Lakes) are land at their surface height; the Dead Sea and the Caspian are water.
+2.8% of pixels are 0 in both, the shore within 12.5 m of sea level: water where the plain map's colour is water's (blue at
+least green - 5 and dark, luminance < 60), else land (the Dutch polders read (42, 58, 21): land).
+
+== The terrain code: square root, not the plan's linear code
+land 128 + round(127 * sqrt(h / 6400)), water 127 - round(127 * sqrt(d / 8000)), the mean over each pixel's land or water.
+Steps: 18 m at 200 m, 28 m at 500 m, 80 m at 4,000 m; 14 m at 100 m depth.
+Why: slopes from the linear code's 50 m steps drew contour lines across the Chaco and the Pampas at relief 10; the
+square-root code all but removes them and the mountains don't change (00_lookdev_plains_linear_vs_sqrt.png, left linear).
+Slopes: a 3x3 Sobel on the decoded land heights, water flat. Region codes at t1's 22.76 px a degree; t0 2048 x 1024.
+World water share 65.2% of pixels (area-weighted it's the familiar 71%).
+
+== The Blender scene (5.2.1; look-dev only, the app's meshes stay generated in :core)
+The Close-up cap of the Andes: focus (-22, -68), R 0.933 m, theta 14 degrees, on a 0.927 m base sphere (BASE_SINK), the
+camera 1.75 m from the centre. Rows of constant latitude 0.35 degrees apart, each round(360 cos(lat) / 0.35) vertices from
+-180, kept within theta and zipped row to row: 5,006 vertices, 9,832 triangles. Heights: the box mean over the spacing,
+then bilinear; the rise fades out over the outer 15%.
+Shading: the planned GlobeSurface formula on an emission shader, Standard view transform: land = albedo * clamp(1 + gain *
+(n'.L - n.L)), n' = normalize(n - relief * (sx east + sy north)), gain 1, L upper left of the viewer, toward the viewer
+(35 degrees above the focus's horizon). Relief 10 was faint; 20 reads well at Close-up, 40-80 at the Globe level (t0's
+slopes are gentler).
+Highest point (the 0.35-degree mean): x5 3.7 mm, x8 5.9 mm, x15 11.1 mm at Close-up (Area: x 0.85).
+0.10-degree spacing: x8 6.7 mm with 121,895 triangles (61,258 vertices).
+
+== The ocean
+The plain map's oceans are near black (2, 5, 20). Today's imagery is that dark only in the abyss: (6, 13, 39) at 3,584 m,
+(26, 71, 128) on the Grand Banks at 50 m. Ocean coloured by depth: water = albedo + ramp(code), the ramp being today's mean
+ocean colour less the plain map's per water code (linear, area-weighted), so ridges, trenches and shelves show as today.
+Stops (code: depth m: linear rgb): 0: 8000: 0 0 0 | 16: 6111: 0 0 0 | 32: 4476: .0007 .0024 .0106 | 48: 3096: .0027 .0124
+.0553 | 64: 1969: .0048 .0249 .1008 | 80: 1096: .0068 .0376 .1411 | 96: 477: .0084 .0477 .1712 | 108: 179: .0095 .0524 .187
+| 116: 60: .0104 .0581 .2032 | 122: 12: .0099 .0566 .1949 | 126-127: 0: .01 .0573 .2005
+The shelf tint alone (0.010, 0.045, 0.060) * (1 - d / 2500 m)^2 leaves the deep ocean near black.
+
+== Renders (1600 x 1000, EEVEE) and sheets
+00_lookdev_sheet_heights.png   x5, x8, x15: leaning in from the south (60 degrees off the normal, 0.5 m) and low over the Pacific
+00_lookdev_sheet_look.png      today, the plain map with the shelf tint, and with the ocean coloured by depth (relief 20, x8)
+00_lookdev_sheet_globe.png     the Globe level (0.568 m): today, no relief, relief 40 and 80, over Asia and the Americas
+00_lookdev_sheet_spacing.png   0.35 against 0.10 degrees at x8
+The sheets hold every render (the single 1600 x 1000 renders weren't kept: they're in the sheets at half size).
+
+== The human's picks (2026-11-19)
+Rise x15 at Area and Close-up (none at Globe and Region); the ocean coloured by depth (the ramp above, in the manifest).
+Spacing stays 0.35 degrees at Close-up (0.10 adds 0.8 mm of ridgeline for 12x the triangles).

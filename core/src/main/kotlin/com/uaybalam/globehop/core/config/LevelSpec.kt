@@ -34,7 +34,7 @@ data class LevelSpec(
     /** SP-05 at this level: every generated vertex keeps |x|, |y|, |z| within this half extent of its volume. */
     fun boundsHalfM(geometry: GlobeGeometry): Double = volumeM(geometry) / 2 - GlobeConfig.BOUNDS_MARGIN_M * geometry.scale
 
-    /** The detail patch's half width, R_k · sin θ_k: how far its sharp imagery reaches (CapMeshBuilder). */
+    /** The detail patch's half width, R_k · sin θ_k: how far its sharp imagery reaches (TerrainPatchBuilder). */
     fun patchHalfWidthM(geometry: GlobeGeometry): Double = surfaceRadiusM(geometry) * sin(Math.toRadians(thetaDeg ?: RIGHT_ANGLE_DEG))
 
     fun dotRadiusM(geometry: GlobeGeometry): Double = dotRadiusM * geometry.scale

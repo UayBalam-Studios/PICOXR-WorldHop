@@ -114,16 +114,6 @@ class BoundsTest {
     private val geometries = listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR), GlobeGeometry(0.70, ToolbarMode.PANEL))
 
     /** A cap level's foci: both latitude limits, both sides of the date line, and a busy spot. */
-    private fun capFoci(level: Int): List<LatLon> {
-        val limit = LevelSpecs[level].focusLatLimitDeg
-        return listOf(LatLon(limit, 0.0), LatLon(-limit, 90.0), LatLon(0.0, 179.9), LatLon(0.0, -179.9), TestData.airport("JFK").latLon)
-    }
-
-    private fun assertCapInside(mesh: MeshData, geometry: GlobeGeometry, level: Int, what: String) {
-        val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
-        assertTrue("$what for $geometry", BoundsCheck.isInside(mesh, geometry, offset = offset, level = level))
-    }
-
     /** The largest |x|, |y| or |z| of [mesh] in L0Group's frame, turned to [focus] and grown by [scale], in the volume. */
     private fun grownReach(mesh: MeshData, geometry: GlobeGeometry, focus: LatLon, scale: Double): Double =
         scale * BoundsCheck.maxAbsCoordinate(mesh, GlobeMath.orientation(focus), Vec3(0.0, geometry.contentCenterYM / scale, 0.0))
@@ -145,16 +135,7 @@ class BoundsTest {
         }
     }
 
-    @Test
-    fun capsInside() {
-        for (geometry in geometries) {
-            for (level in 1..3) {
-                for (focus in capFoci(level)) {
-                    assertCapInside(CapMeshBuilder.build(level, focus, geometry = geometry), geometry, level, "L$level cap at $focus")
-                }
-            }
-        }
-    }
+    // The detail patches, risen as high as the terrain goes, are checked in TerrainPatchBuilderTest (D45).
 
     // The landmark preview's ring and its chip (D43), with a long chip at 1.5× (Settings' largest labels).
     @Test

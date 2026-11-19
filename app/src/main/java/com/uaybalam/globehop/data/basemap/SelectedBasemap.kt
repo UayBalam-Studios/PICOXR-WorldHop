@@ -10,11 +10,16 @@ import java.io.IOException
 /**
  * The basemap the globe draws with (FR-18): NASA's tiles when the APK bundles `basemap/manifest.json`, otherwise the
  * procedural placeholder. The manifest is read on first use, which is off the main thread. Debug builds can pick
- * either with DBG `basemap` ([use]), which applies from the next build: reopen the globe or change level.
+ * either with DBG `basemap` ([use]), which applies from the next build: reopen the globe or change level. Its [terrain]
+ * (D45) is the manifest's, when this app reads its code, whichever imagery shows.
  */
 class SelectedBasemap(private val assets: AssetManager) : BasemapSource {
     private val placeholder = PlaceholderBasemap()
-    private val tiles: TileBasemap? by lazy { readManifest()?.let { TileBasemap(assets, it) } }
+    private val manifest: BasemapManifest? by lazy { readManifest() }
+    private val tiles: TileBasemap? by lazy { manifest?.let { TileBasemap(assets, it) } }
+
+    /** The terrain (D45), or null when the bundle has none this app reads. Read off the main thread: it opens the manifest. */
+    val terrain: TerrainSource? by lazy { manifest?.readableTerrain?.let { TerrainBasemap(assets, it) } }
 
     @Volatile private var preferTiles = true
 

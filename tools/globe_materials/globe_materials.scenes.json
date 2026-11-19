@@ -76,9 +76,67 @@
             ]
           },
           "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier",
+          "name": "GlobeSurfaceCarrier",
+          "parentPath": "Root",
+          "path": "Root/GlobeSurfaceCarrier",
+          "resources": {},
+          "transform": {
+            "position": [
+              0.30000001192092896,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/GlobeSurfaceCarrier",
+          "path": "Root/GlobeSurfaceCarrier/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
         }
       ],
-      "entityCount": 2,
+      "entityCount": 4,
       "guid": "5557e7b9-d02c-4b8e-81f7-a00487e03dbf",
       "hierarchy": [
         {
@@ -133,11 +191,64 @@
             ]
           },
           "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/GlobeSurfaceCarrier/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier",
+          "name": "GlobeSurfaceCarrier",
+          "path": "Root/GlobeSurfaceCarrier",
+          "transform": {
+            "position": [
+              0.30000001192092896,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
         }
       ],
       "id": "scene:globematerials",
       "name": "GlobeMaterials",
-      "rootCount": 1,
+      "rootCount": 2,
       "sourcePath": "Sources/Scenes/GlobeMaterials.usda",
       "warnings": []
     },

@@ -1,35 +1,27 @@
 package com.uaybalam.globehop.ecs
 
 import android.os.SystemClock
-import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
 import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.math.Vector3
 import com.uaybalam.globehop.log.GhLog
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * The airport markers' fade (D42): the Shader Graph material MarkerFade, authored in Spatial Editor
- * (tools/globe_materials) and shipped as the prebuilt `globe_markers.bundle`. PICO SDK 6.1.9 loads custom shaders only
- * from an editor bundle (knowledge base `spatial-sdk_rendering_shadergraphmaterial.md`). Each marker's opacity is its
- * atlas alpha × smoothstep(cos_outer, cos_inner, dot(normalize(object-space normal), focus_dir)): the mesh's normals
- * carry each airport's direction in the globe frame, and [setFocus] turns the band with the globe.
+ * (tools/globe_materials) and shipped in the prebuilt [MaterialBundle] (`globe_materials.bundle` since D45). Each
+ * marker's opacity is its atlas alpha × smoothstep(cos_outer, cos_inner, dot(normalize(object-space normal), focus_dir)):
+ * the mesh's normals carry each airport's direction in the globe frame, and [setFocus] turns the band with the globe.
  *
- * [load] runs once at startup on Dispatchers.IO, so the graph's first-use warm-up stays off the main thread. Right
- * after launch the SDK's native AssetBundle loader may not be registered yet (`UnsatisfiedLinkError` on the emulator,
- * 2026-11-17), so the load retries on IO up to LOAD_ATTEMPTS times, LOAD_RETRY_MS apart, before trying Main
- * (`fade_material_loaded ms thread attempts params` or `fade_material_failed reason`). The material is made global
- * (`toGlobal`): the SDK closes a material a ModelComponent stops using, as it does meshes, and this one is shared by
- * every level's layer. The bundle stays open for the app's life. Setters run on the main thread and log a failed
- * parameter once (`fade_param_failed name reason`).
+ * [load] runs once at startup, off the main thread through the bundle's retry (`fade_material_loaded ms thread attempts
+ * params` or `fade_material_failed reason`). The material is made global (`toGlobal`): the SDK closes a material a
+ * ModelComponent stops using, as it does meshes, and this one is shared by every level's layer. Setters run on the main
+ * thread and log a failed parameter once (`fade_param_failed name reason`).
  */
-class FadeMaterial {
+class FadeMaterial(private val bundle: MaterialBundle) {
     /** MarkerFade, or null until it loads, or when it failed (the layers then use an unfaded unlit material). */
     var material: ShaderGraphMaterial? = null
         private set
@@ -38,7 +30,6 @@ class FadeMaterial {
     var parameterNames: List<String> = emptyList()
         private set
 
-    private var bundle: AssetBundle? = null
     private val failedParams = mutableSetOf<String>()
     private val loading = Mutex()
     private var failed = false
@@ -48,17 +39,13 @@ class FadeMaterial {
 
     private suspend fun open(): ShaderGraphMaterial? {
         val start = SystemClock.elapsedRealtime()
-        var attempts = 0
-        var offMain: Result<ShaderGraphMaterial> = Result.failure(IllegalStateException("not tried"))
-        while (attempts < LOAD_ATTEMPTS) {
-            attempts++
-            offMain = withContext(Dispatchers.IO) { runCatching { loadFromBundle() } }
-            if (offMain.isSuccess || offMain.exceptionOrNull() !is UnsatisfiedLinkError) break
-            delay(LOAD_RETRY_MS)
+        val attempt = bundle.load { ShaderGraphMaterial.loadFromAssetBundle(it, MATERIAL_PATH) }
+        val loaded = attempt.value
+        if (loaded == null) {
+            val error = attempt.error
+            GhLog.evt("fade_material_failed", "reason" to error?.javaClass?.simpleName, "detail" to error?.message?.take(DETAIL_CHARS))
+            return null
         }
-        val loaded = offMain.getOrNull() ?: runCatching { loadFromBundle() }.onFailure { error ->
-            GhLog.evt("fade_material_failed", "reason" to error.javaClass.simpleName, "detail" to error.message?.take(DETAIL_CHARS))
-        }.getOrNull() ?: return null
         loaded.toGlobal()
         loaded.setBlendingMode(BlendingMode.TRANSPARENT)
         loaded.setDepthWrite(false)
@@ -69,8 +56,8 @@ class FadeMaterial {
         GhLog.evt(
             "fade_material_loaded",
             "ms" to SystemClock.elapsedRealtime() - start,
-            "thread" to if (offMain.isSuccess) "io" else "main",
-            "attempts" to attempts,
+            "thread" to attempt.thread,
+            "attempts" to attempt.attempts,
             "params" to parameterNames.joinToString(","),
         )
         return loaded
@@ -94,16 +81,9 @@ class FadeMaterial {
         }
     }
 
-    private fun loadFromBundle(): ShaderGraphMaterial {
-        val opened = bundle ?: AssetBundle.load(BUNDLE_URI).also { bundle = it }
-        return ShaderGraphMaterial.loadFromAssetBundle(opened, MATERIAL_PATH)
-    }
-
     companion object {
-        const val BUNDLE_URI = "asset://globe_markers.bundle"
-
-        /** The scene name, then the material's prim path (`tools/globe_materials/globe_markers.scenes.json`). */
-        const val MATERIAL_PATH = "GlobeMaterials/Root/MarkerFadeCarrier/DefaultMaterial"
+        /** The scene name, then the material's prim path (`tools/globe_materials/globe_materials.scenes.json`). */
+        const val MATERIAL_PATH = "${MaterialBundle.SCENE}/Root/MarkerFadeCarrier/DefaultMaterial"
 
         const val PARAM_ATLAS = "atlas"
         const val PARAM_FOCUS = "focus_dir"
@@ -111,7 +91,5 @@ class FadeMaterial {
         const val PARAM_COS_OUTER = "cos_outer"
 
         private const val DETAIL_CHARS = 120
-        private const val LOAD_ATTEMPTS = 4
-        private const val LOAD_RETRY_MS = 500L
     }
 }

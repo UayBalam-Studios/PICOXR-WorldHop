@@ -75,20 +75,22 @@ class ZoomGeometryTest {
     }
 
     @Test
-    fun aPatchShowsWhereItWasBuiltThenTurnsWithTheGlobe() {
-        // L0Group draws its local point q at O(focus)·(s·q); the patch's transform maps a view point p to q.
+    fun aPatchShowsWhereItsLatLonAreThenTurnsWithTheGlobe() {
+        // D45: L0Group draws its local point q at O(focus)·(s·q); a patch point p built in the globe frame on R_k must show
+        // at O(focus)·p, the globe-frame point turned to the view, at every level and focus.
         val foci = listOf(LatLon(0.0, 0.0), LatLon(51.47, -0.46), LatLon(-33.9, 151.2), LatLon(35.5, 179.9))
         val points = listOf(Vec3(0.0, 0.0, 0.2), Vec3(0.1, -0.2, 0.15), Vec3(-0.3, 0.3, -0.1))
         for (level in 0..3) {
             for (focus in foci) {
                 val pose = zoom.pose(level)
-                val patch = zoom.patchTransform(focus, pose)
+                val patch = zoom.patchTransform(pose)
                 for (p in points) {
                     val local = patch.rotation.rotate(p * patch.scale)
                     val shown = GlobeMath.orientation(focus).rotate(local * pose.scale)
-                    assertEquals(p.x, shown.x, 1e-9)
-                    assertEquals(p.y, shown.y, 1e-9)
-                    assertEquals(p.z, shown.z, 1e-9)
+                    val expected = GlobeMath.toView(focus, p)
+                    assertEquals(expected.x, shown.x, 1e-9)
+                    assertEquals(expected.y, shown.y, 1e-9)
+                    assertEquals(expected.z, shown.z, 1e-9)
                 }
             }
         }

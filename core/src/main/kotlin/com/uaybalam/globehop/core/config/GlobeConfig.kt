@@ -39,8 +39,6 @@ object GlobeConfig {
 
     const val SPHERE_LAT_SEGMENTS = 64
     const val SPHERE_LON_SEGMENTS = 128
-    const val CAP_RINGS = 24
-    const val CAP_SEGMENTS = 64
 
     const val DOT_LIFT_M = 0.001
 

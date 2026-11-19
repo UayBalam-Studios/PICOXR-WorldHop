@@ -27,7 +27,8 @@ class RingAssembler(private val geometry: GlobeGeometry) {
     var triangles = 0
         private set
 
-    suspend fun show(frame: MarkerFrame, airport: Airport?) {
+    /** Stands the ring on [airport], raised by [lift] (D45: the risen terrain at a close level), or hides it. */
+    suspend fun show(frame: MarkerFrame, airport: Airport?, lift: MarkerLift = MarkerLift.NONE) {
         val stand = airport?.let { RingMeshBuilder.stand(frame.level, it.latLon, geometry) }
         if (stand == null) {
             root?.enabled = false
@@ -35,8 +36,9 @@ class RingAssembler(private val geometry: GlobeGeometry) {
         }
         val ring = root ?: create(frame).also { root = it }
         val q = Quat.fromTo(Vec3.UP, stand.normal)
+        val base = stand.base + stand.normal * lift.liftM(checkNotNull(airport).latLon, frame.level, geometry)
         ring.transform
-            .setPosition(Vector3(stand.base.x.toFloat(), stand.base.y.toFloat(), stand.base.z.toFloat()))
+            .setPosition(Vector3(base.x.toFloat(), base.y.toFloat(), base.z.toFloat()))
             .setQuaternion(SdkQuat(q.x.toFloat(), q.y.toFloat(), q.z.toFloat(), q.w.toFloat()))
         ring.enabled = true
     }
