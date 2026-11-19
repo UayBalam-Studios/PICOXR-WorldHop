@@ -1,0 +1,133 @@
+V2 round 3 (D44): the first-flight tour on the emulator (emulator-5554, Pico_Emulator_6_1), 2026-11-18.
+The human's data was backed up first (build/emulator-backup/human_data_2026-11-18.tar) and restored byte for byte at the end.
+Fares were fake (DBG fares fake), so no SerpApi search was spent. The emulator ran at 2–3 FPS (PxrMetric), so each
+capture was taken 8–20 s after its action. EVT lines as logged (`pico-cli log -t GlobeHop`), trimmed to the tour's.
+
+== 1. The human's existing install (their trip, 5 saved trips, recents)
+EVT trip_restored from=TIJ to=LAX dep=2027-01-21 ret=2027-01-26 cleared=false
+EVT saved_trips_loaded count=5 ms=395
+EVT tour_record value=existing reason=existing
+EVT launch_window_shown elapsed_ms=797
+EVT shelf_window state=open reason=launch
+EVT globe_ready level=0 ms=992 tris=18688 textures=1
+
+== 2. A fresh install (pm clear): the welcome in the shelf's place (01_welcome.png)
+EVT tour_record value=pending reason=fresh
+EVT launch_window_shown elapsed_ms=619
+EVT globe_ready level=0 ms=742 tris=18686 textures=1
+EVT tour_shown card=welcome result=- source=launch
+EVT probe_container id=tour size=480x391 unit=dp w_m=0.50 h_m=0.41
+(no shelf_window; no spin events in the 14 s after the welcome showed: the idle spin is held)
+
+== 3. The whole tour, relaunched while still pending (02–06)
+EVT tour_record value=pending reason=stored
+EVT globe_focus lat=38.113 lon=-95.946 reason=default
+EVT hint kind=blocked_no_from
+EVT tour_shown card=welcome result=- source=launch
+EVT tour_started source=launch cleared=false recent=false
+EVT tour_shown card=from result=- source=launch
+EVT field_active field=FROM reason=user                  (DBG field_focus from, then `input text tij`: real keys)
+EVT suggestions field=FROM query=t count=6 first=TNR ms=5.42
+EVT suggestions field=FROM query=tij count=2 first=TIJ ms=10.41
+EVT tour_shown card=to result=- source=launch            (KEYCODE_ENTER: the keyboard's search action)
+EVT airport_selected field=FROM iata=TIJ source=search
+EVT field_active field=TO reason=auto
+EVT globe_focus lat=32.541 lon=-116.970 reason=search
+EVT airport_selected field=TO iata=CUN source=search
+EVT route_shown from=TIJ to=CUN km=3234.77
+EVT tour_shown card=dates result=- source=launch
+EVT dates_panel state=open reason=tour                   (step 3 opened it by itself)
+EVT dates_panel state=closed reason=cancel               (a malformed DBG pick: OK with no dates is a Cancel)
+EVT dates_panel state=open reason=user                   (no second opening by itself; reopened by hand)
+EVT dates_set dep=2026-12-09 ret=2026-12-16
+EVT tour_shown card=search result=- source=launch
+EVT dates_panel state=closed reason=ok
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16
+EVT tour_done mode=fares ms=211963
+EVT tour_record value=done reason=done
+EVT tour_shown card=done result=loading source=launch
+EVT fares_ready ms=93 count=4 lowest=142 level=low currency=USD cached=false
+EVT tour_shown card=done result=ready source=launch
+EVT recents_saved count=1
+EVT fares_window state=open reason=search
+EVT tour_closed card=done reason=done                    (DBG tour done)
+-- relaunch:
+EVT tour_record value=done reason=stored
+EVT shelf_window state=open reason=launch
+
+== 4. Cut short at step 2, then Skip
+(DBG tour_record pending, clear to)
+EVT trip_restored from=TIJ to=- dep=2026-12-09 ret=2026-12-16 cleared=false
+EVT tour_record value=pending reason=stored
+EVT tour_shown card=welcome result=- source=launch
+EVT tour_started source=launch cleared=false recent=false
+EVT tour_shown card=to result=- source=launch
+EVT tour_closed card=to reason=globe                     (DBG close_globe)
+EVT globe_closed reason=debug
+-- relaunch:
+EVT trip_restored from=TIJ to=- dep=2026-12-09 ret=2026-12-16 cleared=false
+EVT tour_record value=pending reason=stored
+EVT tour_shown card=welcome result=- source=launch
+EVT tour_started source=launch cleared=false recent=false
+EVT tour_shown card=to result=- source=launch            (Show me how picks up at the first step left)
+EVT tour_skipped card=to source=launch
+EVT tour_record value=skipped reason=skip
+EVT shelf_window state=open reason=tour
+
+== 5. Out of order, the same airport twice, Close-up (08, 09)
+EVT tour_shown card=welcome result=- source=debug
+EVT shelf_window state=closed reason=tour
+EVT tour_started source=debug cleared=false recent=false
+EVT tour_shown card=from result=- source=debug
+EVT field_active field=TO reason=user
+EVT airport_selected field=TO iata=CUN source=search     (To first: the card stays on From)
+EVT field_active field=FROM reason=auto
+EVT airport_selected field=FROM iata=CUN source=search
+EVT tour_shown card=to result=- source=debug             (the same airport twice: back to step 2)
+EVT hint kind=blocked_same_airport                       (a warning, so it still shows under the card)
+EVT globe_level from=0 to=3 lat=21.041 lon=-86.873 reason=debug
+EVT globe_level_ready level=3 ms=5493 tris=15224 dots=4132 labels=660 main_ms=3.40 collider=sphere
+
+== 6. Replay from Settings with a complete search
+(DBG open_settings, then settings_replay_tour)
+EVT tour_shown card=welcome result=- source=settings
+EVT settings_closed
+EVT shelf_window state=closed reason=tour
+EVT trip_cleared reason=tour
+EVT tour_started source=settings cleared=true recent=true
+EVT tour_shown card=from result=- source=settings
+EVT recents_saved count=1
+...
+EVT tour_shown card=dates result=- source=settings
+EVT dates_panel state=open reason=tour
+EVT tour_shown card=search result=- source=settings
+EVT dates_panel state=closed reason=ok
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16
+EVT tour_done mode=fares ms=42862
+EVT tour_record value=done reason=done
+EVT tour_shown card=done result=loading source=settings
+EVT tour_shown card=done result=ready source=settings
+
+== 7. The last card's final place, and the browser's (06, 07)
+EVT tour_shown card=welcome result=- source=debug
+EVT shelf_window state=closed reason=tour
+EVT tour_started source=debug cleared=false recent=false
+EVT tour_shown card=search result=- source=debug
+EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16
+EVT tour_done mode=fares ms=4519
+EVT tour_shown card=done result=loading source=debug
+EVT tour_shown card=done result=ready source=debug
+EVT fares_window state=open reason=search
+EVT tour_closed card=done reason=done
+EVT fares_window state=closed reason=debug               (DBG fares off, link_opener fake)
+EVT tour_shown card=welcome result=- source=debug
+EVT tour_started source=debug cleared=false recent=false
+EVT tour_shown card=search result=- source=debug
+EVT search_started mode=browser provider=GOOGLE_FLIGHTS from=TIJ to=CUN type=ROUND_TRIP pax=1 dep=2026-12-09 ret=2026-12-16
+EVT link_captured url=https://www.google.com/travel/flights?q=Flights+from+TIJ+to+CUN+on+2026-12-09+returning+2026-12-16
+EVT link_opened provider=GOOGLE_FLIGHTS ok=true handler=fake reason=-
+EVT tour_done mode=browser ms=4318
+EVT tour_shown card=done result=browser source=debug
+
+== 8. Afterwards
+No crash in `pico-cli log -b crash`, no ANR. Memory in 11_meminfo.txt.

@@ -60,6 +60,14 @@ class SearchCoordinator(
     /** Save was refused because this many trips are saved (FR-32); the fares window says so. */
     val saveRefused: SharedFlow<Int> = _saveRefused
 
+    private val _started = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /**
+     * Each started search's mode, `fares` or `browser`, once its fares are asked for or its link is opened: the
+     * first-flight tour's last card follows it (D44).
+     */
+    val started: SharedFlow<String> = _started
+
     fun check(): TripCheck = TripRules.check(trip.state.value, clock.today())
 
     fun search(context: Context) {
@@ -90,6 +98,7 @@ class SearchCoordinator(
                 } else {
                     browse(context, query, provider)
                 }
+                _started.tryEmit(if (faresOn) MODE_FARES else MODE_BROWSER)
             }
         }
     }

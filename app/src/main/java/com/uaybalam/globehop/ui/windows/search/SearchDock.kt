@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -60,6 +61,7 @@ import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.probeContainerSize
+import com.uaybalam.globehop.ui.common.tourHalo
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.darkPanel
@@ -73,7 +75,12 @@ import com.uaybalam.globehop.ui.theme.darkPanel
  * the globe's right (D28); without, it opens the browser.
  */
 @Composable
-fun SearchDock(viewModel: SearchViewModel, anchor: NormalizedPoint3D, fieldFocus: Map<Field, FocusRequester>) {
+fun SearchDock(
+    viewModel: SearchViewModel,
+    anchor: NormalizedPoint3D,
+    fieldFocus: Map<Field, FocusRequester>,
+    tour: TourDock = TourDock.NONE,
+) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val trip by viewModel.trip.collectAsStateWithLifecycle()
@@ -110,12 +117,15 @@ fun SearchDock(viewModel: SearchViewModel, anchor: NormalizedPoint3D, fieldFocus
                         for (field in Field.entries) {
                             val airport = viewModel.airport(trip.airport(field))
                             val editing = typing?.takeIf { it.field == field }
+                            val control = if (field == Field.FROM) DockControl.FROM else DockControl.TO
                             DockField(
                                 caption = stringResource(if (field == Field.FROM) R.string.from else R.string.to),
                                 iata = airport?.iata,
                                 text = editing?.query ?: airport?.displayCity ?: "",
                                 hint = stringResource(if (!loaded && airports is AirportsState.Loading) R.string.loading_airports else R.string.dock_city_hint),
                                 active = trip.active == field,
+                                highlighted = tour.target == control,
+                                alpha = tour.alphaOf(control),
                                 enabled = loaded && idle,
                                 onFocusChange = { viewModel.onFieldFocus(field, it) },
                                 onTextChange = { viewModel.onQueryChange(field, it) },
@@ -127,10 +137,23 @@ fun SearchDock(viewModel: SearchViewModel, anchor: NormalizedPoint3D, fieldFocus
                             }
                         }
                     }
-                    SwapButton(enabled = loaded && idle, onClick = viewModel::onSwap)
+                    SwapButton(enabled = loaded && idle, alpha = tour.alphaOf(DockControl.SWAP), onClick = viewModel::onSwap)
                 }
-                DockDatesButton(trip = trip, enabled = idle, onOpen = viewModel::onOpenDates)
-                DockSearchButton(ready = status == SearchStatus.Ready, enabled = idle, external = fares is FareState.Off) {
+                DockDatesButton(
+                    trip = trip,
+                    enabled = idle,
+                    onOpen = viewModel::onOpenDates,
+                    highlighted = tour.target == DockControl.DATES,
+                    modifier = Modifier.alpha(tour.alphaOf(DockControl.DATES)),
+                )
+                DockSearchButton(
+                    ready = status == SearchStatus.Ready,
+                    enabled = idle,
+                    external = fares is FareState.Off,
+                    modifier =
+                        Modifier.tourHalo(tour.target == DockControl.SEARCH, UiConfig.DOCK_FIELD_CORNER)
+                            .alpha(tour.alphaOf(DockControl.SEARCH)),
+                ) {
                     viewModel.onSearch(context)
                 }
                 app.debugHooks.SearchProbes()
@@ -154,6 +177,8 @@ private fun DockField(
     text: String,
     hint: String,
     active: Boolean,
+    highlighted: Boolean,
+    alpha: Float,
     enabled: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onTextChange: (String) -> Unit,
@@ -165,9 +190,11 @@ private fun DockField(
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier =
-            Modifier.size(UiConfig.DOCK_FIELD_WIDTH, UiConfig.DOCK_FIELD_HEIGHT)
+            Modifier.alpha(alpha)
+                .tourHalo(highlighted, UiConfig.DOCK_FIELD_CORNER)
+                .size(UiConfig.DOCK_FIELD_WIDTH, UiConfig.DOCK_FIELD_HEIGHT)
                 .clip(RoundedCornerShape(UiConfig.DOCK_FIELD_CORNER))
-                .background(if (focused) GlobeHopColors.panelFillLight else GlobeHopColors.panelFill),
+                .background(if (focused || highlighted) GlobeHopColors.panelFillLight else GlobeHopColors.panelFill),
     ) {
         // Only the caption is padded: the TextField pads its own text, and the field's full width goes to the city.
         Column(modifier = Modifier.padding(top = UiConfig.COLUMN_GAP)) {
@@ -247,11 +274,11 @@ private fun ClearButton(onClear: () -> Unit) {
 
 /** Swap (UI-02): the 40 dp round button between From and To, as on the V2 dock. */
 @Composable
-private fun SwapButton(enabled: Boolean, onClick: () -> Unit) {
+private fun SwapButton(enabled: Boolean, alpha: Float, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.clip(CircleShape),
+        modifier = Modifier.alpha(alpha).clip(CircleShape),
         size = IconButtonDefaults.iconButtonSize(UiConfig.DOCK_SWAP),
         colors =
             IconButtonDefaults.iconButtonColors(
@@ -268,9 +295,10 @@ private fun SwapButton(enabled: Boolean, onClick: () -> Unit) {
  * link out shows only when Search opens the browser ([external], fares off); with fares on it opens the fares window.
  */
 @Composable
-private fun DockSearchButton(ready: Boolean, enabled: Boolean, external: Boolean, onClick: () -> Unit) {
+private fun DockSearchButton(ready: Boolean, enabled: Boolean, external: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
+        modifier = modifier,
         enabled = ready && enabled,
         size = ButtonDefaults.buttonSize(width = UiConfig.DOCK_SEARCH_WIDTH, height = UiConfig.DOCK_FIELD_HEIGHT),
         shape = RoundedCornerShape(UiConfig.DOCK_FIELD_CORNER),

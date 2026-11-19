@@ -245,12 +245,15 @@ class SearchViewModel(private val app: AppContainer) {
     fun onDates(departure: LocalDate, returnDate: LocalDate?) =
         app.tripRepository.dispatch(TripAction.SetDates(departure, returnDate))
 
-    /** A date button opens the date panel (`dates_panel state=open`); a typed query closes first. */
-    fun onOpenDates() {
+    /**
+     * The dates button opens the date panel (`dates_panel state=open reason=user`), as the first-flight tour's step 3
+     * does by itself (reason=tour, D44); a typed query closes first.
+     */
+    fun onOpenDates(reason: String = REASON_USER) {
         if (_datesOpen.value) return
         onDismissSuggestions()
         _datesOpen.value = true
-        GhLog.evt("dates_panel", "state" to "open")
+        GhLog.evt("dates_panel", "state" to "open", "reason" to reason)
     }
 
     /** The panel's Cancel, or OK with no departure picked (`dates_panel state=closed reason`). */
@@ -381,5 +384,6 @@ class SearchViewModel(private val app: AppContainer) {
         const val NANOS_PER_MS = 1_000_000.0
         const val DATES_COMMAND_BUFFER = 4
         const val HINT_MESSAGE_MS = UiConfig.NO_AIRPORTS_SNACK_MS
+        const val REASON_USER = "user"
     }
 }

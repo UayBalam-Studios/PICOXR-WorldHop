@@ -105,6 +105,24 @@ class AutoSpinTest {
     }
 
     @Test
+    fun aTourCardHoldsItStill() {
+        // D44: a card showing stops a running spin where it's drawn, and none starts while it's held.
+        val held = reducer.reduce(spinning, GlobeAction.HoldSpin(held = true, nowMs = 11_000))
+        assertEquals(listOf("EVT spin state=off reason=tour"), held.lines())
+        assertEquals(LatLon(20.0, 8.0), held.state.focus)
+        assertTrue(held.state.spinHeld)
+        assertFalse(reducer.reduce(held.state, GlobeAction.Tick(nowMs = 60_000)).state.spinning)
+        assertNull(AutoSpin.startAtMs(held.state, sinceMs = 0))
+        // Holding again changes nothing; released, the idle timer starts over.
+        assertEquals(held.state, reducer.reduce(held.state, GlobeAction.HoldSpin(held = true, nowMs = 12_000)).state)
+        val released = reducer.reduce(held.state, GlobeAction.HoldSpin(held = false, nowMs = 30_000))
+        assertTrue(released.effects.isEmpty())
+        assertEquals(38_000L, AutoSpin.startAtMs(released.state, sinceMs = 0))
+        // A hold while it isn't spinning logs nothing.
+        assertTrue(reducer.reduce(idle, GlobeAction.HoldSpin(held = true, nowMs = 2_000)).effects.isEmpty())
+    }
+
+    @Test
     fun theIdleCheckWaitsForTheVolumeToOpen() {
         assertEquals(9_000L, AutoSpin.startAtMs(idle, sinceMs = 0))
         assertEquals(13_000L, AutoSpin.startAtMs(idle, sinceMs = 5_000))

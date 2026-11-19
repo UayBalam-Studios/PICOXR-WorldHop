@@ -112,6 +112,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                 DistanceGroup(state.units, viewModel::onUnits)
                 TripsGroup(state, viewModel::onLandmarks)
                 RecentsGroup(state, viewModel::onClearRecents)
+                HelpGroup(viewModel::onReplayTour)
                 AboutGroup(state)
             }
             ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
@@ -243,6 +244,22 @@ private fun RecentsGroup(state: SettingsUiState, onClear: () -> Unit) {
                 } else {
                     ListItemDefaults.listItemColors()
                 },
+        )
+    }
+}
+
+/**
+ * "Help": Replay the tour (D44), which the tour's welcome and last card point to. It closes Settings and shows the
+ * welcome beside the globe again.
+ */
+@Composable
+private fun HelpGroup(onReplay: () -> Unit) {
+    Group(R.string.settings_help) {
+        ListItem(
+            headlineContent = { Text(text = stringResource(R.string.settings_replay_tour)) },
+            modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable(onClick = onReplay),
+            supportingContent = { Text(text = stringResource(R.string.settings_replay_tour_detail)) },
+            leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_pinch), contentDescription = null) },
         )
     }
 }

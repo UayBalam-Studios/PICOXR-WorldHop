@@ -51,6 +51,11 @@ object TripReducer {
                     }
                 TripResult(action.draft, events)
             }
+            is TripAction.StartOver ->
+                TripResult(
+                    TripDraft(tripType = draft.tripType, passengers = draft.passengers),
+                    listOf(evt("trip_cleared", "reason" to action.reason)),
+                )
         }
 
     /**

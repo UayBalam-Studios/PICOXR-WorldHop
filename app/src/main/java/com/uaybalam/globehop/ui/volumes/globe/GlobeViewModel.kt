@@ -189,6 +189,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             )
             session.runner = this@GlobeViewModel
             session.attachLevels(levelRunner)
+            session.setReady(true)
             app.debugHooks.onGlobeAssembled(assembler)
             // The level survives the volume closing (SP-09): a cap level is grown again at once.
             val shown = session.view.value
@@ -266,6 +267,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         session.dispatch(GlobeAction.Pause(now()))
         if (session.runner === this) session.runner = null
         session.detachLevels(levelRunner)
+        session.setReady(false)
         setFrameProbe(false)
         FrameDriver.ticker = null
         scope.cancel()

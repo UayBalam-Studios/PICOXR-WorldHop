@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +42,8 @@ import com.uaybalam.globehop.ui.windows.search.scaled
  * toolbar did (FR-12): + and − step one level and are disabled at the ends of the range and while a level change or
  * recenter runs. Then Landmarks (D43, board 21: the shelf, pressed while the shelf or a preview shows), Trips with the
  * saved count in a badge, and Settings, each pressed while its window is open. It isn't focusable, so a dock field
- * keeps the keyboard. Everything waits while the date panel is open.
+ * keeps the keyboard. Everything waits while the date panel is open. The first-flight tour's welcome dims it to [alpha]
+ * (D44, board 25).
  */
 @Composable
 fun GlobeControls(
@@ -50,6 +52,7 @@ fun GlobeControls(
     level: Int,
     transitioning: Boolean,
     anchor: NormalizedPoint3D,
+    alpha: Float = 1f,
 ) {
     val context = LocalContext.current
     val app = LocalAppContainer.current
@@ -72,7 +75,8 @@ fun GlobeControls(
         DockScaled {
             Column(
                 modifier =
-                    Modifier.width(UiConfig.COLUMN_WIDTH)
+                    Modifier.alpha(alpha)
+                        .width(UiConfig.COLUMN_WIDTH)
                         .darkPanel(UiConfig.COLUMN_CORNER)
                         .probeContainerSize(COLUMN_PROBE)
                         .padding(UiConfig.COLUMN_PADDING),

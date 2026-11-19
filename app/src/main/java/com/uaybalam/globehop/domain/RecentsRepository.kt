@@ -45,6 +45,9 @@ class RecentsRepository(
             }
         }
 
+    /** Returns once recents.json has been read (or found missing or corrupt). */
+    suspend fun awaitLoaded() = loaded.await()
+
     /** A started search goes on top (`recents_saved count`). */
     fun record(query: LinkQuery, provider: FlightProvider) {
         val search = RecentSearch.of(query, provider, clock.nowEpochMs())

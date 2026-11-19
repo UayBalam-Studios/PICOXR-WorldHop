@@ -81,6 +81,12 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                     still.copy(autoRotate = action.on)
                 }
                 is GlobeAction.SetRoute -> setRoute(state, action, effects)
+                is GlobeAction.HoldSpin ->
+                    when {
+                        action.held == state.spinHeld -> state
+                        action.held -> stopSpin(state, action.nowMs, SpinReason.TOUR, effects).copy(spinHeld = true)
+                        else -> state.copy(spinHeld = false, lastInteractionMs = action.nowMs)
+                    }
             }
         return GlobeResult(next, effects)
     }

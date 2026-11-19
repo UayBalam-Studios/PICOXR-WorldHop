@@ -37,4 +37,10 @@ sealed interface TripAction {
      * ([SelectSource.RESTORE]) or a recent search ([SelectSource.RECENT]).
      */
     data class Restore(val draft: TripDraft, val source: SelectSource) : TripAction
+
+    /**
+     * A fresh search (D44, the first-flight tour's replay): From, To and the dates go, the trip type and passengers
+     * stay, and From is active. [reason] goes in `trip_cleared`.
+     */
+    data class StartOver(val reason: String) : TripAction
 }

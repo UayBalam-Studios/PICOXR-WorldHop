@@ -3048,3 +3048,101 @@ They approved the plan. D43 landed on the branch in the meantime, so they asked 
 - [ ] **Startup and frame rate:** `globe_ready` (PERF-02) and FPS while turning at Close-up (PERF-05), since the emulator was throttled this round.
 - [ ] **At the caps, markers outside the sharp patch** float about 8 mm over the base sphere (BASE_SINK_M + lift); say if that shows as parallax.
 - [ ] **Keep or drop the probe:** `probe_fade` and its code can go once the headset confirms the fade.
+
+## V2 round 3: the first-flight tour (2026-11-18)
+
+The human's request (2026-11-18): "Start planning out how to implement the first time user experience". The GlobeHop Mockups canvas's "Trip planner V2" page already draws it, as the "First-flight tour": board 20 (imported in D41 without its card) and five more, boards 25–29 in docs/ui. Asked, they chose:
+- **who sees it:** only a fresh install gets it by itself: no saved trips, recent searches or saved search. Anyone can replay it from Settings;
+- **the shelf:** on that first launch the welcome replaces the landmark shelf. Skip for now opens the shelf, and from the next launch it opens as it did;
+- **the last card:** it ends on today's results window. Its third tip, "Sort by price or time, or show nonstop only.", needs the V2 results redesign, so it became "Your saved trips are under Trips, on the left.";
+- **a replay with a search filled in:** Show me how starts fresh, and a complete search goes to Recent searches first.
+
+They approved the plan, on the new branch `sergio/enh/tour` from `main`.
+
+#### D44. A first-flight tour beside the globe, on fresh installs (2026-11-18)
+- **The record** is `tour` in `globehop_prefs` (pending, skipped, done or existing; `data/store/PrefsTourStore`, `:core`'s `TourRecord`):
+  - **First sight:** it's decided the first time an install runs this version. No trip.json, no recents and no saved trips make it pending; anything else makes it existing.
+  - **Pending** shows the welcome at every launch until Skip (skipped) or the last card (done). The last card writes done as soon as it shows, so closing the app there doesn't bring the welcome back.
+- **The cards** (`:core`'s `TourCard`, `TourReducer`):
+  - the welcome, then four steps whose card follows the search's own check, then the last card;
+  - **the steps:** NO_FROM asks for From; NO_TO or the same airport twice asks for To; any date problem asks for the dates; a ready trip asks for Search. Picking out of order just moves the card;
+  - **the last card** follows the fares: loading, ready, failed, or the browser when there's no SerpApi key. It ends with Done, or when the results window goes (saving a fare does that, which is tip 2).
+- **Where they sit** (`:core`'s `TourLayout`): on GlobeLayout's plane in front of the sphere, like the dock and the column.
+  - **Beside the globe:** the welcome and steps 1–3 sit just right of its silhouette, level with its center, mirroring the column. No card goes past 38°, so at the zoomed levels (and the 480 dp welcome at Globe) a card slides in over the globe's edge.
+  - **Step 4** sits right of the dock, level with its bottom, its pointer on Search. Zoomed in, where it wouldn't fit, it goes beside the globe without its pointer.
+  - **The last card** sits over the globe's upper right, 11° up, its pointer toward the results.
+- **The card** is the app's own non-focusable Augment (`ui/volumes/globe/TourCard`), built to PICO's Coach Mark guidance, in the dock's 1.3× and `popupPanel`. Its pointer is a triangle in the card's color.
+  - SpatialUI's `CoachmarkBox` isn't used: it shows its card in a focusable popup with no way to change that, which would take the keys from a dock field.
+- **The dock and the column during the tour** (`ui/windows/search/TourDock`):
+  - the step's control gets a Cobalt Light halo behind it (`tourHalo`, in place of the boards' outline and glow);
+  - the controls each board dims go to 45% (60% at step 4), and the welcome dims the whole dock and the column to 55%;
+  - the plain hint pill is hidden while a card shows, but warnings and messages still show;
+  - **step 3** opens the date panel by itself 0.9 s after it starts, once per entry (`dates_panel state=open reason=tour`);
+  - **the idle spin** holds still while a card shows (`GlobeAction.HoldSpin`), so the globe stays on the user's country.
+- **Skip** opens the shelf (`shelf_window … reason=tour`) unless something holds the right side.
+- **Replay** (Settings → Help → Replay the tour) closes Settings and the right-side windows, then shows the welcome. Its Show me how keeps a complete search in the recents, then `TripAction.StartOver` clears From, To and the dates, keeping the trip type and passengers.
+- **Not as drawn** (docs/ui/README, V2 round 3):
+  - nothing is ringed before a pinch, since PICO keeps gaze from apps and the app doesn't know your home;
+  - a halo instead of outlines;
+  - "Step 1 of 4" in Cobalt Light;
+  - today's results window with another third tip;
+  - the welcome and the last card a little further in over the globe than the boards draw them.
+
+#### Findings on the emulator
+- **At 40° the welcome's far edge sat on the emulator camera's edge,** about 40° out, and was cut. The limit became 38°, which slides the welcome about 1.2° in over the globe's edge; the 420 dp steps still clear the globe.
+- **At 5° up, the last card covered the route's label** at the globe's center, and at 10° its top line. It sits at 11° now, with the tips 4 dp apart as on board 29.
+- **Typing still works with a card showing:** `input text tij` reached the From field, with its suggestions above the dock, and the keyboard's search action picked TIJ.
+- **The emulator ran at 2–3 FPS** (the Mac's display was asleep), so captures lagged the scene by about one action. They were taken 8–20 s after each action.
+- **Memory:** 250,598 KB TOTAL PSS after the runs (D42's run measured 240,616 KB).
+
+#### Done
+- **`:core`:**
+  - `tour/`: TourRecord, TourCards (TourStep, TourResult, TourSource, TourMode, TourPlacement, TourCard) and TourReducer (TourState, TourAction);
+  - `globe/TourLayout` (TourAnchor, TourAlign, TourSizes), GlobeLayoutConfig's TOUR_*, and `config/TourConfig`;
+  - `GlobeAction.HoldSpin`, `SpinReason.TOUR` and `GlobeViewState.spinHeld`;
+  - `TripAction.StartOver`.
+- **`:app`:**
+  - `data/store/PrefsTourStore` and `domain/TourSession`;
+  - `ui/volumes/globe/TourCard`, `ui/windows/search/TourDock` and `ui/common/TourHalo`;
+  - `SearchCoordinator.started`, `GlobeSession.ready` and `holdSpin`;
+  - `ContainerController.closeRight`, and the shelf's open reason;
+  - Settings' Help group;
+  - the icons `ic_gh_pinch` and `ic_gh_keyboard`.
+- **Tests:**
+  - `:core`: TourRecordTest, TourReducerTest and TourLayoutTest; HoldSpin in AutoSpinTest; StartOver in TripReducerTest;
+  - the app: TourDockTest (the dock's look per card and the hint filter).
+
+### Evidence (`docs/evidence/v2-tour/`)
+- **The steps:**
+  - `01_welcome.png`;
+  - `02_from_typing.png`: step 1 with "tij" typed, the suggestions above the dock, From haloed and the rest dimmed;
+  - `03_to.png`: TIJ pinned, To haloed;
+  - `04_dates.png`: the date panel open by itself, the pointer at it;
+  - `05_search.png`: the card right of the dock, Search haloed;
+  - `06_done.png`: the last card over the globe, clear of the route's label;
+  - `07_browser_done.png`: the last card without fares.
+- **The edges:**
+  - `08_same_airport.png`: step 2 again with the warning under it;
+  - `09_closeup.png`: the step card over the globe's edge at Close-up.
+- **`10_events.txt`:**
+  - the human's existing install;
+  - a fresh install, then the whole tour;
+  - Done and a relaunch;
+  - cut short at step 2, then Skip;
+  - out of order and the same airport;
+  - the replay from Settings;
+  - the browser's ending.
+- **`11_meminfo.txt`.**
+- **The human's emulator data** was backed up first and restored after; it matched byte for byte. The relaunch on it then recorded `tour_record value=existing reason=existing` and opened the shelf as before. Fares were fake: no SerpApi, Claude or PromptLayer request.
+- **No crash and no ANR.**
+- **Checks:**
+  - `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` passed: 510 `:core` tests (22 new) and 42 app tests (3 new).
+  - Lint has 0 errors; its 46 warnings aren't the tour's.
+  - The verifier reports only D34's R1b, plus one info line on the welcome's step labels.
+
+### Human checklist
+- [ ] **Review the copy before the commit:** the boards' lines, plus the variants: one way, no fares, loading, failed, the browser's last card, the new third tip and Settings' Help.
+- [ ] **The cards' place and size on the headset:** beside the globe at Globe (about 20°–38° right) and at Close-up; step 4 beside the dock; the last card in the upper right.
+- [ ] **The halo** on the dock's controls, and whether the dimming reads.
+- [ ] **The whole tour with real pinches,** and the keyboard in step 1.
+- [ ] **A fresh install on the headset:** clear the app's data (or DBG `tour_record pending`) and relaunch to see the welcome in the shelf's place.

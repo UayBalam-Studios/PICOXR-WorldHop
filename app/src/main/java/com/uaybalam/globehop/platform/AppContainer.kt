@@ -36,6 +36,7 @@ import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
+import com.uaybalam.globehop.data.store.PrefsTourStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
@@ -47,6 +48,7 @@ import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
 import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.SettingsRepository
+import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
 import com.uaybalam.globehop.ecs.FadeMaterial
@@ -192,6 +194,25 @@ class AppContainer(val app: Application) {
     val shelf =
         ShelfSession(landmarks.shelf, landmarks.loaded, containers, globeSession, airports.state, tripRepository, clock, debugCommands, mainScope)
     val landmarkDirector = LandmarkDirector(landmarks.catalog, settings.state, containers, savedTrips, tripsSession, debugCommands, mainScope)
+
+    /** The first-flight tour (D44): its record in `globehop_prefs`, and the card it shows by the globe. */
+    val tour =
+        TourSession(
+            store = PrefsTourStore(app),
+            trip = tripRepository,
+            recents = recents,
+            savedTrips = savedTrips,
+            airports = airports.state,
+            globe = globeSession,
+            search = searchCoordinator,
+            fares = fares,
+            containers = containers,
+            shelf = shelf,
+            settings = settings.state,
+            clock = clock,
+            debugCommands = debugCommands,
+            scope = mainScope,
+        )
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
     /** The globe, the launch window since D41, emits `launch_window_shown` once per process start (SP-02). */
@@ -209,6 +230,7 @@ class AppContainer(val app: Application) {
         fares.start()
         landmarkDirector.start()
         shelf.start()
+        tour.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())

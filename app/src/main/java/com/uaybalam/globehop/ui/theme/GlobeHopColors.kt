@@ -128,6 +128,18 @@ object GlobeHopColors {
     /** The grips on movable stops and beside "Pinch and hold a stop to move it" (D39, board 4b); after [onPanelSecondary]. */
     val planGrip = onPanelSecondary.copy(alpha = GRIP_ALPHA)
 
+    /**
+     * The first-flight tour's highlighted dock control (D44, boards 26–28): a Cobalt Light halo behind it, in place of
+     * the boards' outline and glow (verifier R10).
+     */
+    val tourHalo = cobaltLight.copy(alpha = TOUR_HALO_ALPHA)
+
+    /** "Step 1 of 4" and "Tour complete" (boards 26–29): the boards' lighter cobalt is Cobalt Light here (D33). */
+    val tourLabel = cobaltLight
+
+    /** The circles behind the last card's tip icons (board 29). */
+    val tourIconFill = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
+
     private const val SELECTED_FILL_ALPHA = 0.55f
     private const val PINNED_STOP_ALPHA = 0.45f
     private const val PINNED_ICON_FILL_ALPHA = 0.18f
@@ -135,6 +147,7 @@ object GlobeHopColors {
     private const val DROP_SLOT_ALPHA = 0.30f
     private const val DRAGGED_STOP_ALPHA = 0.98f
     private const val GRIP_ALPHA = 0.50f
+    private const val TOUR_HALO_ALPHA = 0.22f
     private const val DATE_RANGE_ALPHA = 0.85f
     private const val FILTER_SELECTED_ALPHA = 0.80f
     private const val PANEL_ALPHA = 0.78f
