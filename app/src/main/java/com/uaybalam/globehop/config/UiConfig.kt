@@ -110,6 +110,47 @@ object UiConfig {
     val COLUMN_DIVIDER_WIDTH = 32.dp
     val COLUMN_BADGE_INSET = 4.dp
 
+    // The first-flight tour's cards (D44, docs/ui/mockups/V2Tour*): an Augment by the globe, drawn at DOCK_SCALE like the
+    // dock. The welcome is the widest; step 3's, step 4's and the last card carry a pointer.
+    val TOUR_WELCOME_WIDTH = 480.dp
+    val TOUR_STEP_WIDTH = 420.dp
+    val TOUR_POINTED_WIDTH = 400.dp
+    val TOUR_WELCOME_PADDING = 28.dp
+    val TOUR_WELCOME_CORNER = 32.dp
+    val TOUR_WELCOME_GAP = 16.dp
+    val TOUR_CARD_PADDING_H = 22.dp
+    val TOUR_CARD_PADDING_V = 20.dp
+    val TOUR_CARD_CORNER = 26.dp
+    val TOUR_CARD_GAP = 12.dp
+    val TOUR_ICON = 72.dp
+    val TOUR_STEP_CHIP_HEIGHT = 44.dp
+    val TOUR_STEP_CHIP_CORNER = 14.dp
+    val TOUR_STEP_CHIP_PADDING = 8.dp
+    val TOUR_STEP_BADGE = 22.dp
+    val TOUR_HINT_CHIP_HEIGHT = 36.dp
+    val TOUR_HINT_CHIP_PADDING_START = 10.dp
+    val TOUR_HINT_CHIP_PADDING_END = 14.dp
+    val TOUR_PROGRESS_HEIGHT = 4.dp
+    val TOUR_PROGRESS_GAP = 6.dp
+    val TOUR_TIP_BADGE = 32.dp
+    val TOUR_TIP_MIN_HEIGHT = 44.dp
+    val TOUR_TIP_GAP = 4.dp
+
+    /** The pointer: a triangle beside the card, its tip toward what the card is about. */
+    val TOUR_POINTER_WIDTH = 12.dp
+    val TOUR_POINTER_HEIGHT = 24.dp
+
+    /** Step 3's pointer sits this far down its card, level with the date panel's month (board 20). */
+    val TOUR_POINTER_TOP = 28.dp
+
+    /** The highlighted dock control's halo (boards 26–28): this far around it, in place of the boards' outline and glow. */
+    val TOUR_HALO = 6.dp
+
+    /** The dock controls a step isn't about (boards 26, 27, 20), at step 4 (board 28) and under the welcome (board 25). */
+    const val TOUR_DIM_ALPHA = 0.45f
+    const val TOUR_SOFT_DIM_ALPHA = 0.6f
+    const val TOUR_WELCOME_DIM_ALPHA = 0.55f
+
     // The date panel (UI-04, FR-05, docs/ui/04): an Augment above the dock since D41
     val DATES_PANEL_WIDTH = 560.dp
     val DATES_PANEL_PADDING = 28.dp

@@ -129,7 +129,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `DateRangePickerState` is `@Stable`: read `selectedStartDateMillis` and `selectedEndDateMillis` in composition, and set both with `setSelection(start, end)`.
 
 **EVT additions to §5.7 (search bar pass).**
-- `dates_panel state=open|closed reason=ok|cancel`.
+- `dates_panel state=open reason=user|tour` and `state=closed reason=ok|cancel` (step 3 of the first-flight tour opens it, D44).
 - Debug builds: DBG `dates_panel open|cancel|ok|pick "YYYY-MM-DD[ YYYY-MM-DD]"`, and `field_focus from|to` (focuses a dock field for key events; Commands, "Real typing"); `show_globe` went with SearchWindow (D41). The Phase 1 probe chips are gone; run the probes with `probe_popup`, `probe_dates`, `probe_browser`, `probe_webview`, `probe_blend` and `probe_hover on|off`.
 
 **Fares (D27, 2026-10-26; the fares window, D28, 2026-10-27).**
@@ -527,6 +527,48 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `dump_state` adds `shelf shelf_region shelf_query shelf_scroll preview preview_landmark preview_airport ring`.
 - **Captures:** the shelf and the preview open right of the globe, out of the camera's view. DBG `volume 0.25` with `shelf_spot above` and `preview_spot above` puts them over the small globe, in view. A relaunch resets all three.
 
+**V2 round 3: the first-flight tour (D44, 2026-11-18; boards 25–29 and 20's card; the human's request: "Start planning out how to implement the first time user experience").**
+- **The human's choices:**
+  - only a fresh install gets it by itself (no trip.json, recents or saved trips); anyone replays it from Settings;
+  - on that launch the welcome replaces the shelf, Skip opens the shelf, and later launches open the shelf as before;
+  - it ends on today's results window with the third tip "Your saved trips are under Trips, on the left.";
+  - a replay's Show me how starts a fresh search, after a complete one goes to Recent searches.
+- **The record** is `tour` in `globehop_prefs` (`data/store/PrefsTourStore`, `:core`'s `TourRecord`): pending, skipped, done or existing.
+  - **First sight** (no key) decides it once, after the trip, the recents and the saved trips load (`TourRecord.firstSight`, `TripRepository.hadFile`); the human's installs became existing.
+  - Pending shows the welcome at each launch until Skip (skipped, while pending) or the last card (done, written as it shows). Closing the globe mid-tour leaves it pending; Show me how then starts at the first step left.
+- **The cards** (`:core`'s `TourCards`, `TourReducer`; `domain/TourSession` runs them):
+  - Welcome, then `Step(FROM|TO|DATES|SEARCH)` from the search's own `TripRules.check` (NO_FROM; NO_TO or SAME_AIRPORT; any date reason; Ready), then `Done(LOADING|READY|FAILED|BROWSER)`;
+  - Done follows `FareState`, or BROWSER without a key (`SearchCoordinator.started` gives the mode). It ends with its Done or when the fares window goes after showing.
+- **Where they sit** (`:core`'s `TourLayout`, GlobeLayoutConfig's `TOUR_*`, TourLayoutTest), on GlobeLayout's plane:
+  - BESIDE: CenterLeft MARGIN_DEG right of the silhouette at the center's height; the far edge within `TOUR_MAX_DEG` (38°), so the 480 dp welcome and every zoomed-in card slide in over the globe's edge;
+  - BESIDE_DOCK (step 4): BottomLeft `TOUR_DOCK_GAP_M` right of the dock, level with its bottom; beside the globe when that would pass 38° (from Region in);
+  - OVER_GLOBE (Done with results): CenterRight `TOUR_DONE_INSET_DEG` inside the right silhouette, `TOUR_DONE_UP_DEG` (11°) up, clear of the route's label;
+  - widths in meters from the volume's `LocalPhysicalLengthConverter` (dp × DOCK_SCALE).
+- **The card** (`ui/volumes/globe/TourCard`): one Augment of the globe, keyed on its placement, `focusable = false`, glass off, in `DockScaled`, `popupPanel`; a triangle pointer for step 3 (left, near the top), step 4 (left, at the dock's middle) and Done (right). `probe_container id=tour` logs its size (480 dp welcome = 0.50 m).
+- **The dock under a card** (`ui/windows/search/TourDock`, TourDockTest; `ui/common/TourHalo`):
+  - the step's control gets `tourHalo` (Cobalt Light at 22%, TOUR_HALO around it, drawn behind, before the control's clip) and the light fill;
+  - the board's dimmed controls go to TOUR_DIM_ALPHA (step 4: TOUR_SOFT_DIM_ALPHA); the welcome dims the dock and the column (TOUR_WELCOME_DIM_ALPHA);
+  - DockPanels drops hints that aren't warnings (`HintLine.shownWithTour`);
+  - step 3 opens the date panel TourConfig.DATES_DELAY_MS after it starts, once per entry (`TourSession.takeDatesOffer`);
+  - the idle spin holds while a card shows (`GlobeSession.holdSpin`, `GlobeAction.HoldSpin`, `GlobeViewState.spinHeld`).
+- **Launch:** GlobeRoot's launch effect calls `tour.atLaunch()`: pending waits for the airports, `GlobeSession.ready` (set at `globe_ready`) and TourConfig.LAUNCH_DELAY_MS, then shows the welcome; anything else runs `shelf.openAtLaunch()`. Skip runs `shelf.openAtLaunch(reason = tour)`.
+- **Replay** (Settings → Help → Replay the tour, `SettingsViewModel.onReplayTour`): Settings and the right-side windows close (`ContainerController.closeRight`, reason=tour), then the welcome. Its Show me how records a complete search (`recents.record`) and dispatches `TripAction.StartOver` (keeps the trip type and passengers; `trip_cleared reason=tour`).
+- **SDK facts (6.1.9, `javap` and the knowledge base):**
+  - SpatialUI has `CoachmarkBox(coachmark, modifier, showCoachmark, direction, gap, content)` with `SimpleCoachmark`, `RichCoachmark`, `ImageCoachmark`, `CoachmarkDefaults.CoachmarkButton` and `CoachmarkDirection` (ToStart, ToEnd, Above, Below). It shows the card through `SpatialDialogAsPopup` with `CoachmarkDefaults.DefaultPopupProperties` = `PopupProperties(focusable = true, …)` and no parameter to change it, so beside a dock field it would take the keys. The tour's card is the app's own Augment instead.
+  - PICO's design guidelines (`spatial-design_pico-design-guidelines.md`): core content within ±33.5° horizontally (at most ±42°) and ±20° vertically (at most ±22.5°). The Coach Mark page (`spatial-design_foundation_component_surface-content_coach-mark.md`): right of its parent by default, a title, subtext, at most two actions, one at a time, not blocking.
+  - `AugmentContentAlignment` has CenterLeft, BottomLeft, TopLeft (and the Right and Center ones).
+  - PicoTheme's typography has `labelSmall`, `labelMedium`, `bodyLargeMultiline` and `bodyMediumMultiline` besides the roles in the table above.
+- **EVT:**
+  - `tour_record value=pending|skipped|done|existing|- reason=fresh|existing|stored|skip|done|debug`;
+  - `tour_shown card=welcome|from|to|dates|search|done result source=launch|settings|debug` (on every change of card);
+  - `tour_started source cleared recent`, `tour_skipped card source`, `tour_done mode=fares|browser ms` and `tour_closed card reason=done|results_closed|globe`;
+  - `spin state=off reason=tour`, `trip_cleared reason=tour`, `dates_panel state=open reason=tour`, and `reason=tour` on the shelf's and the right windows' EVTs.
+- **DBG:**
+  - `tour welcome|replay|show_me|skip|done|reset` (`reset` removes the record, decided again at the next start) and `tour_record pending|skipped|done|existing`;
+  - `settings_replay_tour` (SettingsViewModel, while Settings is open);
+  - `dump_state` adds `tour_record tour_card`.
+- **Captures:** the cards are Augments of the globe, so the emulator's camera sees them. With the Mac's display asleep (2–3 FPS) a capture lags by about one action: wait 8–20 s. A fresh install is `pm clear` (back the human's data up first) or DBG `tour_record pending` and a relaunch.
+
 **Marker layers and the fade (D42, 2026-11-17; the human's request: "render all of the airports and only show the ones that get into a focused view", with a Region capture sketching the band).**
 - **The human's choices:** dots and labels both; a pinch picks any airport at least half visible; a gentle rim fade at the Globe level too (since their red line, one band at every level); the material as a prebuilt Spatial Editor bundle (no Gradle plugin).
 - **Why:** at the caps, the dots and IATA labels belonged to the detail patch, limited to θ_k, and every drag ended in a patch rebuild (`cap_build` 0.2–0.9 s on the emulator, seconds at 2 FPS), so what turned into view had no dots until it landed (docs/evidence/marker-fade/00_baseline_*).
@@ -569,7 +611,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
-- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
+- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37) and the tour's `tour` (D44, its own PrefsTourStore). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
 - **Startup** (`AppContainer.start()`, after the debug hooks install, so a debug-fixed date applies):
   - the trip is restored as soon as trip.json is read, through TripRules.sanitize;
   - once the airports load, `dropUnknownAirports` clears a code the data lacks, and the globe faces From or the D-19 default.

@@ -54,6 +54,23 @@ class TripReducerTest {
     }
 
     @Test
+    fun startOverKeepsOnlyTheTripTypeAndPassengers() {
+        // D44: the tour's replay starts a fresh search; From is active again.
+        val full =
+            TripDraft(
+                from = "TIJ",
+                to = "CUN",
+                tripType = TripType.ONE_WAY,
+                passengers = 3,
+                departure = LocalDate.of(2026, 12, 10),
+                active = Field.TO,
+            )
+        val result = full.then(TripAction.StartOver(reason = "tour"))
+        assertEquals(TripDraft(tripType = TripType.ONE_WAY, passengers = 3, active = Field.FROM), result.draft)
+        assertEquals(listOf("EVT trip_cleared reason=tour"), result.events.map { it.format() })
+    }
+
+    @Test
     fun swapExchangesTheAirportsAndKeepsTheActiveField() {
         val result = TripDraft(from = "TIJ", to = "CUN", active = Field.TO).then(TripAction.Swap)
         assertEquals(TripDraft(from = "CUN", to = "TIJ", active = Field.TO), result.draft)

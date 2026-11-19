@@ -70,4 +70,10 @@ sealed interface GlobeAction {
 
     /** The trip's From and To, whenever either changes (FR-17): both set and different make a route. */
     data class SetRoute(val from: Airport?, val to: Airport?, val nowMs: Long) : GlobeAction
+
+    /**
+     * A first-flight tour card shows ([held]) or goes (D44). Held, a running spin stops where it's drawn (reason=tour)
+     * and none starts; released, the idle timer starts over.
+     */
+    data class HoldSpin(val held: Boolean, val nowMs: Long) : GlobeAction
 }

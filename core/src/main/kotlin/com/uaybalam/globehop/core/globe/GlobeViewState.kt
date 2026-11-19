@@ -18,7 +18,8 @@ data class Transition(val level: Int, val focus: LatLon, val focusReason: FocusR
  * fly-to the focus stays at the start until the flight lands, and while the idle spin runs (FR-16) it stays where
  * the spin started at [spinStartMs] (AutoSpin.focusAt gives the drawn one). [dragStart] is the focus when the
  * current drag began. [reduceMotion] and [autoRotate] mirror the Settings switches (FR-20). [route] is the trip's
- * From/To pair once both are set (FR-17); it shows at the Globe level only.
+ * From/To pair once both are set (FR-17); it shows at the Globe level only. [spinHeld] keeps the idle spin from starting
+ * while a first-flight tour card shows (D44).
  */
 data class GlobeViewState(
     val level: Int = 0,
@@ -32,6 +33,7 @@ data class GlobeViewState(
     val autoRotate: Boolean = true,
     val spinStartMs: Long? = null,
     val route: Route? = null,
+    val spinHeld: Boolean = false,
 ) {
     val animating: Boolean get() = flight != null
 

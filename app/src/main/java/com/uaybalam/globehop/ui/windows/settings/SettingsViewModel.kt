@@ -81,6 +81,9 @@ class SettingsViewModel(private val app: AppContainer) {
 
     fun onUnits(units: DistanceUnit) = app.settings.setUnits(units)
 
+    /** Help's Replay the tour (D44): Settings closes and the tour's welcome shows beside the globe. */
+    fun onReplayTour() = app.tour.replay()
+
     /** The first tap arms Clear recent searches for CONFIRM_ARM_MS ("Tap again to clear"); the second clears. */
     fun onClearRecents() {
         disarmJob?.cancel()
@@ -121,7 +124,10 @@ class SettingsViewModel(private val app: AppContainer) {
         }
     }
 
-    /** Debug additions while the window is open: `settings_scroll top|end`, and `settings_clear` taps Clear recent searches. */
+    /**
+     * Debug additions while the window is open: `settings_scroll top|end`, `settings_clear` taps Clear recent searches,
+     * and `settings_replay_tour` taps Replay the tour (D44).
+     */
     private fun onDebugCommand(command: DebugCommand) {
         when (command.cmd) {
             "settings_scroll" ->
@@ -130,6 +136,7 @@ class SettingsViewModel(private val app: AppContainer) {
                     "end" -> _scroll.tryEmit(SettingsScroll.END)
                 }
             "settings_clear" -> onClearRecents()
+            "settings_replay_tour" -> onReplayTour()
         }
     }
 }

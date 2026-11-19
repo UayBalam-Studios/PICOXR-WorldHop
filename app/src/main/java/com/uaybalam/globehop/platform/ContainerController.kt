@@ -137,10 +137,16 @@ class ContainerController(
 
     fun closeShelf(reason: String) = run(spots.close(RightSpot.SHELF, reason))
 
-    /** The start screen (board 21): the shelf opens beside the globe, unless something holds the right side already. */
-    fun openShelfAtLaunch() {
-        if (!spots.anyWanted()) openShelf(REASON_LAUNCH)
+    /**
+     * The start screen (board 21): the shelf opens beside the globe, unless something holds the right side already. The
+     * first-flight tour's Skip opens it the same way ([reason] tour, D44).
+     */
+    fun openShelfAtLaunch(reason: String = REASON_LAUNCH) {
+        if (!spots.anyWanted()) openShelf(reason)
     }
+
+    /** Closes every window right of the globe with [reason] (the first-flight tour's replay, D44). */
+    fun closeRight(reason: String) = run(spots.closeAll(reason))
 
     /** The column's Landmarks button (D43): the shelf opens, or the shelf or the preview closes while either shows. */
     fun toggleShelf(context: Context? = null) {

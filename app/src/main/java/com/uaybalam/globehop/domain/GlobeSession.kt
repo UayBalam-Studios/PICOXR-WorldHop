@@ -69,6 +69,11 @@ class GlobeSession(
     private val _open = MutableStateFlow(false)
     val open: StateFlow<Boolean> = _open.asStateFlow()
 
+    private val _ready = MutableStateFlow(false)
+
+    /** The open volume's globe is built and drawn (`globe_ready`); the first-flight tour's welcome waits for it (D44). */
+    val ready: StateFlow<Boolean> = _ready.asStateFlow()
+
     /** DBG `frame_probe`: FrameDriver turns λ0 at SPIN_DEG_PER_S (the Phase 1 per-frame path probe). */
     private val _frameProbe = MutableStateFlow(false)
     val frameProbe: StateFlow<Boolean> = _frameProbe.asStateFlow()
@@ -129,6 +134,13 @@ class GlobeSession(
         _open.value = open
     }
 
+    fun setReady(ready: Boolean) {
+        _ready.value = ready
+    }
+
+    /** A first-flight tour card shows or goes (D44): the idle spin holds still meanwhile (`spin state=off reason=tour`). */
+    fun holdSpin(held: Boolean) = dispatch(GlobeAction.HoldSpin(held, clock.uptimeMs()))
+
     fun setFrameProbe(on: Boolean) {
         _frameProbe.value = on
     }
@@ -188,7 +200,8 @@ class GlobeSession(
                     this !is GlobeAction.DragUpdate &&
                     this !is GlobeAction.Tick &&
                     this !is GlobeAction.TransitionDone &&
-                    this !is GlobeAction.SetAutoRotate
+                    this !is GlobeAction.SetAutoRotate &&
+                    this !is GlobeAction.HoldSpin
         }
 
     private companion object {

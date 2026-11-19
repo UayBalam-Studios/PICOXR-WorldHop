@@ -53,13 +53,14 @@ class PrefsSettingsStore(private val context: Context) {
             default
         }
 
-    private companion object {
+    companion object {
+        /** The prefs file, shared with PrefsTourStore (D44). */
         const val NAME = "globehop_prefs"
-        const val PROVIDER = "provider"
-        const val AUTO_ROTATE = "auto_rotate"
-        const val REDUCE_MOTION = "reduce_motion"
-        const val LABEL_SCALE = "label_scale"
-        const val UNITS = "units"
-        const val LANDMARKS = "landmarks"
+        private const val PROVIDER = "provider"
+        private const val AUTO_ROTATE = "auto_rotate"
+        private const val REDUCE_MOTION = "reduce_motion"
+        private const val LABEL_SCALE = "label_scale"
+        private const val UNITS = "units"
+        private const val LANDMARKS = "landmarks"
     }
 }

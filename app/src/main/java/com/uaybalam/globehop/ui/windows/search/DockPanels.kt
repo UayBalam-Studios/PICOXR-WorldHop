@@ -28,7 +28,7 @@ import com.uaybalam.globehop.ui.common.probeContainerSize
  * pinches still reach its rows.
  */
 @Composable
-fun DockPanels(viewModel: SearchViewModel, anchor: NormalizedPoint3D, candidates: (@Composable () -> Unit)?) {
+fun DockPanels(viewModel: SearchViewModel, anchor: NormalizedPoint3D, candidates: (@Composable () -> Unit)?, touring: Boolean = false) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val trip by viewModel.trip.collectAsStateWithLifecycle()
@@ -50,7 +50,7 @@ fun DockPanels(viewModel: SearchViewModel, anchor: NormalizedPoint3D, candidates
     val hint =
         statusHint(viewModel.status(trip, airports, datesPassed, shelfOpen), settings.effectiveProvider(), fares) { iata ->
             shelf?.cityOf(iata)?.name ?: viewModel.airport(iata)?.displayCity ?: iata
-        }
+        }?.takeIf { it.shownWithTour(touring) }
     val messageText = message?.let { stringResource(if (it == DockMessage.LINK_COPIED) R.string.link_copied else R.string.no_airports_here) }
 
     val panel: (@Composable () -> Unit)? =

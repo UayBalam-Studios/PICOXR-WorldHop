@@ -30,7 +30,13 @@ import java.util.Locale
  * What the hint pill says (D41): the sentence, its [kind] for the `hint` EVT, and its icon: a [warning], the check when
  * [ready] (or a destination set), or the [landmark] columns for the shelf's prompt (D43).
  */
-data class HintLine(val text: String, val kind: String, val warning: Boolean, val ready: Boolean, val landmark: Boolean = false)
+data class HintLine(val text: String, val kind: String, val warning: Boolean, val ready: Boolean, val landmark: Boolean = false) {
+    /**
+     * Whether the pill shows while a first-flight tour card does (D44): the card says what to do next, so only a warning
+     * (the same airport twice, dates that passed) still shows.
+     */
+    fun shownWithTour(touring: Boolean): Boolean = !touring || warning
+}
 
 /**
  * The trip's status (UI-05), the dock's hint since D41: what's missing, in FR-04's order, or Ready. After a recent

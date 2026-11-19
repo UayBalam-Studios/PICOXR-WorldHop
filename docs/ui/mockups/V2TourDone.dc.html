@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tour finish first results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5A98F2}a:hover{color:#97BEF7}
+</style>
+</helmet>
+<div style="position: relative; width: 1600px; height: 1000px; overflow: hidden; background: #1B1D22; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #F5F5F7">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" style="position: absolute; left: 0px; top: 0px; width: 1600px; height: 1000px; object-fit: cover">
+</sc-if>
+
+<img src="assets/4e633d34937aceb6a89376f247f64bff.webp" alt="The globe, large and straight ahead, with the TIJ → CUN route" style="position: absolute; left: 174px; top: 12px; width: 776px; height: 776px">
+
+<div role="toolbar" aria-label="Globe controls" aria-orientation="vertical" style="position: absolute; left: 130px; top: 222px; width: 72px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 36px; background: rgba(26,28,33,0.78); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 20px 60px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.08)">
+<button type="button" aria-label="Zoom in" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+<span style="font: 600 13px/18px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Globe</span>
+<button type="button" aria-label="Zoom out" disabled="" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 0; background: rgba(255,255,255,0.04); color: rgba(235,235,245,0.30)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<button type="button" aria-label="Reset globe" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+<span aria-hidden="true" style="width: 32px; height: 1px; flex: 0 0 1px; margin: 4px 0; background: rgba(255,255,255,0.16)"></span>
+<button type="button" aria-label="Trips" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+<button type="button" aria-label="Settings" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</div>
+
+<div role="search" aria-label="Flight search" style="position: absolute; left: 234px; top: 792px; width: 656px; height: 96px; box-sizing: border-box; padding: 12px; display: flex; align-items: center; gap: 8px; border-radius: 28px; background: rgba(26,28,33,0.78); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 24px 64px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08)">
+<div style="position: relative; flex: 0 0 308px; display: flex; gap: 8px">
+<label style="width: 150px; height: 72px; flex: 0 0 150px; box-sizing: border-box; padding: 0 22px 0 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); cursor: text"><span style="display: flex; justify-content: space-between; font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">From<span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace">TIJ</span></span><input type="text" value="Tijuana" readonly="" style="width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: #F5F5F7; font: 600 18px/24px Inter, system-ui, sans-serif; text-overflow: ellipsis"></label>
+<label style="width: 150px; height: 72px; flex: 0 0 150px; box-sizing: border-box; padding: 0 16px 0 24px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); cursor: text"><span style="display: flex; justify-content: space-between; font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">To<span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace">CUN</span></span><input type="text" value="Cancún" readonly="" style="width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: #F5F5F7; font: 600 18px/24px Inter, system-ui, sans-serif; text-overflow: ellipsis"></label>
+<button type="button" aria-label="Swap From and To" style="position: absolute; left: 134px; top: 16px; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 20px; border: 1px solid rgba(255,255,255,0.18); background: #2B2E35; color: #F5F5F7; box-shadow: 0 4px 12px rgba(0,0,0,0.30); cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"></path><path d="M15 4l4 4-4 4"></path><path d="M20 16H5"></path><path d="M9 12l-4 4 4 4"></path></svg></button>
+</div>
+<button type="button" aria-label="Dates: Wednesday, December 9 to Wednesday, December 16, round trip, 1 adult" style="width: 180px; height: 72px; flex: 0 0 180px; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; text-align: left; cursor: pointer"><span style="font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Round trip · 1 adult</span><span style="font: 600 18px/24px Inter, system-ui, sans-serif">Dec 9 – Dec 16</span></button>
+<button type="button" style="width: 128px; height: 72px; flex: 0 0 128px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; border: 0; background: #094BAB; color: #FFFFFF; font: 600 17px/22px Inter, system-ui, sans-serif; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg>Search</button>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 502px; top: 908px; width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.55)"></div>
+
+<div style="position: absolute; left: 942px; top: 40px; width: 520px; height: 720px; transform: perspective(2400px) rotateY(-8deg); transform-origin: 0% 50%">
+<section aria-label="Flight results" style="width: 520px; height: 720px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 32px; overflow: hidden; background: rgba(26,28,33,0.80); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 30px 80px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.08)">
+<header style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+<h1 style="margin: 0; font: 600 22px/28px Inter, system-ui, sans-serif; letter-spacing: -0.01em">Tijuana → Cancún</h1>
+<p style="margin: 0; font: 400 14px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Wed, Dec 9 – Wed, Dec 16 · Round trip · 1 adult</p>
+</header>
+<div style="height: 60px; flex: 0 0 60px; box-sizing: border-box; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 18px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex: 0 0 36px; display: flex; align-items: center; justify-content: center; border-radius: 18px; background: rgba(90,152,242,0.18); color: #97BEF7"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"></path><path d="M21 11v6h-6"></path></svg></span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font: 600 15px/20px Inter, system-ui, sans-serif">Prices are low</span><span style="font: 400 13px/18px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">From $189 · usually $230–$310</span></span>
+<div role="img" aria-label="$189 is below the usual $230 to $310" style="position: relative; width: 132px; height: 28px; flex: 0 0 132px">
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 12px; width: 132px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14)"></div>
+<div aria-hidden="true" style="position: absolute; left: 52px; top: 12px; width: 60px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.42)"></div>
+<div aria-hidden="true" style="position: absolute; left: 18px; top: 7px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; background: #5A98F2; border: 2px solid #1E2026"></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div role="group" aria-label="Sort flights" style="display: flex; padding: 4px; border-radius: 26px; background: rgba(255,255,255,0.08)">
+<button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #FFFFFF; color: #094BAB; font: 600 15px/20px Inter, system-ui, sans-serif; cursor: pointer">Best</button>
+<button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: transparent; color: #F5F5F7; font: 600 15px/20px Inter, system-ui, sans-serif; cursor: pointer">Cheapest</button>
+<button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: transparent; color: #F5F5F7; font: 600 15px/20px Inter, system-ui, sans-serif; cursor: pointer">Fastest</button>
+</div>
+<button type="button" aria-pressed="false" style="height: 52px; box-sizing: border-box; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 26px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #F5F5F7; font: 600 15px/20px Inter, system-ui, sans-serif; cursor: pointer"><span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 2px solid rgba(235,235,245,0.60)"></span>Nonstop only</button>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 92%, transparent); mask-image: linear-gradient(#000 92%, transparent)">
+<li style="height: 96px; flex: 0 0 96px; box-sizing: border-box; padding-right: 12px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: rgba(255,255,255,0.10); border: 1px solid rgba(90,152,242,0.60)">
+<button type="button" aria-label="Open the Volaris flight, 7:05 AM to 2:25 PM, $214 round trip" style="flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; padding: 14px 10px 14px 16px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap"><span aria-hidden="true" style="width: 24px; height: 24px; flex: 0 0 24px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: #FFFFFF"><span style="width: 16px; height: 16px; border-radius: 8px; background: #8E5BD0"></span></span>Volaris<span style="font: 400 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">Y4 1022</span></span>
+<span style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px">
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">7:05 AM</span>
+<span aria-hidden="true" style="height: 2px; border-radius: 1px; background: rgba(255,255,255,0.28)"></span>
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">2:25 PM</span>
+<span style="font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">TIJ</span>
+<span style="text-align: center; font: 400 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nonstop · 4 h 20 m</span>
+<span style="text-align: right; font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">CUN</span>
+</span>
+</span>
+<span style="flex: 0 0 auto; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="height: 18px; padding: 0 8px; border-radius: 9px; background: #FFFFFF; color: #094BAB; font: 600 11px/18px Inter, system-ui, sans-serif">Best</span><span style="font: 700 22px/26px Inter, system-ui, sans-serif">$214</span><span style="font: 400 12px/14px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)">round trip</span></span>
+</button>
+<button type="button" aria-label="Save trip" style="width: 52px; height: 52px; flex: 0 0 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+</li>
+<li style="height: 96px; flex: 0 0 96px; box-sizing: border-box; padding-right: 12px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+<button type="button" aria-label="Open the Viva Aerobus flight, 1:30 PM to 8:50 PM, $236 round trip" style="flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; padding: 14px 10px 14px 16px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap"><span aria-hidden="true" style="width: 24px; height: 24px; flex: 0 0 24px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: #FFFFFF"><span style="width: 16px; height: 16px; border-radius: 8px; background: #5FB24E"></span></span>Viva Aerobus<span style="font: 400 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">VB 3308</span></span>
+<span style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px">
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">1:30 PM</span>
+<span aria-hidden="true" style="height: 2px; border-radius: 1px; background: rgba(255,255,255,0.28)"></span>
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">8:50 PM</span>
+<span style="font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">TIJ</span>
+<span style="text-align: center; font: 400 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nonstop · 4 h 20 m</span>
+<span style="text-align: right; font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">CUN</span>
+</span>
+</span>
+<span style="flex: 0 0 auto; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span aria-hidden="true" style="height: 18px"></span><span style="font: 700 22px/26px Inter, system-ui, sans-serif">$236</span><span style="font: 400 12px/14px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)">round trip</span></span>
+</button>
+<button type="button" aria-label="Save trip" style="width: 52px; height: 52px; flex: 0 0 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+</li>
+<li style="height: 96px; flex: 0 0 96px; box-sizing: border-box; padding-right: 12px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+<button type="button" aria-label="Open the Volaris flight, 11:40 PM to 7:05 AM the next day, $228 round trip" style="flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; padding: 14px 10px 14px 16px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap"><span aria-hidden="true" style="width: 24px; height: 24px; flex: 0 0 24px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: #FFFFFF"><span style="width: 16px; height: 16px; border-radius: 8px; background: #8E5BD0"></span></span>Volaris<span style="font: 400 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">Y4 1036</span></span>
+<span style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px">
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">11:40 PM</span>
+<span aria-hidden="true" style="height: 2px; border-radius: 1px; background: rgba(255,255,255,0.28)"></span>
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">7:05 AM<sup style="margin-left: 2px; font: 600 11px/11px Inter, system-ui, sans-serif; color: #97BEF7">+1</sup></span>
+<span style="font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">TIJ</span>
+<span style="text-align: center; font: 400 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Nonstop · 4 h 25 m</span>
+<span style="text-align: right; font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">CUN</span>
+</span>
+</span>
+<span style="flex: 0 0 auto; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span aria-hidden="true" style="height: 18px"></span><span style="font: 700 22px/26px Inter, system-ui, sans-serif">$228</span><span style="font: 400 12px/14px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)">round trip</span></span>
+</button>
+<button type="button" aria-label="Save trip" style="width: 52px; height: 52px; flex: 0 0 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+</li>
+<li style="height: 96px; flex: 0 0 96px; box-sizing: border-box; padding-right: 12px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+<button type="button" aria-label="Open the Viva Aerobus flight, 6:00 AM to 3:55 PM, 1 stop in Monterrey, $189 round trip" style="flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; padding: 14px 10px 14px 16px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap"><span aria-hidden="true" style="width: 24px; height: 24px; flex: 0 0 24px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: #FFFFFF"><span style="width: 16px; height: 16px; border-radius: 8px; background: #5FB24E"></span></span>Viva Aerobus<span style="font: 400 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">VB 1121 · VB 2340</span></span>
+<span style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px">
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">6:00 AM</span>
+<span aria-hidden="true" style="position: relative; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.28)"><span style="position: absolute; left: 50%; top: -3px; width: 8px; height: 8px; margin-left: -4px; box-sizing: border-box; border-radius: 4px; background: #24262C; border: 2px solid rgba(235,235,245,0.72)"></span></span>
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">3:55 PM</span>
+<span style="font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">TIJ</span>
+<span style="text-align: center; font: 400 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">1 stop · MTY · 6 h 55 m</span>
+<span style="text-align: right; font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">CUN</span>
+</span>
+</span>
+<span style="flex: 0 0 auto; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="height: 18px; padding: 0 8px; border-radius: 9px; background: #FFFFFF; color: #094BAB; font: 600 11px/18px Inter, system-ui, sans-serif">Cheapest</span><span style="font: 700 22px/26px Inter, system-ui, sans-serif">$189</span><span style="font: 400 12px/14px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)">round trip</span></span>
+</button>
+<button type="button" aria-label="Save trip" style="width: 52px; height: 52px; flex: 0 0 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+</li>
+<li style="height: 96px; flex: 0 0 96px; box-sizing: border-box; padding-right: 12px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+<button type="button" aria-label="Open the Aeroméxico flight, 8:15 AM to 5:50 PM, 1 stop in Mexico City, $341 round trip" style="flex: 1 1 auto; min-width: 0; height: 100%; box-sizing: border-box; padding: 14px 10px 14px 16px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; background: transparent; color: #F5F5F7; text-align: left; cursor: pointer">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px; font: 600 14px/20px Inter, system-ui, sans-serif; white-space: nowrap"><span aria-hidden="true" style="width: 24px; height: 24px; flex: 0 0 24px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: #FFFFFF"><span style="width: 16px; height: 16px; border-radius: 8px; background: #22305E"></span></span>Aeroméxico<span style="font: 400 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">AM 167 · AM 553</span></span>
+<span style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px">
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">8:15 AM</span>
+<span aria-hidden="true" style="position: relative; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.28)"><span style="position: absolute; left: 50%; top: -3px; width: 8px; height: 8px; margin-left: -4px; box-sizing: border-box; border-radius: 4px; background: #24262C; border: 2px solid rgba(235,235,245,0.72)"></span></span>
+<span style="font: 600 19px/24px Inter, system-ui, sans-serif; white-space: nowrap">5:50 PM</span>
+<span style="font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">TIJ</span>
+<span style="text-align: center; font: 400 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">1 stop · MEX · 6 h 35 m</span>
+<span style="text-align: right; font: 500 12px/16px 'DM Mono', ui-monospace, Menlo, monospace; color: rgba(235,235,245,0.64)">CUN</span>
+</span>
+</span>
+<span style="flex: 0 0 auto; min-width: 72px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span aria-hidden="true" style="height: 18px"></span><span style="font: 700 22px/26px Inter, system-ui, sans-serif">$341</span><span style="font: 400 12px/14px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)">round trip</span></span>
+</button>
+<button type="button" aria-label="Save trip" style="width: 52px; height: 52px; flex: 0 0 52px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 26px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #F5F5F7; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+</li>
+</ul>
+<footer style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; font: 400 13px/18px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.64)"><span>Pinch a flight to open it on Google Flights</span><span>Checked just now</span></footer>
+</section>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 1137px; top: 778px; width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.55)"></div>
+
+<section aria-label="First-flight tour, finished" style="position: absolute; left: 500px; top: 120px; width: 400px; box-sizing: border-box; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; border-radius: 26px; background: rgba(30,32,38,0.95); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(90,152,242,0.55); box-shadow: 0 24px 64px rgba(0,0,0,0.50), 0 0 0 6px rgba(90,152,242,0.10)">
+<span aria-hidden="true" style="position: absolute; right: -10px; top: 185px; width: 18px; height: 18px; box-sizing: border-box; background: #1F2126; border-top: 1px solid rgba(90,152,242,0.55); border-right: 1px solid rgba(90,152,242,0.55); transform: rotate(45deg)"></span>
+<span style="font: 600 12px/16px Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #97BEF7">Tour complete</span>
+<h2 style="margin: 0; font: 700 24px/30px Inter, system-ui, sans-serif; letter-spacing: -0.01em">Here are your flights</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+<li style="min-height: 44px; display: flex; align-items: center; gap: 12px; font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.88)"><span aria-hidden="true" style="width: 32px; height: 32px; flex: 0 0 32px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(90,152,242,0.18); color: #97BEF7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M9 7h8v8"></path></svg></span>Pinch a flight to open it on Google Flights.</li>
+<li style="min-height: 44px; display: flex; align-items: center; gap: 12px; font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.88)"><span aria-hidden="true" style="width: 32px; height: 32px; flex: 0 0 32px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(90,152,242,0.18); color: #97BEF7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></span>Save one to plan the trip around it.</li>
+<li style="min-height: 44px; display: flex; align-items: center; gap: 12px; font: 400 15px/20px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.88)"><span aria-hidden="true" style="width: 32px; height: 32px; flex: 0 0 32px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(90,152,242,0.18); color: #97BEF7"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16"></path><path d="M3 8l4-4 4 4"></path><path d="M17 20V4"></path><path d="M13 16l4 4 4-4"></path></svg></span>Sort by price or time, or show nonstop only.</li>
+</ul>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px">
+<span style="font: 400 13px/18px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.68)">Replay the tour from Settings.</span>
+<button type="button" style="height: 52px; padding: 0 28px; border-radius: 26px; border: 0; background: #094BAB; box-shadow: 0 0 0 4px rgba(90,152,242,0.45), 0 10px 28px rgba(9,75,171,0.55); color: #FFFFFF; font: 600 16px/20px Inter, system-ui, sans-serif; cursor: pointer">Done</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>

@@ -18,4 +18,7 @@ enum class SpinReason(val code: String) {
     SETTING("setting"),
     ROUTE("route"),
     LEVEL("level"),
+
+    /** A first-flight tour card is showing (D44): the globe holds still on the user's country. */
+    TOUR("tour"),
 }

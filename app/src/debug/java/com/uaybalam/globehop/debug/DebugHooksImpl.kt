@@ -392,6 +392,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
             "plan_stops" to ((selectedPlan as? PlanState.Ready)?.itinerary?.stopCount ?: "-"),
             "plan_edited" to ((selectedPlan as? PlanState.Ready)?.itinerary?.let { it.editedAtEpochMs != null } ?: "-"),
+            "tour_record" to (c.tour.state.value.record?.code ?: "-"),
+            "tour_card" to (c.tour.card.value?.code ?: "-"),
         )
     }
 
@@ -499,7 +501,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,
          * plus the debug additions `field_focus`, `settings_scroll`, `settings_clear`, `fare_open` and `fares_close`,
          * and the saved trips' (D30, D31, D36, D38): FaresViewModel's `save_fare`, SearchViewModel's `trips`, and
-         * TripsViewModel's `trip_*`, `places_filter`, `place_open` and `plan_*` but `plan_fail` (D39's edits included).
+         * TripsViewModel's `trip_*`, `places_filter`, `place_open` and `plan_*` but `plan_fail` (D39's edits included);
+         * and the first-flight tour's (D44): TourSession's `tour` and `tour_record`, SettingsViewModel's
+         * `settings_replay_tour`.
          */
         val VIEW_MODEL_COMMANDS =
             setOf(
@@ -511,6 +515,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "preview_airport", "preview_turn", "preview_destination", "preview_back", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
                 "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
+                "tour", "tour_record", "settings_replay_tour",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

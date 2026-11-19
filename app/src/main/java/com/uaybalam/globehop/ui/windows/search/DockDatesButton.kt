@@ -17,6 +17,8 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.ui.common.tourHalo
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
 import java.time.Instant
@@ -56,10 +58,11 @@ internal fun dockDatesValue(
 /**
  * The dates button (UI-03, UI-04, D41): "Round trip · 1 adult" over the dates. It opens the date panel above the dock
  * ([DatesPanel]), which also holds the trip type and the adults. The pickers in 6.1.9 can't limit the selectable range,
- * so TripRules blocks dates outside [today, today + 330] instead (D8).
+ * so TripRules blocks dates outside [today, today + 330] instead (D8). The first-flight tour's step 3 [highlighted]s it
+ * (D44, board 20): the halo and the light fill.
  */
 @Composable
-fun DockDatesButton(trip: TripDraft, enabled: Boolean, onOpen: () -> Unit) {
+fun DockDatesButton(trip: TripDraft, enabled: Boolean, onOpen: () -> Unit, highlighted: Boolean = false, modifier: Modifier = Modifier) {
     val format = remember { DateTimeFormatter.ofPattern(DOCK_DATE_PATTERN, Locale.getDefault()) }
     val oneWay = trip.tripType == TripType.ONE_WAY
     val caption =
@@ -80,12 +83,13 @@ fun DockDatesButton(trip: TripDraft, enabled: Boolean, onOpen: () -> Unit) {
         )
     Button(
         onClick = onOpen,
+        modifier = modifier.tourHalo(highlighted, UiConfig.DOCK_FIELD_CORNER),
         enabled = enabled,
         size = ButtonDefaults.buttonSize(width = UiConfig.DOCK_DATES_WIDTH, height = UiConfig.DOCK_FIELD_HEIGHT),
         shape = RoundedCornerShape(UiConfig.DOCK_FIELD_CORNER),
         colors =
             ButtonDefaults.buttonColors(
-                containerColor = PicoTheme.colorScheme.fillSecondary,
+                containerColor = if (highlighted) GlobeHopColors.panelFillLight else PicoTheme.colorScheme.fillSecondary,
                 contentColor = PicoTheme.colorScheme.labelPrimary,
             ),
     ) {

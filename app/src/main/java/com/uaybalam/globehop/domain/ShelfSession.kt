@@ -83,13 +83,14 @@ class ShelfSession(
 
     /**
      * The start screen (board 21): once the landmark files are read, and if the shelf has cities, it opens beside the
-     * globe, unless something holds the right side already (ContainerController). The globe calls it once per window.
+     * globe, unless something holds the right side already (ContainerController). The globe calls it once per window,
+     * unless the first-flight tour's welcome shows instead (D44), whose Skip calls it with [reason] tour.
      */
-    suspend fun openAtLaunch() {
+    suspend fun openAtLaunch(reason: String = REASON_LAUNCH) {
         loaded.first { it }
         if (shelf.value?.cities.isNullOrEmpty()) return
         delay(ShelfConfig.LAUNCH_DELAY_MS)
-        containers.openShelfAtLaunch()
+        containers.openShelfAtLaunch(reason)
     }
 
     /**
@@ -241,6 +242,7 @@ class ShelfSession(
     private fun ignored(command: DebugCommand) = GhLog.evt("debug_cmd_ignored", "cmd" to command.cmd, "arg" to command.arg)
 
     private companion object {
+        const val REASON_LAUNCH = "launch"
         const val ALL = "all"
         const val OFF = "off"
         const val SOURCE_CARD = "card"

@@ -94,6 +94,9 @@ class TripRepository(
         restored.complete(Unit)
     }
 
+    /** Whether a trip.json was there to read at launch, whole or not: the first-flight tour's first sight (D44). */
+    suspend fun hadFile(): Boolean = saved.await() !is StoreRead.Absent
+
     /** Once the airports load: a restored code the bundled data no longer has is cleared (`field_cleared`). */
     fun dropUnknownAirports(index: AirportIndex) {
         for (field in Field.entries) {
