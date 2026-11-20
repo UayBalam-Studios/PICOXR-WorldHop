@@ -22,9 +22,9 @@ class ZoomGeometryTest {
 
     @Test
     fun eachLevelGrowsTheGlobeAndItsVolume() {
-        // zoom-3d, re-spaced in D41: 0.33, 0.39 and 0.46 reference spheres in 0.78, 0.92 and 1.04 volumes; the base
+        // zoom-3d, re-spaced in D41: 0.33, 0.39 and 0.46 reference spheres in 0.80, 0.92 and 1.06 volumes (D46: room for the terrain); the base
         // sinks 3 mm under the patch.
-        for ((level, radius, volume) in listOf(Triple(1, 0.33, 0.78), Triple(2, 0.39, 0.92), Triple(3, 0.46, 1.04))) {
+        for ((level, radius, volume) in listOf(Triple(1, 0.33, 0.80), Triple(2, 0.39, 0.92), Triple(3, 0.46, 1.06))) {
             assertEquals(radius, zoom.radiusM(level), 1e-12)
             assertEquals(volume, zoom.volumeM(level), 1e-12)
             assertEquals((radius - GlobeConfig.BASE_SINK_M) / geometry.r0M, zoom.pose(level).scale, 1e-12)
@@ -75,20 +75,22 @@ class ZoomGeometryTest {
     }
 
     @Test
-    fun aPatchShowsWhereItWasBuiltThenTurnsWithTheGlobe() {
-        // L0Group draws its local point q at O(focus)·(s·q); the patch's transform maps a view point p to q.
+    fun aPatchShowsWhereItsLatLonAreThenTurnsWithTheGlobe() {
+        // D45: L0Group draws its local point q at O(focus)·(s·q); a patch point p built in the globe frame on R_k must show
+        // at O(focus)·p, the globe-frame point turned to the view, at every level and focus.
         val foci = listOf(LatLon(0.0, 0.0), LatLon(51.47, -0.46), LatLon(-33.9, 151.2), LatLon(35.5, 179.9))
         val points = listOf(Vec3(0.0, 0.0, 0.2), Vec3(0.1, -0.2, 0.15), Vec3(-0.3, 0.3, -0.1))
         for (level in 0..3) {
             for (focus in foci) {
                 val pose = zoom.pose(level)
-                val patch = zoom.patchTransform(focus, pose)
+                val patch = zoom.patchTransform(pose)
                 for (p in points) {
                     val local = patch.rotation.rotate(p * patch.scale)
                     val shown = GlobeMath.orientation(focus).rotate(local * pose.scale)
-                    assertEquals(p.x, shown.x, 1e-9)
-                    assertEquals(p.y, shown.y, 1e-9)
-                    assertEquals(p.z, shown.z, 1e-9)
+                    val expected = GlobeMath.toView(focus, p)
+                    assertEquals(expected.x, shown.x, 1e-9)
+                    assertEquals(expected.y, shown.y, 1e-9)
+                    assertEquals(expected.z, shown.z, 1e-9)
                 }
             }
         }

@@ -31,30 +31,40 @@ class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame:
     private var shownScale: LabelScale? = null
     private var shownRoute: RouteMarker? = null
     private var shownRing: RingMarker? = null
+    private var shownLift: MarkerLift? = null
     private val updates = Mutex()
 
     val labelCount: Int get() = labels.count
     val triangles: Int get() = labels.triangles + rings.triangles
 
     /**
-     * Moves the pins when the airports change, moves the [ring] when it changes, and redraws the labels when the
-     * airports, [labelScale] (UI-13), the L0 [route] label or the ring change; returns the ring's and labels' triangles.
+     * Moves the pins when the airports or the [lift] change, moves the [ring] when it or the lift changes, and redraws
+     * the labels when the airports, [labelScale] (UI-13), the L0 [route] label, the ring or the lift change (D45: the
+     * risen terrain under the patch); returns the ring's and labels' triangles.
      */
-    suspend fun show(from: String?, to: String?, labelScale: LabelScale, route: RouteMarker? = null, ring: RingMarker? = null): Int =
+    suspend fun show(
+        from: String?,
+        to: String?,
+        labelScale: LabelScale,
+        route: RouteMarker? = null,
+        ring: RingMarker? = null,
+        lift: MarkerLift = MarkerLift.NONE,
+    ): Int =
         updates.withLock {
             val airports = from to to
-            if (airports == shownAirports && labelScale == shownScale && route == shownRoute && ring == shownRing) return@withLock triangles
+            if (airports == shownAirports && labelScale == shownScale && route == shownRoute && ring == shownRing && lift == shownLift) return@withLock triangles
             val fromAirport = from?.let(index::get)
             val toAirport = to?.let(index::get)
-            if (airports != shownAirports) {
-                pins.show(frame, fromAirport, toAirport)
+            if (airports != shownAirports || lift != shownLift) {
+                pins.show(frame, fromAirport, toAirport, lift)
                 shownAirports = airports
             }
-            if (ring?.iata != shownRing?.iata) rings.show(frame, ring?.iata?.let(index::get))
-            labels.show(frame, index, fromAirport, toAirport, labelScale.factor, route, ring)
+            if (ring?.iata != shownRing?.iata || lift != shownLift) rings.show(frame, ring?.iata?.let(index::get), lift)
+            labels.show(frame, index, fromAirport, toAirport, labelScale.factor, route, ring, lift)
             shownScale = labelScale
             shownRoute = route
             shownRing = ring
+            shownLift = lift
             triangles
         }
 
@@ -66,5 +76,6 @@ class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame:
         shownScale = null
         shownRoute = null
         shownRing = null
+        shownLift = null
     }
 }

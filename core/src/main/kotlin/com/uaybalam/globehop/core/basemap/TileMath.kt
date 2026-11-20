@@ -40,6 +40,12 @@ object TileMath {
     /** A t1 or t2 tile's asset path, e.g. `basemap/t2/r3_c10.jpg`. */
     fun path(tiles: TileLevel, row: Int, col: Int): String = "${BasemapConfig.ASSET_DIR}/${tiles.id}/r${row}_c$col.jpg"
 
+    /** The terrain's world grid (D45): `basemap/terrain/t0.png`. */
+    fun terrainWorldPath(): String = "${BasemapConfig.ASSET_DIR}/terrain/t0.png"
+
+    /** A terrain tile's asset path (D45), e.g. `basemap/terrain/t1/r1_c2.png`. */
+    fun terrainTilePath(row: Int, col: Int): String = "${BasemapConfig.ASSET_DIR}/terrain/t1/r${row}_c$col.png"
+
     /** A t0 hemisphere's asset path: `basemap/t0/west.jpg` or `east.jpg`. */
     fun hemispherePath(name: String): String = "${BasemapConfig.ASSET_DIR}/${BasemapManifest.HEMISPHERES}/$name.jpg"
 

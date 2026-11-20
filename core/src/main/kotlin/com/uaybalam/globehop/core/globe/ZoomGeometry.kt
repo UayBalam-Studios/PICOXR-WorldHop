@@ -4,8 +4,6 @@ import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.math.Easing
-import com.uaybalam.globehop.core.math.GlobeMath
-import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Quat
 import kotlin.math.pow
 
@@ -40,10 +38,10 @@ class ZoomGeometry(private val geometry: GlobeGeometry = GlobeGeometry()) {
     }
 
     /**
-     * The local transform under L0Group that cancels L0Group's own at [focus] and [pose]: a patch built in view
-     * coordinates for [focus] shows where it was built, then turns and grows with the globe.
+     * The local transform under L0Group for a detail patch built in the globe frame on R_k (D45): no turn, and a scale
+     * that cancels L0Group's growth, so the patch shows where its lat/lon are and turns and grows with the globe.
      */
-    fun patchTransform(focus: LatLon, pose: Pose): LocalTransform = LocalTransform(GlobeMath.orientation(focus).conjugate(), 1.0 / pose.scale)
+    fun patchTransform(pose: Pose): LocalTransform = LocalTransform(Quat.IDENTITY, 1.0 / pose.scale)
 
     private fun sinkM(level: Int): Double = if (level == 0) 0.0 else GlobeConfig.BASE_SINK_M * geometry.scale
 

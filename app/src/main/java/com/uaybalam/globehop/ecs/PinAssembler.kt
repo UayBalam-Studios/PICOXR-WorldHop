@@ -31,13 +31,14 @@ class PinAssembler(private val geometry: GlobeGeometry) {
     private var stemMesh: MeshResource? = null
     private var headMesh: MeshResource? = null
 
-    fun show(frame: MarkerFrame, from: Airport?, to: Airport?) {
-        place(frame, Field.FROM, from, GlobeVisualConfig.PIN_FROM)
-        place(frame, Field.TO, to, GlobeVisualConfig.PIN_TO)
+    /** Stands the pins on From and To, raised by [lift] (D45: the risen terrain at a close level). */
+    fun show(frame: MarkerFrame, from: Airport?, to: Airport?, lift: MarkerLift = MarkerLift.NONE) {
+        place(frame, Field.FROM, from, GlobeVisualConfig.PIN_FROM, lift)
+        place(frame, Field.TO, to, GlobeVisualConfig.PIN_TO, lift)
     }
 
-    private fun place(frame: MarkerFrame, field: Field, airport: Airport?, color: Int) {
-        val stand = airport?.let { stand(frame, it) }
+    private fun place(frame: MarkerFrame, field: Field, airport: Airport?, color: Int, lift: MarkerLift) {
+        val stand = airport?.let { stand(frame, it, lift) }
         if (stand == null) {
             pins[field]?.root?.enabled = false
             return
@@ -51,10 +52,10 @@ class PinAssembler(private val geometry: GlobeGeometry) {
         pin.root.enabled = true
     }
 
-    /** Where [airport]'s pin stands in [frame], on the level's sphere, and its normal. */
-    private fun stand(frame: MarkerFrame, airport: Airport): Pair<Vec3, Vec3> {
+    /** Where [airport]'s pin stands in [frame], on the level's sphere raised by [lift], and its normal. */
+    private fun stand(frame: MarkerFrame, airport: Airport, lift: MarkerLift): Pair<Vec3, Vec3> {
         val n = GlobeMath.unit(airport.lat, airport.lon)
-        return n * LevelSpecs[frame.level].surfaceRadiusM(geometry) to n
+        return n * (LevelSpecs[frame.level].surfaceRadiusM(geometry) + lift.liftM(airport.latLon, frame.level, geometry)) to n
     }
 
     private fun create(frame: MarkerFrame, color: Int): Pin {

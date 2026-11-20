@@ -4,6 +4,7 @@ import com.uaybalam.globehop.core.TestData
 import com.uaybalam.globehop.core.airports.Tier
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
+import com.uaybalam.globehop.core.config.ReliefConfig
 import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.config.ToolbarMode
 import com.uaybalam.globehop.core.globe.ZoomGeometry
@@ -11,6 +12,9 @@ import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Quat
 import com.uaybalam.globehop.core.math.Vec3
+import com.uaybalam.globehop.core.terrain.GlobeHeights
+import com.uaybalam.globehop.core.terrain.HeightField
+import com.uaybalam.globehop.core.terrain.TerrainCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,17 +23,21 @@ import kotlin.math.abs
 class BoundsTest {
     private val foci = listOf(LatLon(0.0, 0.0), LatLon(70.0, 179.9), LatLon(-70.0, -45.0), LatLon(32.54, -116.97))
 
+    /** D46: the highest smoothed land on the world terrain (Tibet's), what any part of the terrain globe can rise from. */
+    private val highestM: Double by lazy { GlobeHeights(TestData.terrainWorld).smoothed.max().toDouble() }
+
+    /** The terrain globe with [highestM] everywhere, on [geometry]'s L0 sphere: the tallest it can be, turned any way. */
+    private fun tallestGlobe(geometry: GlobeGeometry): MeshData {
+        val everywhere = HeightField(ByteArray(360 * 180) { TerrainCode.encode(highestM).toByte() }, 360, 180, 90.0, -180.0, 1.0, 1.0)
+        return TerrainGlobeBuilder.build(GlobeHeights(everywhere), geometry.r0M).mesh
+    }
+
     private fun assertL0SphereInside(geometry: GlobeGeometry) {
         val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
-        for (hemisphere in Hemisphere.entries) {
-            val mesh = SphereMeshBuilder.hemisphere(hemisphere, geometry.r0M)
-            for (focus in foci) {
-                val rotation = GlobeMath.orientation(focus)
-                assertTrue(
-                    "L0 $hemisphere at $focus for $geometry",
-                    BoundsCheck.isInside(mesh, geometry, rotation, offset),
-                )
-            }
+        val mesh = tallestGlobe(geometry)
+        for (focus in foci) {
+            val rotation = GlobeMath.orientation(focus)
+            assertTrue("L0 globe at $focus for $geometry", BoundsCheck.isInside(mesh, geometry, rotation, offset))
         }
     }
 
@@ -63,8 +71,12 @@ class BoundsTest {
      */
     private fun assertMarkersInside(mesh: MeshData, geometry: GlobeGeometry, level: Int, what: String) {
         val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
+        // D46: every marker may stand on the terrain globe, at most the highest smoothed land × RISE above R_k.
+        val most = 1 + highestM * ReliefConfig.RISE / ReliefConfig.EARTH_RADIUS_M
+        val raised = MeshData(FloatArray(mesh.positions.size) { (mesh.positions[it] * most).toFloat() }, mesh.normals, mesh.uvs, mesh.indices)
         for (focus in foci) {
             assertTrue("$what at $focus for $geometry", BoundsCheck.isInside(mesh, geometry, GlobeMath.orientation(focus), offset, level))
+            assertTrue("$what raised at $focus for $geometry", BoundsCheck.isInside(raised, geometry, GlobeMath.orientation(focus), offset, level))
         }
     }
 
@@ -114,16 +126,6 @@ class BoundsTest {
     private val geometries = listOf(GlobeGeometry.REFERENCE, GlobeGeometry(0.50, ToolbarMode.TOOLBAR), GlobeGeometry(0.70, ToolbarMode.PANEL))
 
     /** A cap level's foci: both latitude limits, both sides of the date line, and a busy spot. */
-    private fun capFoci(level: Int): List<LatLon> {
-        val limit = LevelSpecs[level].focusLatLimitDeg
-        return listOf(LatLon(limit, 0.0), LatLon(-limit, 90.0), LatLon(0.0, 179.9), LatLon(0.0, -179.9), TestData.airport("JFK").latLon)
-    }
-
-    private fun assertCapInside(mesh: MeshData, geometry: GlobeGeometry, level: Int, what: String) {
-        val offset = Vec3(0.0, geometry.contentCenterYM, 0.0)
-        assertTrue("$what for $geometry", BoundsCheck.isInside(mesh, geometry, offset = offset, level = level))
-    }
-
     /** The largest |x|, |y| or |z| of [mesh] in L0Group's frame, turned to [focus] and grown by [scale], in the volume. */
     private fun grownReach(mesh: MeshData, geometry: GlobeGeometry, focus: LatLon, scale: Double): Double =
         scale * BoundsCheck.maxAbsCoordinate(mesh, GlobeMath.orientation(focus), Vec3(0.0, geometry.contentCenterYM / scale, 0.0))
@@ -134,27 +136,16 @@ class BoundsTest {
             val zoom = ZoomGeometry(geometry)
             for (level in 1..3) {
                 val scale = zoom.pose(level).scale
-                for (hemisphere in Hemisphere.entries) {
-                    val mesh = SphereMeshBuilder.hemisphere(hemisphere, geometry.r0M)
-                    for (focus in foci) {
-                        val reach = grownReach(mesh, geometry, focus, scale)
-                        assertTrue("L$level $hemisphere at $focus for $geometry: $reach", reach <= LevelSpecs[level].boundsHalfM(geometry))
-                    }
+                val mesh = tallestGlobe(geometry)
+                for (focus in foci) {
+                    val reach = grownReach(mesh, geometry, focus, scale)
+                    assertTrue("L$level globe at $focus for $geometry: $reach", reach <= LevelSpecs[level].boundsHalfM(geometry))
                 }
             }
         }
     }
 
-    @Test
-    fun capsInside() {
-        for (geometry in geometries) {
-            for (level in 1..3) {
-                for (focus in capFoci(level)) {
-                    assertCapInside(CapMeshBuilder.build(level, focus, geometry = geometry), geometry, level, "L$level cap at $focus")
-                }
-            }
-        }
-    }
+    // The detail patches lie on the terrain globe (PatchDrapeTest), so they stay inside with it (D46).
 
     // The landmark preview's ring and its chip (D43), with a long chip at 1.5× (Settings' largest labels).
     @Test

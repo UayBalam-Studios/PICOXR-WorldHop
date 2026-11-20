@@ -1,0 +1,11 @@
+D45, `pico-cli shell "dumpsys meminfo com.uaybalam.globehop"` on emulator-5554, 2026-11-19 (2 FPS state).
+
+Globe level (after a visit to Close-up), relief on:
+  Native Heap 48,876 KB   Ashmem 54,024 KB   TOTAL PSS 249,961 KB
+Close-up over La Paz (risen patch, lifted markers):
+  Native Heap 54,092 KB   Ashmem 72,044 KB   TOTAL PSS 266,190 KB
+
+PERF-08's limit is 297,673 KB. Before D45, Close-up measured 233,902 KB (D42's run: 240,616 KB at the end).
+The increase is the terrain: the world grid's codes (2 MB) and its 2048 x 1024 texture and bitmap (8 MiB each, in the
+SDK's image pool), each patch's region terrain texture (about 2 MB), the terrain tiles cache (6 MB at most), and each
+risen level's unlifted marker mesh and heights (about 1 MB a level).

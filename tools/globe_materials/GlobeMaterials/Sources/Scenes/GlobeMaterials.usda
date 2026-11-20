@@ -130,5 +130,493 @@ def Xform "Root"
             }
         }
     }
+
+    def Cube "GlobeSurfaceCarrier" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        float3[] extent = [(-0.1, -0.1, -0.1), (0.1, 0.1, 0.1)]
+        rel material:binding = </Root/GlobeSurfaceCarrier/DefaultMaterial> (
+            bindMaterialAs = "weakerThanDescendants"
+        )
+        double size = 0.20000000298023224
+        quatf xformOp:orient = (1, 0, 0, 0)
+        float3 xformOp:scale = (1, 1, 0.05)
+        float3 xformOp:translate = (0.3, 0.1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def Material "DefaultMaterial" (
+            customData = {
+                bool applyToneMapping = 1
+                string blendingMode = "OPAQUE"
+                string cullingMode = "BACK"
+                bool depthTest = 1
+                bool depthWrite = 1
+                string materialType = "SHADER_GRAPH"
+                float opacityThreshold = 0
+                string shaderGraphGuid = "081c8f2c-facf-4844-8add-c35a53f96a83"
+            }
+        )
+        {
+            asset inputs:albedo = @@
+            float inputs:data_srgb = 1
+            float3 inputs:light_dir = (-0.57735, 0.57735, 0.57735)
+            float3 inputs:north_axis = (0, 1, 0)
+            asset inputs:ocean_ramp = @@
+            float inputs:ramp = 1
+            float inputs:relief = 20
+            float inputs:relief_gain = 1
+            float inputs:slope_max = 0.3
+            asset inputs:terrain = @@
+            token outputs:mtlx:surface.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UnlitSurface.outputs:out>
+            token outputs:spatial:vertex
+            float2 ui:nodegraph:subgraphOutputs:pos = (377.25, 102.75)
+
+            def Shader "UV"
+            {
+                uniform token info:id = "ND_texcoord_vector2"
+                int inputs:index = 0
+                float2 outputs:out
+            }
+
+            def Shader "Albedo"
+            {
+                uniform token info:id = "ND_image_color4"
+                color4f inputs:default = (0, 0, 0, 1)
+                asset inputs:file.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:albedo>
+                string inputs:filtertype = "linear"
+                float2 inputs:texcoord.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UV.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "clamp"
+                color4f outputs:out
+            }
+
+            def Shader "AlbedoRGB"
+            {
+                uniform token info:id = "ND_convert_color4_color3"
+                color4f inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Albedo.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "Terrain"
+            {
+                uniform token info:id = "ND_image_color4"
+                color4f inputs:default = (0.5, 0.5, 0.5, 1)
+                asset inputs:file.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:terrain>
+                string inputs:filtertype = "linear"
+                float2 inputs:texcoord.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UV.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "clamp"
+                color4f outputs:out
+            }
+
+            def Shader "TerrainRGB"
+            {
+                uniform token info:id = "ND_convert_color4_color3"
+                color4f inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Terrain.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "TerrainPow"
+            {
+                uniform token info:id = "ND_power_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainRGB.outputs:out>
+                float inputs:in2 = 0.41666666
+                color3f outputs:out
+            }
+
+            def Shader "TerrainScaled"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainPow.outputs:out>
+                float inputs:in2 = 1.055
+                color3f outputs:out
+            }
+
+            def Shader "TerrainEncoded"
+            {
+                uniform token info:id = "ND_subtract_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainScaled.outputs:out>
+                float inputs:in2 = 0.055
+                color3f outputs:out
+            }
+
+            def Shader "TerrainData"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainRGB.outputs:out>
+                color3f inputs:fg.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainEncoded.outputs:out>
+                float inputs:mix.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:data_srgb>
+                color3f outputs:out
+            }
+
+            def Shader "Data"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TerrainData.outputs:out>
+                float outputs:outb
+                float outputs:outg
+                float outputs:outr
+            }
+
+            def Shader "VX0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Data.outputs:outr>
+                float inputs:in2 = 2.007874
+                float outputs:out
+            }
+
+            def Shader "VX"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/VX0.outputs:out>
+                float inputs:in2 = 1.007874
+                float outputs:out
+            }
+
+            def Shader "SX0"
+            {
+                uniform token info:id = "ND_safepower_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/VX.outputs:out>
+                float inputs:in2 = 2
+                float outputs:out
+            }
+
+            def Shader "SX"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SX0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:slope_max>
+                float outputs:out
+            }
+
+            def Shader "VY0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Data.outputs:outg>
+                float inputs:in2 = 2.007874
+                float outputs:out
+            }
+
+            def Shader "VY"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/VY0.outputs:out>
+                float inputs:in2 = 1.007874
+                float outputs:out
+            }
+
+            def Shader "SY0"
+            {
+                uniform token info:id = "ND_safepower_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/VY.outputs:out>
+                float inputs:in2 = 2
+                float outputs:out
+            }
+
+            def Shader "SY"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SY0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:slope_max>
+                float outputs:out
+            }
+
+            def Shader "Normal"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Normal.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "EastRaw"
+            {
+                uniform token info:id = "ND_crossproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:north_axis>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "EastSafe"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/EastRaw.outputs:out>
+                float3 inputs:in2 = (0.000001, 0, 0)
+                float3 outputs:out
+            }
+
+            def Shader "East"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/EastSafe.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "North"
+            {
+                uniform token info:id = "ND_crossproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/East.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "GradE"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/East.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SX.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "GradN"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/North.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SY.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Grad"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GradE.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GradN.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "GradR"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Grad.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:relief>
+                float3 outputs:out
+            }
+
+            def Shader "Bent"
+            {
+                uniform token info:id = "ND_subtract_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GradR.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "N2"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Bent.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "LitBent"
+            {
+                uniform token info:id = "ND_dotproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N2.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:light_dir>
+                float outputs:out
+            }
+
+            def Shader "LitFlat"
+            {
+                uniform token info:id = "ND_dotproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:light_dir>
+                float outputs:out
+            }
+
+            def Shader "Diff"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/LitBent.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/LitFlat.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Gained"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Diff.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:relief_gain>
+                float outputs:out
+            }
+
+            def Shader "ShadeRaw"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Gained.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Shade"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 2
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ShadeRaw.outputs:out>
+                float inputs:low = 0
+                float outputs:out
+            }
+
+            def Shader "Code"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Data.outputs:outb>
+                float inputs:in2 = 255
+                float outputs:out
+            }
+
+            def Shader "LandStep"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 128.5
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Code.outputs:out>
+                float inputs:low = 126.5
+                float outputs:out
+            }
+
+            def Shader "Wet"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1 = 1
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/LandStep.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "ShadeOrOne"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Shade.outputs:out>
+                float inputs:fg = 1
+                float inputs:mix.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Wet.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Lit"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AlbedoRGB.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ShadeOrOne.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "AlbedoChannels"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AlbedoRGB.outputs:out>
+                float outputs:outb
+                float outputs:outg
+                float outputs:outr
+            }
+
+            def Shader "MaxRG"
+            {
+                uniform token info:id = "ND_max_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AlbedoChannels.outputs:outr>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AlbedoChannels.outputs:outg>
+                float outputs:out
+            }
+
+            def Shader "MaxRGB"
+            {
+                uniform token info:id = "ND_max_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/MaxRG.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AlbedoChannels.outputs:outb>
+                float outputs:out
+            }
+
+            def Shader "Bright"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.03
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/MaxRGB.outputs:out>
+                float inputs:low = 0.012
+                float outputs:out
+            }
+
+            def Shader "Dark"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1 = 1
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Bright.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "WetDark"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Wet.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dark.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "RampAmount"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WetDark.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:ramp>
+                float outputs:out
+            }
+
+            def Shader "RampUV"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Data.outputs:outb>
+                float inputs:in2 = 0.5
+                float2 outputs:out
+            }
+
+            def Shader "Ramp"
+            {
+                uniform token info:id = "ND_image_color4"
+                color4f inputs:default = (0, 0, 0, 1)
+                asset inputs:file.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:ocean_ramp>
+                string inputs:filtertype = "linear"
+                float2 inputs:texcoord.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/RampUV.outputs:out>
+                string inputs:uaddressmode = "clamp"
+                string inputs:vaddressmode = "clamp"
+                color4f outputs:out
+            }
+
+            def Shader "RampRGB"
+            {
+                uniform token info:id = "ND_convert_color4_color3"
+                color4f inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ramp.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "RampAdd"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/RampRGB.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/RampAmount.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "Color"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Lit.outputs:out>
+                color3f inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/RampAdd.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "UnlitSurface"
+            {
+                uniform token info:id = "ND__unlit_surfaceshader"
+                color3f inputs:color.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Color.outputs:out>
+                float inputs:opacity = 1
+                token outputs:out
+                float2 ui:nodegraph:node:pos = (93.5, 102.75)
+                int ui:nodegraph:node:stackingOrder = 15
+            }
+        }
+    }
 }
 

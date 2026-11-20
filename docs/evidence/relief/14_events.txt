@@ -1,0 +1,67 @@
+D45 on the emulator (emulator-5554, Pico_Emulator_6_1), 2026-11-19. EVT lines as logged (`pico-cli log -t GlobeHop`),
+trimmed to the relief's. The human's data was backed up first (build/emulator-backup/human_data_2026-11-19.tar) and
+restored at the end, identical byte for byte. No fares were searched. The emulator ran at 2 FPS throughout
+(PxrMetric FPS=2/60; the Mac's screen stayed locked), so every SDK resource call waited about a frame: the timings below
+are that slow state's, not the app's (D44's launches, at a moment of normal frame rate, logged globe_ready ~1 s).
+
+== 1. First launch of the build (the human's trip, TIJ -> HND)
+EVT basemap_ready source=tiles ms=41
+EVT terrain_loaded ms=49 width=2048 height=1024                  (terrain/t0.png through :core's GrayPng)
+EVT fade_material_loaded ms=1025 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+EVT surface_material_loaded ms=1413 thread=io attempts=1 params=north_axis,light_dir,data_srgb,slope_max,ramp,relief,relief_gain,albedo,terrain,ocean_ramp instances=3 ramp=12
+EVT probe_mesh_thread main_ms=22.89 mesh_ms=1804.65 texture_ms=2010.79 resources_thread=default off_main_error=-
+EVT globe_ready level=0 ms=10015 tris=18688 textures=2
+(01: the ocean coloured by depth, the Aleutian trench and the Emperor seamounts showing; a grey spot at the North Pole)
+
+== 2. The Andes at the Globe level, relief off and on (02, 03, 10, 11)
+EVT airport_selected field=FROM iata=LPB source=search          (To cleared first, so the globe flies to La Paz)
+EVT globe_focus lat=-16.510 lon=-68.189 reason=search
+EVT debug_relief state=off                                       (the unlit fallback: the plain map's black oceans)
+EVT debug_relief state=on
+(flat land reads the same in both; the Andes' ridges and the Altiplano's edges are shaded on, the ocean shows its depths)
+
+== 3. Close-up over La Paz, before the markers' lift (04)
+EVT cap_build level=3 prep_ms=663.21 resources_ms=2385.12 terrain_ms=570 tris=10235 rise_max_mm=11.10 shaded=true
+EVT globe_level_ready level=3 ms=3945 tris=22443 dots=4132 labels=658 main_ms=5.62 collider=sphere
+(labels in the risen Andes cut by the terrain: an "M" by La Paz)
+
+== 4. The build with the markers' lift and the graph's fixes (EastSafe, the soft coast)
+EVT terrain_loaded ms=1358 width=2048 height=1024
+EVT surface_material_loaded ms=4899 thread=io attempts=1 ... instances=3 ramp=12
+EVT globe_ready level=0 ms=13598 tris=18686 textures=2
+EVT globe_level from=0 to=3 lat=-16.510 lon=-68.189 reason=debug
+EVT cap_build level=3 prep_ms=2082.44 resources_ms=2161.71 terrain_ms=795 tris=10235 rise_max_mm=11.10 shaded=true
+EVT marker_layer_ready level=3 dots=4132 labels=657 tris=12206 ms=3064 reason=level
+EVT marker_lift level=3 lat=-16.51 lon=-68.19 ms=964           (before the patch shows)
+EVT globe_level_ready level=3 ms=7100 tris=22443 dots=4132 labels=658 main_ms=24.04 collider=sphere
+(05: every label whole along the Andes)
+
+== 5. Terrain probes and the rise, live (06, 07, 12)
+EVT terrain_at lat=-16.50 lon=-68.20 code=232 meters=4292 level=3 lift_mm=11.69
+EVT terrain_at lat=-32.65 lon=-70.01 code=236 meters=4628 level=3 lift_mm=0.00     (Aconcagua: 16° off, off the patch)
+EVT debug_relief_rise level=3 value=0.00
+EVT cap_build level=3 ... tris=10235 rise_max_mm=0.00 shaded=true
+EVT marker_lift level=3 lat=-16.51 lon=-68.19 ms=994
+EVT globe_detail_ready level=3 lat=-16.510 lon=-68.189 ms=5460
+EVT debug_relief_rise level=3 value=15.00
+EVT cap_build level=3 ... tris=10235 rise_max_mm=11.10 shaded=true
+EVT marker_lift level=3 lat=-16.51 lon=-68.19 ms=982
+EVT globe_detail_ready level=3 lat=-16.510 lon=-68.189 ms=5164
+(labels over the patch move out with the terrain; those off it don't)
+
+== 6. The pole (08, 09, 13)
+EVT globe_level from=3 to=0 ... reason=debug
+EVT globe_level_ready level=0 ms=1057 tris=18686 dots=1150 labels=1 main_ms=0.00 collider=sphere
+EVT airport_selected field=FROM iata=LYR source=search
+EVT globe_focus lat=70.000 lon=15.466 reason=search
+EVT debug_relief state=off / state=on
+(the grey spot at the pole shows in both, the unlit globe too: the UV sphere's pole and the imagery's first row,
+not the relief)
+EVT globe_level from=0 to=3 lat=70.000 lon=15.466 reason=debug
+EVT cap_build level=3 prep_ms=1069.65 resources_ms=2226.07 terrain_ms=894 tris=10224 rise_max_mm=3.27 shaded=true
+EVT marker_lift level=3 lat=70.00 lon=15.47 ms=988
+EVT globe_level_ready level=3 ms=6247 tris=22444 dots=4132 labels=660 main_ms=5.03 collider=sphere
+
+== 7. Afterwards
+No crash in `pico-cli log -b crash`, no ANR. Memory in 15_meminfo.txt. Debug APK 118.0 MB; release APK 109.2 MB
+(PERF-09: 120 MB).

@@ -52,6 +52,9 @@ import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
 import com.uaybalam.globehop.ecs.FadeMaterial
+import com.uaybalam.globehop.ecs.MaterialBundle
+import com.uaybalam.globehop.ecs.ReliefTuning
+import com.uaybalam.globehop.ecs.SurfaceMaterial
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,6 +62,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
@@ -181,8 +185,17 @@ class AppContainer(val app: Application) {
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
 
+    /** The globe's Shader Graph materials (D42, D45): globe_materials.bundle, opened once. */
+    val materialBundle = MaterialBundle()
+
     /** The airport markers' fade (D42): MarkerFade from the prebuilt editor bundle, loaded once at startup. */
-    val fade = FadeMaterial()
+    val fade = FadeMaterial(materialBundle)
+
+    /** The globe's surface (D45): GlobeSurface's instances and the ocean ramp, loaded once at startup. */
+    val surface = SurfaceMaterial(materialBundle)
+
+    /** The relief as drawn now (D45): ReliefConfig's values until a debug command changes one. */
+    val relief = ReliefTuning()
 
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
     val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
@@ -227,6 +240,7 @@ class AppContainer(val app: Application) {
      */
     fun start() {
         mainScope.launch { fade.load() }
+        mainScope.launch { surface.load(withContext(Dispatchers.IO) { basemapSource.terrain?.rampStops.orEmpty() }) }
         fares.start()
         landmarkDirector.start()
         shelf.start()

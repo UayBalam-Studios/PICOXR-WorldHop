@@ -16,6 +16,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
 | Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
 | Saved trips, Parts 1 and 2 (branch `saved-trips`) | Built on the emulator (2026-10-28). Part 1: each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30), on fake fares. Part 2: About, "From the airport" and Things to do (board 4, D31), checked with fake and live details; 2 SerpApi searches. The headset checks the window, the photos and the places |
+| Globe relief (branch `sergio/feature/relief`) | Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -3146,3 +3147,184 @@ They approved the plan, on the new branch `sergio/enh/tour` from `main`.
 - [ ] **The halo** on the dock's controls, and whether the dimming reads.
 - [ ] **The whole tour with real pinches,** and the keyboard in step 1.
 - [ ] **A fresh install on the headset:** clear the app's data (or DBG `tour_record pending`) and relaunch to see the welcome in the shelf's place.
+
+## Globe relief (2026-11-19)
+
+The human's request (2026-11-19), idea B2 of the Living Globe brief: "Mountains catch the light at the Globe level. At Area and Close-up the terrain rises for real, exaggerated, so the Rockies, Andes and Himalayas stand up." They asked to keep the next round, water effects, in mind, and offered the Blender MCP for mesh work. Asked, they chose:
+- **the imagery:** NASA's plain Blue Marble, so the new lighting does all the relief;
+- **the lighting:** relief only, so flat land and the globe as a whole stay as evenly lit as today;
+- **a preview first:** heights and spacing rendered in Blender before building.
+
+From the Blender look-dev they picked **×15** for Area and Close-up, and **the ocean coloured by depth**, after the look-dev showed the plain map's oceans near black. They approved the plan on their branch `sergio/feature/relief`.
+
+#### D45. Relief shading on the globe, and risen terrain at the close levels (2026-11-19)
+- **Data** (`tools/build_basemap.py`):
+  - the plain map replaces the topography-and-bathymetry imagery in t0/t1/t2;
+  - NASA's GEBCO elevation (0–6400 m) and depth (0–8000 m) images become `basemap/terrain/`, a 2048 × 1024 world grid and 32 tiles of 45°;
+  - each pixel is one signed square-root code, water under 128. Steps are 18 m at 200 m and 80 m at 4,000 m;
+  - the manifest's version 2 adds the terrain and a 12-stop ocean ramp, measured as today's imagery's ocean colour less the plain map's, per depth;
+  - the basemap is 32.8 MB, against PERF-09's 60 MB: the plain map's tiles shrank from about 29 to 22.6 MB, and the terrain adds 9.1 MB.
+- **Shading** is GlobeSurface, a Shader Graph beside MarkerFade in the renamed `globe_materials.bundle` (tools/globe_materials):
+  - **land:** slopes from the terrain texture bend the normal, and shade = clamp(1 + (n'·L − n·L)): flat land keeps its colour;
+  - **dark water** gets the ramp by its depth, which brings back today's blue with its shelves, ridges and trenches; sea ice stays white;
+  - **the light** is fixed to the viewer, upper left, turned into the globe frame with the globe;
+  - **instances:** one per surface, from a pool of three (`ecs/SurfaceMaterial`);
+  - **strength:** 60 at the Globe level, 20 at Close-up (150 and 50 since "Stronger defaults" below);
+  - **fallback:** without the material or the terrain the globe wears today's unlit material.
+- **Patches** at Region, Area and Close-up are `:core`'s TerrainPatchBuilder, replacing CapMeshBuilder:
+  - **the grid** is anchored to the globe, rows of constant latitude at 1°, 0.5° and 0.35°, so a mountain keeps its vertices when the patch is rebuilt after a drag;
+  - **the frame:** built in the globe frame and hung unturned under L0Group;
+  - **the rise:** ×15 its true height at Area and Close-up (×40 since "Stronger defaults" below), fading out over the patch's outer 15%;
+  - **the budget:** about 10,000 triangles at Area and Close-up, so Close-up draws 22,443 with its markers.
+- **Markers stand on the terrain:**
+  - every dot and label, pin and the ring rise with the land under the patch, to the highest land within their reach;
+  - lifts fade with the patch, so markers off it stay on the sphere;
+  - a level's marker mesh is lifted in place when its patch moves; nothing is planned again;
+  - picking stays on the sphere: the worst miss is about 54 km, a fifth of Close-up's pick radius.
+- **Not as planned:**
+  - **the code** is a square root instead of linear: the linear code's 50 m steps drew contour lines across the plains;
+  - **the ocean** gets a full depth ramp instead of a shelf tint, the human's pick;
+  - **the markers' lift** moves finished meshes along their normals instead of adding lift parameters to the builders: since D42 each marker vertex's normal is its airport's direction;
+  - **terrain decoding** happens in `:core`, not through Android Bitmaps, which would take slots of the SDK's image pool;
+  - **the shader** re-encodes the terrain's channels, because bitmap textures can only be sRGB;
+  - **the route's arc** doesn't rise at its ends: its ends already sit under the patch at caps.
+
+#### Findings
+- **The look-dev** (Blender 5.2.1; docs/evidence/relief/00_lookdev.txt):
+  - **head-on,** ×5, ×8 and ×15 look alike in a mono render, and the height reads in profile and in stereo;
+  - **×15** puts the Andes and Tibet about 11 mm proud at Close-up;
+  - **0.10° spacing** adds 0.8 mm of ridgeline for 12× the triangles, so 0.35° stays;
+  - **relief 10** was faint: 20 reads well at Close-up, and 40–80 at the Globe level.
+- **Bitmap textures are sRGB:** `TextureResource.create(Bitmap)` takes no TextureCreateOption, so GlobeSurface re-encodes its data channels. On the emulator, flat land reads the same with the relief on and off, so the decode is right.
+- **The emulator ran at 2 FPS** (the Mac's screen stayed locked), so every SDK resource call waited about a frame:
+  - `globe_ready` took 10–14 s, and Close-up's `globe_level_ready` 6–7 s;
+  - the relief's own share is the material's startup load, which the globe waits for, and one more texture;
+  - the headset gives the real figures.
+- **A grey spot at each pole** shows with the unlit material too: the UV sphere's convergence on the imagery's first row. It isn't this round's.
+- **Memory:** 266,190 KB TOTAL PSS at Close-up, up from 233,902 KB (PERF-08: 297,673 KB), and 249,961 KB at the Globe level after a visit to Close-up.
+- **APK:** debug 118.0 MB, release 109.2 MB (PERF-09: 120 MB).
+
+#### Before and after (the human's question, 2026-11-19: "can you show me a before and after? I can't really notice it")
+- **Why it's hard to see:** the imagery D45 replaced already had relief shading painted in, from the same GEBCO heights. At the default strength the new lighting lands close to it, so the pre-D45 globe (91363d3, built in a separate worktree) and D45 look alike at a glance. The checks above compared D45 with `relief off`, the plain map with no relief at all, which overstated the difference.
+- **What does change:**
+  - the light stays upper left as the globe turns;
+  - at Close-up D45's ridges are crisper than the painted ones;
+  - with `relief_shade 0 150` and `relief_shade 3 50` the mountains stand out (30, 31).
+- **The rise points at the camera,** so a head-on capture can't show it. In profile it does: DBG `frame_probe` turned Denver's patch past the globe's edge, where ×60 stood the Rockies up past the sphere's outline, while ×15 barely moved it (32). On the headset, Close-up's 11 mm at about 0.82 m is about 3.6 arcminutes of stereo disparity, close to the smallest a headset's pixels can show; ×40–60 would give 10–14.
+- **A crash it turned up:** DBG `relief off` a second time (after `relief on`) crashed. The SDK closes a material a ModelComponent stops using (D42), and GlobeAssembler and CapGroup reused their unlit fallback. `ecs/SurfaceLook` now makes a fresh one at each switch; off, on, off, on at the Globe level and at Close-up ran in one process.
+
+#### Stronger defaults (the human's choice, 2026-11-19: "Yes, raise them")
+- **ReliefConfig:**
+  - SHADE goes from 60, 25, 20, 20 to 150, 62.5, 50, 50: the human approved 150 at the Globe level and 50 closer in, and Region keeps its ratio to Area;
+  - RISE goes from ×15 to ×40 at Area and Close-up. On the emulator, Delhi's Close-up patch rises 35.0 mm, against 13.1 mm at ×15 (`33_defaults_delhi.png` has old against new at every level).
+- **Bounds:** the tallest terrain at ×40 stays inside every level's volume (TerrainPatchBuilderTest, unchanged).
+- **Picking:** the test's worst case was 6,400 m at full rise at the patch's rim, where the feather has already taken the lift to 0. Its bound was a third of the pick radius, which ×40 broke (144 km).
+  - It now measures the real worst case: the highest marker lift, feathered, at every angle out to the rim, seen from the viewer's spot. That's 132 km at ×40 and 48 km at ×15.
+  - The bound is now half of Close-up's 277 km pick radius. A pinch lands on R_k and every airport within the radius is a candidate (one selects, several open the list), so the airport under the marker stays a candidate with half the radius left for the hand's aim.
+  - Not fixed: a high airport near other airports may now open the list where it selected directly before. Picking against the risen terrain would fix that if the headset shows it.
+- **A lift fix it turned up:** at ×40 the Pamirs rose through the labels of LBD and BHK at Close-up over Delhi, 13.4° out, near the patch's rim (`34_label_lift_fix.png`).
+  - A marker's lift was feathered at its airport, while the terrain it covers on the focus's side fades less. Now the feather is taken where its reach comes nearest the focus (`TerrainLift.Stand`, `VertexStands`).
+  - The trip labels also reach their own far corner when it's past the ring's halo (`MarkerLift.liftM`).
+  - Markers near the rim stand a little higher. The new TerrainLiftTest case fails with the old feather and passes with the new one.
+
+#### Done
+- **The tool:** the plain map, terrain tiers, manifest v2 with the ramp, and self-test checks at Everest, Titicaca, Kansas, the mid-Pacific, the Challenger Deep and the Grand Banks, plus the water share and the 60 MB total.
+- **`:core`:**
+  - `terrain/`: TerrainCode, HeightField, TerrainRegion, TerrainSlopes, OceanRamp (RampStop), ReliefLight, TerrainLift and GrayPng (GrayImage);
+  - `mesh/TerrainPatchBuilder` (TerrainPatch);
+  - `config/ReliefConfig`;
+  - BasemapManifest's terrain (TerrainManifest, TerrainWorld, TerrainTiles) and TileMath's terrain paths;
+  - `ZoomGeometry.patchTransform(pose)` for globe-frame patches;
+  - CapMeshBuilder and GlobeConfig's CAP_RINGS and CAP_SEGMENTS are gone.
+- **`:app`:**
+  - `ecs/MaterialBundle`, `SurfaceMaterial`, `SurfaceLook`, `ReliefTuning` and `MarkerLift`;
+  - `data/basemap/TerrainBasemap` (TerrainSource);
+  - GlobeAssembler, CapGroup, LevelDirector (`LevelLayers.lift`), MarkerLayer (`relift`), LevelMarkers, the pin, ring and label assemblers, FadeMaterial on the shared bundle, and SelectedBasemap's terrain;
+  - DBG `relief`, `relief_shade`, `relief_rise`, `relief_light` and `terrain_at`, and `dump_state`'s `relief`;
+  - the imagery credit names GEBCO.
+- **The material:** `GlobeSurface.usda`, applied with the Spatial Editor MCP tools on a second carrier and packed into `globe_materials.bundle` (105 KB).
+- **Tests:**
+  - `:core` has 552 tests, 47 of them new: TerrainCodeTest, HeightFieldTest, TerrainRegionTest, TerrainSlopesTest, OceanRampTest, TerrainLiftTest, ReliefLightTest, GrayPngTest and TerrainPatchBuilderTest;
+  - the terrain in BasemapManifestTest, and globe-frame patches in ZoomGeometryTest;
+  - CapMeshBuilderTest is gone.
+
+### Evidence (`docs/evidence/relief/`)
+- **The look-dev:**
+  - `00_lookdev.txt`: the sources, their hashes and encodings, the code, the scene, and the picks;
+  - `00_lookdev_sheet_heights.png`, `_look.png`, `_globe.png` and `_spacing.png`;
+  - `00_lookdev_plains_linear_vs_sqrt.png`.
+- **The emulator:**
+  - `02`, `03`, `10`, `11`: the Andes at the Globe level, relief on and off;
+  - `04`: Close-up before the markers' lift;
+  - `05`: Close-up after it;
+  - `06`, `07`, `12`: rise 0 against ×15;
+  - `08`, `09`, `13`: the pole, relief on and off.
+- **Before and after** (La Paz):
+  - `20`, `21`: the pre-D45 build at the Globe level and Close-up;
+  - `22`–`25`: D45 at the same views: `22b` and `24b` with relief off, `23` and `25` stronger;
+  - `30`, `31`: the Andes side by side;
+  - `32`: Denver's patch at the globe's edge at rise 0, ×15 and ×60, matched frames from recordings of the turn.
+- **Stronger defaults** (Delhi, through the landmark shelf, so your trip stayed as it was):
+  - `33`: old against new defaults at the Globe level, Region and Close-up;
+  - `34`: LBD's label at ×40 before and after the lift fix.
+- **`14_events.txt`** and **`15_meminfo.txt`.**
+- **Your emulator data** was backed up first and restored after each run; it matched byte for byte. The stronger-defaults run changed none of it; only `files/profileInstalled`, the install marker, changes with each install. No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+- **Crashes and ANRs:** none in the D45 run. The before-and-after run found the `relief off` crash above, which is fixed. The stronger-defaults run had none.
+- **Checks:** `:app:assembleDebug assembleRelease testDebugUnitTest :core:test :app:lintDebug` passed: 550 `:core` tests and 42 app tests. Lint has 0 errors; its 46 warnings are the same as before. `assembleDebug testDebugUnitTest :core:test :app:lintDebug` passed again after the crash fix, and after the stronger defaults and the lift fix: 552 `:core` tests and 42 app tests. No Compose code changed, so the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **The new strengths on the headset:** 150 at the Globe level, 50 at Close-up, rise ×40. To compare with the old ones, use `relief_shade 0 60`, `relief_shade 3 20` and `relief_rise 3 15`.
+- [ ] **The patch's edge at ×40:** high ground fades back to the globe over its outer 2° (about 3 cm at Close-up). Check that a range crossing it doesn't look cut off; a wider FEATHER is the fix if it does.
+- [ ] **Pinches on high airports** at Close-up (La Paz, Cusco, Kathmandu): they should still select, or list, the airport under the dot.
+- [ ] **The relief at the Globe level on the headset:** mountains catching the light as the globe turns (DBG `relief off` and `relief on` to compare; `relief_shade 0 <x>` to tune).
+- [ ] **The rise at Area and Close-up in stereo:** the Andes, the Himalayas, the Rockies at ×40 (`relief_rise 3 <x>` to tune).
+- [ ] **Markers on high ground:** La Paz, Quito, Kathmandu: dots and labels standing on the terrain, not floating far above it.
+- [ ] **A drag at Close-up:** no terrain popping when the patch rebuilds.
+- [ ] **The ocean:** the depth colours against today's look.
+- [ ] **The frame rate** while turning at Close-up.
+
+## Relief everywhere (2026-11-19)
+
+The human's report (2026-11-19, with two emulator screenshots of the Himalayas at the globe's top edge, raised, then flat): "Why is the relief going flat around the edges of the globe? ... once territories with mountains are out of view, it goes flat again." Then: "ALL of the globe should have the relief applied at all time". In D45 only the close levels' detail patch rose: 14° round the center at Close-up, 20° at Area, faded flat at its rim. A drag carried the old patch along, and once it was rebuilt round the new center, mountains more than 14° out dropped onto the smooth sphere.
+
+#### D46. The whole globe is terrain, at every level (2026-11-19)
+- **The terrain globe** (`:core`'s TerrainGlobeBuilder) replaces the two UV hemispheres at every level:
+  - rows of constant latitude 1° apart, zipped, 82,530 triangles;
+  - each vertex rises by the world terrain (t0) box-smoothed over 1° (GlobeHeights) × RISE (×40) / R_E, a fraction of the radius, so L0Group's growth grows the relief with each level: Tibet about 32 mm at Close-up, 18 mm at the Globe level;
+  - it's built once per globe; DBG `relief_rise <x>` builds it again.
+- **The detail patch** (PatchDrape replaces TerrainPatchBuilder) is the terrain globe's own triangles round the focus, split 1, 2 or 3 times a side (1°, 0.5°, 0.33°) and scaled onto R_k:
+  - it has the globe's shape exactly, BASE_SINK_M above the base, so the two can't cross;
+  - the patch still brings the sharp imagery and the fine shading; the shape, and so the height, is the 1° globe's everywhere, so nothing flattens when a range leaves the center.
+- **The markers** stand on the terrain globe at every level: the highest smoothed land within their footprint plus 1.5 globe cells, × RISE × R_k / R_E.
+  - The lift no longer depends on the patch, so each level's markers are built lifted and rebuilt only when the rise changes; D45's per-patch relift and feather are gone.
+  - The route's ends stand on the terrain too.
+- **Picking** measures from each raised dot's apparent spot (GlobePicker.lift), where the line of sight from the viewer's usual place, 1.75 m in front, crosses R_k.
+  - Without it, a raised dot 30° out at Close-up is pinched about 460 km off, past the 277 km pick radius.
+  - GlobeSession keeps the lift for whichever picker it makes.
+- **Volumes:** Region's and Close-up's grew from 0.78 and 1.04 to 0.80 and 1.06 reference meters (1.62 and 2.15 m on the device; Close-up is 2,688 dp of the system's 2,700), so long labels raised on the terrain stay inside.
+- **Gone:** SphereMeshBuilder (`Hemisphere` moved to its own file), TerrainPatchBuilder, GlobeConfig's SPHERE_*_SEGMENTS, ReliefConfig's CAP_SPACING_DEG, FEATHER and LIFT_MARGIN; RISE is one value.
+
+#### Findings
+- **On the emulator,** at Close-up with the focus at (−5°, 80°), the Himalayas, about 25° out, stand up along the globe's top edge, where the human's screenshot showed them flat; at the Globe level they do too (`40_everywhere_top_edge.png`, against `relief_rise 0`). Antarctica at the bottom edge is a raised dome (`41_everywhere_antarctica.png`).
+- **A pinch on Lhasa's raised dot** at Close-up over Delhi landed about 1° east of Lhasa, where the dot shows, and opened the candidate list (6 airports within the pick radius); GlobePickerTest checks the airport comes first.
+- **Bounds:** with the highest smoothed land on Earth (5,474 m, Tibet's) everywhere, a long label raised at 150% passed Region's and Close-up's old volumes by up to 6.6 mm at the reference scale; La Paz's own label by 2.7 mm. Hence the volumes above.
+- **Timing:** `globe_ready` 6,954–6,979 ms at 2 FPS (D45's 9–14 s); a Close-up patch 3.0–3.9 s; `relief_rise` rebuilds the globe, the patch and the markers in about 5 s.
+- **Memory:** 288,685 KB TOTAL PSS at Close-up once the heap settled (PERF-08: 297,673 KB), up 22.5 MB from D45: the terrain globe's mesh and data, and GlobeHeights' 8 MB grid. Right after the build it read 307,374 KB, the mesh's garbage not yet collected.
+- **Triangles:** 84,828 at the Globe level and about 106,000 at Close-up with the patch and markers, over the PRD's 40,000 guideline, as the airliner already is (D32); the headset's frame rate decides.
+
+#### Done
+- **`:core`:** `terrain/GlobeHeights`; `mesh/TerrainGlobeBuilder` (TerrainGlobe), `mesh/PatchDrape` (TerrainPatch), `mesh/Hemisphere`; HeightField's `maxWithin`; TerrainLift's static lift (`reachDeg`, `heightM`, `liftM`, `dotFootprintDeg`, `lifted`); GlobePicker's `lift`; RouteArcBuilder's end lifts; ReliefConfig's RISE, GLOBE_SPACING_DEG and PATCH_SPLITS; LevelSpecs' volumes.
+- **`:app`:** GlobeAssembler (the terrain globe, `heights`, `setRise`), CapGroup (PatchDrape), LevelDirector (no relift), MarkerLift, MarkerLayer (lifted at build), LabelAssembler, RouteAssembler (`lift`), GlobeSession (`pickLift`), GlobeViewModel (DBG `relief_rise <x>`), ReliefTuning (`rise`).
+- **Tests:** TerrainGlobeBuilderTest (7), PatchDrapeTest (6: the patch lies on the globe, ray-cast), TerrainLiftTest (5), two raised-dot GlobePickerTest cases, HeightFieldTest's `maxWithin`, BoundsTest with the tallest terrain globe and raised markers; TerrainPatchBuilderTest and SphereMeshBuilderTest are gone. 549 `:core` and 42 app tests.
+
+### Evidence (`docs/evidence/relief/`)
+- `40_everywhere_top_edge.png` and `41_everywhere_antarctica.png`.
+- **Your emulator data** was backed up and matched after the run (only `files/profileInstalled`, the install marker, differed); the Lhasa pinch's list was cancelled, so the trip didn't change. No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+- **No crash and no ANR.**
+- **Checks:** `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` passed: 549 `:core` tests and 42 app tests; lint has 0 errors and the same 46 warnings. No Compose code changed, so the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **Mountains at the edges on the headset:** turn the Andes, the Himalayas and the Rockies out to the globe's edge at every level; they should stay up, before and after letting go.
+- [ ] **The 1° shape at Close-up:** ranges are a 1° (111 km) shape now, with the fine ridges in the shading; D45's patch rose at 0.35°. Judge whether the center needs more.
+- [ ] **Pinches on raised dots** away from the center (La Paz, Cusco, Kathmandu): the airport under the dot selects or tops the list.
+- [ ] **The frame rate** with the 82,500-triangle terrain globe, while turning at every level.

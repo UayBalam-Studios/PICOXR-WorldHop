@@ -1,15 +1,25 @@
-# Globe materials (D42)
+# Globe materials (D42, D45)
 
-`globe_markers.bundle` (in `app/src/main/assets/`) carries **MarkerFade**, the Shader Graph material that fades every airport dot and IATA label on the globe by its angle from the focus. PICO SDK 6.1.9 loads custom shaders only from a bundle Spatial Editor builds (knowledge base `spatial-sdk_rendering_shadergraphmaterial.md`), so the bundle is prebuilt and committed (the human's choice, 2026-11-17): the app's build doesn't need Spatial Editor.
+`globe_materials.bundle` (in `app/src/main/assets/`) carries the globe's two Shader Graph materials:
+- **MarkerFade** (D42) fades every airport dot and IATA label on the globe by its angle from the focus.
+- **GlobeSurface** (D45) draws the globe and its detail patches: land shaded by its slopes, the ocean coloured by depth.
+
+PICO SDK 6.1.9 loads custom shaders only from a bundle Spatial Editor builds (knowledge base
+`spatial-sdk_rendering_shadergraphmaterial.md`), so the bundle is prebuilt and committed (the human's choice, 2026-11-17):
+the app's build doesn't need Spatial Editor. Until D45 it was `globe_markers.bundle`, with MarkerFade alone.
 
 ## Files
-- `MarkerFade.usda`: the graph as authored. The source of truth.
-- `GlobeMaterials/`: the Spatial Editor project. `Sources/Scenes/GlobeMaterials.usda` holds one carrier plate, `/Root/MarkerFadeCarrier`, whose material `DefaultMaterial` is the graph (the editor names a primitive's material itself). `Sources/Assets/Materials/MarkerFade.usda` is the editor's committed copy.
-- `globe_markers.scenes.json` and `globe_markers.provenance.json`: the sidecars `pico-cli editor pack` writes (the bundle's scenes, entities and digest).
+- `MarkerFade.usda` and `GlobeSurface.usda`: the graphs as authored. They're the source of truth.
+- `GlobeMaterials/`: the Spatial Editor project.
+  - `Sources/Scenes/GlobeMaterials.usda` holds two carrier plates, `/Root/MarkerFadeCarrier` and `/Root/GlobeSurfaceCarrier`, each with its material `DefaultMaterial` (the editor names a primitive's material itself).
+  - `Sources/Assets/Materials/` holds the editor's committed copies.
+- `globe_materials.scenes.json` and `globe_materials.provenance.json`: the sidecars `pico-cli editor pack` writes (the bundle's scenes, entities and digest).
 
-The app loads it with `ShaderGraphMaterial.loadFromAssetBundle(AssetBundle.load("asset://globe_markers.bundle"), "GlobeMaterials/Root/MarkerFadeCarrier/DefaultMaterial")` (`ecs/FadeMaterial`).
+The app opens the bundle once (`ecs/MaterialBundle`, `asset://globe_materials.bundle`, with a retry while the SDK's native loader registers) and loads:
+- `GlobeMaterials/Root/MarkerFadeCarrier/DefaultMaterial` (`ecs/FadeMaterial`);
+- `GlobeMaterials/Root/GlobeSurfaceCarrier/DefaultMaterial`, one instance per surface (`ecs/SurfaceMaterial`): ShaderGraphMaterial has no deep copy, and each load is an independent instance.
 
-## The graph
+## MarkerFade
 - **Inputs, set from Kotlin:**
   - `atlas`: the marker atlas texture;
   - `focus_dir`: the focus in the globe frame (Vector3);
@@ -20,14 +30,39 @@ The app loads it with `ShaderGraphMaterial.loadFromAssetBundle(AssetBundle.load(
   - The color is the atlas rgb at UV0; the opacity is the atlas alpha × `fade`. `:core`'s `MarkerFade.alpha` is the same formula.
 - **Render state** (customData on the material prim; `FadeMaterial` sets the same in code): TRANSPARENT, depth write off, depth test on, back faces culled. Tone mapping stays on, as for the code-built unlit materials.
 
-## Changing it
-1. Edit `MarkerFade.usda`. Its node ids and ports come from the editor's catalog (`get_shader_node_catalog`): `ND_texcoord_vector2`, `ND_image_color4`, `ND_convert_color4_color3`, `ND_separate4_color4`, `ND_normal_vector3`, `ND_normalize_vector3`, `ND_dotproduct_vector3`, `ND_smoothstep_float`, `ND_multiply_float` and PICO's `ND__unlit_surfaceshader`.
-2. Apply it with the Spatial Editor MCP tools: `ensure_editor_ready` on `GlobeMaterials/GlobeMaterials.spatialproject`, then `show_editor_window` (previews need the GUI), then `validate_material_usda` and `preview_material_usda` on `/Root/MarkerFadeCarrier`, `commit_material_preview` to `Sources/Assets/Materials/MarkerFade.usda`, and `stop_editor` (it saves the scene).
+## GlobeSurface
+- **Inputs, set from Kotlin:**
+  - `albedo`: the imagery (the globe's 4096 × 2048, or a patch's region texture);
+  - `terrain`: `:core`'s TerrainSlopes texture over the same box: R the east slope and G the north slope, each 128 ± round(127 √(|s| / `slope_max`)), B the terrain code;
+  - `ocean_ramp`: OceanRamp's 256 × 1 lookup, the colour each water code adds;
+  - `light_dir`: the light in the globe frame, fixed to the viewer and turned with the globe (`:core`'s ReliefLight);
+  - `relief` (the slope strength, ReliefConfig.SHADE), `relief_gain` (1), `slope_max` (the texture's scale), `ramp` (0 or 1) and `data_srgb` (1);
+  - `north_axis`: (0, 1, 0), the globe frame's north.
+- **Bitmap textures are sRGB:** `TextureResource.create(Bitmap)` takes no TextureCreateOption, so with `data_srgb` 1 the graph re-encodes the terrain's channels (1.055 x^(1/2.4) − 0.055) before reading them as data. The ramp is stored sRGB-encoded for the same reason (ReliefConfig.DATA_SRGB).
+- **Land:**
+  - n is the normalized object-space normal: the sphere's direction (the patches keep it, risen or not);
+  - east = normalize(north_axis × n + (1e-6, 0, 0)), so it stays defined at the poles; north = n × east;
+  - n' = normalize(n − relief · (sx · east + sy · north));
+  - shade = clamp(1 + relief_gain · (n'·L − n·L), 0, 2): flat land keeps its colour, relief only (the human's choice).
+- **Water:** wet = 1 − smoothstep(126.5, 128.5, code), so coasts blend over a texel. Dark water (the albedo's brightest channel under 0.012, fading out by 0.03) gets `ocean_ramp` at its code, × `ramp`. Sea ice, bright in the imagery, gets none.
+- **The colour** is albedo × mix(shade, 1, wet) + ramp × wet × dark, on PICO's unlit surface, opacity 1.
+- **Render state** (customData; `SurfaceMaterial` sets the same in code): OPAQUE, depth write and test on, back faces culled, tone mapping on.
+- **Texture addressing:** u wraps (periodic) and v clamps, so the globe's texture meets itself at ±180° with no seam (D26). Patches never sample near their box's edges.
+
+## Changing them
+1. Edit the `.usda`. Its node ids and ports come from the editor's catalog (`search_shader_nodes`, `get_shader_node_catalog`).
+   - MarkerFade uses: `ND_texcoord_vector2`, `ND_image_color4`, `ND_convert_color4_color3`, `ND_separate4_color4`, `ND_normal_vector3`, `ND_normalize_vector3`, `ND_dotproduct_vector3`, `ND_smoothstep_float`, `ND_multiply_float` and PICO's `ND__unlit_surfaceshader`.
+   - GlobeSurface adds: `ND_power_color3FA`, `ND_multiply_color3FA`, `ND_subtract_color3FA`, `ND_mix_color3`, `ND_separate3_color3`, `ND_safepower_float`, `ND_subtract_float`, `ND_add_float`, `ND_clamp_float`, `ND_mix_float`, `ND_max_float`, `ND_crossproduct_vector3`, `ND_add_vector3`, `ND_subtract_vector3`, `ND_multiply_vector3FA`, `ND_combine2_vector2` and `ND_add_color3`.
+2. Apply it with the Spatial Editor MCP tools:
+   - `ensure_editor_ready` on `GlobeMaterials/GlobeMaterials.spatialproject` with `open_gui` (previews need the GUI; a headless session closes itself when idle);
+   - `validate_material_usda`, then `preview_material_usda` on the material's carrier (`/Root/MarkerFadeCarrier` or `/Root/GlobeSurfaceCarrier`);
+   - `commit_material_preview` to `Sources/Assets/Materials/<Name>.usda`;
+   - `stop_editor`, which saves the scene.
 3. Pack it from the repo root:
    ```bash
-   pico-cli editor pack --project tools/globe_materials/GlobeMaterials/GlobeMaterials.spatialproject --output-path app/src/main/assets/globe_markers.bundle --bundle-name globe_markers --sidecar-dir tools/globe_materials --format json
+   pico-cli editor pack --project tools/globe_materials/GlobeMaterials/GlobeMaterials.spatialproject --output-path app/src/main/assets/globe_materials.bundle --bundle-name globe_materials --sidecar-dir tools/globe_materials --format json
    ```
-4. Rebuild the app. If you renamed an input, change `FadeMaterial`'s `PARAM_*` too; `fade_material_loaded params=…` lists what the bundle has.
+4. Rebuild the app. If you renamed an input, change `FadeMaterial`'s or `SurfaceMaterial`'s `PARAM_*` too; `fade_material_loaded params=…` and `surface_material_loaded params=…` list what the bundle has.
 
 ## Why not the managed workflow
 The `spatial-editor` workflow (`start_editor_workflow`) can't finish on Spatial Editor 6.1.7. Its headless material capture uses `camera_mode=set_transform`, which 6.1.7 refuses for offscreen captures. Its final scene check needs orthographic screenshots, which 6.1.7 doesn't offer. The bundle is therefore packed outside a managed run, and its provenance says so (`UNMANAGED_EDITOR_PACKAGE`). With a newer editor that supports both, the workflow can author and pack it instead.

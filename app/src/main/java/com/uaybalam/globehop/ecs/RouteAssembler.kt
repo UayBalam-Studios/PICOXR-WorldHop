@@ -12,6 +12,7 @@ import com.uaybalam.globehop.config.GlobeVisualConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.RouteConfig
 import com.uaybalam.globehop.core.globe.Route
+import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.mesh.PlaneTrack
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
 import com.uaybalam.globehop.log.GhLog
@@ -26,6 +27,8 @@ import com.pico.spatial.core.math.Quat as SdkQuat
  *   models built off the main thread.
  * - **The plane** then flies its loop (`plane_started`). With reduce motion the arc shows whole and the plane parks
  *   mid-route (`plane_parked`).
+ * - **Its ends** stand on the terrain globe at the two airports ([lift], D46), so a route from La Paz doesn't start
+ *   inside the Andes.
  *
  * A frame allocates only the plane's SDK Vector3 and Quat (D4). Main thread.
  */
@@ -42,6 +45,10 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
     private var track: PlaneTrack? = null
     private var built: Route? = null
     private var builtScale = 1.0
+    private var builtLift: ((LatLon) -> Double)? = null
+
+    /** Each airport's terrain lift in the globe frame (D46), in meters on the L0 sphere; the arc's ends rise by it. */
+    var lift: (LatLon) -> Double = { 0.0 }
     private var growStartMs = NOT_RUNNING
     private var flyStartMs = NOT_RUNNING
     private val pose = DoubleArray(PlaneTrack.POSE_SIZE)
@@ -54,7 +61,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
      * The arc grows from [now] unless [reduceMotion] parks the plane; it grows again each time it's shown.
      */
     suspend fun show(globe: GlobeHandle, route: Route, reduceMotion: Boolean, now: () -> Long, scale: Double = 1.0) {
-        if (!route.sameAirports(built) || scale != builtScale) build(globe, route, scale)
+        if (!route.sameAirports(built) || scale != builtScale || lift !== builtLift) build(globe, route, scale)
         root?.enabled = true
         if (reduceMotion) park() else grow(now())
     }
@@ -96,6 +103,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
         track = null
         built = null
         builtScale = 1.0
+        builtLift = null
         growStartMs = NOT_RUNNING
         flyStartMs = NOT_RUNNING
     }
@@ -150,7 +158,8 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
      */
     private suspend fun build(globe: GlobeHandle, route: Route, scale: Double) {
         val shrink = 1.0 / scale
-        val routeArc = RouteArcBuilder.arc(route.from.latLon, route.to.latLon, geometry, shrink)
+        val raise = lift
+        val routeArc = RouteArcBuilder.arc(route.from.latLon, route.to.latLon, geometry, shrink, raise(route.from.latLon), raise(route.to.latLon))
         val (models, full) =
             MeshFactory.offMain {
                 val models =
@@ -180,6 +189,7 @@ class RouteAssembler(private val geometry: GlobeGeometry) {
         track = PlaneTrack(routeArc)
         built = route
         builtScale = scale
+        builtLift = raise
         if (!planeLoaded) {
             planeLoaded = true
             plane =

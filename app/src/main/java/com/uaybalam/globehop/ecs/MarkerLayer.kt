@@ -9,6 +9,7 @@ import com.pico.spatial.core.ecs.resource.MeshResource
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.mesh.DotMeshBuilder
 import com.uaybalam.globehop.core.mesh.GlyphLabelBuilder
 import com.uaybalam.globehop.core.mesh.LabelKind
@@ -16,6 +17,7 @@ import com.uaybalam.globehop.core.mesh.LabelPlanner
 import com.uaybalam.globehop.core.mesh.LabelRequest
 import com.uaybalam.globehop.core.mesh.MeshData
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.core.terrain.TerrainLift
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,13 +30,18 @@ data class LayerInputs(val from: String?, val to: String?, val ring: RingMarker?
  * whole sphere, as one mesh (the dots, then the labels, so labels draw on top) with the fade material, under the
  * level's marker root. MarkerFade fades each by its airport's angle from the focus, so turning the globe rebuilds
  * nothing; the layer rebuilds off the main thread only when its [LayerInputs] change (the swap happens on Main). The
- * labels keep clear of the trip's labels, pins and ring, planned here as LabelAssembler plans them.
- * `labels_planned level count dropped` and `marker_layer_ready level dots labels tris ms reason`. Main thread.
+ * labels keep clear of the trip's labels, pins and ring, planned here as LabelAssembler plans them. Every marker stands
+ * on the terrain globe (D45, D46: `:core`'s TerrainLift, a label and its dot share one height), lifted when the layer is
+ * built, since the globe's relief doesn't move with the detail patch; a new rise or terrain ([MarkerLift]) builds it
+ * again. `labels_planned level count dropped` and `marker_layer_ready level dots labels tris ms reason`. Main thread.
  */
 class MarkerLayer(private val context: Context, val level: Int, private val geometry: GlobeGeometry) {
     private var entity: Entity? = null
     private var mesh: MeshResource? = null
     private val updates = Mutex()
+
+    /** The lift the shown mesh was made for. */
+    private var shownLift: MarkerLift = MarkerLift.NONE
 
     /** The inputs the shown mesh was built for; null before the first build. */
     var builtFor: LayerInputs? = null
@@ -49,28 +56,26 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
     var triangles = 0
         private set
 
-    private class Built(val mesh: MeshResource?, val dots: Int, val labels: Int, val dropped: Int, val triangles: Int)
+    private class Built(
+        val mesh: MeshResource?,
+        val dots: Int,
+        val labels: Int,
+        val dropped: Int,
+        val triangles: Int,
+    )
 
-    /** Builds the layer for [inputs] under [parent] unless it already shows them; [reason] goes to `marker_layer_ready`. */
-    suspend fun show(parent: Entity, index: AirportIndex, atlas: MarkerAtlas, material: Material, inputs: LayerInputs, reason: String) =
+    /**
+     * Builds the layer for [inputs] under [parent], lifted by [lift], unless it already shows them so; [reason] goes to
+     * `marker_layer_ready`.
+     */
+    suspend fun show(parent: Entity, index: AirportIndex, atlas: MarkerAtlas, material: Material, inputs: LayerInputs, reason: String, lift: MarkerLift = MarkerLift.NONE) =
         updates.withLock {
-            if (inputs == builtFor) return@withLock
+            if (inputs == builtFor && lift == shownLift) return@withLock
             val start = SystemClock.elapsedRealtime()
-            val built = MeshFactory.offMain { build(index, atlas, inputs) }
+            val built = MeshFactory.offMain { build(index, atlas, inputs, lift) }
             GhLog.evt("labels_planned", "level" to level, "count" to built.labels, "dropped" to built.dropped)
-            val next = built.mesh
-            val current = entity
-            when {
-                // The SDK takes no empty meshes: an empty layer is hidden instead.
-                next == null -> current?.enabled = false
-                current == null -> entity = Entity().apply { components.set(ModelComponent(next, material)) }.also { parent.addChild(it) }
-                else -> {
-                    current.components[ModelComponent::class.java]?.mesh = next
-                    current.enabled = true
-                }
-            }
-            mesh?.let { old -> if (old !== next) runCatching { old.close() } }
-            mesh = next
+            swap(parent, material, built.mesh)
+            shownLift = lift
             builtFor = inputs
             dots = built.dots
             labels = built.labels
@@ -86,6 +91,22 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
             )
         }
 
+    /** Shows [next] on the layer's entity (made under [parent] the first time) and closes the mesh it replaces. */
+    private fun swap(parent: Entity, material: Material, next: MeshResource?) {
+        val current = entity
+        when {
+            // The SDK takes no empty meshes: an empty layer is hidden instead.
+            next == null -> current?.enabled = false
+            current == null -> entity = Entity().apply { components.set(ModelComponent(next, material)) }.also { parent.addChild(it) }
+            else -> {
+                current.components[ModelComponent::class.java]?.mesh = next
+                current.enabled = true
+            }
+        }
+        mesh?.let { old -> if (old !== next) runCatching { old.close() } }
+        mesh = next
+    }
+
     /** Swaps the layer's material: the fade, or the unfaded fallback (DBG `fade off`). Both are global, so neither closes. */
     fun setMaterial(material: Material) {
         entity?.components?.get(ModelComponent::class.java)?.materials?.set(0, material)
@@ -96,14 +117,18 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
         entity = null
         mesh?.let { runCatching { it.close() } }
         mesh = null
+        shownLift = MarkerLift.NONE
         builtFor = null
         dots = 0
         labels = 0
         triangles = 0
     }
 
-    /** The dots and the labels for [inputs], then their SDK mesh. Off the main thread. */
-    private fun build(index: AirportIndex, atlas: MarkerAtlas, inputs: LayerInputs): Built {
+    /**
+     * The dots and the labels for [inputs], each lifted onto the terrain globe by [lift] (D46), as an SDK mesh. Off
+     * the main thread.
+     */
+    private fun build(index: AirportIndex, atlas: MarkerAtlas, inputs: LayerInputs, lift: MarkerLift): Built {
         val exclude = setOfNotNull(inputs.from, inputs.to)
         val dotMesh = DotMeshBuilder.layer(index, level, exclude, atlas.sprites, geometry)
         val scale = inputs.labelScale.factor
@@ -115,9 +140,25 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
         val requests = LabelPlanner.globeRequests(index, level, exclude + setOfNotNull(ringAirport?.iata), atlas::widthEm)
         val plan = LabelPlanner.planGlobe(level, requests, trip, listOfNotNull(fromRequest, toRequest), ringRequest, geometry, scale)
         val data = MeshData.concat(dotMesh, GlyphLabelBuilder.build(plan.labels, atlas))
-        val resource = if (data.vertexCount == 0) null else MeshFactory.resource(MeshFactory.model(data), "markers_l$level")
+        val heights = lift.heights
+        val shown =
+            if (heights == null || data.vertexCount == 0 || lift.rise <= 0.0) {
+                data
+            } else {
+                // A label's letters and its dot share one height, reaching past the label's far corner; a dot covers its radius.
+                val dotReach = TerrainLift.dotFootprintDeg(level, geometry)
+                val reach = plan.labels.associate { key(GlobeMath.unit(it.request.at)) to TerrainLift.labelReachDeg(it) }
+                val perVertex = TerrainLift.vertexHeights(data) { n -> TerrainLift.heightM(heights, GlobeMath.latLonOf(n), maxOf(dotReach, reach[key(n)] ?: 0.0)) }
+                val positions = FloatArray(data.positions.size)
+                TerrainLift.lifted(data, perVertex, level, geometry, positions, lift.rise)
+                MeshData(positions, data.normals, data.uvs, data.indices)
+            }
+        val resource = if (data.vertexCount == 0) null else MeshFactory.resource(MeshFactory.model(shown), "markers_l$level")
         return Built(resource, dotMesh.vertexCount / DotMeshBuilder.VERTICES_PER_DOT, plan.labels.size, plan.dropped, data.triangleCount)
     }
+
+    /** A marker's direction as its mesh normal floats: how the lift finds a vertex's label. */
+    private fun key(n: com.uaybalam.globehop.core.math.Vec3) = Triple(n.x.toFloat(), n.y.toFloat(), n.z.toFloat())
 
     private companion object {
         const val KEY_FROM = "from"

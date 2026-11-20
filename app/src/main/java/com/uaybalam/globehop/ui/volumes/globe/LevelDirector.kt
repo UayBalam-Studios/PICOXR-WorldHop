@@ -50,7 +50,8 @@ interface LevelLayers {
  *   the old patch's imagery rides the growth. A recenter keeps its level's markers, which turn with the globe.
  * - **The volume** fits the larger globe throughout: [onVolume] asks for the new level's size before a growth and
  *   after a shrink, so the sphere never meets the volume's walls.
- * - **Then** the patch hangs under L0Group through ZoomGeometry.patchTransform, so it rides the globe; the hit sphere
+ * - **Then** the patch hangs under L0Group through ZoomGeometry.patchTransform (unturned: it's built in the globe frame,
+ *   D45), so it rides the globe; the hit sphere
  *   takes the level's size; and the patch and the level's markers crossfade in over the old patch over LEVEL_FADE_MS,
  *   at once when the Rebuild is instant or FADE_IN_PLACE is false.
  *   `globe_level_ready level ms tris dots labels main_ms collider` logs at the attach (ms from the request, PERF-03),
@@ -200,7 +201,7 @@ class LevelDirector(
             // A recenter of the Globe level: its markers stay.
             outgoing.forEach { it.enabled = false }
         } else {
-            crossfade(incoming, outgoing, instant) { built?.let { hang(it, focus) } }
+            crossfade(incoming, outgoing, instant) { built?.let { hang(it) } }
         }
         outgoingCap = null
         shown?.dispose()
@@ -220,7 +221,7 @@ class LevelDirector(
             return
         }
         val shown = cap
-        hang(built, focus)
+        hang(built)
         shown?.dispose()
         cap = built
         GhLog.evt(GlobeEvents.detailReady(level, focus, clock() - startMs))
@@ -260,13 +261,14 @@ class LevelDirector(
         }
     }
 
-    /** Hangs [patch] under L0Group where its view coordinates for [focus] belong, so it rides the globe. */
-    private fun hang(patch: CapGroup, focus: LatLon) {
-        val local = zoom.patchTransform(focus, globe.shownPose)
-        val shrink = local.scale.toFloat()
-        val q = local.rotation
+    /**
+     * Hangs [patch] under L0Group: it's built in the globe frame on R_k (D45), so it takes no turn, only the scale that
+     * cancels L0Group's growth; it rides the globe from there.
+     */
+    private fun hang(patch: CapGroup) {
+        val shrink = zoom.patchTransform(globe.shownPose).scale.toFloat()
         patch.root.transform
-            .setQuaternion(SdkQuat(q.x.toFloat(), q.y.toFloat(), q.z.toFloat(), q.w.toFloat()))
+            .setQuaternion(SdkQuat(0f, 0f, 0f, 1f))
             .setScaleVector(Vector3(shrink, shrink, shrink))
         globe.l0Group.addChild(patch.root)
     }

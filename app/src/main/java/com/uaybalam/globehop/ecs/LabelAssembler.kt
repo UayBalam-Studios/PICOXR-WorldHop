@@ -15,9 +15,11 @@ import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.mesh.LabelKind
 import com.uaybalam.globehop.core.mesh.LabelPlan
 import com.uaybalam.globehop.core.mesh.LabelPlanner
+import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.mesh.LabelQuadBuilder
 import com.uaybalam.globehop.core.mesh.LabelRequest
 import com.uaybalam.globehop.core.mesh.RouteLabel
+import com.uaybalam.globehop.core.terrain.TerrainLift
 import com.uaybalam.globehop.log.GhLog
 
 /**
@@ -60,6 +62,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         labelScale: Double,
         route: RouteMarker? = null,
         ring: RingMarker? = null,
+        lift: MarkerLift = MarkerLift.NONE,
     ): Int {
         val texts = LinkedHashMap<String, String>()
         from?.let { texts[KEY_FROM] = String.format(fromFormat, it.iata) }
@@ -70,7 +73,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         if (ring != null && ringAirport != null) texts[KEY_RING] = ring.text
         val (plan, built) =
             MeshFactory.offMain {
-                val plan = plan(frame, from, to, route, ringAirport, texts, labelScale)
+                val plan = lifted(plan(frame, from, to, route, ringAirport, texts, labelScale), frame.level, lift)
                 plan to if (plan.labels.isEmpty()) null else build(plan, texts)
             }
         GhLog.evt("labels_planned", "level" to frame.level, "count" to plan.labels.size, "dropped" to plan.dropped)
@@ -98,6 +101,18 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
         count = plan.labels.size
         triangles = built.triangles
         return built.triangles
+    }
+
+    /** [plan]'s labels raised with their airports by [lift] (D45); the route's label, at the Globe level, never is. */
+    private fun lifted(plan: LabelPlan, level: Int, lift: MarkerLift): LabelPlan {
+        if (lift.heights == null || lift.rise <= 0.0) return plan
+        return plan.copy(
+            labels =
+                plan.labels.map { label ->
+                    val up = if (label.request.kind == LabelKind.ROUTE) 0.0 else lift.liftM(label.request.at, level, geometry, TerrainLift.labelReachDeg(label))
+                    if (up == 0.0) label else label.copy(center = label.center + GlobeMath.unit(label.request.at) * up)
+                },
+        )
     }
 
     /** Draws [plan]'s labels into the atlas and builds their mesh; IATA labels show their code. Off the main thread. */

@@ -45,7 +45,18 @@ object RouteArcBuilder {
     fun heightM(km: Double, geometry: GlobeGeometry = GlobeGeometry()): Double =
         min(RouteConfig.ARC_H_MAX_M, RouteConfig.ARC_H_MIN_M + RouteConfig.ARC_H_SLOPE_M * km / RouteConfig.HALF_EARTH_KM) * geometry.scale
 
-    fun arc(from: LatLon, to: LatLon, geometry: GlobeGeometry = GlobeGeometry(), shrink: Double = 1.0): RouteArc {
+    /**
+     * The arc from [from] to [to]; [liftFromM] and [liftToM] (D46) raise its ends onto the terrain globe at the two
+     * airports, in the globe frame's meters (they grow with the globe, unlike the arc's height), blended along the way.
+     */
+    fun arc(
+        from: LatLon,
+        to: LatLon,
+        geometry: GlobeGeometry = GlobeGeometry(),
+        shrink: Double = 1.0,
+        liftFromM: Double = 0.0,
+        liftToM: Double = 0.0,
+    ): RouteArc {
         val a = GlobeMath.unit(from)
         val b = GlobeMath.unit(to)
         val km = Geo.distanceKm(from, to)
@@ -54,7 +65,7 @@ object RouteArcBuilder {
         val points = DoubleArray((segments + 1) * AXES)
         for (i in 0..segments) {
             val t = i.toDouble() / segments
-            val p = GreatCircle.direction(a, b, t) * (geometry.r0M + height * sin(PI * t))
+            val p = GreatCircle.direction(a, b, t) * (geometry.r0M + height * sin(PI * t) + liftFromM * (1 - t) + liftToM * t)
             points[AXES * i] = p.x
             points[AXES * i + 1] = p.y
             points[AXES * i + 2] = p.z
