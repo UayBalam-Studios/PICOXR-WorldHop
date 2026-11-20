@@ -24,7 +24,6 @@ import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
-import com.uaybalam.globehop.core.terrain.HeightField
 import com.uaybalam.globehop.core.terrain.TerrainCode
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
 import com.uaybalam.globehop.core.settings.LabelScale
@@ -110,11 +109,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
                 override suspend fun prepare(level: Int) = showMarkers(level, REASON_LEVEL)
 
-                override suspend fun lift(level: Int, focus: LatLon) {
-                    liftFocus[level] = focus
-                    showMarkers(level, REASON_LIFT)
-                }
-
                 override fun counts(level: Int): LevelCounts = markerCounts(level)
 
                 override fun onShown(level: Int) = applyBand(level)
@@ -145,12 +139,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var fallback: UnlitMaterial? = null
     private var fadeOn = true
     private val bandOverrides = HashMap<Int, Pair<Double, Double>>()
-
-    /** The world terrain (D45), for the markers' lift; null until the globe's built or without terrain. */
-    private var terrainWorld: HeightField? = null
-
-    /** Each level's patch focus the markers stand on (D45); null where no patch has shown. */
-    private val liftFocus = arrayOfNulls<LatLon>(LevelSpecs.ALL.size)
 
     /** What every level's markers follow; null until the airports load. */
     private var markerInputs: MarkerInputs? = null
@@ -184,7 +172,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             val drawing = (airports as? AirportsState.Ready)?.let { ready -> async(Dispatchers.Default) { drawAtlas(ready.index) } }
             val stats = assembler.build(content, start.focus)
             hemisphereTriangles = stats.triangles
-            terrainWorld = withContext(Dispatchers.Default) { runCatching { app.basemapSource.terrain?.world() }.getOrNull() }
+            applyLift()
             var triangles = stats.triangles
             if (airports is AirportsState.Ready && drawing != null) {
                 index = airports.index
@@ -367,7 +355,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     /** A cap's imagery at [level] around [focus], for LevelDirector (D42: its markers are the level's own). */
     private suspend fun buildCap(level: Int, focus: LatLon): CapGroup =
-        CapGroup.build(geometry, app.basemapSource, { app.basemapSource.terrain }, app.surface, app.relief, level, focus)
+        CapGroup.build(geometry, app.basemapSource, { app.basemapSource.terrain }, app.surface, app.relief, level, focus, checkNotNull(assembler.terrainGlobe))
 
     /**
      * The markers' shared pieces (D42): the atlas (off the main thread) and its global texture, MarkerFade (waiting for
@@ -397,13 +385,24 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         val shownIndex = index ?: return
         val shownAtlas = atlas ?: return
         val (from, to) = inputs.airports
-        val lift = markerLift(level)
+        val lift = markerLift()
         tripMarkers[level]?.show(from, to, inputs.labelScale, inputs.route.takeIf { level == 0 }, inputs.ring, lift)
         layers[level]?.show(assembler.markerRoot(level), shownIndex, shownAtlas, markerMaterial(), LayerInputs(from, to, inputs.ring, inputs.labelScale), reason, lift)
     }
 
-    /** [level]'s markers stand on the terrain risen under its patch (D45): its focus, the level's rise, the world grid. */
-    private fun markerLift(level: Int): MarkerLift = MarkerLift(liftFocus[level], app.relief.rise[level], terrainWorld)
+    /** Every level's markers stand on the terrain globe (D46): the rise and the smoothed world terrain it's built from. */
+    private fun markerLift(): MarkerLift = MarkerLift(app.relief.rise, assembler.heights)
+
+    /**
+     * Hands the terrain globe's lift to picking (a pinch on a raised dot, GlobePicker) and to the route's ends (in the
+     * globe frame, on the L0 sphere), new each time, so both drop what they kept for the old rise (D46).
+     */
+    private fun applyLift() {
+        val lift = markerLift()
+        session.pickLift = { at, level -> lift.dotLiftM(at, level, geometry) }
+        routes.lift = { at -> lift.dotLiftM(at, 0, geometry) }
+        routeChanged.tryEmit(Unit)
+    }
 
     /** After `globe_ready`, the other levels' markers build in the background, so a first zoom never waits for them. */
     private suspend fun prebuildMarkers() {
@@ -607,22 +606,26 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     }
 
     /**
-     * DBG `relief_rise "<level> <x>"` (D45): a level's rise, × the true heights (ReliefConfig.RISE's are 0, 0, 40, 40).
-     * At the level shown, its patch rebuilds and its markers stand on the new terrain.
+     * DBG `relief_rise <x>` (D46): the whole globe's rise, × the true heights (ReliefConfig.RISE's is 40); a level
+     * before it (`"3 15"`, D45's form) is ignored. The terrain globe builds again, then the shown patch, which drapes on
+     * it; every level's markers stand on the new terrain when they next show, the shown level's at once.
      */
     private fun setReliefRise(arg: String?) {
-        val (level, value) = numbers(arg, 2) ?: return
-        val shown = level.toInt()
-        if (shown !in 1..LevelSpecs.MAX_LEVEL || value < 0) return
-        app.relief.rise[shown] = value
-        val cap = director.cap
-        if (cap != null && cap.level == shown) director.refresh(GlobeEffect.RefreshDetail(shown, cap.focus))
-        GhLog.evt("debug_relief_rise", "level" to shown, "value" to value)
+        val value = arg?.split(' ', ',')?.filter { it.isNotBlank() }?.lastOrNull()?.toDoubleOrNull() ?: return
+        if (value < 0) return
+        app.relief.rise = value
+        GhLog.evt("debug_relief_rise", "value" to value)
+        scope.launch {
+            assembler.setRise(value) ?: return@launch
+            applyLift()
+            director.cap?.let { director.refresh(GlobeEffect.RefreshDetail(it.level, it.focus)) }
+            showMarkers(session.view.value.level, REASON_LIFT)
+        }
     }
 
     /** DBG `terrain_at "<lat> <lon>"` (D45): the world grid's code and height there, and the lift at the level shown. */
     private fun logTerrainAt(at: LatLon) {
-        val world = terrainWorld ?: return
+        val world = assembler.heights?.world ?: return
         val code = world.code(world.xIndex(kotlin.math.floor(world.column(at.lon) + 0.5).toInt()), kotlin.math.floor(world.row(at.lat) + 0.5).toInt().coerceIn(0, world.height - 1))
         val level = session.view.value.level
         GhLog.evt(
@@ -632,7 +635,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             "code" to code,
             "meters" to "%.0f".format(java.util.Locale.ROOT, TerrainCode.meters(code)),
             "level" to level,
-            "lift_mm" to "%.2f".format(java.util.Locale.ROOT, markerLift(level).liftM(at, level, geometry) * MM_PER_M),
+            "lift_mm" to "%.2f".format(java.util.Locale.ROOT, markerLift().dotLiftM(at, level, geometry) * MM_PER_M),
         )
     }
 

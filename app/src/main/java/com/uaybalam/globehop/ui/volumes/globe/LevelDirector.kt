@@ -39,9 +39,6 @@ interface LevelLayers {
 
     /** [level]'s markers are about to show: its fade band. */
     fun onShown(level: Int)
-
-    /** [level]'s patch round [focus] is about to show: its markers stand on its terrain (D45). Main thread. */
-    suspend fun lift(level: Int, focus: LatLon)
 }
 
 /**
@@ -190,7 +187,6 @@ class LevelDirector(
             return
         }
         globe.setHitSphere(zoom.radiusM(level))
-        if (built != null) layers.lift(level, focus)
         val counts = layers.counts(level)
         ready(target, counts.triangles + (built?.stats?.triangles ?: 0), counts.dots, counts.labels, built?.stats?.mainMs ?: 0.0)
         val shown = cap
@@ -224,7 +220,6 @@ class LevelDirector(
             built.dispose()
             return
         }
-        layers.lift(level, focus)
         val shown = cap
         hang(built)
         shown?.dispose()

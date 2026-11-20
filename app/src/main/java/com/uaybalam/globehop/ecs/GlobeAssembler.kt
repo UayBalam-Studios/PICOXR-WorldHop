@@ -24,7 +24,9 @@ import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.mesh.Hemisphere
-import com.uaybalam.globehop.core.mesh.SphereMeshBuilder
+import com.uaybalam.globehop.core.mesh.TerrainGlobe
+import com.uaybalam.globehop.core.mesh.TerrainGlobeBuilder
+import com.uaybalam.globehop.core.terrain.GlobeHeights
 import com.uaybalam.globehop.core.terrain.RampStop
 import com.uaybalam.globehop.core.terrain.ReliefLight
 import com.uaybalam.globehop.core.terrain.TerrainSlopes
@@ -56,9 +58,11 @@ interface GlobeHandle {
 class GlobeBuildStats(val triangles: Int, val textures: Int)
 
 /**
- * Builds the globe (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the west and east hemispheres, two unlit meshes
- * (D-14) that share one 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture edge
- * falls on 0° and the wrap at ±180° lands on the same meridian (D26). The same globe shows every level (zoom-3d):
+ * Builds the globe (SP-06, FR-09, FR-18): GlobeRoot → L0Group → the terrain globe (D46: `:core`'s TerrainGlobeBuilder,
+ * the whole sphere risen by the smoothed world terrain, [terrainGlobe]; until then two plain hemispheres), on one
+ * 360° × 180° texture: [basemap]'s two hemisphere bitmaps side by side, so no texture edge falls on 0° and the wrap at
+ * ±180° lands on the same meridian (D26). The detail patches drape on it, the markers stand on it ([heights]), and
+ * [setRise] builds it again. The same globe shows every level (zoom-3d):
  * [applyZoom] grows it to the level's sphere, whole and centered in a volume grown to fit. Each level's markers (its
  * dots and IATA labels, the trip's pins and labels, D42) sit under its own [markerRoot] in L0Group, scaled by 1 / the
  * level's growth so they're built in meters on the level's sphere; only the shown level's root is enabled. Every
@@ -89,6 +93,15 @@ class GlobeAssembler(
     private val lightOrientation = DoubleArray(QUAT)
     private var hemispheres: List<Entity> = emptyList()
     private var look: SurfaceLook? = null
+    private var globeMesh: MeshResource? = null
+
+    /** The terrain globe as built (D46), for the detail patches; null until the globe's built. */
+    var terrainGlobe: TerrainGlobe? = null
+        private set
+
+    /** The smoothed world terrain the globe and the markers stand on (D46); null without terrain. */
+    var heights: GlobeHeights? = null
+        private set
 
     /** The hemispheres' GlobeSurface instance, or null without the material or the terrain (D45). */
     var surfaceMaterial: ShaderGraphMaterial? = null
@@ -138,12 +151,11 @@ class GlobeAssembler(
             }
         surfaceMaterial = shaded
         val material = SurfaceLook(created.texture, shaded).also { look = it }.first(relief.on)
-        val parts = ArrayList<Entity>()
-        for (hemisphere in Hemisphere.entries) {
-            parts += Entity().apply { components.set(ModelComponent(created.meshes.getValue(hemisphere), material)) }.also { l0.addChild(it) }
-            triangles += prepared.models.getValue(hemisphere).triangleIndices.size / 3
-        }
-        hemispheres = parts
+        hemispheres = listOf(Entity().apply { components.set(ModelComponent(created.mesh, material)) }.also { l0.addChild(it) })
+        triangles += prepared.globe.mesh.triangleCount
+        globeMesh = created.mesh
+        terrainGlobe = prepared.globe
+        heights = prepared.heights
         for (level in LevelSpecs.ALL.indices) {
             val shrink = (1.0 / zoom.pose(level).scale).toFloat()
             markerRoots[level] =
@@ -175,19 +187,16 @@ class GlobeAssembler(
         return GlobeBuildStats(triangles = triangles, textures = if (created.terrain != null) 2 else 1)
     }
 
-    /** The two hemisphere meshes and the globe's texture, timed per kind for `probe_mesh_thread`. */
+    /** The terrain globe's mesh and the globe's textures, timed per kind for `probe_mesh_thread`. */
     private fun createResources(prepared: Prepared): CreatedResources {
         val meshStart = SystemClock.elapsedRealtimeNanos()
-        val meshes =
-            Hemisphere.entries.associateWith {
-                MeshFactory.resource(prepared.models.getValue(it), "globe_${it.name.lowercase()}")
-            }
+        val mesh = MeshFactory.resource(prepared.model, MESH_NAME)
         val textureStart = SystemClock.elapsedRealtimeNanos()
         val texture = TextureResource.create(prepared.bitmap)
         val terrainTexture = prepared.terrainBitmap?.let { TextureResource.create(it) }
         val end = SystemClock.elapsedRealtimeNanos()
         return CreatedResources(
-            meshes = meshes,
+            mesh = mesh,
             texture = texture,
             terrain = terrainTexture,
             meshMs = (textureStart - meshStart) / NANOS_PER_MS,
@@ -227,9 +236,25 @@ class GlobeAssembler(
         shown.setLight(lightDir[0].toFloat(), lightDir[1].toFloat(), lightDir[2].toFloat())
     }
 
-    /** The hemispheres' material: GlobeSurface when [on] and it loaded, else the unlit one (DBG `relief`, D45). Main thread. */
+    /** The globe's material: GlobeSurface when [on] and it loaded, else the unlit one (DBG `relief`, D45). Main thread. */
     fun setRelief(on: Boolean) {
         look?.set(on, hemispheres)
+    }
+
+    /**
+     * Builds the terrain globe again for [rise] (DBG `relief_rise`, D46), off the main thread, and swaps its mesh in;
+     * replacing the mesh releases the old one (knowledge base, "Use and release resources"). Returns the new globe.
+     */
+    suspend fun setRise(rise: Double): TerrainGlobe? {
+        val surfaceEntity = hemispheres.firstOrNull() ?: return null
+        val globe = withContext(Dispatchers.Default) { TerrainGlobeBuilder.build(heights, geometry.r0M, rise) }
+        val mesh = MeshFactory.offMain { MeshFactory.resource(MeshFactory.model(globe.mesh), MESH_NAME) }
+        surfaceEntity.components[ModelComponent::class.java]?.mesh = mesh
+        globeMesh?.let { resources.remove(it) }
+        resources += mesh
+        globeMesh = mesh
+        terrainGlobe = globe
+        return globe
     }
 
     /** The Globe level's slope strength (DBG `relief_shade 0 <x>`). Main thread. */
@@ -292,6 +317,9 @@ class GlobeAssembler(
         hitShape?.let { runCatching { it.close() } }
         hitShape = null
         hemispheres = emptyList()
+        globeMesh = null
+        terrainGlobe = null
+        heights = null
         surfaceMaterial?.let { surface?.release(it) }
         surfaceMaterial = null
         look = null
@@ -305,13 +333,14 @@ class GlobeAssembler(
         val start = SystemClock.elapsedRealtime()
         val bitmap = joined(Hemisphere.entries.map { basemap.hemisphere(it) })
         GhLog.evt("basemap_ready", "source" to basemap.sourceName, "ms" to SystemClock.elapsedRealtime() - start)
-        val models =
-            Hemisphere.entries.associateWith { MeshFactory.model(SphereMeshBuilder.hemisphere(it, geometry.r0M)) }
         val source = terrain()
         val world = source?.let { runCatching { it.world() }.onFailure { e -> GhLog.evt("terrain_failed", "reason" to e.javaClass.simpleName) }.getOrNull() }
+        // The terrain globe (D46): without terrain, a plain sphere on the same grid.
+        val globeHeights = world?.let { GlobeHeights(it) }
+        val globe = TerrainGlobeBuilder.build(globeHeights, geometry.r0M, relief.rise)
         // The world terrain's texture (D45): its slopes and codes over the same 360° × 180° as the imagery.
         val terrainBitmap = world?.let { Bitmap.createBitmap(TerrainSlopes.texture(it, ReliefConfig.SLOPE_MAX_WORLD), it.width, it.height, Bitmap.Config.ARGB_8888) }
-        return Prepared(bitmap, models, terrainBitmap, source?.rampStops.orEmpty())
+        return Prepared(bitmap, MeshFactory.model(globe.mesh), globe, globeHeights, terrainBitmap, source?.rampStops.orEmpty())
     }
 
     /** The hemisphere bitmaps side by side, west then east: the 360° × 180° texture both meshes sample (D26). */
@@ -327,20 +356,28 @@ class GlobeAssembler(
         return world
     }
 
-    private class Prepared(val bitmap: Bitmap, val models: Map<Hemisphere, MeshModel>, val terrainBitmap: Bitmap?, val rampStops: List<RampStop>)
+    private class Prepared(
+        val bitmap: Bitmap,
+        val model: MeshModel,
+        val globe: TerrainGlobe,
+        val heights: GlobeHeights?,
+        val terrainBitmap: Bitmap?,
+        val rampStops: List<RampStop>,
+    )
 
     private class CreatedResources(
-        val meshes: Map<Hemisphere, MeshResource>,
+        val mesh: MeshResource,
         val texture: TextureResource,
         val terrain: TextureResource?,
         val meshMs: Double,
         val textureMs: Double,
     ) {
-        val all: List<Resource> get() = meshes.values + listOfNotNull(texture, terrain)
+        val all: List<Resource> get() = listOfNotNull(mesh, texture, terrain)
     }
 
     private companion object {
         const val NANOS_PER_MS = 1_000_000.0
+        const val MESH_NAME = "globe_terrain"
         const val AXES = 3
         const val QUAT = 4
 

@@ -103,6 +103,26 @@ class HeightField(
     }
 
     /**
+     * The highest of [values] (a [smoothed] grid) over the pixels whose centers lie within ±[radiusDeg] of latitude and
+     * ±[radiusDeg] / cos φ of longitude of (lat, lon), or the pixel under it when none do.
+     */
+    fun maxWithin(values: FloatArray, lat: Double, lon: Double, radiusDeg: Double): Double {
+        val y0 = ceil(row(lat + radiusDeg)).toInt().coerceIn(0, height - 1)
+        val y1 = floor(row(lat - radiusDeg)).toInt().coerceIn(0, height - 1)
+        val cosLat = max(cos(Math.toRadians((abs(lat) + radiusDeg).coerceAtMost(POLE_DEG))), MIN_COS)
+        val lonReach = (radiusDeg / cosLat).coerceAtMost(FULL_TURN / 2)
+        val x0 = ceil(column(lon) - lonReach * pxPerDegLon).toInt()
+        val x1 = floor(column(lon) + lonReach * pxPerDegLon).toInt()
+        val under = floor(row(lat) + HALF).toInt().coerceIn(0, height - 1) * width + xIndex(floor(column(lon) + HALF).toInt())
+        var best = values[under]
+        for (y in y0..y1) {
+            val base = y * width
+            for (x in x0..x1) best = max(best, values[base + xIndex(x)])
+        }
+        return best.toDouble()
+    }
+
+    /**
      * [land] averaged over a [k] × [k] box around each pixel (k odd), the edges repeated (wrapped in longitude for the
      * world): the patch samples it at its spacing, so peaks between vertices aren't skipped or aliased.
      */

@@ -16,13 +16,26 @@ object ReliefConfig {
     const val EARTH_RADIUS_M = 6_371_008.8
 
     /**
-     * How far each level's terrain rises, × its true height: none at the Globe level and Region, ×40 at Area and
-     * Close-up, so the Andes and Tibet stand about 30 mm proud at Close-up. The Blender look-dev's pick was ×15
-     * (docs/evidence/relief/00_lookdev_sheet_heights.png). The human raised it (2026-11-19) after the before-and-after:
-     * ×15's 11 mm at Close-up, about 0.82 m away, is about 3.6 arcminutes of stereo disparity, near the smallest a
-     * headset shows, and the rise points at the viewer, so nothing else shows it (32_compare_rise_limb.png).
+     * How far the terrain rises, × its true height, over the whole globe at every level (D46: the human's "ALL of the
+     * globe should have the relief applied at all time", 2026-11-19; until then only the close levels' detail patch
+     * rose). A fraction of the sphere's radius, the same at every level, so one terrain globe grows with the zoom: the
+     * Andes and Tibet stand about 30 mm proud at Close-up and 18 mm at the Globe level. The Blender look-dev's pick was
+     * ×15; the human raised it after the before-and-after: ×15's 11 mm at Close-up, about 0.82 m away, is about 3.6
+     * arcminutes of stereo disparity, near the smallest a headset shows (32_compare_rise_limb.png).
      */
-    val RISE = doubleArrayOf(0.0, 0.0, 40.0, 40.0)
+    const val RISE = 40.0
+
+    /**
+     * The terrain globe's grid (TerrainGlobeBuilder): rows of constant latitude this far apart, each with
+     * round(360 cos φ / s) vertices, about 82,500 triangles at 1°. The terrain is smoothed over the same spacing.
+     */
+    const val GLOBE_SPACING_DEG = 1.0
+
+    /**
+     * How many parts a cap level's detail patch splits each terrain-globe triangle's edges into (PatchDrape): 1°, 0.5°
+     * and 0.33° at Region, Area and Close-up, the grids the patches had in D45. The parts lie on the globe's triangles.
+     */
+    val PATCH_SPLITS = intArrayOf(0, 1, 2, 3)
 
     /**
      * How strongly slopes catch the light: the shading normal is n − SHADE · ∇h. The Globe level's slopes come from
@@ -34,12 +47,6 @@ object ReliefConfig {
 
     /** shade = clamp(1 + GAIN · (n'·L − n·L), 0, 2): flat land keeps its colour (relief only, the human's choice). */
     const val GAIN = 1.0
-
-    /** The detail patch's grid spacing per level (geo-anchored rows, TerrainPatchBuilder); the Globe level has none. */
-    val CAP_SPACING_DEG = doubleArrayOf(0.0, 1.0, 0.5, 0.35)
-
-    /** The rise fades out over the patch's outer FEATHER of θ_k, so the patch meets the base sphere without a step. */
-    const val FEATHER = 0.15
 
     /** The light in the view frame (x right, y up, z toward the viewer): upper left, 35° above the focus's horizon. */
     const val LIGHT_VIEW_X = -1.0
@@ -66,9 +73,9 @@ object ReliefConfig {
     const val TERRAIN_REGION_MAX_PX = 1024
 
     /**
-     * Markers on risen terrain stand on the highest land within LIFT_REACH × the level's spacing (every patch vertex
-     * that can touch them, with its box), × LIFT_MARGIN for the t0 and t1 codes' rounding.
+     * Markers stand on the highest smoothed land within LIFT_REACH × GLOBE_SPACING_DEG past their footprint (a dot's
+     * radius, a label's far corner): every terrain-globe vertex of a triangle under them lies that close, since a
+     * triangle spans at most one spacing each way (TerrainLift).
      */
-    const val LIFT_REACH = 2.0
-    const val LIFT_MARGIN = 1.05
+    const val LIFT_REACH = 1.5
 }

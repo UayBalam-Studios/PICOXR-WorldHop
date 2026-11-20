@@ -16,7 +16,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
 | Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
 | Saved trips, Parts 1 and 2 (branch `saved-trips`) | Built on the emulator (2026-10-28). Part 1: each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30), on fake fares. Part 2: About, "From the airport" and Things to do (board 4, D31), checked with fake and live details; 2 SerpApi searches. The headset checks the window, the photos and the places |
-| Globe relief (branch `sergio/feature/relief`) | Built on the emulator (2026-11-19): relief shading at every level, the ocean coloured by depth, terrain risen ×15 at Area and Close-up with the markers standing on it (D45). The headset checks the look, the height in stereo and the frame rate |
+| Globe relief (branch `sergio/feature/relief`) | Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -3282,3 +3282,49 @@ From the Blender look-dev they picked **×15** for Area and Close-up, and **the 
 - [ ] **A drag at Close-up:** no terrain popping when the patch rebuilds.
 - [ ] **The ocean:** the depth colours against today's look.
 - [ ] **The frame rate** while turning at Close-up.
+
+## Relief everywhere (2026-11-19)
+
+The human's report (2026-11-19, with two emulator screenshots of the Himalayas at the globe's top edge, raised, then flat): "Why is the relief going flat around the edges of the globe? ... once territories with mountains are out of view, it goes flat again." Then: "ALL of the globe should have the relief applied at all time". In D45 only the close levels' detail patch rose: 14° round the center at Close-up, 20° at Area, faded flat at its rim. A drag carried the old patch along, and once it was rebuilt round the new center, mountains more than 14° out dropped onto the smooth sphere.
+
+#### D46. The whole globe is terrain, at every level (2026-11-19)
+- **The terrain globe** (`:core`'s TerrainGlobeBuilder) replaces the two UV hemispheres at every level:
+  - rows of constant latitude 1° apart, zipped, 82,530 triangles;
+  - each vertex rises by the world terrain (t0) box-smoothed over 1° (GlobeHeights) × RISE (×40) / R_E, a fraction of the radius, so L0Group's growth grows the relief with each level: Tibet about 32 mm at Close-up, 18 mm at the Globe level;
+  - it's built once per globe; DBG `relief_rise <x>` builds it again.
+- **The detail patch** (PatchDrape replaces TerrainPatchBuilder) is the terrain globe's own triangles round the focus, split 1, 2 or 3 times a side (1°, 0.5°, 0.33°) and scaled onto R_k:
+  - it has the globe's shape exactly, BASE_SINK_M above the base, so the two can't cross;
+  - the patch still brings the sharp imagery and the fine shading; the shape, and so the height, is the 1° globe's everywhere, so nothing flattens when a range leaves the center.
+- **The markers** stand on the terrain globe at every level: the highest smoothed land within their footprint plus 1.5 globe cells, × RISE × R_k / R_E.
+  - The lift no longer depends on the patch, so each level's markers are built lifted and rebuilt only when the rise changes; D45's per-patch relift and feather are gone.
+  - The route's ends stand on the terrain too.
+- **Picking** measures from each raised dot's apparent spot (GlobePicker.lift), where the line of sight from the viewer's usual place, 1.75 m in front, crosses R_k.
+  - Without it, a raised dot 30° out at Close-up is pinched about 460 km off, past the 277 km pick radius.
+  - GlobeSession keeps the lift for whichever picker it makes.
+- **Volumes:** Region's and Close-up's grew from 0.78 and 1.04 to 0.80 and 1.06 reference meters (1.62 and 2.15 m on the device; Close-up is 2,688 dp of the system's 2,700), so long labels raised on the terrain stay inside.
+- **Gone:** SphereMeshBuilder (`Hemisphere` moved to its own file), TerrainPatchBuilder, GlobeConfig's SPHERE_*_SEGMENTS, ReliefConfig's CAP_SPACING_DEG, FEATHER and LIFT_MARGIN; RISE is one value.
+
+#### Findings
+- **On the emulator,** at Close-up with the focus at (−5°, 80°), the Himalayas, about 25° out, stand up along the globe's top edge, where the human's screenshot showed them flat; at the Globe level they do too (`40_everywhere_top_edge.png`, against `relief_rise 0`). Antarctica at the bottom edge is a raised dome (`41_everywhere_antarctica.png`).
+- **A pinch on Lhasa's raised dot** at Close-up over Delhi landed about 1° east of Lhasa, where the dot shows, and opened the candidate list (6 airports within the pick radius); GlobePickerTest checks the airport comes first.
+- **Bounds:** with the highest smoothed land on Earth (5,474 m, Tibet's) everywhere, a long label raised at 150% passed Region's and Close-up's old volumes by up to 6.6 mm at the reference scale; La Paz's own label by 2.7 mm. Hence the volumes above.
+- **Timing:** `globe_ready` 6,954–6,979 ms at 2 FPS (D45's 9–14 s); a Close-up patch 3.0–3.9 s; `relief_rise` rebuilds the globe, the patch and the markers in about 5 s.
+- **Memory:** 288,685 KB TOTAL PSS at Close-up once the heap settled (PERF-08: 297,673 KB), up 22.5 MB from D45: the terrain globe's mesh and data, and GlobeHeights' 8 MB grid. Right after the build it read 307,374 KB, the mesh's garbage not yet collected.
+- **Triangles:** 84,828 at the Globe level and about 106,000 at Close-up with the patch and markers, over the PRD's 40,000 guideline, as the airliner already is (D32); the headset's frame rate decides.
+
+#### Done
+- **`:core`:** `terrain/GlobeHeights`; `mesh/TerrainGlobeBuilder` (TerrainGlobe), `mesh/PatchDrape` (TerrainPatch), `mesh/Hemisphere`; HeightField's `maxWithin`; TerrainLift's static lift (`reachDeg`, `heightM`, `liftM`, `dotFootprintDeg`, `lifted`); GlobePicker's `lift`; RouteArcBuilder's end lifts; ReliefConfig's RISE, GLOBE_SPACING_DEG and PATCH_SPLITS; LevelSpecs' volumes.
+- **`:app`:** GlobeAssembler (the terrain globe, `heights`, `setRise`), CapGroup (PatchDrape), LevelDirector (no relift), MarkerLift, MarkerLayer (lifted at build), LabelAssembler, RouteAssembler (`lift`), GlobeSession (`pickLift`), GlobeViewModel (DBG `relief_rise <x>`), ReliefTuning (`rise`).
+- **Tests:** TerrainGlobeBuilderTest (7), PatchDrapeTest (6: the patch lies on the globe, ray-cast), TerrainLiftTest (5), two raised-dot GlobePickerTest cases, HeightFieldTest's `maxWithin`, BoundsTest with the tallest terrain globe and raised markers; TerrainPatchBuilderTest and SphereMeshBuilderTest are gone. 549 `:core` and 42 app tests.
+
+### Evidence (`docs/evidence/relief/`)
+- `40_everywhere_top_edge.png` and `41_everywhere_antarctica.png`.
+- **Your emulator data** was backed up and matched after the run (only `files/profileInstalled`, the install marker, differed); the Lhasa pinch's list was cancelled, so the trip didn't change. No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+- **No crash and no ANR.**
+- **Checks:** `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` passed: 549 `:core` tests and 42 app tests; lint has 0 errors and the same 46 warnings. No Compose code changed, so the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **Mountains at the edges on the headset:** turn the Andes, the Himalayas and the Rockies out to the globe's edge at every level; they should stay up, before and after letting go.
+- [ ] **The 1° shape at Close-up:** ranges are a 1° (111 km) shape now, with the fine ridges in the shading; D45's patch rose at 0.35°. Judge whether the center needs more.
+- [ ] **Pinches on raised dots** away from the center (La Paz, Cusco, Kathmandu): the airport under the dot selects or tops the list.
+- [ ] **The frame rate** with the 82,500-triangle terrain globe, while turning at every level.

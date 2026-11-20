@@ -34,7 +34,7 @@ data class LevelSpec(
     /** SP-05 at this level: every generated vertex keeps |x|, |y|, |z| within this half extent of its volume. */
     fun boundsHalfM(geometry: GlobeGeometry): Double = volumeM(geometry) / 2 - GlobeConfig.BOUNDS_MARGIN_M * geometry.scale
 
-    /** The detail patch's half width, R_k · sin θ_k: how far its sharp imagery reaches (TerrainPatchBuilder). */
+    /** The detail patch's half width, R_k · sin θ_k: how far its sharp imagery reaches (PatchDrape). */
     fun patchHalfWidthM(geometry: GlobeGeometry): Double = surfaceRadiusM(geometry) * sin(Math.toRadians(thetaDeg ?: RIGHT_ANGLE_DEG))
 
     fun dotRadiusM(geometry: GlobeGeometry): Double = dotRadiusM * geometry.scale
@@ -56,8 +56,9 @@ data class LevelSpec(
  * spot. zoom-3d: each level shows
  * the whole globe, in a volume that fits the sphere, the tallest route arc and the plane at its apex with SP-05's
  * margin (BoundsTest's tightest check). D41 re-spaced them for the 1.42 m Globe level, so Close-up stays under the
- * system's 2,700 dp: radii 0.28 → 0.33 → 0.39 → 0.46 in volumes 0.70 → 0.78 → 0.92 → 1.04, which is 0.57 → 0.67 → 0.79
- * → 0.93 m in 1.42 → 1.58 → 1.87 → 2.11 m volumes on the device (Area's room is for its edge labels); Close-up shows
+ * system's 2,700 dp: radii 0.28 → 0.33 → 0.39 → 0.46 in volumes 0.70 → 0.80 → 0.92 → 1.06, which is 0.57 → 0.67 → 0.79
+ * → 0.93 m in 1.42 → 1.62 → 1.87 → 2.15 m volumes on the device (Area's room is for its edge labels; D46 grew Region's
+ * and Close-up's for long labels raised on the terrain globe, Close-up to 2,688 dp); Close-up shows
  * the globe 1.64× its Globe size.
  */
 object LevelSpecs {
@@ -67,7 +68,7 @@ object LevelSpecs {
         )
     val L1 =
         LevelSpec(
-            level = 1, thetaDeg = 30.0, radiusM = 0.33, volumeM = 0.78, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1,
+            level = 1, thetaDeg = 30.0, radiusM = 0.33, volumeM = 0.80, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1,
         )
     val L2 =
         LevelSpec(
@@ -75,7 +76,7 @@ object LevelSpecs {
         )
     val L3 =
         LevelSpec(
-            level = 3, thetaDeg = 14.0, radiusM = 0.46, volumeM = 1.04, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3,
+            level = 3, thetaDeg = 14.0, radiusM = 0.46, volumeM = 1.06, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3,
         )
 
     val ALL = listOf(L0, L1, L2, L3)

@@ -12,85 +12,44 @@ import kotlin.math.acos
 import kotlin.math.max
 
 /**
- * Markers on risen terrain (D45, pure). At a level that rises (RISE > 0) the detail patch lifts the land around the
- * focus, so the markers there stand on it. A marker's terrain height is the highest land of the world grid (t0) within
- * LIFT_REACH × the level's spacing, and past its label's far edge when it has one, × LIFT_MARGIN: each patch vertex
- * that can reach it is a box mean at the spacing, never above that, so no terrain pokes through a dot or a label.
- * Valley airports float a little. Its lift is that height risen like the patch (× RISE × R_k / R_E × the patch's
- * [feather]), the feather taken where its reach comes nearest the focus: the terrain it covers on the focus's side
- * fades less than at its own spot, and at ×40 the Pamirs rose through LBD's label 13.4° out (2026-11-19). Markers off
- * the patch, over the flat base sphere, aren't lifted. Picking stays on R_k: a
- * pinch on the most lifted marker, seen obliquely, lands up to about 132 km off its airport at Close-up's ×40, under
- * half the 277 km pick radius, so the airport stays a candidate (TerrainLiftTest).
+ * Markers on the terrain globe (D45, pure; D46 made it the whole globe at every level, so a marker's lift no longer
+ * depends on where the detail patch is). A marker stands on the highest smoothed land (GlobeHeights) within its
+ * footprint (a dot's radius, a label's far corner) plus LIFT_REACH globe cells: every terrain-globe vertex of a triangle
+ * under it lies that close, and the detail patch lies on those triangles, so nothing under a dot or a label pokes
+ * through it. Its lift is that height × RISE × R_k / R_E, the globe's own rise at that level. Valley airports float a
+ * little. Picking accounts for the lift (GlobePicker).
  */
 object TerrainLift {
-    /** What a marker stands on: the highest land within [reachDeg] of its airport, × LIFT_MARGIN ([terrainM]). */
-    data class Stand(val heightM: Double, val reachDeg: Double)
-
-    /** A marker mesh's stands by vertex ([vertexStands]): each vertex's marker's terrain height and reach. */
-    class VertexStands(val heights: FloatArray, val reaches: FloatArray)
-
-    fun rises(
-        level: Int,
-        rise: Double = ReliefConfig.RISE[level],
-    ): Boolean = rise > 0.0 && LevelSpecs[level].thetaDeg != null
-
     /** Meters at [level]'s scale that a meter of terrain rises: [rise] × R_k / R_E. */
     fun scale(
         level: Int,
         geometry: GlobeGeometry = GlobeGeometry(),
-        rise: Double = ReliefConfig.RISE[level],
+        rise: Double = ReliefConfig.RISE,
     ): Double = rise * LevelSpecs[level].surfaceRadiusM(geometry) / ReliefConfig.EARTH_RADIUS_M
 
-    /** The patch's feather at [angleDeg] from its focus: 1 within (1 − FEATHER) θ, a smoothstep down to 0 at θ. */
-    fun feather(
-        angleDeg: Double,
-        thetaDeg: Double,
-    ): Double {
-        val t = ((thetaDeg - angleDeg) / (ReliefConfig.FEATHER * thetaDeg)).coerceIn(0.0, 1.0)
-        return t * t * (3 - 2 * t)
-    }
+    /** How far round its airport a marker's stand reaches: LIFT_REACH globe cells past [footprintDeg]. */
+    fun reachDeg(footprintDeg: Double = 0.0): Double = ReliefConfig.LIFT_REACH * ReliefConfig.GLOBE_SPACING_DEG + footprintDeg
 
-    /**
-     * The terrain a marker at [at] stands on at a cap [level], whether or not it rises now, in meters: the highest land
-     * within LIFT_REACH × the level's spacing, widened by [extraReachDeg] for its label, × LIFT_MARGIN.
-     */
-    fun terrainM(
-        world: HeightField,
-        at: LatLon,
-        level: Int,
-        extraReachDeg: Double = 0.0,
-    ): Double {
-        val reach = reachDeg(level, extraReachDeg)
-        if (reach <= 0.0) return 0.0
-        return world.maxLandWithin(at.lat, at.lon, reach) * ReliefConfig.LIFT_MARGIN
-    }
-
-    /** How far round its airport a marker's stand reaches at a cap [level]: LIFT_REACH × the spacing + [extraReachDeg]. */
-    fun reachDeg(
-        level: Int,
-        extraReachDeg: Double = 0.0,
-    ): Double {
-        val spacing = ReliefConfig.CAP_SPACING_DEG[level]
-        return if (spacing <= 0.0) 0.0 else ReliefConfig.LIFT_REACH * spacing + extraReachDeg
-    }
-
-    /** A marker's [Stand] at [at] on [level]: [terrainM] and [reachDeg] for the same reach. */
-    fun stand(
-        world: HeightField,
-        at: LatLon,
-        level: Int,
-        extraReachDeg: Double = 0.0,
-    ): Stand = Stand(terrainM(world, at, level, extraReachDeg), reachDeg(level, extraReachDeg))
-
-    /** [terrainM] where [level] rises with [rise], else 0. */
+    /** The terrain a marker at [at] covering [footprintDeg] stands on, in meters: the highest smoothed land within reach. */
     fun heightM(
-        world: HeightField,
+        heights: GlobeHeights,
         at: LatLon,
+        footprintDeg: Double = 0.0,
+    ): Double = max(0.0, heights.maxWithin(at.lat, at.lon, reachDeg(footprintDeg)))
+
+    /** A marker's lift at [level] on terrain [heightM] meters high, in meters at the level's scale. */
+    fun liftM(
+        heightM: Double,
         level: Int,
-        extraReachDeg: Double = 0.0,
-        rise: Double = ReliefConfig.RISE[level],
-    ): Double = if (rises(level, rise)) terrainM(world, at, level, extraReachDeg) else 0.0
+        geometry: GlobeGeometry = GlobeGeometry(),
+        rise: Double = ReliefConfig.RISE,
+    ): Double = max(0.0, heightM) * scale(level, geometry, rise)
+
+    /** A dot's footprint at [level]: its radius, in degrees round the sphere. */
+    fun dotFootprintDeg(
+        level: Int,
+        geometry: GlobeGeometry = GlobeGeometry(),
+    ): Double = Math.toDegrees(LevelSpecs[level].dotRadiusM(geometry) / LevelSpecs[level].surfaceRadiusM(geometry))
 
     /** How far round the sphere [label]'s farthest corner lies from its airport, in degrees. */
     fun labelReachDeg(label: PlacedLabel): Double {
@@ -102,71 +61,39 @@ object TerrainLift {
     }
 
     /**
-     * A marker's lift for [focus] (both unit directions in the globe frame), in meters at [level]'s scale; [reachDeg] is
-     * its stand's reach, so the feather is taken [reachDeg] nearer the focus, where the terrain it covers rises most.
+     * Each vertex's terrain height for [mesh], whose normals are their markers' directions (D42): [heightOf] runs once
+     * per marker, with the normal exactly as the mesh stores it, so a label's letters and its dot share one lift.
      */
-    fun liftM(
-        heightM: Double,
-        n: Vec3,
-        focus: Vec3,
-        level: Int,
-        geometry: GlobeGeometry = GlobeGeometry(),
-        rise: Double = ReliefConfig.RISE[level],
-        reachDeg: Double = 0.0,
-    ): Double {
-        val theta = LevelSpecs[level].thetaDeg
-        if (heightM <= 0.0 || theta == null || !rises(level, rise)) return 0.0
-        return heightM * scale(level, geometry, rise) * feather(max(0.0, angleDeg(n, focus) - reachDeg), theta)
-    }
-
-    /**
-     * Each vertex's stand for [mesh], whose normals are their markers' directions (D42): [standOf] runs once per marker,
-     * with the normal exactly as the mesh stores it, so a label's letters and its dot share one lift.
-     */
-    fun vertexStands(
+    fun vertexHeights(
         mesh: MeshData,
-        standOf: (Vec3) -> Stand,
-    ): VertexStands {
-        val cache = HashMap<Triple<Float, Float, Float>, Stand>()
+        heightOf: (Vec3) -> Double,
+    ): FloatArray {
+        val cache = HashMap<Triple<Float, Float, Float>, Float>()
         val n = mesh.normals
-        val heights = FloatArray(mesh.vertexCount)
-        val reaches = FloatArray(mesh.vertexCount)
-        for (v in 0 until mesh.vertexCount) {
+        return FloatArray(mesh.vertexCount) { v ->
             val key = Triple(n[v * 3], n[v * 3 + 1], n[v * 3 + 2])
-            val stand = cache.getOrPut(key) { standOf(Vec3(key.first.toDouble(), key.second.toDouble(), key.third.toDouble())) }
-            heights[v] = max(0.0, stand.heightM).toFloat()
-            reaches[v] = stand.reachDeg.toFloat()
+            cache.getOrPut(key) { max(0.0, heightOf(Vec3(key.first.toDouble(), key.second.toDouble(), key.third.toDouble()))).toFloat() }
         }
-        return VertexStands(heights, reaches)
     }
 
     /**
-     * [base]'s positions with each vertex moved out along its normal by its marker's lift for [focus], into [out]
-     * (positions' size); [stands] holds each vertex's stand ([vertexStands]). No allocation: it runs when the patch moves
-     * (RefreshDetail).
+     * [base]'s positions with each vertex moved out along its normal by its marker's lift at [level], into [out]
+     * (positions' size); [heights] holds each vertex's terrain height ([vertexHeights]).
      */
-    fun relift(
+    fun lifted(
         base: MeshData,
-        stands: VertexStands,
-        focus: Vec3,
+        heights: FloatArray,
         level: Int,
         geometry: GlobeGeometry,
         out: FloatArray,
-        rise: Double = ReliefConfig.RISE[level],
+        rise: Double = ReliefConfig.RISE,
     ) {
         val k = scale(level, geometry, rise)
-        val theta = LevelSpecs[level].thetaDeg
         val p = base.positions
         val nrm = base.normals
-        val heights = stands.heights
-        val reaches = stands.reaches
         for (v in 0 until base.vertexCount) {
             val i = v * 3
-            var lift = 0.0
-            if (theta != null && k > 0.0 && heights[v] > 0f) {
-                val c = (nrm[i] * focus.x + nrm[i + 1] * focus.y + nrm[i + 2] * focus.z).coerceIn(-1.0, 1.0)
-                lift = heights[v] * k * feather(max(0.0, Math.toDegrees(acos(c)) - reaches[v]), theta)
-            }
+            val lift = heights[v] * k
             out[i] = (p[i] + nrm[i] * lift).toFloat()
             out[i + 1] = (p[i + 1] + nrm[i + 1] * lift).toFloat()
             out[i + 2] = (p[i + 2] + nrm[i + 2] * lift).toFloat()

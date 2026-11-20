@@ -87,6 +87,16 @@ class GlobeSession(
     var picker: GlobePicker? = null
         private set
 
+    /**
+     * The markers' lift on the terrain globe, for picking (D46, GlobeViewModel): kept here and handed to the picker,
+     * whichever is ready first.
+     */
+    var pickLift: ((LatLon, Int) -> Double)? = null
+        set(value) {
+            field = value
+            picker?.lift = value
+        }
+
     var runner: FlightRunner? = null
 
     /** The open volume's level runner; set by GlobeViewModel once the Globe level is built. */
@@ -154,7 +164,7 @@ class GlobeSession(
      * on the trip's From and To drive the route (FR-17), starting with the restored pair.
      */
     fun onAirportsReady(index: AirportIndex) {
-        val loaded = GlobePicker(index)
+        val loaded = GlobePicker(index).apply { lift = pickLift }
         picker = loaded
         reducer = GlobeReducer(loaded)
         if (_view.value.lastInteractionMs == 0L) {

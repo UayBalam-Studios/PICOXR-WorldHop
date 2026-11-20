@@ -12,7 +12,8 @@ import com.uaybalam.globehop.core.basemap.RegionBox
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.ReliefConfig
 import com.uaybalam.globehop.core.math.LatLon
-import com.uaybalam.globehop.core.mesh.TerrainPatchBuilder
+import com.uaybalam.globehop.core.mesh.PatchDrape
+import com.uaybalam.globehop.core.mesh.TerrainGlobe
 import com.uaybalam.globehop.core.terrain.TerrainSlopes
 import com.uaybalam.globehop.data.basemap.BasemapSource
 import com.uaybalam.globehop.data.basemap.TerrainSource
@@ -24,10 +25,10 @@ import kotlinx.coroutines.withContext
 class CapStats(val triangles: Int, val mainMs: Double)
 
 /**
- * One cap level's detail patch at one focus (SP-06, FR-09, FR-18, zoom-3d, D45): [root] holds the cap entity, `:core`'s
- * TerrainPatchBuilder mesh on the level's terrain, in the globe frame on R_k, risen at Area and Close-up, textured from
- * the basemap's region and shaded by the region terrain's slopes through its own GlobeSurface instance (the unlit
- * material without it, or with DBG `relief off`). Since D42 it's imagery only: the level's dots, labels, pins and ring
+ * One cap level's detail patch at one focus (SP-06, FR-09, FR-18, zoom-3d, D45, D46): [root] holds the cap entity,
+ * `:core`'s PatchDrape mesh, the terrain globe's triangles round the focus split finer and scaled onto R_k in the globe
+ * frame (so it has the globe's relief, just above it), textured from the basemap's region and shaded by the region
+ * terrain's slopes through its own GlobeSurface instance (the unlit material without it, or with DBG `relief off`). Since D42 it's imagery only: the level's dots, labels, pins and ring
  * live under its marker root, so a drag never waits for them. LevelDirector hangs the root under L0Group so the patch
  * rides the grown globe, and disposes the group once it's replaced, which returns its surface instance to the pool.
  * The patch has no collider: taps land on GlobeAssembler's hit sphere. The region bitmaps, mesh and textures are made
@@ -77,10 +78,10 @@ class CapGroup private constructor(
             relief: ReliefTuning,
             level: Int,
             focus: LatLon,
+            globe: TerrainGlobe,
         ): CapGroup {
             val startNs = SystemClock.elapsedRealtimeNanos()
-            val rise = relief.rise[level]
-            val prepared = withContext(Dispatchers.Default) { prepare(geometry, basemap, terrain(), rise, level, focus) }
+            val prepared = withContext(Dispatchers.Default) { prepare(geometry, basemap, terrain(), globe, level, focus) }
             val preparedNs = SystemClock.elapsedRealtimeNanos()
             val (mesh, textures) =
                 MeshFactory.offMain {
@@ -121,10 +122,10 @@ class CapGroup private constructor(
         }
 
         /**
-         * The region texture (FR-18), the region's terrain and its texture (D45), and the patch mesh with UVs into
-         * them (FR-09). Off the main thread.
+         * The region texture (FR-18), the region's terrain texture for the shading (D45), and the patch draped on
+         * [globe] with UVs into them (FR-09, D46). Off the main thread.
          */
-        private fun prepare(geometry: GlobeGeometry, basemap: BasemapSource, terrain: TerrainSource?, rise: Double, level: Int, focus: LatLon): Prepared {
+        private fun prepare(geometry: GlobeGeometry, basemap: BasemapSource, terrain: TerrainSource?, globe: TerrainGlobe, level: Int, focus: LatLon): Prepared {
             val start = SystemClock.elapsedRealtime()
             val box = RegionBox.of(focus, level)
             val region = basemap.region(box, level)
@@ -139,7 +140,7 @@ class CapGroup private constructor(
             val terrainStart = SystemClock.elapsedRealtime()
             val field = terrain?.let { source -> runCatching { source.region(region.box) }.onFailure { e -> GhLog.evt("terrain_failed", "reason" to e.javaClass.simpleName) }.getOrNull() }
             val terrainBitmap = field?.let { Bitmap.createBitmap(TerrainSlopes.texture(it, ReliefConfig.SLOPE_MAX_REGION), it.width, it.height, Bitmap.Config.ARGB_8888) }
-            val patch = TerrainPatchBuilder.build(level, focus, field, region.box, geometry, rise = rise)
+            val patch = PatchDrape.build(level, focus, globe, region.box, geometry)
             val terrainMs = SystemClock.elapsedRealtime() - terrainStart
             return Prepared(region.bitmap, terrainBitmap, MeshFactory.model(patch.mesh), patch.mesh.triangleCount, patch.riseMaxM, terrainMs)
         }

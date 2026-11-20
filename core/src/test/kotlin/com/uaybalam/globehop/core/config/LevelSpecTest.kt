@@ -18,7 +18,7 @@ class LevelSpecTest {
     @Test
     fun theVolumeGrowsWithTheGlobe() {
         // zoom-3d, re-spaced in D41: GlobeVolume's side per level in reference meters; the device's are 2.03× these.
-        assertEquals(listOf(0.70, 0.78, 0.92, 1.04), LevelSpecs.ALL.map { it.volumeM(reference) })
+        assertEquals(listOf(0.70, 0.80, 0.92, 1.06), LevelSpecs.ALL.map { it.volumeM(reference) })
         for (spec in LevelSpecs.ALL) assertTrue("L${spec.level}", spec.surfaceRadiusM(reference) <= spec.boundsHalfM(reference))
     }
 

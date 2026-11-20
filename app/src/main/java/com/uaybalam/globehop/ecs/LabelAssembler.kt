@@ -105,7 +105,7 @@ class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
 
     /** [plan]'s labels raised with their airports by [lift] (D45); the route's label, at the Globe level, never is. */
     private fun lifted(plan: LabelPlan, level: Int, lift: MarkerLift): LabelPlan {
-        if (lift.focus == null) return plan
+        if (lift.heights == null || lift.rise <= 0.0) return plan
         return plan.copy(
             labels =
                 plan.labels.map { label ->

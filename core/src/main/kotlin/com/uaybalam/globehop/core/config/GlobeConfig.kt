@@ -37,9 +37,6 @@ object GlobeConfig {
     const val PANEL_CONTENT_CENTER_Y_M = 0.03
     const val BOUNDS_MARGIN_M = 0.02
 
-    const val SPHERE_LAT_SEGMENTS = 64
-    const val SPHERE_LON_SEGMENTS = 128
-
     const val DOT_LIFT_M = 0.001
 
     /** Dot radius per tier as a fraction of the level's dot radius (FR-13): T1, T2, T3. */

@@ -59,6 +59,16 @@ class HeightFieldTest {
     }
 
     @Test
+    fun theHighestValueWithinAReach() {
+        // D46: the same reach over a smoothed grid's values.
+        val f = field(9, 9, latNorth = 4.5, lonWest = -4.5) { _, _ -> 100.0 }
+        val values = FloatArray(81) { if (it == 4 * 9 + 6) 3210f else 7f }
+        assertEquals(3210.0, f.maxWithin(values, 0.0, 0.0, 2.1), 0.0)
+        assertEquals(7.0, f.maxWithin(values, 0.0, 0.0, 1.5), 0.0)
+        assertEquals(3210.0, f.maxWithin(values, 0.0, 2.0, 0.1), 0.0)
+    }
+
+    @Test
     fun smoothingAveragesABox() {
         val flat = field(5, 5) { _, _ -> 1500.0 }
         assertTrue(flat.smoothed(3).all { kotlin.math.abs(it - flat.land[0]) < 1e-3 })
