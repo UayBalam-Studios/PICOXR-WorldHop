@@ -7,7 +7,10 @@ import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
 import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.math.Vector3
+import com.uaybalam.globehop.core.config.OceanConfig
 import com.uaybalam.globehop.core.config.ReliefConfig
+import com.uaybalam.globehop.core.ocean.OceanInput
+import com.uaybalam.globehop.core.ocean.OceanLook
 import com.uaybalam.globehop.core.terrain.OceanRamp
 import com.uaybalam.globehop.core.terrain.RampStop
 import com.uaybalam.globehop.log.GhLog
@@ -28,9 +31,19 @@ import kotlinx.coroutines.withContext
  * params instances` or `surface_material_failed reason detail`), with the ramp's 256 × 1 texture; [acquire] hands one
  * out (loading another when the pool is empty) and [release] takes it back. Instances and the ramp are global, so the
  * SDK doesn't close them when an entity lets go. [setLight] turns every instance's light with the globe. Setters run on
- * the main thread and log a failed parameter once (`surface_param_failed name reason`).
+ * the main thread and log a failed parameter once (`surface_param_failed name reason`); one that failed isn't tried
+ * again, since the bundle lacks it.
+ *
+ * The oceans (D47) are the graph's water branch, switched by `ocean_mode` ([ocean]'s mode): the look's inputs (the
+ * wave trains' shapes, the warp, the glint), the view direction ([setView], beside the light), and the trains' phases,
+ * the warp's drift and the trains' gain ([setWaves], every frame while they move). Every setter applies to every
+ * instance in use in one pass, and [configure] gives a new patch the current values, so the globe and the patches
+ * always draw the same sea.
  */
-class SurfaceMaterial(private val bundle: MaterialBundle) {
+class SurfaceMaterial(
+    private val bundle: MaterialBundle,
+    private val ocean: OceanTuning,
+) {
     private val free = ArrayDeque<ShaderGraphMaterial>()
     private val inUse = ArrayList<ShaderGraphMaterial>()
     private val pool = Mutex()
@@ -38,6 +51,10 @@ class SurfaceMaterial(private val bundle: MaterialBundle) {
     private var loaded = false
     private var failed = false
     private var light = Vector3(LIGHT_DEFAULT, LIGHT_DEFAULT, LIGHT_DEFAULT)
+    private var view = Vector3(0f, 0f, 1f)
+    private val phases = FloatArray(ocean.look.trains.size) { ocean.look.trains[it].phase0.toFloat() }
+    private var warpOffset = Vector3(0f, 0f, 0f)
+    private var waveGain = 1f
 
     /** The ocean ramp's texture, shared by every instance; null before [load] or without ramp stops. */
     var ramp: TextureResource? = null
@@ -109,6 +126,40 @@ class SurfaceMaterial(private val bundle: MaterialBundle) {
         set(material, PARAM_DATA_SRGB) { it.setParameter(PARAM_DATA_SRGB, if (ReliefConfig.DATA_SRGB) 1f else 0f) }
         setRelief(material, relief)
         set(material, PARAM_LIGHT) { it.setParameter(PARAM_LIGHT, light) }
+        applyOcean(material)
+    }
+
+    /** The ocean branch's switch on every instance: [OceanTuning.mode] (off, on or a probe). Main thread. */
+    fun setOceanMode() {
+        val mode = ocean.mode.toFloat()
+        for (material in inUse) set(material, OceanLook.OCEAN_MODE) { it.setParameter(OceanLook.OCEAN_MODE, mode) }
+    }
+
+    /** [OceanTuning.look]'s inputs on every instance (a preset or DBG `ocean_param`). Main thread. */
+    fun setOceanLook() {
+        for (material in inUse) applyLook(material)
+    }
+
+    /** The view direction in the globe frame (the focus, conj(O) · ẑ) on every instance, as the globe turns. */
+    fun setView(
+        x: Float,
+        y: Float,
+        z: Float,
+    ) {
+        view = Vector3(x, y, z)
+        for (material in inUse) set(material, OceanLook.VIEW_DIR) { it.setParameter(OceanLook.VIEW_DIR, view) }
+    }
+
+    /** The trains' phases, the warp's offset and the trains' gain on every instance: OceanClock's step, each frame. */
+    fun setWaves(
+        phase: DoubleArray,
+        warp: DoubleArray,
+        gain: Double,
+    ) {
+        for (i in phases.indices) phases[i] = phase[i].toFloat()
+        warpOffset = Vector3(warp[0].toFloat(), warp[1].toFloat(), warp[2].toFloat())
+        waveGain = gain.toFloat()
+        for (material in inUse) applyWaves(material)
     }
 
     /** [material]'s slope strength (DBG `relief_shade`). Main thread. */
@@ -118,6 +169,34 @@ class SurfaceMaterial(private val bundle: MaterialBundle) {
     fun setLight(x: Float, y: Float, z: Float) {
         light = Vector3(x, y, z)
         for (material in inUse) set(material, PARAM_LIGHT) { it.setParameter(PARAM_LIGHT, light) }
+    }
+
+    private fun applyOcean(material: ShaderGraphMaterial) {
+        set(material, OceanLook.OCEAN_MODE) { it.setParameter(OceanLook.OCEAN_MODE, ocean.mode.toFloat()) }
+        applyLook(material)
+        set(material, OceanLook.VIEW_DIR) { it.setParameter(OceanLook.VIEW_DIR, view) }
+        applyWaves(material)
+    }
+
+    private fun applyLook(material: ShaderGraphMaterial) {
+        for (input in ocean.look.inputs()) {
+            when (input) {
+                is OceanInput.Scalar -> set(material, input.name) { it.setParameter(input.name, input.value.toFloat()) }
+                is OceanInput.Triple ->
+                    set(material, input.name) {
+                        it.setParameter(input.name, Vector3(input.value.x.toFloat(), input.value.y.toFloat(), input.value.z.toFloat()))
+                    }
+            }
+        }
+    }
+
+    private fun applyWaves(material: ShaderGraphMaterial) {
+        for (i in phases.indices) {
+            val name = PHASE_NAMES[i]
+            set(material, name) { it.setParameter(name, phases[i]) }
+        }
+        set(material, OceanLook.WARP_OFFSET) { it.setParameter(OceanLook.WARP_OFFSET, warpOffset) }
+        set(material, OceanLook.WAVE_GAIN) { it.setParameter(OceanLook.WAVE_GAIN, waveGain) }
     }
 
     private fun prepare(material: ShaderGraphMaterial): ShaderGraphMaterial =
@@ -136,6 +215,7 @@ class SurfaceMaterial(private val bundle: MaterialBundle) {
     }
 
     private inline fun set(material: ShaderGraphMaterial, name: String, apply: (ShaderGraphMaterial) -> Unit) {
+        if (name in failedParams) return
         runCatching { apply(material) }.onFailure { error ->
             if (failedParams.add(name)) GhLog.evt("surface_param_failed", "name" to name, "reason" to error.javaClass.simpleName)
         }
@@ -154,6 +234,9 @@ class SurfaceMaterial(private val bundle: MaterialBundle) {
         const val PARAM_SLOPE_MAX = "slope_max"
         const val PARAM_RAMP = "ramp"
         const val PARAM_DATA_SRGB = "data_srgb"
+
+        /** The trains' phase inputs, named once (setWaves runs every frame). */
+        private val PHASE_NAMES = Array(OceanConfig.TRAINS_PER_SET * 2) { OceanLook.wavePhase(it) }
 
         /** The globe and two patches, so a level change's crossfade never waits for a load. */
         private const val PRELOAD = 3

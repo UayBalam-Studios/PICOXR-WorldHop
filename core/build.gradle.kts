@@ -31,4 +31,11 @@ tasks.test {
     val basemapDir = rootProject.file("app/src/main/assets/basemap")
     inputs.dir(basemapDir)
     systemProperty("basemapDir", basemapDir.absolutePath)
+    // OceanBundleTest checks the globe's material graph against the packed bundle and the inputs Kotlin sets (D47).
+    val materialGraph = rootProject.file("tools/globe_materials/GlobeSurface.usda")
+    inputs.file(materialGraph)
+    systemProperty("materialGraph", materialGraph.absolutePath)
+    val materialBundle = rootProject.file("app/src/main/assets/globe_materials.bundle")
+    inputs.file(materialBundle)
+    systemProperty("materialBundle", materialBundle.absolutePath)
 }

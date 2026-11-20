@@ -18,20 +18,66 @@ def Xform "Root"
                 bool depthWrite = 1
                 string materialType = "SHADER_GRAPH"
                 float opacityThreshold = 0
-                string shaderGraphGuid = "081c8f2c-facf-4844-8add-c35a53f96a83"
+                string shaderGraphGuid = "c79309e5-328d-4c17-b10c-b37a1473cbf5"
             }
         )
         {
+            float inputs:aa_k = 233.56451
             asset inputs:albedo = @@
             float inputs:data_srgb = 1
+            float3 inputs:glint_color = (1, 0.96, 0.88)
+            float inputs:glint_power = 89
+            float inputs:glint_strength = 0.05
             float3 inputs:light_dir = (-0.57735, 0.57735, 0.57735)
+            float inputs:limb_cos_inner = 0.45
+            float inputs:limb_cos_outer = 0.12
             float3 inputs:north_axis = (0, 1, 0)
+            float inputs:ocean_mode = 0
             asset inputs:ocean_ramp = @@
             float inputs:ramp = 1
             float inputs:relief = 20
             float inputs:relief_gain = 1
+            float inputs:shade_gain = 2.5
             float inputs:slope_max = 0.3
             asset inputs:terrain = @@
+            float3 inputs:view_dir = (0, 0, 1)
+            float inputs:warp_amount = 0.012742
+            float inputs:warp_freq = 3
+            float3 inputs:warp_offset = (0, 0, 0)
+            float3 inputs:wave_g0 = (-0.852766, -0.522687, 0)
+            float3 inputs:wave_g1 = (-0.728222, -0.132614, 0)
+            float3 inputs:wave_g2 = (-0.575103, 0.116864, 0)
+            float3 inputs:wave_g3 = (-0.397878, 0.283432, 0)
+            float3 inputs:wave_g4 = (0.848106, 0.522687, 0)
+            float3 inputs:wave_g5 = (0.726235, 0.132614, 0)
+            float3 inputs:wave_g6 = (0.575715, -0.116864, 0)
+            float3 inputs:wave_g7 = (0.396287, -0.283432, 0)
+            float inputs:wave_gain = 1
+            float inputs:wave_phase0 = 0
+            float inputs:wave_phase1 = 1.913
+            float inputs:wave_phase2 = 3.826
+            float inputs:wave_phase3 = 5.739
+            float inputs:wave_phase4 = 1.368815
+            float inputs:wave_phase5 = 3.281815
+            float inputs:wave_phase6 = 5.194815
+            float inputs:wave_phase7 = 0.824629
+            float inputs:wave_slope = 0.127805
+            float inputs:wave_u0 = -546.63715
+            float inputs:wave_u1 = -779.115
+            float inputs:wave_u2 = -867.0796
+            float inputs:wave_u3 = -1080.7079
+            float inputs:wave_u4 = 515.2212
+            float inputs:wave_u5 = 766.5486
+            float inputs:wave_u6 = 936.19464
+            float inputs:wave_u7 = 955.0442
+            float inputs:wave_v0 = 167.52562
+            float inputs:wave_v1 = 70.94119
+            float inputs:wave_v2 = -88.09778
+            float inputs:wave_v3 = -384.92618
+            float inputs:wave_v4 = -158.76532
+            float inputs:wave_v5 = -69.98795
+            float inputs:wave_v6 = 95.019035
+            float inputs:wave_v7 = 341.53253
             token outputs:mtlx:surface.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UnlitSurface.outputs:out>
             token outputs:spatial:vertex
             float2 ui:nodegraph:subgraphOutputs:pos = (377.25, 102.75)
@@ -471,10 +517,1305 @@ def Xform "Root"
                 color3f outputs:out
             }
 
+            def Shader "NdotV"
+            {
+                uniform token info:id = "ND_dotproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:view_dir>
+                float outputs:out
+            }
+
+            def Shader "Limb"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:limb_cos_inner>
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NdotV.outputs:out>
+                float inputs:low.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:limb_cos_outer>
+                float outputs:out
+            }
+
+            def Shader "NParts"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "AbsNY"
+            {
+                uniform token info:id = "ND_absval_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "PolarStep"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.9854
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AbsNY.outputs:out>
+                float inputs:low = 0.932
+                float outputs:out
+            }
+
+            def Shader "Polar"
+            {
+                uniform token info:id = "ND_oneminus_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PolarStep.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "LimbPolar"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Limb.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Polar.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "NY2"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outy>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "OneMinusNY2"
+            {
+                uniform token info:id = "ND_oneminus_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NY2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "CosLatRaw"
+            {
+                uniform token info:id = "ND_sqrt_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/OneMinusNY2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "CosLat"
+            {
+                uniform token info:id = "ND_max_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/CosLatRaw.outputs:out>
+                float inputs:in2 = 0.2
+                float outputs:out
+            }
+
+            def Shader "InvCos"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1 = 1
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/CosLat.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Lon"
+            {
+                uniform token info:id = "ND_atan2_float"
+                float inputs:inx.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outz>
+                float inputs:iny.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outx>
+                float outputs:out
+            }
+
+            def Shader "U0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Lon.outputs:out>
+                float inputs:in2 = 0.159155
+                float outputs:out
+            }
+
+            def Shader "U"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/U0.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "Colat"
+            {
+                uniform token info:id = "ND_acos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NParts.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "V"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Colat.outputs:out>
+                float inputs:in2 = 0.31831
+                float outputs:out
+            }
+
+            def Shader "WarpScaled"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:warp_freq>
+                float3 outputs:out
+            }
+
+            def Shader "WarpPos"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpScaled.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:warp_offset>
+                float3 outputs:out
+            }
+
+            def Shader "WarpNoise"
+            {
+                uniform token info:id = "ND_noise3d_vector3"
+                float3 inputs:amplitude = (1, 1, 1)
+                float inputs:pivot = 0
+                float3 inputs:position.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpPos.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WarpParts"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpNoise.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "WarpU"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpParts.outputs:outx>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:warp_amount>
+                float outputs:out
+            }
+
+            def Shader "WarpV"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpParts.outputs:outy>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:warp_amount>
+                float outputs:out
+            }
+
+            def Shader "Uw"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/U.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpU.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Vw"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/V.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WarpV.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Westerly"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.581
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/AbsNY.outputs:out>
+                float inputs:low = 0.3894
+                float outputs:out
+            }
+
+            def Shader "Easterly"
+            {
+                uniform token info:id = "ND_oneminus_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Westerly.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "PhU0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u0>
+                float outputs:out
+            }
+
+            def Shader "PhV0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v0>
+                float outputs:out
+            }
+
+            def Shader "PhUV0"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV0.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph0"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase0>
+                float outputs:out
+            }
+
+            def Shader "Sin0"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph0.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos0"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph0.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_0"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin0.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest0"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_0.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos0.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir0"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g0>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope0.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU1"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u1>
+                float outputs:out
+            }
+
+            def Shader "PhV1"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v1>
+                float outputs:out
+            }
+
+            def Shader "PhUV1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU1.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV1.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV1.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase1>
+                float outputs:out
+            }
+
+            def Shader "Sin1"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph1.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos1"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph1.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_1"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin1.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest1"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_1.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope1"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest1.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos1.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir1"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g1>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope1.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum0_1"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir0.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir1.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU2"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u2>
+                float outputs:out
+            }
+
+            def Shader "PhV2"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v2>
+                float outputs:out
+            }
+
+            def Shader "PhUV2"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU2.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph2"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV2.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase2>
+                float outputs:out
+            }
+
+            def Shader "Sin2"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos2"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_2"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin2.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest2"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope2"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest2.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir2"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g2>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope2.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum0_2"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum0_1.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir2.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU3"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u3>
+                float outputs:out
+            }
+
+            def Shader "PhV3"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v3>
+                float outputs:out
+            }
+
+            def Shader "PhUV3"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU3.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV3.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph3"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV3.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase3>
+                float outputs:out
+            }
+
+            def Shader "Sin3"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph3.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos3"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph3.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_3"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin3.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest3"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_3.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope3"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest3.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos3.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir3"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g3>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope3.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum0_3"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum0_2.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir3.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU4"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u4>
+                float outputs:out
+            }
+
+            def Shader "PhV4"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v4>
+                float outputs:out
+            }
+
+            def Shader "PhUV4"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU4.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV4.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph4"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV4.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase4>
+                float outputs:out
+            }
+
+            def Shader "Sin4"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph4.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos4"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph4.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_4"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin4.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest4"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_4.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope4"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest4.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos4.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir4"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g4>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope4.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU5"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u5>
+                float outputs:out
+            }
+
+            def Shader "PhV5"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v5>
+                float outputs:out
+            }
+
+            def Shader "PhUV5"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU5.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV5.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph5"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV5.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase5>
+                float outputs:out
+            }
+
+            def Shader "Sin5"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph5.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos5"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph5.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_5"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin5.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest5"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_5.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope5"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest5.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos5.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir5"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g5>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope5.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum1_5"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir4.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir5.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU6"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u6>
+                float outputs:out
+            }
+
+            def Shader "PhV6"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v6>
+                float outputs:out
+            }
+
+            def Shader "PhUV6"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU6.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV6.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph6"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV6.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase6>
+                float outputs:out
+            }
+
+            def Shader "Sin6"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph6.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos6"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph6.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_6"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin6.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest6"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_6.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope6"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest6.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos6.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir6"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g6>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope6.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum1_6"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum1_5.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir6.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "PhU7"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Uw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_u7>
+                float outputs:out
+            }
+
+            def Shader "PhV7"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Vw.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_v7>
+                float outputs:out
+            }
+
+            def Shader "PhUV7"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhU7.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhV7.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Ph7"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhUV7.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_phase7>
+                float outputs:out
+            }
+
+            def Shader "Sin7"
+            {
+                uniform token info:id = "ND_sin_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph7.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Cos7"
+            {
+                uniform token info:id = "ND_cos_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Ph7.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "SinM1_7"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sin7.outputs:out>
+                float inputs:in2 = 1
+                float outputs:out
+            }
+
+            def Shader "Crest7"
+            {
+                uniform token info:id = "ND_exp_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SinM1_7.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Slope7"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Crest7.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Cos7.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Dir7"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_g7>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Slope7.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "Sum1_7"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum1_6.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Dir7.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WestSlope"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum0_3.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Easterly.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "EastSlope"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Sum1_7.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Westerly.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "TrainSlope"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WestSlope.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/EastSlope.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "TrainParts"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TrainSlope.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "SlopeE"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TrainParts.outputs:outx>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/InvCos.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "WaveE"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/East.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SlopeE.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WaveN"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/North.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TrainParts.outputs:outy>
+                float3 outputs:out
+            }
+
+            def Shader "WaveGrad"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaveE.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaveN.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "NdX"
+            {
+                uniform token info:id = "ND_ddx_vector3"
+                float3 inputs:x.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "NdY"
+            {
+                uniform token info:id = "ND_ddy_vector3"
+                float3 inputs:y.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "FootX"
+            {
+                uniform token info:id = "ND_magnitude_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NdX.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "FootY"
+            {
+                uniform token info:id = "ND_magnitude_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NdY.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Foot"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/FootX.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/FootY.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "FootCos"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Foot.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/InvCos.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "PhasePerPixel"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/FootCos.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:aa_k>
+                float outputs:out
+            }
+
+            def Shader "Aliased"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 1.7
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PhasePerPixel.outputs:out>
+                float inputs:low = 0.7
+                float outputs:out
+            }
+
+            def Shader "Aa"
+            {
+                uniform token info:id = "ND_oneminus_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Aliased.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Weight0"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_slope>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:wave_gain>
+                float outputs:out
+            }
+
+            def Shader "Weight1"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Weight0.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/LimbPolar.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Weight"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Weight1.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Aa.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Bend"
+            {
+                uniform token info:id = "ND_multiply_vector3FA"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaveGrad.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Weight.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WaterNRaw"
+            {
+                uniform token info:id = "ND_subtract_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Bend.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WaterN"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterNRaw.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "WaterLit"
+            {
+                uniform token info:id = "ND_dotproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterN.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:light_dir>
+                float outputs:out
+            }
+
+            def Shader "WaterDiff"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterLit.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/LitFlat.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "WaterShadeRaw"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterDiff.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:shade_gain>
+                float outputs:out
+            }
+
+            def Shader "WaterShade"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 1
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterShadeRaw.outputs:out>
+                float inputs:low = -1
+                float outputs:out
+            }
+
+            def Shader "ShadedWater"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Color.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterShade.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "HalfRaw"
+            {
+                uniform token info:id = "ND_add_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:light_dir>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:view_dir>
+                float3 outputs:out
+            }
+
+            def Shader "Half"
+            {
+                uniform token info:id = "ND_normalize_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/HalfRaw.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "NdotH"
+            {
+                uniform token info:id = "ND_dotproduct_vector3"
+                float3 inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WaterN.outputs:out>
+                float3 inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Half.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "NdotHPos"
+            {
+                uniform token info:id = "ND_max_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NdotH.outputs:out>
+                float inputs:in2 = 0
+                float outputs:out
+            }
+
+            def Shader "GlintLobe"
+            {
+                uniform token info:id = "ND_power_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/NdotHPos.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:glint_power>
+                float outputs:out
+            }
+
+            def Shader "GlintAmount"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GlintLobe.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:glint_strength>
+                float outputs:out
+            }
+
+            def Shader "GlintRGB"
+            {
+                uniform token info:id = "ND_convert_vector3_color3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:glint_color>
+                color3f outputs:out
+            }
+
+            def Shader "Glint"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GlintRGB.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/GlintAmount.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "OceanA"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ShadedWater.outputs:out>
+                color3f inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Glint.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "OceanMasked"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/OceanA.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/WetDark.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "OceanColor"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Color.outputs:out>
+                color3f inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/OceanMasked.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "ProbeSE"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/SlopeE.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "ProbeSE1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeSE.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "ProbeSN"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/TrainParts.outputs:outy>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "ProbeSN1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeSN.outputs:out>
+                float inputs:in2 = 0.5
+                float outputs:out
+            }
+
+            def Shader "ProbeSlopes"
+            {
+                uniform token info:id = "ND_combine3_color3"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeSE1.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeSN1.outputs:out>
+                float inputs:in3.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Aa.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "ProbeWeight"
+            {
+                uniform token info:id = "ND_convert_float_color3"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Weight1.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "UVParts"
+            {
+                uniform token info:id = "ND_separate2_vector2"
+                float2 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UV.outputs:out>
+                float outputs:outx
+                float outputs:outy
+            }
+
+            def Shader "Bands10"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UVParts.outputs:outy>
+                float inputs:in2 = 10
+                float outputs:out
+            }
+
+            def Shader "BandsFloor"
+            {
+                uniform token info:id = "ND_floor_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Bands10.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "Grey"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/BandsFloor.outputs:out>
+                float inputs:in2 = 0.1
+                float outputs:out
+            }
+
+            def Shader "ProbeGrey"
+            {
+                uniform token info:id = "ND_convert_float_color3"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Grey.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "ProbeCoords"
+            {
+                uniform token info:id = "ND_combine3_color3"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/U.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/V.outputs:out>
+                float inputs:in3.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Westerly.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "Mode"
+            {
+                uniform token info:id = "ND_switch_color3"
+                color3f inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Color.outputs:out>
+                color3f inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/OceanColor.outputs:out>
+                color3f inputs:in3.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeSlopes.outputs:out>
+                color3f inputs:in4.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeWeight.outputs:out>
+                color3f inputs:in5.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeGrey.outputs:out>
+                color3f inputs:in6.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/ProbeCoords.outputs:out>
+                float inputs:which.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:ocean_mode>
+                color3f outputs:out
+            }
+
             def Shader "UnlitSurface"
             {
                 uniform token info:id = "ND__unlit_surfaceshader"
-                color3f inputs:color.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Color.outputs:out>
+                color3f inputs:color.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/Mode.outputs:out>
                 float inputs:opacity = 1
                 token outputs:out
                 float2 ui:nodegraph:node:pos = (93.5, 102.75)

@@ -23,6 +23,7 @@ import com.uaybalam.globehop.core.globe.MarkerFade
 import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
+import com.uaybalam.globehop.core.math.Vec3
 import com.uaybalam.globehop.core.mesh.Hemisphere
 import com.uaybalam.globehop.core.mesh.TerrainGlobe
 import com.uaybalam.globehop.core.mesh.TerrainGlobeBuilder
@@ -90,6 +91,7 @@ class GlobeAssembler(
     private val markerRoots = arrayOfNulls<Entity>(LevelSpecs.ALL.size)
     private val focusDir = DoubleArray(AXES)
     private val lightDir = DoubleArray(AXES)
+    private val viewDir = doubleArrayOf(0.0, 0.0, 1.0)
     private val lightOrientation = DoubleArray(QUAT)
     private var hemispheres: List<Entity> = emptyList()
     private var look: SurfaceLook? = null
@@ -230,11 +232,23 @@ class GlobeAssembler(
         setLight(lightOrientation)
     }
 
+    /**
+     * The light and the view direction in the globe frame for the orientation [q] (D45, D47): the oceans' glint uses
+     * one view direction for the whole globe, the focus conj(O) · ẑ, rather than the engine's per-eye one.
+     */
     private fun setLight(q: DoubleArray) {
         val shown = surface ?: return
         ReliefLight.globeDirInto(q, lightDir, relief.light)
         shown.setLight(lightDir[0].toFloat(), lightDir[1].toFloat(), lightDir[2].toFloat())
+        ReliefLight.globeDirInto(q, viewDir, VIEW_AXIS)
+        shown.setView(viewDir[0].toFloat(), viewDir[1].toFloat(), viewDir[2].toFloat())
     }
+
+    /** The view direction drawn now, in the globe frame (read only): OceanClock measures the globe's turning with it. */
+    val viewDirection: DoubleArray get() = viewDir
+
+    /** Where the glint's centre is (D47, DBG `ocean_glint`): the half vector of the light and the view, on the globe. */
+    fun glintAt(): LatLon = GlobeMath.latLonOf(Vec3(lightDir[0] + viewDir[0], lightDir[1] + viewDir[1], lightDir[2] + viewDir[2]).normalized())
 
     /** The globe's material: GlobeSurface when [on] and it loaded, else the unlit one (DBG `relief`, D45). Main thread. */
     fun setRelief(on: Boolean) {
@@ -380,6 +394,9 @@ class GlobeAssembler(
         const val MESH_NAME = "globe_terrain"
         const val AXES = 3
         const val QUAT = 4
+
+        /** The view's +z, toward the viewer: the oceans' view direction is it in the globe frame (D47). */
+        val VIEW_AXIS = Vec3(0.0, 0.0, 1.0)
 
         fun rotationFor(focus: LatLon): SdkQuat {
             val q = GlobeMath.orientation(focus)

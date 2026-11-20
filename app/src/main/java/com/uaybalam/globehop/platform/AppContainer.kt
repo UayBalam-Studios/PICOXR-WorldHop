@@ -53,6 +53,7 @@ import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
 import com.uaybalam.globehop.ecs.FadeMaterial
 import com.uaybalam.globehop.ecs.MaterialBundle
+import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
 import com.uaybalam.globehop.ecs.SurfaceMaterial
 import kotlinx.coroutines.CoroutineScope
@@ -191,8 +192,11 @@ class AppContainer(val app: Application) {
     /** The airport markers' fade (D42): MarkerFade from the prebuilt editor bundle, loaded once at startup. */
     val fade = FadeMaterial(materialBundle)
 
-    /** The globe's surface (D45): GlobeSurface's instances and the ocean ramp, loaded once at startup. */
-    val surface = SurfaceMaterial(materialBundle)
+    /** The oceans as drawn now (D47): OceanConfig's default preset until a debug command changes it. */
+    val ocean = OceanTuning()
+
+    /** The globe's surface (D45): GlobeSurface's instances and the ocean ramp, loaded once at startup; its oceans (D47). */
+    val surface = SurfaceMaterial(materialBundle, ocean)
 
     /** The relief as drawn now (D45): ReliefConfig's values until a debug command changes one. */
     val relief = ReliefTuning()

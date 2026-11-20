@@ -1,0 +1,6 @@
+Memory (PERF-08: 297,673 KB TOTAL PSS), emulator, 2026-11-20, oceans on, Close-up, sampled every 30 s after
+globe_level_ready:
+- The wave trains ("today", 219-node GlobeSurface): 298,116, 289,716, 289,708, 289,744, 289,755 KB. Settled: 289,755 KB,
+  1.1 MB over D46's 288,685 KB.
+- D47's first look (noise ripples), for the record: settled at 292,384 KB; 280,944 KB at the Globe level.
+The oceans add no texture; the difference is the compiled shader.
