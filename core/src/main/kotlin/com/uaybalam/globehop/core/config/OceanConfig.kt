@@ -74,15 +74,6 @@ object OceanConfig {
     const val GLINT_POWER_MIN = 8.0
     const val GLINT_POWER_RANGE = 400.0
 
-    /**
-     * The trains' gain against the globe's turning speed, so a glint that's fixed to the viewer doesn't flicker while
-     * the sea slides under it: full up to GAIN_FULL_DEG_S (the 4°/s idle spin keeps them), none from
-     * GAIN_ZERO_DEG_S (fast drags and fly-tos), eased over GAIN_TAU_MS.
-     */
-    const val GAIN_FULL_DEG_S = 6.0
-    const val GAIN_ZERO_DEG_S = 20.0
-    const val GAIN_TAU_MS = 250.0
-
     /** A clock step is at most this long, so a frame after a stall (or a resume) never jumps. */
     const val MAX_STEP_MS = 100L
 

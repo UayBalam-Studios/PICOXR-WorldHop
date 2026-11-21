@@ -10,8 +10,8 @@ import com.uaybalam.globehop.core.trip.SelectSource
 
 /**
  * The globe's view rules at every level (FR-08 to FR-12, FR-16, FR-17; pure). Taps pick through [picker]. The globe
- * is a sphere at every level (zoom-3d): drags turn it live and fly-tos animate, and when a cap's focus moves that way
- * the app refreshes the level's detail patch there ([GlobeEffect.RefreshDetail]), which blocks nothing. Zooms start a
+ * is a sphere at every level (zoom-3d): drags turn it live and fly-tos animate, and since D48 nothing is rebuilt when
+ * the focus moves (the whole globe is equally sharp; until then a cap refreshed its detail patch there). Zooms start a
  * transition (a [GlobeEffect.Rebuild]): the level and focus become the target at once, and until the app sends
  * TransitionDone, taps, zooms, scales and drags are ignored (busy). Every user interaction stops the idle spin where
  * it's drawn and restarts the idle timer. A From/To pair is a route, shown at every level.
@@ -48,15 +48,11 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                         state
                     } else {
                         effects += GlobeEffect.Emit(GlobeEvents.focus(flight.focus, flight.reason))
-                        refreshed(state.copy(focus = flight.focus, flight = null), effects)
+                        state.copy(focus = flight.focus, flight = null)
                     }
                 }
                 is GlobeAction.TransitionDone -> transitionDone(state, action, effects)
-                is GlobeAction.Settle -> {
-                    val focus = clamp(action.focus, state.level)
-                    val settled = state.copy(focus = focus, flight = null)
-                    if (focus == state.focus) settled else refreshed(settled, effects)
-                }
+                is GlobeAction.Settle -> state.copy(focus = clamp(action.focus, state.level), flight = null)
                 is GlobeAction.Pause -> stopSpin(state, action.nowMs, SpinReason.INTERACTION, effects).copy(dragStart = null)
                 is GlobeAction.SetFocus -> setFocus(spinOff(state, SpinReason.INTERACTION, effects), action.focus, action.reason, effects)
                 is GlobeAction.SetLevel -> {
@@ -191,7 +187,7 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         val focus = dragged(start, state.level, dx, dy)
         effects += stopFlight(state)
         effects += GlobeEffect.Emit(GlobeEvents.focus(focus, FocusReason.DRAG))
-        return refreshed(ended.copy(focus = focus, flight = null), effects)
+        return ended.copy(focus = focus, flight = null)
     }
 
     /**
@@ -204,7 +200,7 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         effects += stopFlight(state)
         if (state.reduceMotion) {
             effects += GlobeEffect.Emit(GlobeEvents.focus(to, reason))
-            return refreshed(state.copy(focus = to, flight = null), effects)
+            return state.copy(focus = to, flight = null)
         }
         effects += GlobeEffect.Animate(state.focus, to, OrientationAnimator.durationMs(state.focus, to))
         return state.copy(flight = FlyTarget(to, reason))
@@ -226,8 +222,7 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         val to = clamp(focus, state.level)
         effects += stopFlight(state)
         effects += GlobeEffect.Emit(GlobeEvents.focus(to, reason))
-        val set = state.copy(focus = to, flight = null)
-        return if (to == state.focus) set else refreshed(set, effects)
+        return state.copy(focus = to, flight = null)
     }
 
     private fun setReduceMotion(
@@ -313,12 +308,6 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         val radius = LevelSpecs[level].surfaceRadiusM(geometry)
         val turned = LatLon(start.lat - Math.toDegrees(dy / radius), GlobeMath.wrap180(start.lon - Math.toDegrees(dx / radius)))
         return clamp(turned, level)
-    }
-
-    /** At a cap, a focus that moved without a transition asks the app for the detail patch there (zoom-3d). */
-    private fun refreshed(state: GlobeViewState, effects: MutableList<GlobeEffect>): GlobeViewState {
-        if (state.level > 0) effects += GlobeEffect.RefreshDetail(state.level, state.focus)
-        return state
     }
 
     /** A user interaction at [nowMs]: the spin stops where it's drawn, and the idle timer restarts (FR-11, FR-16). */

@@ -9,8 +9,8 @@ import kotlin.math.roundToInt
 
 /**
  * The terrain globe (D46): [mesh] in the globe frame on [radiusM], and each vertex's rise as a fraction of the radius
- * ([relative]: smoothed land × RISE / R_E), which PatchDrape scales onto a level's sphere. The mesh's normals are the
- * vertices' unit directions. [relativeMax] is the highest vertex's.
+ * ([relative]: smoothed land × RISE / R_E). The mesh's normals are the vertices' unit directions. [relativeMax] is the
+ * highest vertex's.
  */
 class TerrainGlobe(
     val mesh: MeshData,
@@ -21,8 +21,8 @@ class TerrainGlobe(
 
 /**
  * The whole globe as terrain (D46, pure; it replaced the two UV hemispheres, so the relief shows everywhere at every
- * level, not just on the close levels' detail patch). Rows of constant latitude [spacingDeg] apart from pole to pole,
- * each row's round(360 cos φ / s) vertices from −180° to +180° (the last a copy of the first, so u runs 0 to 1 across
+ * level, not just on the close levels' detail patch; since D48 it's the only surface, uniformly sharp). Rows of
+ * constant latitude [spacingDeg] apart from pole to pole, each row's round(360 cos φ / s) vertices from −180° to +180° (the last a copy of the first, so u runs 0 to 1 across
  * the texture seam), zipped together; the pole rows are copies of the pole, one for each vertex of the row next to
  * them at one height, so every triangle at the pole samples the imagery under it (degenerate triangles, as the UV
  * sphere had). Each

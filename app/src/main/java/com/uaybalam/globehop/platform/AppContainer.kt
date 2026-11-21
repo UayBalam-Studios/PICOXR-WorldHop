@@ -55,6 +55,7 @@ import com.uaybalam.globehop.ecs.FadeMaterial
 import com.uaybalam.globehop.ecs.MaterialBundle
 import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
+import com.uaybalam.globehop.ecs.SharpTextures
 import com.uaybalam.globehop.ecs.SurfaceMaterial
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,8 +84,11 @@ class AppContainer(val app: Application) {
     val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
     val containers = ContainerController(app, activities, globeSession, clock)
 
-    /** NASA's tiles when bundled, else the placeholder (FR-18); debug builds can switch it (DBG `basemap`). */
+    /** The sharp globe when bundled, else NASA's t0, else the placeholder (FR-18, D48); DBG `basemap` switches it. */
     val basemapSource = SelectedBasemap(app.assets)
+
+    /** The sharp globe's textures (D48), loaded once at startup and kept: the globe waits for them. */
+    val sharpTextures = SharpTextures(app.assets) { basemapSource.sharpImagery to basemapSource.sharpRelief }
 
     /** GlobeVolume's side in meters (zoom-3d): each zoom level's (GlobeViewModel), or DBG `volume`'s. */
     val globeVolumeM = MutableStateFlow(GlobeConfig.VOLUME_M.toFloat())
@@ -243,6 +247,7 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        sharpTextures.start(mainScope)
         mainScope.launch { fade.load() }
         mainScope.launch { surface.load(withContext(Dispatchers.IO) { basemapSource.terrain?.rampStops.orEmpty() }) }
         fares.start()

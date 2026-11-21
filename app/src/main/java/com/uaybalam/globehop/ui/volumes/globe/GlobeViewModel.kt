@@ -37,7 +37,6 @@ import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.Material
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.uaybalam.globehop.core.config.LevelSpecs
-import com.uaybalam.globehop.ecs.CapGroup
 import com.uaybalam.globehop.ecs.FrameDriver
 import com.uaybalam.globehop.ecs.LayerInputs
 import com.uaybalam.globehop.ecs.MarkerAtlas
@@ -79,9 +78,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.cos
 
 /**
- * GlobeVolume's state holder (one per open volume). It builds the globe with L0's markers, runs the session's level
- * transitions and detail refreshes through [LevelDirector] (the globe grows to each level's sphere and carries a
- * CapGroup patch of imagery per level and focus, zoom-3d), shows the route at the Globe level through [RouteAssembler]
+ * GlobeVolume's state holder (one per open volume). It builds the globe with L0's markers (since D48 on the sharp
+ * globe's textures, equally sharp everywhere at every level), runs the session's level transitions through
+ * [LevelDirector] (the globe grows to each level's sphere, zoom-3d), shows the route at the Globe level through [RouteAssembler]
  * (FR-17), and keeps every level's markers in step with the trip, the ring and the Settings label size and units.
  * Each level's markers (D42) are its [MarkerLayer] (every airport's dot and the IATA labels over the whole sphere,
  * faded by the shared MarkerFade material) and its [LevelMarkers] (pins, ring, trip labels), under the level's marker
@@ -92,13 +91,16 @@ import kotlin.math.cos
  * [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16), the growth, crossfades, the arc's growth and the
  * plane. An idle timer sends Tick while the volume is in the foreground.
  * DBG `tap`, `pick_list`, `cancel_list`, `drag`, `reset_view`, `zoom`, `zoom_here` and `scale` arrive here like UI
- * intents (TECH-03). Main thread.
+ * intents (TECH-03), and `basemap sharp|t0|placeholder` switches the globe's textures live (D48). Main thread.
  */
 class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val session = app.globeSession
     private val geometry = GlobeGeometry()
-    private val assembler = GlobeAssembler(geometry, app.basemapSource, app.fade, { app.basemapSource.terrain }, app.surface, app.relief)
+    private val assembler =
+        GlobeAssembler(geometry, app.basemapSource, app.fade, { app.basemapSource.terrain }, app.surface, app.relief, app.sharpTextures) {
+            app.basemapSource.prefersSharp
+        }
     private val zoom = ZoomGeometry(geometry)
     private val director =
         LevelDirector(
@@ -106,7 +108,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             globe = assembler,
             zoom = zoom,
             clock = ::now,
-            buildCap = ::buildCap,
             layers = object : LevelLayers {
                 override fun root(level: Int): Entity = assembler.markerRoot(level)
 
@@ -119,14 +120,11 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             onAnimationChanged = ::updateTicker,
             onGrowing = { routeChanged.tryEmit(Unit) },
             onVolume = ::setVolume,
-            onCapShown = {},
             onDone = { level, focus -> session.dispatch(GlobeAction.TransitionDone(level, focus)) },
         )
     private val levelRunner =
         object : LevelRunner {
             override fun rebuild(rebuild: GlobeEffect.Rebuild) = director.request(rebuild)
-
-            override fun refresh(refresh: GlobeEffect.RefreshDetail) = director.refresh(refresh)
         }
     val gestures = GlobeGestures { this }
 
@@ -199,6 +197,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 "ms" to app.containers.msSinceGlobeCreated(),
                 "tris" to triangles,
                 "textures" to stats.textures,
+                "imagery" to stats.imagery,
+                "relief" to stats.relief,
             )
             session.runner = this@GlobeViewModel
             session.attachLevels(levelRunner)
@@ -244,7 +244,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
-    fun isGlobeEntity(entity: Entity): Boolean = assembler.contains(entity) || director.contains(entity)
+    fun isGlobeEntity(entity: Entity): Boolean = assembler.contains(entity)
 
     /** The controls column's Reset: the Globe level facing From, or the default focus (UI-07, FR-12). */
     fun onReset() {
@@ -365,10 +365,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private fun settle() {
         if (flight != null) session.dispatch(GlobeAction.Settle(stop()))
     }
-
-    /** A cap's imagery at [level] around [focus], for LevelDirector (D42: its markers are the level's own). */
-    private suspend fun buildCap(level: Int, focus: LatLon): CapGroup =
-        CapGroup.build(geometry, app.basemapSource, { app.basemapSource.terrain }, app.surface, app.relief, level, focus, checkNotNull(assembler.terrainGlobe))
 
     /**
      * The markers' shared pieces (D42): the atlas (off the main thread) and its global texture, MarkerFade (waiting for
@@ -518,12 +514,12 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         GhLog.evt("globe_volume", "m" to sideM)
     }
 
-    /** What [level]'s markers show (at the Globe level with the hemispheres), for `globe_level_ready` and `globe_ready`. */
+    /** What [level] shows (the globe and the level's markers), for `globe_level_ready` and `globe_ready`. */
     private fun markerCounts(level: Int): LevelCounts {
         val layer = layers[level]
         val trip = tripMarkers[level]
-        val sphere = if (level == 0) hemisphereTriangles else 0
-        return LevelCounts(sphere + (layer?.triangles ?: 0) + (trip?.triangles ?: 0), layer?.dots ?: 0, (layer?.labels ?: 0) + (trip?.labelCount ?: 0))
+        // The one globe shows at every level (D48: there's no detail patch counted instead at the close levels).
+        return LevelCounts(hemisphereTriangles + (layer?.triangles ?: 0) + (trip?.triangles ?: 0), layer?.dots ?: 0, (layer?.labels ?: 0) + (trip?.labelCount ?: 0))
     }
 
     /** FR-16's idle check: Tick when the spin may start, IDLE_BEFORE_SPIN_MS after the last interaction or showing. */
@@ -566,10 +562,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     /** One step of the oceans' drift (D47), after anything that turned the globe this frame. */
     private fun stepOcean(nowMs: Long) {
-        ocean.advance(nowMs, assembler.viewDirection)
+        ocean.advance(nowMs)
         ocean.phasesInto(wavePhases)
         ocean.warpOffsetInto(warpOffset)
-        app.surface.setWaves(wavePhases, warpOffset, ocean.gain)
+        app.surface.setWaves(wavePhases, warpOffset)
     }
 
     /** Why the oceans hold still now (D47), or null when they can move. */
@@ -655,6 +651,22 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             "ocean_param" -> setOceanParam(arg)
             "ocean_probe" -> setOceanProbe(arg)
             "ocean_glint" -> logGlint()
+            "basemap" -> setBasemap(arg)
+            "ocean_ramp_probe" -> {
+                val parts = arg?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+                val on = parts.firstOrNull() == "on"
+                val lo = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                val hi = parts.getOrNull(2)?.toIntOrNull() ?: 255
+                app.surface.setRampProbe(on, lo, hi)
+                GhLog.evt("debug_ocean_ramp_probe", "state" to if (on) "on" else "off", "lo" to lo, "hi" to hi)
+            }
+            "relief_data_srgb" ->
+                when (arg) {
+                    "0", "1" -> {
+                        assembler.setDataSrgb(arg == "1")
+                        GhLog.evt("debug_relief_data_srgb", "value" to arg)
+                    }
+                }
         }
     }
 
@@ -715,8 +727,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     /**
      * DBG `relief_rise <x>` (D46): the whole globe's rise, × the true heights (ReliefConfig.RISE's is 40); a level
-     * before it (`"3 15"`, D45's form) is ignored. The terrain globe builds again, then the shown patch, which drapes on
-     * it; every level's markers stand on the new terrain when they next show, the shown level's at once.
+     * before it (`"3 15"`, D45's form) is ignored. The terrain globe builds again; every level's markers stand on the
+     * new terrain when they next show, the shown level's at once.
      */
     private fun setReliefRise(arg: String?) {
         val value = arg?.split(' ', ',')?.filter { it.isNotBlank() }?.lastOrNull()?.toDoubleOrNull() ?: return
@@ -726,7 +738,6 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         scope.launch {
             assembler.setRise(value) ?: return@launch
             applyLift()
-            director.cap?.let { director.refresh(GlobeEffect.RefreshDetail(it.level, it.focus)) }
             showMarkers(session.view.value.level, REASON_LIFT)
         }
     }
@@ -749,7 +760,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         )
     }
 
-    /** DBG `relief on|off` (D45): the globe and the patch wear GlobeSurface, or the unlit fallback, for before/after captures. */
+    /** DBG `relief on|off` (D45): the globe wears GlobeSurface, or the unlit fallback, for before/after captures. */
     private fun setRelief(arg: String?) {
         val on =
             when (arg) {
@@ -759,19 +770,39 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             }
         app.relief.on = on
         assembler.setRelief(on)
-        director.cap?.setRelief(on)
         GhLog.evt("debug_relief", "state" to if (on && assembler.surfaceMaterial != null) "on" else "off")
         syncOcean(REASON_RELIEF)
     }
 
-    /** DBG `relief_shade "<level> <x>"` (D45): a level's slope strength, live (ReliefConfig.SHADE's are 150, 62.5, 50, 50). */
+    /**
+     * DBG `relief_shade "<level> <x>"` (D45): a level's slope strength, live. On the sharp relief (D48) it's per level
+     * (ReliefConfig.SHADE_SHARP's are 125, 62.5, 50, 50); on t0's it's one strength for every level (150), whatever
+     * the level given.
+     */
     private fun setReliefShade(arg: String?) {
         val (level, value) = numbers(arg, 2) ?: return
         val shown = level.toInt()
         if (shown !in LevelSpecs.ALL.indices || value < 0) return
-        app.relief.shade[shown] = value
-        if (shown == 0) assembler.setShade(value) else director.cap?.takeIf { it.level == shown }?.setShade(value)
-        GhLog.evt("debug_relief_shade", "level" to shown, "value" to value)
+        val sharp = assembler.reliefSharp
+        if (sharp) app.relief.shade.perLevel[shown] = value else app.relief.shade.world = value
+        assembler.refreshShade()
+        GhLog.evt("debug_relief_shade", "level" to shown, "value" to value, "relief" to if (sharp) "sharp" else "t0")
+    }
+
+    /**
+     * DBG `basemap sharp|t0|placeholder` (D48): the sharp globe's textures, or t0's (or the placeholder's imagery with
+     * t0's relief), live, for before/after captures. `basemap_selected source imagery relief`.
+     */
+    private fun setBasemap(arg: String?) {
+        val name = arg ?: return
+        if (!app.basemapSource.use(name)) {
+            GhLog.evt("basemap_selected", "source" to name, "result" to "refused")
+            return
+        }
+        scope.launch {
+            val (imagery, relief) = assembler.useSource(app.basemapSource.prefersSharp) ?: return@launch
+            GhLog.evt("basemap_selected", "source" to name, "imagery" to imagery, "relief" to relief)
+        }
     }
 
     /** DBG `relief_light "<x> <y> <z>"` (D45): the light in the view frame (x right, y up, z toward you), normalized. */

@@ -90,9 +90,6 @@ object GlobeConfig {
     /** zoom-3d: a level change grows or shrinks the globe over this (with reduce motion, at once). */
     const val ZOOM_GROW_MS = 600L
 
-    /** zoom-3d: at caps the base sphere sits this far under the detail patch and its markers, built at R_k. */
-    const val BASE_SINK_M = 0.003
-
     const val IDLE_BEFORE_SPIN_MS = 8000L
     const val SPIN_DEG_PER_S = 4.0
     const val SCALE_ZOOM_IN = 1.30

@@ -22,6 +22,18 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+// The sharp globe's relief texture (D48): tools/build_basemap.py's codes.png through TerrainSlopes into relief.png.
+// `./gradlew :core:sharpRelief` (paths default to tools/input/sharp/); TextureConverter then compresses it.
+tasks.register<JavaExec>("sharpRelief") {
+    group = "globehop"
+    description = "Writes the sharp globe's relief.png from codes.png (D48)."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.uaybalam.globehop.core.tools.SharpReliefKt")
+    maxHeapSize = "3g"
+    val dir = rootProject.file("tools/input/sharp")
+    args(File(dir, "codes.png").absolutePath, File(dir, "relief.png").absolutePath)
+}
+
 tasks.test {
     // The airport tests read the bundled asset (Phase 2 task 2); declaring it as an input reruns them when it changes.
     val dataDir = rootProject.file("app/src/main/assets/data")

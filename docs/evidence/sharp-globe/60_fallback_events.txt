@@ -1,0 +1,5 @@
+EVT sharp_texture_failed name=imagery reason=absent detail=- attempts=0
+EVT sharp_texture_failed name=relief reason=absent detail=- attempts=0
+EVT terrain_loaded ms=75 width=2048 height=1024
+EVT basemap_ready source=t0 ms=40
+EVT globe_ready level=0 ms=1906 tris=84828 textures=2 imagery=t0 relief=t0

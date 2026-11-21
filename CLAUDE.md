@@ -39,8 +39,9 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
 | Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
 | Marker fade (D42, 2026-11-17) | The Shader Graph material MarkerFade in the prebuilt `app/src/main/assets/globe_materials.bundle` (`globe_markers.bundle` until D45; 168 KB with GlobeSurface and its oceans, D47), authored with Spatial Editor 6.1.7's MCP material tools and packed by `pico-cli editor pack` from `tools/globe_materials/`. No Gradle plugin and no new dependency; the app's build doesn't need Spatial Editor |
-| Relief (D45, 2026-11-19) | NASA's plain Blue Marble (`world.200412`, no painted relief) and the GEBCO elevation (0–6400 m) and depth (0–8000 m) images NASA made for it, turned by `tools/build_basemap.py` into 8-bit square-root terrain codes (`basemap/terrain/`, 9.1 MB). The Shader Graph material GlobeSurface in the same bundle. Since D46 the whole globe is a 1° terrain mesh (`:core`'s TerrainGlobeBuilder, 82,530 triangles). No new dependency: `:core` decodes the PNGs itself (`terrain/GrayPng`, java.util.zip) |
+| Relief (D45, 2026-11-19) | NASA's plain Blue Marble (`world.200412`, no painted relief) and the GEBCO elevation (0–6400 m) and depth (0–8000 m) images NASA made for it, turned by `tools/build_basemap.py` into 8-bit square-root terrain codes (`basemap/terrain/t0.png`, 0.8 MB, since D48 dropped its t1 tiles). The Shader Graph material GlobeSurface in the same bundle. Since D46 the whole globe is a 1° terrain mesh (`:core`'s TerrainGlobeBuilder, 82,530 triangles). No new dependency: `:core` decodes the PNGs itself (`terrain/GrayPng`, java.util.zip) |
 | Living oceans (D47, 2026-11-20) | GlobeSurface's water branch in the same bundle: the Water Lab's "Today", eight wind-driven wave trains that shade the water and break up a soft glint, switched by `ocean_mode`; `tools/globe_materials/ocean_branch.py` writes it. The motion comes from `:core`'s OceanClock, not the graph's Time node. No new dependency, data or image |
+| Sharp globe (D48, 2026-11-20) | The whole globe at one detail: `assets/basemap/sharp/earth.ktx` (16384 × 8192, sRGB ASTC 6×6 in Display P3, 79.6 MB) and `relief.ktx` (8192 × 4096, ASTC 4×4, 44.7 MB), full mip chains, compressed at build time by Xcode's TextureConverter 4.0 (`/Applications/Xcode.app/Contents/Developer/usr/bin/TextureConverter`, ARM ASTC; the human's choice, 2026-11-20) through `tools/build_basemap.py --sharp-ktx`. Loaded with the SDK's `TextureResource.load(FROM_ASSETS)`. Git-ignored until the human accepts them on the headset. No app dependency |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
@@ -571,7 +572,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `dump_state` adds `tour_record tour_card`.
 - **Captures:** the cards are Augments of the globe, so the emulator's camera sees them. With the Mac's display asleep (2–3 FPS) a capture lags by about one action: wait 8–20 s. A fresh install is `pm clear` (back the human's data up first) or DBG `tour_record pending` and a relaunch.
 
-**Globe relief (D45, 2026-11-19; idea B2 of the Living Globe brief; the human's request: "Mountains catch the light at the Globe level. At Area and Close-up the terrain rises for real, exaggerated").**
+**Globe relief (D45, 2026-11-19; idea B2 of the Living Globe brief; the human's request: "Mountains catch the light at the Globe level. At Area and Close-up the terrain rises for real, exaggerated").** Since D48 there's no detail patch, no region terrain and no t1 tiles: the whole globe wears the sharp relief (t1's resolution everywhere) with SHADE_SHARP per level, or t0's with 150 (see One sharp globe (D48)). What follows about patches is the record.
 - **The human's choices:** the plain Blue Marble, so the lighting does the relief; relief only (flat land keeps today's brightness); a Blender preview first, from which they picked ×15 and the ocean coloured by depth (docs/evidence/relief/00_lookdev_*). After the before-and-after (`30`–`32`) they raised the defaults: shading 2.5× and the rise ×40. Then (D46, the same day): "ALL of the globe should have the relief applied at all time", since mountains went flat once off the detail patch: the whole globe is terrain, at every level.
 - **The data** (`tools/build_basemap.py`, Commands, Tools): the plain map for t0/t1/t2, and the GEBCO elevation and depth images for `basemap/terrain/`: `t0.png` (2048 × 1024) and `t1/r{r}_c{c}.png` (32 tiles of 45° at 1024²), 8-bit gray.
   - **The code** (`:core`'s `TerrainCode`): land 128 + round(127 √(h / 6400)), water 127 − round(127 √(d / 8000)): any code under 128 is water, and the steps are finest near sea level (18 m at 200 m). The plan's linear code drew contour lines across the plains (`00_lookdev_plains_linear_vs_sqrt.png`).
@@ -648,8 +649,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - **the switch:** `ocean_mode` drives `ND_switch_color3` (float `which`): 0 is D46's colour and the graph's default, so a parameter that fails to set leaves D46's surface; 1 the oceans; 2–5 probe taps (2 the wave slopes with the antialiasing in blue, 3 the waves' weight, 4 ten known linear greys by latitude, 5 (u, v, the westerlies' weight)).
   - The waves are angular: they fit the Globe level's sphere, so at the close levels they grow with the globe, as the imagery does (the lab keeps them 3.5 cm).
 - **The "today" look** (OceanConfig.TODAY): 3.5 cm waves (each train 16% shorter than the last), speed 0.25 (phase speed √(2π/λ) × speed × 1.6, about 3 cm/s), height 0.12 (`wave_slope` = 3 × height / the summed amplitudes), glint 0.05 at size 0.55 (power 89), shade 2.5. `:core`'s OceanLook works out the trains (cycles, rows, east and north weights, speeds, starting phases) as the lab does.
-- **Motion comes from Kotlin** (`:core`'s `ocean/OceanClock`), not the graph's Time node: each train's phase turns at its own speed, in double, at most `MAX_STEP_MS` a step, and wraps; the warp circles in noise space once every 500 s. So the inputs stay bounded and a pause (Reduce motion, the background, `ocean off`, `relief off`) holds them and a resume continues. `wave_gain` fades the trains by the globe's turning speed (successive view directions): full to 6°/s, so the 4°/s idle spin keeps them; none from 20°/s (drags, fly-tos); eased over 250 ms.
-  - GlobeViewModel keeps the ticker running while the oceans move (`oceanMoving` in `updateTicker`) and pushes the eight phases, the warp and the gain each frame after anything that turned the globe (`stepOcean`).
+- **Motion comes from Kotlin** (`:core`'s `ocean/OceanClock`), not the graph's Time node: each train's phase turns at its own speed, in double, at most `MAX_STEP_MS` a step, and wraps; the warp circles in noise space once every 500 s. So the inputs stay bounded and a pause (Reduce motion, the background, `ocean off`, `relief off`) holds them and a resume continues. Until D48 `wave_gain` faded the trains by the globe's turning speed (full to 6°/s, none from 20°/s); since D48 (the human's choice: nothing changes as you turn the globe) it's set to 1 once and the waves stay while the globe turns.
+  - GlobeViewModel keeps the ticker running while the oceans move (`oceanMoving` in `updateTicker`) and pushes the eight phases and the warp each frame after anything that turned the globe (`stepOcean`).
 - **The view direction** is one for the whole globe, the focus conj(O) · ẑ, set beside the light (`GlobeAssembler.setLight`, `ReliefLight.globeDirInto(q, out, ẑ)`); PICO's per-eye `ND__viewdirection_vector3` isn't used (a matrix inverse per pixel, and per-eye glints sit about R/2 behind the surface and sparkle differently in each eye).
 - **`SurfaceMaterial`** (constructed with `OceanTuning`): `setOceanMode`, `setOceanLook`, `setView` and `setWaves` (every frame), each on every instance in use in one pass; `configure` gives each new patch the current values. A parameter that failed once isn't tried again.
 - **Markers win, as far as the chosen look allows** (`app/src/test/.../config/MarkerContrastTest`): the brightest water (the ramp's brightest stop over the dark gate's albedo, shaded to twice it, plus the glint's centre) leaves every marker that can sit over water (the dots, the From and To pins; labels have their plate) at least OceanConfig.MIN_MARKER_CONTRAST in displayed luminance. The From pin (#3D8BFD) binds at about 1.34:1, so the floor is 1.3; D47's first look kept 1.5.
@@ -674,6 +675,69 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `dump_state` adds `ocean` (on, off, still, unlit or probeN) and `ocean_preset`.
 - **Captures:** at 2 FPS each frame steps the clock at most 100 ms, so the waves move at a fifth of their speed and recordings show little; the probes and stills don't depend on it. Motion and Reduce motion read as a pixel diff of `ocean_probe 2` 10 s apart, with DBG `auto_rotate off` (`33_motion.txt`). The lab's `#today` link renders the same view as `focus "-2 -50"` at the Globe level (`30_lab_vs_app.png`).
 
+**One sharp globe (D48, 2026-11-20; the human's request: "I want everything at the highest level consistently, I don't want to catch the globe changing lod as I turn it around").**
+- **The human's choices:**
+  - full detail with a bigger app (PERF-07 to PERF-09 amended to the measured numbers);
+  - the waves stay on while the globe turns;
+  - Xcode's TextureConverter at build time;
+  - the latitude limits as they were: 70° at the Globe level; 59°, 69° and 75° at Region, Area and Close-up, now explicit in LevelSpec.
+- **One globe, uniformly sharp.** No detail patch at any level: the GPU's mipmapping, per pixel and continuous, is the only level of detail.
+  - A level change is the growth, the markers' fade, the hit sphere and the relief's strength easing; no drag or fly-to rebuilds anything.
+  - Gone: CapGroup, PatchDrape, RegionBox, TerrainRegion, the regions in the basemap sources, TerrainBasemap's tiles, `GlobeEffect.RefreshDetail` and BASE_SINK_M. The globe sits at R_k exactly.
+- **The textures** (`assets/basemap/sharp/`, BasemapConfig's SHARP_*, manifest version 3's `sharp` section). Each has a full Box-filtered mip chain and is stored uncompressed in the APK (noCompress `ktx`):
+  - **`earth.ktx`:** 16384 × 8192 (45.5 px a degree, the SDK's single-texture limit), sRGB ASTC 6×6 holding Display P3 colours;
+  - **`relief.ktx`:** 8192 × 4096 (the t1 terrain's 22.76 px a degree), ASTC 4×4, raw: R and G TerrainSlopes' slopes (SLOPE_MAX_SHARP 0.3), B the code.
+  - `readableSharpImagery` and `readableSharpRelief` read an entry only when its format, size, full mip chain, gamut and slope max are this app's.
+  - The files are git-ignored until the human accepts them on the headset, then committed once.
+- **Loading** (`ecs/SharpTextures`, started in `AppContainer.start()`):
+  - both load at once on IO with `TextureResource.load(FROM_ASSETS)`, retrying UnsatisfiedLinkError as MaterialBundle does;
+  - the options: the imagery's colour space DISPLAY_P3 with sRGB encoding; the relief RAW and LINEAR; mipmap mode NONE;
+  - each is made global and kept for the app's life;
+  - the globe waits up to SHARP_WAIT_MS (8 s) while its terrain globe builds, so it never shows t0 and then sharpens.
+- **The fallback, per texture:** t0's joined 4096 × 2048 imagery, or t0's relief texture (SLOPE_MAX_WORLD, `data_srgb` 1, SHADE_WORLD 150 at every level). The placeholder is reached only through DBG `basemap placeholder`.
+- **The relief's strength** (`:core`'s ReliefShade, ReliefTuning.shade) is SHADE_SHARP = 125, 62.5, 50, 50, eased along a growth with `ZoomGeometry.progressAt`:
+  - Region to Close-up keep their patches' values, since the resolution is the same;
+  - the Globe level's 125 matches t0's 150 for the relief's mip 2, which the emulator samples there (a simulation of the box mips' sqrt-coded averaging: RMS slope 0.0091 on t0, and 0.0227, 0.0179, 0.0107 and 0.0056 at mips 0 to 3);
+  - the headset samples finer, so its relief may show stronger.
+- **SDK facts (6.1.9, the knowledge base, `javap` and D48's probes):**
+  - **`TextureResource.load(path, LoadType.FROM_ASSETS|FROM_STORAGE, TextureCreateOption)`** reads KTX 1.1 ASTC files, sRGB (0x93D4) and linear (0x93B0).
+    - TextureCreateOption has `colorSpace` (SRGB, DISPLAY_P3, REC2020, ACES_CG, RAW), `textureEncoding` (SRGB, LINEAR, the transfer), `mipmapMode` (NONE, GENERATE_ALL) and `name`; there are no sampler or format fields.
+    - A KTX's own mips are used with either mode.
+    - There's no in-place texture update.
+    - Limits: 2D up to 16384² (ASTC), 256 MB a texture.
+    - On the emulator, both files load in 240–290 ms.
+  - **They don't count in the app's memory:** the SDK hands them to its runtime (`com.pico.spatial.runtime`), and ten probe loads (625 MB of KTX) raised the app's TOTAL PSS 4.4 MB. The emulator reports no GPU memory (Graphics 0).
+  - **Colour management:** the SDK samples a Bitmap texture as sRGB and turns it into Display P3, its working space, in the Shader Graph and the unlit material. A KTX tagged SRGB isn't turned in the Shader Graph. So:
+    1. data in a Bitmap gets its channels mixed: t0's relief read deep codes shallower (31 as 50, 58 as 68), with flat slopes (128) mixed into the code. The sharp relief is RAW, and its ocean ramp goes through `OceanRamp.legacyCode`, P3's blue of (128, 128, c), to keep the ocean the human approved on t0;
+    2. the imagery is encoded in P3 (TextureConverter `--gamut_in=sRGB --gamut_out=DisplayP3`) and tagged DISPLAY_P3, so the graph and the unlit look match t0 within 1–3 levels. Plain sRGB values showed land a little too saturated in the graph.
+    3. DBG `ocean_ramp_probe` measured it, through a grey ramp whose linear value is the code.
+  - **The emulator resolves little.** A probe whose mip levels are solid colours showed the Globe level's centre sampling the imagery's mip 3 (about 6 px a degree) and Close-up's mip 2 (about 11). So the emulator can't show the sharpness; the headset resolves 2–4× more.
+  - **Spatial Editor's bundles** also compress textures (ASTC, default 6×6), but its imports stop at 8192 and its per-texture settings live only in its GUI, so D48 doesn't use them.
+- **TextureConverter traps** (4.0.200600):
+  - `--gamma_in`/`--gamma_out` brighten the image; `--srgb_format` alone gives an sRGB format;
+  - its mips are filtered in gamma space;
+  - the converter's own `--metrics` mismeasured the gamma-flagged run (11.8 dB), so the gates decode it themselves;
+  - `--decompressed` writes a float KTX whatever the extension, and `--mode=Decompress --decompression_format=RGBA8 --max_mipmaps=0 --decompressed=<file>` writes every level;
+  - an uncompressed conversion needs `--mode=Convert`;
+  - `--build_mips` wants each level exactly half the last;
+  - `--channel_weighting` is Linear or Perceptual.
+- **EVT:**
+  - new: `sharp_texture_loaded name=imagery|relief ms bytes thread attempts` and `sharp_texture_failed name reason detail attempts` (reason `absent`, `manifest` or an error class);
+  - `globe_ready … imagery=sharp|t0|placeholder relief=sharp|t0|none`;
+  - `basemap_selected source imagery relief`, or `result=refused`;
+  - `globe_level_ready level ms tris dots labels collider`: `tris` now counts the globe at every level, and `main_ms` went with the patch;
+  - `surface_material_loaded … instances=1`; `basemap_ready source=t0|placeholder` only when t0 is built;
+  - gone: `cap_build`, `region_texture_composed` and `globe_detail_ready`.
+- **DBG:**
+  - `basemap sharp|t0|placeholder` switches the globe's textures live (in GlobeViewModel since D48);
+  - `relief_shade "<level> <x>"` sets the sharp relief's strength at a level, or t0's one strength;
+  - `relief_data_srgb 0|1` sets the graph's re-encode of the terrain, until the textures change;
+  - `ocean_ramp_probe on [lo hi]|off`;
+  - `dump_state` adds `imagery` and `relief_source`.
+- **Captures:**
+  - Compare outside the old patch (more than 14° from the focus at Close-up) or on the headset; `basemap t0` shows the old base globe live.
+  - Keep screen recordings to about 15 s: the emulator restarted after a 24 s one (2026-11-20).
+
 **Marker layers and the fade (D42, 2026-11-17; the human's request: "render all of the airports and only show the ones that get into a focused view", with a Region capture sketching the band).**
 - **The human's choices:** dots and labels both; a pinch picks any airport at least half visible; a gentle rim fade at the Globe level too (since their red line, one band at every level); the material as a prebuilt Spatial Editor bundle (no Gradle plugin).
 - **Why:** at the caps, the dots and IATA labels belonged to the detail patch, limited to θ_k, and every drag ended in a patch rebuild (`cap_build` 0.2–0.9 s on the emulator, seconds at 2 FPS), so what turned into view had no dots until it landed (docs/evidence/marker-fade/00_baseline_*).
@@ -681,7 +745,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - **`ecs/MarkerLayer`:** every airport of the level's tiers as a sprite quad (`:core`'s `DotMeshBuilder.layer`), then the level's IATA labels over the whole sphere (`LabelPlanner.planGlobe`, `GlyphLabelBuilder`), in one mesh with MarkerFade. Labels come after the dots, so they draw on top: one transparent mesh draws in index order.
   - **`LevelMarkers`:** the trip's pins, ring and labels (`LabelPlanner.planTrip`), per level, in the same root.
   - **Building:** the Globe level's at `globe_ready`, the others in the background right after (`reason=prebuild`); a level's rebuild only when From, To, the ring or the label size changes (`reason=trip`, the shown level at once, the others when they next show). Drags, fly-tos and the spin rebuild nothing.
-  - **`CapGroup`** is imagery only, and `RefreshDetail` still rebuilds it after a drag, now without markers.
+  - **`CapGroup`** is imagery only, and `RefreshDetail` still rebuilds it after a drag, now without markers. (D48 removed both: no patch, nothing rebuilt.)
 - **The fade.** MarkerFade's opacity is atlas alpha × smoothstep(cos θ_out, cos θ_in, dot(normalize(object-space normal), focus_dir)).
   - The meshes carry each airport's direction as every vertex's normal, so a label fades as one with its dot.
   - `GlobeAssembler.applyFocus`/`applyOrientation` set `focus_dir` (`MarkerFade.focusDirInto`, no allocation but the SDK Vector3).
@@ -741,7 +805,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **Hidden groups.** `Entity.enabled = false` disables an entity's components and children, colliders and InteractableComponent included (knowledge base `spatial-sdk_resource-management_model.md`), so the hidden L0Group catches no pinches while a cap shows.
 - **Components.** `ComponentSet.remove(Class)` removes a component; `set` on an existing one replaces it and logs "already exists" at error level.
 
-**Level pipeline (Phase 4).**
+**Level pipeline (Phase 4).** Since D48 a level change is only the growth, the markers' fade and the hit sphere; the CapGroup patches below are gone.
 - **Reducer.** A level change or recenter sets the level and focus at once and emits `Rebuild(level, focus, instant)`. `transition` holds that target until a matching TransitionDone, and until then taps, zooms, scales and drag ends are ignored (FR-08 busy).
 - **`ui/volumes/globe/LevelDirector`** runs the latest Rebuild:
   - L0Group stays built; it's turned and re-enabled.
@@ -769,7 +833,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `state … spin` reports the real spin.
 - **On the emulator,** the globe toolbar and the candidate list sit under the volume, out of view. `candidate_list_shown` and `state … candidates` show the list.
 
-**Phase 5 answers** (emulator, 2026-10-25; the headset confirms the imagery, the route's look and the perf gate).
+**Phase 5 answers** (emulator, 2026-10-25; the headset confirms the imagery, the route's look and the perf gate). Since D48 the globe's imagery is the sharp KTX texture; the one 4096 × 2048 t0 texture below is its fallback.
 - **Plane.** `Entity.load("asset://models/narrowbody_airliner.glb")` works on Dispatchers.IO (`plane_loaded ms thread=io`), so nothing is copied to filesDir (D21). `ecs/PlaneLoader` falls back to `Entity.loadSuspend` on Main.
   - **The airliner (D32, 2026-10-29)** is the human's model (three.js GLTFExporter r186, 7.9 MB) and replaced PH_plane.glb. Its nose points to +z and its fin to +y, as the placeholder's did. Its fuselage is 38 model units (`RouteConfig.PLANE_MODEL_LEN`), so RouteAssembler scales it by `PLANE_LEN_M / PLANE_MODEL_LEN`; `PLANE_MODEL_MIN/MAX` are its bounds at length 1 (BoundsTest).
   - Its PBR materials, with `KHR_materials_clearcoat` and `KHR_materials_emissive_strength` (both supported, knowledge base `spatial-sdk_resource-management_model.md`), render lit, light gray, in the volume without an IBL setup. That departs from D-14's unlit plane.
@@ -809,7 +873,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - The globe container uses the `WindowContainer(id, form, properties = { … })` overload, which the SDK reads at each open. `AppContainer.globeVolumeAtOpen()` sizes it for the session's level, which can change while it's closed (route framing, DBG `level`).
   - **Emulator limits.** The maximum is 2,700 dp = 2.16 m on every axis: the system's `LifeCycle` log prints each container's `size`, `min size` and `max size` in px at density 320. Before D29, a volume reopened at a cap was placed with its top under SearchWindow (`Placement.bottom`), so it sat lower than one grown in place, and Close-up's globe dipped below the emulator room's floor (PROGRESS, zoom-3d known issues). Since D29 it opens left of the bar, at the bar's height (not yet checked at a cap).
 - **Geometry.** `core/globe/ZoomGeometry` gives L0Group's scale per level and through the growth (ZOOM_GROW_MS; the radius moves in log space, eased); the center never moves. The level's CapGroup (region texture, patch mesh, dots, pins and labels, built in view coordinates on the R_k sphere centered at the content center) hangs under L0Group through `ZoomGeometry.patchTransform` (rotation Oᵀ, scale 1/s), so it rides the globe. At caps the base sphere sits BASE_SINK_M (3 mm) under the patch, so they don't z-fight.
-- **Drags and fly-tos** turn the globe live at every level. When a cap's focus moves that way, the reducer emits the non-blocking `GlobeEffect.RefreshDetail`. LevelDirector builds that patch alongside and swaps it in at once, only while no level change runs.
+- **Drags and fly-tos** turn the globe live at every level. When a cap's focus moved that way, the reducer emitted the non-blocking `GlobeEffect.RefreshDetail`, and LevelDirector built that patch alongside and swapped it in at once; D48 removed both (the whole globe is equally sharp).
 - **Level changes:**
   - the outgoing markers hide at once (they'd balloon with the globe);
   - the globe grows while the new patch builds; at 60 FPS the build takes 225–350 ms, so `globe_level_ready` ≈ ZOOM_GROW_MS;
@@ -870,7 +934,11 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 **Tools.** Python 3 is `python3`.
 - Airport data: `python3 -I tools/build_airports.py --commit b529623d2a0b09a9be78d37fc7a7a5e1e16e3451 --out app/src/main/assets/data --self-test`. It downloads OurAirports' airports.csv and countries.csv into the git-ignored `tools/input/ourairports/<commit>/` (reused on later runs) and self-tests the output; `--self-test` alone checks the committed files. `-I` keeps Python from importing anything from the working directory next to the downloaded data.
 - Basemap (Phase 5; the relief, D45): `tools/.venv/bin/python -I tools/build_basemap.py --src tools/input/basemap/world.200412.3x21600x10800.jpg --elevation tools/input/basemap/gebco_08_rev_elev_21600x10800.tif --depth tools/input/basemap/gebco_08_rev_bath_21600x10800.tif --ocean-from tools/input/basemap/world.topo.bathy.200412.3x21600x10800.jpg --out app/src/main/assets/basemap --self-test`.
-  - It writes t0/t1/t2, `terrain/t0.png` and `terrain/t1/`, and manifest.json (version 2, with the terrain and the ocean ramp) in about 20 s; `--self-test` alone checks the committed files (the terrain's codes at Everest, Titicaca, Kansas, the mid-Pacific, the Challenger Deep and the Grand Banks, a water share of 69–73%, and the 60 MB total).
+  - It writes t0, `terrain/t0.png` and manifest.json (version 3, with the terrain and the ocean ramp, keeping the sharp section) in about 6 s; `--self-test` alone checks the committed files (the terrain's codes at Everest, Titicaca, Kansas, the mid-Pacific, the Challenger Deep and the Grand Banks, a water share of 69–73%, the sharp textures' headers, bytes and SHA-256 when they're present, and the 130 MB total). D48 dropped t1, t2 and terrain/t1.
+  - **The sharp globe (D48)**, three steps, about 30 s in all:
+    1. `tools/.venv/bin/python -I tools/build_basemap.py --sharp tools/input/sharp --src tools/input/basemap/world.200412.3x21600x10800.jpg --elevation tools/input/basemap/gebco_08_rev_elev_21600x10800.tif --depth tools/input/basemap/gebco_08_rev_bath_21600x10800.tif` writes `earth.png` (16384 × 8192) and `codes.png` (8192 × 4096) into the git-ignored folder;
+    2. `./gradlew :core:sharpRelief` writes `relief.png` through TerrainSlopes (`--args="<codes> <out> <slope max>"` for other files);
+    3. `tools/.venv/bin/python -I tools/build_basemap.py --sharp-ktx tools/input/sharp --out app/src/main/assets/basemap` compresses both with TextureConverter into `sharp/`, runs the gates (the imagery's PSNR and its colours against t0, the relief's coast flips and slope error, the ±180° seam) and writes the manifest's `sharp` section.
   - The sources, in the git-ignored `tools/input/basemap/`, fetched with `curl -L --fail`:
     - D45's three, under `https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/`: `bmng-base/december/world.200412.3x21600x10800.jpg` (23,931,114 bytes, SHA-256 `b0ffc9d1…b53278`), `topography/gebco_08_rev_elev_21600x10800.tif` and `bathymetry/gebco_08_rev_bath_21600x10800.tif` (233,345,166 bytes each, `d74416ee…10dbcf` and `4a860410…6ed2`);
     - the ocean ramp's reference, today's imagery until D45, from the PRD's legacy URL (`https://eoimages.gsfc.nasa.gov/images/imagerecords/73000/73909/world.topo.bathy.200412.3x21600x10800.jpg`, 29,868,040 bytes, SHA-256 `3006c58b…f5d4d4`).

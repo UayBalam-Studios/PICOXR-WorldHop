@@ -1,0 +1,30 @@
+Colour checks on the emulator, 2026-11-20, Globe level facing (20, 10), DBG `ocean off`, mean sRGB of screen boxes.
+
+1. The relief's codes (DBG `ocean_ramp_probe "on 0 127"`: a grey ramp whose linear value is code / 127, read back
+   through the measured tone curve). The deep Atlantic holds code ~35 in both textures (terrain/t0.png 34.7, the sharp
+   grid 34.9), yet t0's path read it as ~50:
+     atlantic      sharp gray 111 -> code ~31 | t0 gray 148 -> code ~50
+     gulf_guinea   sharp gray 114 -> code ~33 | t0 gray 149 -> code ~50
+     canary_shelf  sharp gray 160 -> code ~58 | t0 gray 171 -> code ~67
+   The SDK samples a Bitmap texture as sRGB and turns it into Display P3, which mixes t0's flat slopes (128) into the
+   code: P3's blue of (128, 128, 31) is 50 and of (128, 128, 58) is 68 (OceanRamp.legacyCode). The sharp relief's KTX
+   is read raw (colour space RAW), so its ramp is remapped through legacyCode to keep the approved ocean:
+     atlantic      sharp [4, 12, 41]   t0 [4, 12, 40]
+     gulf_guinea   sharp [2, 10, 41]   t0 [2, 10, 40]
+     canary_shelf  sharp [2, 21, 63]   t0 [2, 21, 63]
+   Without the remap the deep basins went near black (sharp [3, 5, 15] against t0's [4, 12, 40]).
+   Reading the KTX relief as sRGB (DBG `relief_data_srgb 1`) is wrong: the Sahara drops to [99, 74, 44].
+
+2. The imagery's gamut. With sRGB values in the KTX, the Shader Graph showed land a little too saturated (Sahara
+   [152, 121, 79] against t0's [148, 123, 85]): the SDK converts a Bitmap from sRGB into P3 but not a KTX there. Encoded
+   in Display P3 (TextureConverter --gamut_out=DisplayP3) and tagged DISPLAY_P3, both paths match t0:
+                  graph (relief on)               unlit (relief off)
+     sahara       sharp [146,122,83] t0 [148,123,85]   sharp [148,123,82] t0 [149,124,84]
+     flat_sahel   sharp [148,131,93] t0 [147,130,94]   sharp [149,132,94] t0 [149,132,95]
+     congo        sharp [22,28,10]   t0 [22,29,11]     sharp [22,28,10]   t0 [22,29,11]
+     atlantic     sharp [4,12,40]    t0 [4,12,40]      sharp [2,3,4]      t0 [3,3,5]
+
+3. The mips (12_mip_probe_*.png: a 16384 x 8192 KTX whose levels are solid colours, L0 red, L1 orange, L2 yellow,
+   L3 green, L4 cyan, L5 blue, L6 magenta). The SDK uses the file's own mips with mipmap mode NONE or GENERATE_ALL
+   (same pixels). On the emulator the Globe level's centre samples about L3 and Close-up's about L2: the emulator
+   resolves about 6 and 11 px a degree there, so it can't show the sharpness the headset will.

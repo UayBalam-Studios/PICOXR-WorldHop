@@ -46,4 +46,28 @@ class OceanRampTest {
         val lut = OceanRamp.lut(stops)
         assertTrue(lut[110 * 3 + 2] > lut[60 * 3 + 2] && lut[60 * 3 + 2] > lut[20 * 3 + 2])
     }
+
+    @Test
+    fun theLegacyCodeIsWhatT0MadeTheGraphRead() {
+        // D48's probe on the emulator: t0 read 31 as 50 and 58 as 67; the shore and land are unchanged, so coasts stay put.
+        assertEquals(50.0, OceanRamp.legacyCode(31.0), 1.0)
+        assertEquals(68.0, OceanRamp.legacyCode(58.0), 1.0)
+        assertEquals(38.0, OceanRamp.legacyCode(0.0), 1.0)
+        assertEquals(127.0, OceanRamp.legacyCode(127.0), 0.5)
+        // Monotonic: deeper still reads deeper.
+        for (c in 1..127) assertTrue("$c", OceanRamp.legacyCode(c.toDouble()) > OceanRamp.legacyCode(c - 1.0))
+    }
+
+    @Test
+    fun theLegacyRampGivesEachCodeTheColourT0Gave() {
+        val stops = listOf(RampStop(0, 0.0, 0.0, 0.0), RampStop(64, 0.0, 0.02, 0.1), RampStop(127, 0.01, 0.05, 0.18))
+        val plain = OceanRamp.pixels(stops, srgb = false)
+        val legacy = OceanRamp.pixels(stops, srgb = false, legacy = true)
+        // Code 31's legacy colour is the plain ramp's at code 50, within a step.
+        fun blue(argb: Int) = argb and 0xFF
+        assertEquals(blue(plain[50]).toDouble(), blue(legacy[31]).toDouble(), 1.0)
+        assertEquals(blue(plain[127]), blue(legacy[127]))
+        // Land has no ramp either way.
+        assertEquals(plain[200], legacy[200])
+    }
 }

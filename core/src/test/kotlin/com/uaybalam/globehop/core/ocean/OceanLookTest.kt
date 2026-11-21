@@ -87,9 +87,6 @@ class OceanLookTest {
         // The shortest train passes the view-fixed glint under 3 Hz at the 4°/s spin, at the Globe level.
         val shortest = look.trains.minOf { it.wavelengthM }
         assertTrue(OceanLook.twinkleHz(shortest, GlobeGeometry().r0M, GlobeConfig.SPIN_DEG_PER_S) < OceanConfig.MAX_TWINKLE_HZ)
-        // Fast turns fade the trains; the spin keeps them.
-        assertEquals(1.0, OceanLook.waveGain(GlobeConfig.SPIN_DEG_PER_S), 0.0)
-        assertEquals(0.0, OceanLook.waveGain(OceanConfig.GAIN_ZERO_DEG_S), 0.0)
     }
 
     @Test

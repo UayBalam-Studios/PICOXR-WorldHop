@@ -41,6 +41,7 @@ import com.uaybalam.globehop.debug.probes.runBrowserProbe
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.domain.SearchStatus
+import com.uaybalam.globehop.ecs.GlobeAssembler
 import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
@@ -222,7 +223,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                     c.globeVolumeM.value = meters
                     GhLog.evt("debug_volume", "m" to meters)
                 } ?: ignored(command)
-            "basemap" -> arg?.takeIf(c.basemapSource::use)?.let { GhLog.evt("basemap_selected", "source" to it) } ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
             else -> ignored(command)
@@ -367,6 +367,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_fade" to fadeProbe.isOn,
             "fade" to (c.fade.material != null),
             "relief" to if (!c.relief.on) "off" else if (c.surface.available) "on" else "unlit",
+            "imagery" to ((globe as? GlobeAssembler)?.sources?.first ?: "-"),
+            "relief_source" to ((globe as? GlobeAssembler)?.sources?.second ?: "-"),
             "ocean" to oceanState(c),
             "ocean_preset" to c.ocean.preset,
             "fares" to fareCode(c.fares.state.value),
@@ -530,7 +532,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
                 "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
                 "tour", "tour_record", "settings_replay_tour", "relief", "relief_shade", "relief_rise", "relief_light", "terrain_at",
-                "ocean", "ocean_preset", "ocean_param", "ocean_probe", "ocean_glint",
+                "ocean", "ocean_preset", "ocean_param", "ocean_probe", "ocean_glint", "basemap", "relief_data_srgb", "ocean_ramp_probe",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

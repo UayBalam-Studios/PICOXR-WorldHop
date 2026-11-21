@@ -192,9 +192,6 @@ data class OceanLook(
         fun westerly(latDeg: Double): Double =
             smoothstep(OceanConfig.WESTERLY_FROM, OceanConfig.WESTERLY_TO, kotlin.math.abs(sin(Math.toRadians(latDeg))))
 
-        /** The trains' gain while the globe turns at [degPerS] (before OceanClock eases it). */
-        fun waveGain(degPerS: Double): Double = 1 - smoothstep(OceanConfig.GAIN_FULL_DEG_S, OceanConfig.GAIN_ZERO_DEG_S, degPerS)
-
         /** How often a train of [wavelengthM] twinkles past the view-fixed glint at [degPerS] on a sphere of [radiusM]. */
         fun twinkleHz(
             wavelengthM: Double,

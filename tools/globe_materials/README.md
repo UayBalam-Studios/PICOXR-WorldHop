@@ -2,7 +2,7 @@
 
 `globe_materials.bundle` (in `app/src/main/assets/`) carries the globe's two Shader Graph materials:
 - **MarkerFade** (D42) fades every airport dot and IATA label on the globe by its angle from the focus.
-- **GlobeSurface** (D45) draws the globe and its detail patches: land shaded by its slopes, the ocean coloured by depth, and since D47 the living oceans (wind-driven wave trains and a soft glint).
+- **GlobeSurface** (D45) draws the globe: land shaded by its slopes, the ocean coloured by depth, and since D47 the living oceans (wind-driven wave trains and a soft glint). Until D48 it also drew the close levels' detail patches; since D48 the one globe is sharp everywhere.
 
 PICO SDK 6.1.9 loads custom shaders only from a bundle Spatial Editor builds (knowledge base
 `spatial-sdk_rendering_shadergraphmaterial.md`), so the bundle is prebuilt and committed (the human's choice, 2026-11-17):
@@ -17,7 +17,7 @@ the app's build doesn't need Spatial Editor. Until D45 it was `globe_markers.bun
 
 The app opens the bundle once (`ecs/MaterialBundle`, `asset://globe_materials.bundle`, with a retry while the SDK's native loader registers) and loads:
 - `GlobeMaterials/Root/MarkerFadeCarrier/DefaultMaterial` (`ecs/FadeMaterial`);
-- `GlobeMaterials/Root/GlobeSurfaceCarrier/DefaultMaterial`, one instance per surface (`ecs/SurfaceMaterial`): ShaderGraphMaterial has no deep copy, and each load is an independent instance.
+- `GlobeMaterials/Root/GlobeSurfaceCarrier/DefaultMaterial`, one instance per surface (`ecs/SurfaceMaterial`): ShaderGraphMaterial has no deep copy, and each load is an independent instance. Since D48 the globe is the only surface.
 
 ## MarkerFade
 - **Inputs, set from Kotlin:**
@@ -32,13 +32,13 @@ The app opens the bundle once (`ecs/MaterialBundle`, `asset://globe_materials.bu
 
 ## GlobeSurface
 - **Inputs, set from Kotlin:**
-  - `albedo`: the imagery (the globe's 4096 × 2048, or a patch's region texture);
-  - `terrain`: `:core`'s TerrainSlopes texture over the same box: R the east slope and G the north slope, each 128 ± round(127 √(|s| / `slope_max`)), B the terrain code;
-  - `ocean_ramp`: OceanRamp's 256 × 1 lookup, the colour each water code adds;
+  - `albedo`: the imagery: the sharp globe's 16384 × 8192 KTX (D48, Display P3 colours, tagged DISPLAY_P3), or t0's 4096 × 2048 Bitmap;
+  - `terrain`: `:core`'s TerrainSlopes texture over the same 360° × 180°: R the east slope and G the north slope, each 128 ± round(127 √(|s| / `slope_max`)), B the terrain code. The sharp relief's 8192 × 4096 KTX (D48, raw, `slope_max` 0.3), or t0's 2048 × 1024 Bitmap (`slope_max` 0.1);
+  - `ocean_ramp`: OceanRamp's 256 × 1 lookup, the colour each water code adds. For the sharp relief it's remapped through `OceanRamp.legacyCode` (D48: the SDK turned t0's Bitmap into Display P3, which read deep codes shallower, and the human approved that ocean);
   - `light_dir`: the light in the globe frame, fixed to the viewer and turned with the globe (`:core`'s ReliefLight);
-  - `relief` (the slope strength, ReliefConfig.SHADE), `relief_gain` (1), `slope_max` (the texture's scale), `ramp` (0 or 1) and `data_srgb` (1);
+  - `relief` (the slope strength, ReliefConfig.SHADE_SHARP per level or SHADE_WORLD), `relief_gain` (1), `slope_max` (the texture's scale), `ramp` (0 or 1) and `data_srgb` (1 for t0's Bitmap, 0 for the sharp relief's raw KTX);
   - `north_axis`: (0, 1, 0), the globe frame's north.
-- **Bitmap textures are sRGB:** `TextureResource.create(Bitmap)` takes no TextureCreateOption, so with `data_srgb` 1 the graph re-encodes the terrain's channels (1.055 x^(1/2.4) − 0.055) before reading them as data. The ramp is stored sRGB-encoded for the same reason (ReliefConfig.DATA_SRGB).
+- **Bitmap textures are sRGB:** `TextureResource.create(Bitmap)` takes no TextureCreateOption, so with `data_srgb` 1 the graph re-encodes the terrain's channels (1.055 x^(1/2.4) − 0.055) before reading them as data. The ramp is stored sRGB-encoded for the same reason (ReliefConfig.DATA_SRGB). The SDK also turns a Bitmap from sRGB into Display P3, which the re-encode can't undo for data (D48); the sharp relief's KTX is read raw (`data_srgb` 0).
 - **Land:**
   - n is the normalized object-space normal: the sphere's direction (the patches keep it, risen or not);
   - east = normalize(north_axis × n + (1e-6, 0, 0)), so it stays defined at the poles; north = n × east;
@@ -50,9 +50,9 @@ The app opens the bundle once (`ecs/MaterialBundle`, `asset://globe_materials.bu
   - **inputs, set from Kotlin** (`:core`'s OceanLook names and computes them; the graph's defaults are the "today" preset's, `aa_k`'s excepted):
     - `ocean_mode`: the `Mode` switch (`ND_switch_color3`, float `which`): 0 the colour above (the default, so a failed parameter leaves D46's surface), 1 the oceans, 2–5 the probes;
     - `view_dir`: the focus in the globe frame (conj(O) · ẑ), one view direction for the whole globe;
-    - every frame: `wave_phase0`–`7` (each train's phase), `warp_offset` (the warp's drift) and `wave_gain` (fades the trains while the globe turns fast);
+    - every frame: `wave_phase0`–`7` (each train's phase), `warp_offset` (the warp's drift) and `wave_gain` (1 since D48: the waves no longer fade while the globe turns);
     - the look: `wave_u0`–`7` and `wave_v0`–`7` (2π × each train's whole waves round the equator and along a meridian), `wave_g0`–`7` (its east and north slope weights), `wave_slope`, `warp_freq`, `warp_amount`, `aa_k`, `limb_cos_inner`, `limb_cos_outer`, `shade_gain`, `glint_power`, `glint_strength` and `glint_color` (a float3, turned to color3 in the graph).
-  - **coordinates from N:** `U` = atan2(N.x, N.z) / 2π + 0.5 and `V` = acos(N.y) / π, so the globe and the patches (whose texcoords are their region's) share them; `Uw`, `Vw` add the warp, `noise3d_vector3`(N · `warp_freq` + `warp_offset`).xy × `warp_amount`.
+  - **coordinates from N:** `U` = atan2(N.x, N.z) / 2π + 0.5 and `V` = acos(N.y) / π, so the globe and (until D48) the patches, whose texcoords were their region's, share them; `Uw`, `Vw` add the warp, `noise3d_vector3`(N · `warp_freq` + `warp_offset`).xy × `warp_amount`.
   - **the trains:** `Ph<i>` = `Uw` · `wave_u<i>` + `Vw` · `wave_v<i>` + `wave_phase<i>`; `Slope<i>` = exp(sin − 1) · cos; `Dir<i>` = `wave_g<i>` × `Slope<i>`. Trains 0–3 (westward) sum to `Sum0_3` and 4–7 (eastward) to `Sum1_7`, weighed by `Easterly` and `Westerly` (smoothstep(0.389, 0.581, |N.y|)). `SlopeE` multiplies the east part by `InvCos` (1 / max(√(1 − N.y²), 0.2)); `WaveGrad` = `East` × `SlopeE` + `North` × the north part.
   - **the normal:** `WaterN` = normalize(N − `WaveGrad` × `wave_slope` × `wave_gain` × `Limb` × `Polar` × `Aa`): `Limb` = smoothstep(`limb_cos_outer`, `limb_cos_inner`, N · `view_dir`), `Polar` fades past |N.y| 0.932 → 0.985, and `Aa` = 1 − smoothstep(0.7, 1.7, (|ddx N| + |ddy N|) · `InvCos` · `aa_k`).
   - **the shade:** colour × clamp(`shade_gain` · (`WaterN`·L − N·L), −1, 1), added, so the waves shade the water's own colour around zero; **the glint:** pow(max(`WaterN` · normalize(L + V), 0), `glint_power`) · `glint_strength` · `glint_color`.

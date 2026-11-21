@@ -19,13 +19,15 @@ class GrayPngTest {
     }
 
     @Test
-    fun aTileDecodesLikeImageIo() {
-        val file = File(TestData.basemapDir, "terrain/t1/r2_c2.png")
+    fun theWorldGridDecodesLikeImageIo() {
+        // terrain/t0.png, as tools/build_basemap.py writes it (D48 dropped the t1 tiles this read until then).
+        val file = File(TestData.basemapDir, "terrain/t0.png")
         val image = GrayPng.decode(file.readBytes())
         val reference = ImageIO.read(file).raster
-        assertEquals(1024, image.width)
-        for (y in 0 until 1024 step 37) {
-            for (x in 0 until 1024 step 41) assertEquals("$x $y", reference.getSample(x, y, 0), image.pixels[y * 1024 + x].toInt() and 0xFF)
+        assertEquals(2048, image.width)
+        assertEquals(1024, image.height)
+        for (y in 0 until image.height step 37) {
+            for (x in 0 until image.width step 41) assertEquals("$x $y", reference.getSample(x, y, 0), image.pixels[y * image.width + x].toInt() and 0xFF)
         }
     }
 
