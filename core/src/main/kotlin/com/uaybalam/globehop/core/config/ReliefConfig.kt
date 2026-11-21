@@ -32,18 +32,20 @@ object ReliefConfig {
     const val GLOBE_SPACING_DEG = 1.0
 
     /**
-     * How many parts a cap level's detail patch splits each terrain-globe triangle's edges into (PatchDrape): 1°, 0.5°
-     * and 0.33° at Region, Area and Close-up, the grids the patches had in D45. The parts lie on the globe's triangles.
+     * How strongly slopes catch the light: the shading normal is n − SHADE · ∇h, per level on the sharp relief (D48), the
+     * t1 terrain's resolution over the whole globe. Region, Area and Close-up keep the values their detail patches had
+     * on the same resolution (D45: the human's 50 closer in, Region keeping its ratio to Area). The Globe level's
+     * matches the RMS shading contrast the human chose there on t0's coarse slopes (150 × 0.0091 / 0.0107): it samples
+     * about mip 2 of the relief on the emulator, whose slopes average out (D48's simulation of the box mips). The
+     * headset, sharper, samples a finer mip, so its Globe level shows more relief; DBG `relief_shade` tunes it there.
      */
-    val PATCH_SPLITS = intArrayOf(0, 1, 2, 3)
+    val SHADE_SHARP = doubleArrayOf(125.0, 62.5, 50.0, 50.0)
 
     /**
-     * How strongly slopes catch the light: the shading normal is n − SHADE · ∇h. The Globe level's slopes come from
-     * the coarser t0 terrain (19.5 km a texel), so it needs more. The look-dev's 60, 25, 20 and 20 landed close to the
-     * relief painted into the imagery D45 replaced, so the change hardly showed; the human chose 150 at the Globe level
-     * and 50 closer in (2026-11-19, 30_compare_globe.png and 31_compare_closeup.png), and Region keeps its ratio to Area.
+     * The t0 relief's strength (D45), at every level: the sharp relief's fallback (D48). The base globe kept the Globe
+     * level's 150 at every level while the detail patches showed the close levels' relief.
      */
-    val SHADE = doubleArrayOf(150.0, 62.5, 50.0, 50.0)
+    const val SHADE_WORLD = 150.0
 
     /** shade = clamp(1 + GAIN · (n'·L − n·L), 0, 2): flat land keeps its colour (relief only, the human's choice). */
     const val GAIN = 1.0
@@ -55,11 +57,13 @@ object ReliefConfig {
 
     /**
      * Slopes in a terrain texture: 128 ± round(127 √(|s| / max)) per axis, s in meters per meter. The world's t0 slopes
-     * are gentle (99% within ±0.013), a region's t1 slopes steeper (99% within ±0.075, the Andes to ±0.26), so each
+     * are gentle (99% within ±0.013), the t1 terrain's steeper (99% within ±0.075, the Andes to ±0.26), so each
      * texture has its own max and keeps fine steps where its slopes are: about 0.0005 a step at 0.01 on the world.
      */
     const val SLOPE_MAX_WORLD = 0.1
-    const val SLOPE_MAX_REGION = 0.3
+
+    /** The sharp globe's relief texture (D48): the t1 terrain's slopes over the whole globe, with the regions' max. */
+    const val SLOPE_MAX_SHARP = 0.3
 
     /**
      * True: the terrain and ramp textures are sampled as sRGB. `TextureResource.create(Bitmap)` takes no
@@ -68,9 +72,6 @@ object ReliefConfig {
      * (`data_srgb`) and the ocean ramp is stored sRGB-encoded. False if the device shows bitmaps sampled raw.
      */
     const val DATA_SRGB = true
-
-    /** A region's terrain texture is at most this many pixels a side (Region's box is wide). */
-    const val TERRAIN_REGION_MAX_PX = 1024
 
     /**
      * Markers stand on the highest smoothed land within LIFT_REACH × GLOBE_SPACING_DEG past their footprint (a dot's

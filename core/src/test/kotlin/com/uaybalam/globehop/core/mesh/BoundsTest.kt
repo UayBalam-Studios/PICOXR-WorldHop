@@ -145,8 +145,6 @@ class BoundsTest {
         }
     }
 
-    // The detail patches lie on the terrain globe (PatchDrapeTest), so they stay inside with it (D46).
-
     // The landmark preview's ring and its chip (D43), with a long chip at 1.5× (Settings' largest labels).
     @Test
     fun theRingAndItsChipInside() {

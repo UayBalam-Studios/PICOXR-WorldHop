@@ -10,7 +10,7 @@ import kotlin.math.max
 /**
  * Terrain codes on an equirectangular grid (D45, pure): [width] × [height] codes, row 0 along [latNorth] and column 0
  * along [lonWest], [pxPerDegLat] and [pxPerDegLon] pixels a degree, each code standing for its pixel's center. The
- * world grid (t0) spans 360° and wraps in longitude; a region's grid (`TerrainRegion`) is clamped at its edges.
+ * world grid (t0) spans 360° and wraps in longitude; any other grid is clamped at its edges.
  */
 class HeightField(
     val codes: ByteArray,
@@ -124,7 +124,7 @@ class HeightField(
 
     /**
      * [land] averaged over a [k] × [k] box around each pixel (k odd), the edges repeated (wrapped in longitude for the
-     * world): the patch samples it at its spacing, so peaks between vertices aren't skipped or aliased.
+     * world): the terrain globe samples it at its spacing, so peaks between vertices aren't skipped or aliased.
      */
     fun smoothed(k: Int): FloatArray {
         require(k >= 1 && k % 2 == 1) { "k must be odd, got $k" }

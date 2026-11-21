@@ -76,12 +76,12 @@ class TerrainSlopesTest {
     @Test
     fun theTexturePacksSlopesAndCode() {
         val f = field({ x, _ -> 1000.0 + 300.0 * x })
-        val pixels = TerrainSlopes.texture(f, ReliefConfig.SLOPE_MAX_REGION)
+        val pixels = TerrainSlopes.texture(f, ReliefConfig.SLOPE_MAX_SHARP)
         val p = pixels[2 * 5 + 2]
         val out = DoubleArray(2).also { TerrainSlopes.slopeAt(f, 2, 2, it) }
         assertEquals(0xFF, p ushr 24)
-        assertEquals(TerrainSlopes.encode(out[0], ReliefConfig.SLOPE_MAX_REGION), (p shr 16) and 0xFF)
-        assertEquals(TerrainSlopes.encode(out[1], ReliefConfig.SLOPE_MAX_REGION), (p shr 8) and 0xFF)
+        assertEquals(TerrainSlopes.encode(out[0], ReliefConfig.SLOPE_MAX_SHARP), (p shr 16) and 0xFF)
+        assertEquals(TerrainSlopes.encode(out[1], ReliefConfig.SLOPE_MAX_SHARP), (p shr 8) and 0xFF)
         assertEquals(f.code(2, 2), p and 0xFF)
     }
 }

@@ -16,7 +16,9 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Fares window (branch `fares-window`) | Merged into `main` by the human (PR #4, 2026-10-27): fares only after Search flights, in their own window right of the bar; airline logos cached on the device; a flight opens on Google Flights (D28). The headset checks the window's place and look and the links |
 | Globe left of the bar (branch `globe-left`) | Merged into `main` by the human (PR #5, 2026-10-28): GlobeVolume opens left of the bar instead of below it, and Settings opens below the bar (D29). The headset checks the spots, the globe's distance and Settings over the date panel |
 | Saved trips, Parts 1 and 2 (branch `saved-trips`) | Built on the emulator (2026-10-28). Part 1: each fare row saves the flight, and the Trips window (board 3) takes the fares window's place with the saved trips, their prices and notes (D30), on fake fares. Part 2: About, "From the airport" and Things to do (board 4, D31), checked with fake and live details; 2 SerpApi searches. The headset checks the window, the photos and the places |
-| Globe relief (branch `sergio/feature/relief`) | Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
+| Globe relief (branch `sergio/feature/relief`) | Merged into `main` by the human (PR #14). Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
+| Living oceans (branch `sergio/feature/livingwater`) | Built on the emulator (2026-11-20): the Water Lab's "Today" look, the human's pick: eight wave trains moving with the trade winds and the westerlies, shading the water and breaking up a soft sun glint, on water only and still with Reduce motion (D47). The headset checks the waves' smoothness, the glint and the frame rate |
+| One sharp globe (branch `sergio/feature/sharp-globe`) | Built on the emulator (2026-11-20): the whole globe at full detail at every level, one 16384 × 8192 imagery and one 8192 × 4096 relief texture in ASTC, with no detail patch, so nothing changes as the globe turns; the waves stay on while it turns (D48). The app's memory went down; the APK went up 93 MB. The headset checks the sharpness, the colours and the frame rate |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -3328,3 +3330,163 @@ The human's report (2026-11-19, with two emulator screenshots of the Himalayas a
 - [ ] **The 1° shape at Close-up:** ranges are a 1° (111 km) shape now, with the fine ridges in the shading; D45's patch rose at 0.35°. Judge whether the center needs more.
 - [ ] **Pinches on raised dots** away from the center (La Paz, Cusco, Kathmandu): the airport under the dot selects or tops the list.
 - [ ] **The frame rate** with the 82,500-triangle terrain globe, while turning at every level.
+
+## Living oceans (2026-11-20)
+
+The human's request (2026-11-20), idea A1 of the Living Globe brief: "Water that moves: fine ripples, a sun glint that slides across the sea as the globe turns, deeper blue over deep water and a faint shimmer along coasts. Land stays matte." Its build note: one Shader Graph material for the sphere, a water mask, ripples from noise so they cost no image memory. Its rules: calm motion, everything still with Reduce motion on, markers win. Asked, they chose oceans only (lakes above sea level stay matte; the Caspian and the Dead Sea are water already) and a look pick. They approved the plan on their branch `sergio/feature/livingwater`, cut from main after merging the relief (PR #14).
+
+The round went three ways:
+1. **The first look** was two drifting noise layers with a glint capped so the From pin kept 1.5:1, in calm, medium and bold presets. The emulator ran at 2 FPS, so the pick came from stills (`20_pick_sheet.png`, `21_*_presets.png`); they picked Medium.
+2. **"It ain't working for me. I need something more akin to water movement in a videogame."** So I built the **Water Lab** (https://claude.ai/artifact/9279JFrZSJjpU7TvaM4xQy): a WebGL preview of the real globe (the imagery, the GEBCO depths, the app's tone curve, the airport dots) running wind-driven wave trains at full frame rate, with Game, Stormy, Stylized and Today presets and sliders.
+3. **"That today effect is not accurate to whats on the emulator. But the simulator with today's look is a nice effect. This time try to match that effect in the actual app."** The app now runs the lab's "Today" wave model.
+
+#### D47. The oceans move (2026-11-20)
+- **The graph** (`tools/globe_materials/GlobeSurface.usda`, the ocean branch written by the new `tools/globe_materials/ocean_branch.py`) adds a water branch, multiplied by the existing water mask (wet × dark), so land and sea ice don't change, and switched by `ocean_mode` (0 D46's surface and the graph's default, 1 the oceans, 2–5 probe taps). 219 nodes; the bundle is 168 KB.
+  - **Eight wave trains** on the sphere's own east and north: four round west in the tropics (the trade winds), four round east past about 35° (the westerlies), blended by latitude.
+  - **Seamless:** each fits a whole number of waves round the equator, in u and v worked out from the sphere's direction, so the globe and the patches share them and nothing breaks at ±180°.
+  - **Crests:** each train's slope is exp(sin φ − 1) cos φ, flat troughs and peaky crests; a slow noise warp bends them.
+  - **The look:** the waves shade the water's own colour around zero, as land's relief does, and break up a soft Blinn-Phong glint that stays put while the sea slides under it.
+  - **Calm:** the waves fade at the rim (the lab's limb band), past 68° and where they'd alias (from |ddx N| + |ddy N|), and while the globe turns faster than 6°/s.
+- **Motion from Kotlin:** `:core`'s OceanClock turns each train's phase in double, wrapped, at most 100 ms a step, and drifts the warp round a circle, so the inputs stay bounded and a pause holds them. GlobeViewModel keeps the ticker running while the oceans move and pushes the eight phases, the warp and the gain each frame. Reduce motion, the background, `ocean off` and `relief off` pause it (`ocean_motion`).
+- **The "today" look** (OceanConfig.TODAY, mirrored from the lab): 3.5 cm waves, speed 0.25 (about 3 cm/s), height 0.12, glint 0.05 at power 89, shade 2.5. The waves are angular, so at the close levels they grow with the globe.
+- **Markers win as far as the look allows:** MarkerContrastTest checks the brightest water against every marker that can sit over water through the tone curve measured on the emulator. The From pin binds at about 1.34:1, so the floor is now 1.3 (the first look kept 1.5).
+- **Not as planned:**
+  - **the technique:** wave trains (sums of sines) instead of the brief's noise ripples, the human's pick from the lab; noise only warps them;
+  - **no shimmer or deep tint:** the lab's "Today" has neither, so the graph dropped them;
+  - **the idle spin keeps the waves:** at 4°/s the shortest train twinkles past the glint at about 2.3 Hz, under the 3 Hz bound;
+  - **no recordings:** the emulator ran at 2 FPS all day, so motion was checked by pixel diffs and the lab shows it at full speed.
+
+#### Findings
+- **The research** (the editor's MaterialX nodedefs and `nodeDef.json`, and the engine's shader library `shader_sdk.db`): every node the branch needs exists; the Time node is one float of the renderer's uptime (coarse at mediump, a start the app can't read), and PICO's per-eye view direction costs a matrix inverse per pixel; hence the Kotlin clock and one view direction. CLAUDE.md lists the traps (`ND_ddy_vector3` takes `y`, `ND_saturate` isn't a clamp, `ND_switch_color4` is malformed).
+- **The lab against the app** (`30_lab_vs_app.png`, focus (−2°, −50°), the Globe level): the same wave crests in the glint over the Caribbean and the same shading across the sea. The app's ocean is a brighter blue than the lab's (the lab applies the measured tone curve, but reads darker); the water's colours stay D45's.
+- **A first port faded every train at the shortest one's antialiasing limit,** so the waves thinned from half the disc out, where the glint sits; the limit now follows a typical train (0.8 λ), as the lab keeps its long trains (`31_wave_probes.png`).
+- **The probes** (`31_wave_probes.png`): the trains westward in the tropics and eastward beyond; the weight even across the disc; the trade-wind band where it should be. At Close-up the trains run across the patch's rim with no seam (`32_closeup_waves.png`).
+- **The tone curve** (`01_tone_curve.txt`): linear 0.1 … 0.9 display as sRGB 59, 98, 126, 150, 168, 181, 191, 195, 201; plain sRGB would be 89 … 243.
+- **Motion** (`33_motion.txt`): over 10 s the slope probe changed 173,507 pixels with Reduce motion off and none with it on.
+- **`relief off`** still draws the unlit globe and pauses the oceans (`07_relief_off_on_area.png`, the first look's run).
+- **Memory** (`05_meminfo.txt`): 289,755 KB TOTAL PSS at Close-up once settled (PERF-08: 297,673 KB), 1.1 MB over D46.
+
+#### Done
+- **The material:** `tools/globe_materials/GlobeSurface.usda` (219 nodes, 46 ocean inputs), written by `ocean_branch.py`, applied with Spatial Editor's MCP tools and packed into `globe_materials.bundle`; the README documents the branch.
+- **`:core`:** `config/OceanConfig` (TODAY); `ocean/OceanLook` (OceanInput, WaveTrain) and `ocean/OceanClock`.
+- **`:app`:** OceanTuning; SurfaceMaterial's ocean setters (`setOceanMode`, `setOceanLook`, `setView`, `setWaves`); GlobeAssembler's view direction and `glintAt`; GlobeViewModel's clock, `syncOcean` and DBG `ocean`, `ocean_preset`, `ocean_param`, `ocean_probe`, `ocean_glint`; `terrain_at`'s `wet` and `westerly`; DebugHooksImpl's command list and `dump_state`.
+- **Tests:** OceanClockTest (6), OceanLookTest (7), OceanBundleTest (2: the graph declares every input Kotlin sets, and the bundle is the graph packed) and the app's MarkerContrastTest (2). 564 `:core` and 44 app tests.
+
+### Evidence (`docs/evidence/oceans/`)
+- The wave look: `30_lab_vs_app.png`, `31_wave_probes.png`, `32_closeup_waves.png`, `33_motion.txt`, `05_meminfo.txt`.
+- Shared with the first look: `01_tone_curve*.{png,txt}`, `04_events.txt`, `07_relief_off_on_area.png`.
+- The first look, for the record: `00_probes.png`, `02_closeup_rim.png`, `03_pacific_off_on.png`, `06_reduce_motion.txt`, `20_pick_sheet.png`, `21_globe_presets.png`, `21_closeup_presets.png`.
+- **Your emulator data** was backed up before each run and restored byte for byte after it (no file added). No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+- **No crash and no ANR.**
+- **Checks:** `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` passed: 564 `:core` and 44 app tests; lint has 0 errors and the same 46 warnings. No Compose code changed, so the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **The waves on the headset:** smooth, not stepped or blocky (`ocean_probe 2`, then `off`). Their phases reach about 1,100 radians; if the headset computes them at lower precision than the emulator, they'd show steps.
+- [ ] **Against the lab:** the waves travel like the lab's "Today" (westward in the tropics, eastward beyond about 35°), the glint breaks up on the crests, and nothing flickers at the rim.
+- [ ] **The glint in stereo** and the dots, labels and pins in it (DBG `ocean_glint` gives its spot; `focus` parks an airport there).
+- [ ] **The frame rate** at Close-up with `ocean on` and `ocean off`.
+- [ ] **Reduce motion** holds the water still.
+
+## One sharp globe (2026-11-20)
+
+The human's request (2026-11-20), after asking whether the globe changes resolution: "I want everything at the highest level consistently, I don't want to catch the globe changing lod as I turn it around." What they saw:
+- **Before:** at Region, Area and Close-up only a disc round the focus was sharp, the detail patch (30°, 20° or 14°: imagery at 22.76, about 49 or 60 px a degree, relief at 22.76). The rest was the 4096 × 2048 base (11.4 px a degree, relief at 5.7).
+- **When turning:** the sharp disc slid away, and after the drag a new patch popped in. The waves also faded out above 6°/s.
+
+Asked, they chose full detail with a bigger app, the waves staying on while the globe turns, Xcode's TextureConverter for the compression (build time only), and the latitude limits as they were. They approved the plan; the work is on `sergio/feature/sharp-globe`, cut from `sergio/feature/livingwater` (D47 isn't merged yet).
+
+#### D48. One sharp globe: the whole globe at full detail, at every level (2026-11-20)
+- **The textures**, two KTX files in `assets/basemap/sharp/`, each with a full Box-filtered mip chain (TextureConverter 4.0, ARM ASTC, Production, repeat wrap):
+  - **`earth.ktx`:** the imagery at 16384 × 8192, 45.5 px a degree. That's the SDK's single-texture limit, past what the headset resolves from 1.75 m at any level. It's sRGB ASTC 6×6 holding Display P3 colours, 79.6 MB.
+  - **`relief.ktx`:** the relief at 8192 × 4096, the t1 terrain's 22.76 px a degree, everywhere. ASTC 4×4, raw: R and G the slopes (slope max 0.3), B the code. 44.7 MB.
+- **The pipeline**, in three steps:
+  1. `tools/build_basemap.py --sharp` writes the sources: the imagery resampled with Lanczos across ±180°, and the codes averaged like terrain/t0.
+  2. `./gradlew :core:sharpRelief` runs the app's own TerrainSlopes over the codes.
+  3. `--sharp-ktx` compresses both, checks them and records them in manifest version 3's `sharp` section (files, sizes, formats, gamut, mips, bytes, SHA-256).
+  - The main build now writes only t0 (the fallback) and terrain/t0 (the terrain globe's rise and the markers' lift). t1, t2 and terrain/t1 are gone (352 files, 30.4 MB).
+- **The app** (`ecs/SharpTextures`):
+  - **Loading:** both textures load at launch, at once, on IO with `TextureResource.load(FROM_ASSETS)`, with a retry for the native loader. They're made global and kept for the app's life.
+  - **The globe waits for them**, up to 8 s, while its terrain globe builds, so it never shows t0 and then sharpens. Per texture it falls back to t0: a checkout without the git-ignored files draws t0, `sharp_texture_failed reason=absent`.
+  - **No detail patch** (CapGroup, PatchDrape, RegionBox, TerrainRegion, the regions in the basemap sources, `GlobeEffect.RefreshDetail`): a level change is the growth, the markers' fade and the hit sphere, and no drag or fly-to rebuilds anything. The globe sits at R_k exactly (BASE_SINK_M went with the patch). GlobeSurface needs one instance, not three.
+- **The relief's strength** per level is ReliefConfig.SHADE_SHARP: 125, 62.5, 50, 50.
+  - Region to Close-up keep their patches' values, since the resolution is the same.
+  - The Globe level's 125 matches the contrast the human chose on t0's coarse slopes (150): it's the box-mip simulation's value for the mip the emulator samples there (about 2).
+  - It eases along a level change's growth (`ReliefShade`, `ZoomGeometry.progressAt`). t0's fallback keeps 150 at every level.
+- **The waves no longer fade while the globe turns** (the human's choice): OceanClock's gain is gone, and `wave_gain` is set to 1 once.
+- **The budgets, amended by the human's choice of full detail and a bigger app:**
+  - **PERF-07:** one 16384 × 8192 imagery and one 8192 × 4096 relief texture replace the hemispheres and the region texture. The globe's 82,530 triangles plus the level's markers, with no patch: 94,750 at Close-up.
+  - **PERF-08:** the app's own memory went down (below). The textures' GPU memory moved into the PICO runtime, which the headset's perf tools show.
+  - **PERF-09:** `assets/basemap/` is 126 MB (was 60 MB at most); the debug APK went from 117.5 to 210.2 MB.
+- **Not as planned:**
+  - **The relief's slope gate:** the plan said ≤ 2 codes RMS; 4×4, ASTC's finest block, measures 2.3 (6×6 measured 5.3), so the gate is 2.5.
+  - **Two colour-management fixes,** found when the first sharp globe's oceans came out darker and its land warmer than t0's (below). The imagery is encoded in Display P3 and tagged DISPLAY_P3; the sharp relief gets a remapped ocean ramp.
+  - **The Globe level's strength is 125, not the plan's starting 75:** the emulator samples the relief's mip 2 there, not mip 1.
+  - **Faster than planned:** the two loads run at once and the terrain globe builds meanwhile (the first cold launch, sequential, took 5.6 s).
+  - **No anisotropic filtering at the limb yet** (optional in the plan): the headset should judge the limb first.
+
+#### Findings
+- **KTX in the 6.1.9 SDK:** `TextureResource.load(path, FROM_ASSETS|FROM_STORAGE, option)` reads KTX 1.1 ASTC files, both sRGB (0x93D4) and linear (0x93B0). The file's own mips are used: a probe whose mip levels are solid colours drew the same pixels with mipmap mode NONE and GENERATE_ALL (`12_mip_probe_*.png`). Both 124 MB of KTX load in 240–290 ms on the emulator.
+- **The textures don't count in the app's memory:** ten probe loads (625 MB of KTX) raised the app's TOTAL PSS by 4.4 MB.
+- **The emulator resolves little:** the Globe level's centre samples the imagery's mip 3 (about 6 px a degree) and Close-up's mip 2 (about 11). So the emulator can't show the new sharpness, and couldn't show the old patch's edge much either; the headset resolves 2–4× more. Outside the old patch the difference still shows (`11_pair_closeup_tibet.png`: Siberia's rivers and snow).
+- **Colour management** (`31_colour_measurements.txt`). The SDK turns a Bitmap texture from sRGB into Display P3 when sampling it, and in the Shader Graph doesn't do that for a KTX:
+  - **t0's relief codes were read high.** That conversion mixed t0's flat slopes into the code channel, so the old relief read deep codes as shallower: 31 as 50, 58 as 68, 0 as 38; the shore stayed at 127, so coasts didn't move. DBG `ocean_ramp_probe` read the codes back through a grey ramp.
+  - **The relief fix:** the sharp relief is read raw, so the ocean ramp is remapped through `OceanRamp.legacyCode` to keep the ocean the human approved. The Atlantic matches t0's to a level: [4, 12, 41] against [4, 12, 40].
+  - **The imagery fix:** sRGB values in the KTX showed land a little too saturated in the Shader Graph (the Sahara [152, 121, 79] against [148, 123, 85]). Encoded in P3 and tagged DISPLAY_P3, the graph and the unlit look both match t0 within 1–3 levels.
+- **TextureConverter traps:**
+  - its `--gamma_in`/`--gamma_out` flags brighten the image (the mean went from 95 to 146); `--srgb_format` alone is right;
+  - its mips are filtered in gamma space;
+  - `--decompressed` writes a float KTX whatever the extension;
+  - an uncompressed conversion needs `--mode=Convert`;
+  - `--gamut_in=sRGB --gamut_out=DisplayP3` is exact (checked against the matrix).
+- **The gates** (`--sharp-ktx`):
+  - the imagery: 43.7 dB against its source (through P3 → sRGB) and 2.3 levels from t0;
+  - the relief: 0.153% of pixels crossed sea level, and the slope RMS on land is 2.3 east and 2.1 north;
+  - the seam at ±180°: the decoded step matches the source's, for both.
+- **Seams and coasts:** no line at Greenwich, near the date line (Fiji) or across the Bering Strait (`40_*`); the Aegean's coasts are unchanged (`50_*`).
+- **Memory** (`70_meminfo.txt`), TOTAL PSS on the same emulator boot:
+  - the Globe level: 262,420 KB, down from 302,178;
+  - Close-up: 267,437 KB, down from 298,776;
+  - Region 256,142 and Area 260,416.
+  - No imagery bitmap is kept any more (the joined 32 MiB, the terrain's 8 MiB, the patches' regions).
+- **Times:**
+  - warm launches reach `globe_ready` in 1,036–1,094 ms (D47's build: about 1,900, decoding and joining JPEGs and computing slopes on the device);
+  - reopening the globe takes 601 ms;
+  - a level change takes 608–627 ms, the growth; with Reduce motion, 8–28 ms.
+- **The emulator restarted** at 15:43, 24 s after a 24 s screen recording, with nothing in its log. Later recordings were kept to 12–14 s and it stayed up.
+
+#### Done
+- **Tools:** `build_basemap.py` (`--sharp`, `--sharp-ktx`, manifest version 3, the gates, the self-test); `:core:sharpRelief` (`core/src/test/.../tools/SharpRelief.kt`); `.gitignore` for the KTX files until they're accepted; `noCompress` `ktx`.
+- **`:core`:**
+  - BasemapManifest version 3: SharpTexture and SharpManifest, `readableSharpImagery` and `readableSharpRelief`, and t1 no longer required. Old manifests used to need t1; without it they silently became the placeholder.
+  - BasemapConfig's sharp values; ReliefConfig's SHADE_SHARP, SHADE_WORLD and SLOPE_MAX_SHARP; ReliefShade; OceanRamp.legacyCode.
+  - LevelSpec's explicit latitude limits; ZoomGeometry without the sink and the patch transform; GlobeReducer without the refresh; OceanClock without the gain.
+  - Deleted: PatchDrape, RegionBox, TerrainRegion.
+- **`:app`:**
+  - SharpTextures; GlobeAssembler (sharp or t0 per texture, `useSource`, `showShade`); LevelDirector without patches.
+  - SurfaceMaterial: per-source textures, the remapped ramp, one instance, no per-frame gain.
+  - The basemap sources without regions; TerrainBasemap without its tiles.
+  - DBG `basemap sharp|t0|placeholder` (live), `relief_shade` per source, `relief_data_srgb 0|1` and `ocean_ramp_probe on [lo hi]|off`.
+  - EVT `sharp_texture_loaded|failed`, `globe_ready … imagery relief`, `globe_level_ready` (no `main_ms`; tris counts the globe).
+  - Deleted: CapGroup.
+- **Tests:**
+  - **New:** BasemapManifestTest's sharp cases, SharpTexturesTest (the KTX headers, mips, bytes and SHA-256 against the manifest), SharpReliefToolTest, ReliefShadeTest, OceanRampTest's legacy cases, and ZoomGeometryTest's marker and easing cases.
+  - **Deleted:** PatchDrapeTest, RegionBoxTest, TerrainRegionTest and the region, refresh and gain cases.
+  - 554 `:core` and 44 app tests.
+
+### Evidence (`docs/evidence/sharp-globe/`)
+- **Before** (the D47 build): `00_before_*` (Close-up at the Alps, Tibet, the Andes and the Aegean; Region, Area, the Globe level) and `00_before_closeup_turn.mp4`, drags with the patch popping in.
+- **After:** `10_after_*` at the same places; `11_pair_*` side by side; `20_after_closeup_turn.mp4` (the same drags, nothing rebuilt); `21_glint_turn.mp4` (fast drags through the glint, for you to judge).
+- **Findings:** `01_events.txt`, `12_mip_probe_*.png`, `30_ocean_sharp_vs_t0.png`, `31_colour_measurements.txt`, `40_seam_*`, `50_pair_coast_aegean.png`, `60_fallback_*` (no KTX files: `sharp_texture_failed reason=absent`, t0 drawn), `70_meminfo.txt`.
+- **Your emulator data** was backed up and restored byte for byte (no file added). No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+- **No crash and no ANR.**
+- **Checks:** `testDebugUnitTest :core:test :app:assembleDebug :app:lintDebug` passed: 554 `:core` and 44 app tests; lint has 0 errors and 44 warnings, 2 fewer. The basemap self-test passes. No Compose code changed, so the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **No change as you turn,** at Region, Area and Close-up: no boundary and no pop while dragging and spinning.
+- [ ] **Sharpness** at each level against the old build at the same focus (`git checkout sergio/feature/livingwater` and install it), especially Close-up and Area's surroundings and the limb.
+- [ ] **Colours against t0** (DBG `basemap t0`, then `basemap sharp`): land and oceans should match within a level or two. If the headset manages colour unlike the emulator, they won't.
+- [ ] **The relief at the Globe level:** the headset samples a finer mip than the emulator, so it may show stronger than before. Tune with `relief_shade "0 <x>"` (125 now).
+- [ ] **The seams** at 0° and 180°, and the coasts up close.
+- [ ] **The glint during fast drags:** the waves no longer fade.
+- [ ] **The frame rate, the PICO runtime's GPU memory and the launch time** (`pico-cli perf`).
+- [ ] **Once you accept the textures,** commit them once: remove their line from `.gitignore`, then `git add app/src/main/assets/basemap/sharp/*.ktx`. Every re-encode adds its full size to the history.

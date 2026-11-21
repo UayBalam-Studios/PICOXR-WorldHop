@@ -24,12 +24,6 @@ sealed interface GlobeEffect {
      */
     data class Rebuild(val level: Int, val focus: LatLon, val instant: Boolean) : GlobeEffect
 
-    /**
-     * At a cap the focus moved without a transition (a drag, a fly-to, DBG `focus`): rebuild the level's detail patch
-     * at [focus] and swap it in. Nothing waits for it, and a newer one replaces it (zoom-3d).
-     */
-    data class RefreshDetail(val level: Int, val focus: LatLon) : GlobeEffect
-
     data class ShowMessage(val message: GlobeMessage) : GlobeEffect
 
     data class Emit(val evt: Evt) : GlobeEffect

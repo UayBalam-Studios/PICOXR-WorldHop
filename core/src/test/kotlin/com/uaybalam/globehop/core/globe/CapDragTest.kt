@@ -31,16 +31,15 @@ class CapDragTest {
     }
 
     @Test
-    fun theDragEndLogsItsFocusAndRefreshesTheDetail() {
+    fun theDragEndLogsItsFocusAndRebuildsNothing() {
+        // D48: the whole globe is equally sharp, so a drag's end asks for no patch and no level.
         val ended = drag(0.10, 0.0)
-        val focus = ended.state.focus
         assertFalse(ended.state.transitioning)
         assertNull(ended.state.dragStart)
         assertEquals(
             listOf("EVT globe_focus lat=0.000 lon=-17.362 reason=drag"),
             ended.effects.filterIsInstance<GlobeEffect.Emit>().map { it.evt.format() },
         )
-        assertEquals(GlobeEffect.RefreshDetail(1, focus), ended.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
         assertTrue(ended.effects.none { it is GlobeEffect.Rebuild })
     }
 
@@ -76,10 +75,10 @@ class CapDragTest {
     }
 
     @Test
-    fun theGlobeLevelHasNoDetailToRefresh() {
+    fun theGlobeLevelTurnsByItsOwnRadius() {
         // L0's 0.28 m sphere: 0.10 / 0.28 rad = 20.463°.
         val ended = drag(0.10, 0.0, GlobeViewState(focus = LatLon(0.0, 0.0)))
         assertEquals(-20.463, ended.state.focus.lon, 5e-4)
-        assertTrue(ended.effects.none { it is GlobeEffect.RefreshDetail })
+        assertTrue(ended.effects.none { it is GlobeEffect.Rebuild })
     }
 }

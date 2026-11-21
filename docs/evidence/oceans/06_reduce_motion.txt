@@ -1,0 +1,6 @@
+Reduce motion holds the oceans still (2026-11-20, emulator, auto-rotate off so the globe doesn't spin):
+DBG ocean_probe 2 (the noise), two screenshots 15 s apart, the globe's middle (800 × 800 px), pixels differing by > 8:
+- Reduce motion off: 322,142 pixels changed (mean difference 10.77): the drift moves.
+- Reduce motion on:  0 pixels changed (mean 0.00): ocean_motion state=off reason=reduce_motion, everything holds still.
+At 2 FPS (the emulator with its window behind others) each frame steps the clock at most MAX_STEP_MS (100 ms), so the
+drift runs at a fifth of its speed there; on the headset, frames are 11-14 ms.
