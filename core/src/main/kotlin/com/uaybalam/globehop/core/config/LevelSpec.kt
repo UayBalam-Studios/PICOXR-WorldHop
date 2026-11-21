@@ -1,29 +1,28 @@
 package com.uaybalam.globehop.core.config
 
 import com.uaybalam.globehop.core.math.GlobeMath
-import kotlin.math.sin
 
 /**
  * One zoom level of the FR-09 table on the growing globe (zoom-3d). Every level shows the whole sphere, centered in
- * GlobeVolume, which grows to [volumeM] so the sphere always fits: L0's r0, then [radiusM] at L1–L3. [thetaDeg] is the
- * half angle of a cap level's sharp detail patch around the focus (its region texture). The level's airport dots and
- * IATA labels cover the whole sphere and fade with their angle from the focus (D42), at the same spot on screen at
- * every level (GlobeConfig's FADE_*_DISC; `MarkerFade` turns it into the level's angles on its sphere). Meter values
- * are for a 0.70 m base volume and scale with [GlobeGeometry.scale].
+ * GlobeVolume, which grows to [volumeM] so the sphere always fits: L0's r0, then [radiusM] at L1–L3. Since D48 the
+ * whole globe is equally sharp at every level (one texture set, no detail patch). The level's airport dots and IATA
+ * labels cover the whole sphere and fade with their angle from the focus (D42), at the same spot on screen at every
+ * level (GlobeConfig's FADE_*_DISC; `MarkerFade` turns it into the level's angles on its sphere). Meter values are for
+ * a 0.70 m base volume and scale with [GlobeGeometry.scale].
  */
 data class LevelSpec(
     val level: Int,
-    val thetaDeg: Double?,
     val radiusM: Double?,
     val volumeM: Double,
     val maxTier: Int,
     val dotRadiusM: Double,
     val maxLabelTier: Int,
+    /**
+     * How far from the equator the focus may go at this level (FR-09). The close levels' limits came from their detail
+     * patches (90° − θ_k − 1°: 59°, 69°, 75°); D48 dropped the patches and kept the limits (the human's choice).
+     */
+    val focusLatLimitDeg: Double,
 ) {
-    val isCap: Boolean get() = thetaDeg != null
-
-    /** 70° at L0; 90° − θ_k − 1° on caps, so no detail patch contains a pole. */
-    val focusLatLimitDeg: Double = if (thetaDeg == null) GlobeConfig.L0_LAT_LIMIT_DEG else 90.0 - thetaDeg - 1.0
 
     /** R_k: R0 at L0, [radiusM] at caps. */
     fun surfaceRadiusM(geometry: GlobeGeometry): Double = radiusM?.let { it * geometry.scale } ?: geometry.r0M
@@ -34,18 +33,11 @@ data class LevelSpec(
     /** SP-05 at this level: every generated vertex keeps |x|, |y|, |z| within this half extent of its volume. */
     fun boundsHalfM(geometry: GlobeGeometry): Double = volumeM(geometry) / 2 - GlobeConfig.BOUNDS_MARGIN_M * geometry.scale
 
-    /** The detail patch's half width, R_k · sin θ_k: how far its sharp imagery reaches (PatchDrape). */
-    fun patchHalfWidthM(geometry: GlobeGeometry): Double = surfaceRadiusM(geometry) * sin(Math.toRadians(thetaDeg ?: RIGHT_ANGLE_DEG))
-
     fun dotRadiusM(geometry: GlobeGeometry): Double = dotRadiusM * geometry.scale
 
     /** The pick radius as a ground distance: PICK_RADIUS_M / R_k radians of arc on the Earth. */
     fun pickRadiusKm(geometry: GlobeGeometry): Double =
         geometry.pickRadiusM / surfaceRadiusM(geometry) * GlobeMath.EARTH_RADIUS_KM
-
-    private companion object {
-        const val RIGHT_ANGLE_DEG = 90.0
-    }
 }
 
 /**
@@ -64,19 +56,23 @@ data class LevelSpec(
 object LevelSpecs {
     val L0 =
         LevelSpec(
-            level = 0, thetaDeg = null, radiusM = null, volumeM = 0.70, maxTier = 1, dotRadiusM = 0.0025, maxLabelTier = 0,
+            level = 0, radiusM = null, volumeM = 0.70, maxTier = 1, dotRadiusM = 0.0025, maxLabelTier = 0,
+            focusLatLimitDeg = GlobeConfig.L0_LAT_LIMIT_DEG,
         )
     val L1 =
         LevelSpec(
-            level = 1, thetaDeg = 30.0, radiusM = 0.33, volumeM = 0.80, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1,
+            level = 1, radiusM = 0.33, volumeM = 0.80, maxTier = 2, dotRadiusM = 0.0030, maxLabelTier = 1,
+            focusLatLimitDeg = 59.0,
         )
     val L2 =
         LevelSpec(
-            level = 2, thetaDeg = 20.0, radiusM = 0.39, volumeM = 0.92, maxTier = 3, dotRadiusM = 0.0035, maxLabelTier = 2,
+            level = 2, radiusM = 0.39, volumeM = 0.92, maxTier = 3, dotRadiusM = 0.0035, maxLabelTier = 2,
+            focusLatLimitDeg = 69.0,
         )
     val L3 =
         LevelSpec(
-            level = 3, thetaDeg = 14.0, radiusM = 0.46, volumeM = 1.06, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3,
+            level = 3, radiusM = 0.46, volumeM = 1.06, maxTier = 3, dotRadiusM = 0.0040, maxLabelTier = 3,
+            focusLatLimitDeg = 75.0,
         )
 
     val ALL = listOf(L0, L1, L2, L3)

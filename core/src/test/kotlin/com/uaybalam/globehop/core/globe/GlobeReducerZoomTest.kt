@@ -205,7 +205,8 @@ class GlobeReducerZoomTest {
         val landed = reducer.reduce(flown.state, GlobeAction.AnimationDone)
         assertEquals("globe_focus", landed.events().single().name)
         assertEquals("search", landed.events().single()["reason"])
-        assertEquals(GlobeEffect.RefreshDetail(1, cun), landed.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
+        // D48: landing rebuilds nothing; the whole globe is already sharp there.
+        assertNull(landed.rebuild())
     }
 
     @Test
@@ -214,10 +215,8 @@ class GlobeReducerZoomTest {
         assertNull(set.rebuild())
         assertEquals(tij, set.state.focus)
         assertEquals("debug", set.events().single()["reason"])
-        assertEquals(GlobeEffect.RefreshDetail(2, tij), set.effects.filterIsInstance<GlobeEffect.RefreshDetail>().single())
-        // The view is already there: nothing to refresh.
         val again = reducer.reduce(GlobeViewState(level = 2, focus = tij), GlobeAction.SetFocus(tij, FocusReason.DEBUG))
-        assertTrue(again.effects.none { it is GlobeEffect.RefreshDetail })
+        assertNull(again.rebuild())
         assertEquals("debug", again.events().single()["reason"])
     }
 

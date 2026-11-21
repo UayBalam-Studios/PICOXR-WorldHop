@@ -6,21 +6,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import com.uaybalam.globehop.config.GlobeVisualConfig
-import com.uaybalam.globehop.core.basemap.RegionBox
-import com.uaybalam.globehop.core.config.BasemapConfig
-import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.mesh.Hemisphere
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
  * The Phase 1 basemap (FR-18): ocean color, a graticule every 15° with the equator, the prime meridian and ±180°
  * drawn heavier, and a "30N 60W"-style label at every 30° intersection. Labels read correctly only when the
- * texture's orientation is right, which is what the Phase 1 orientation check looks for. Regions (Phase 4) draw the
- * same graticule every 10°, 5° or 1° by the box's latitude span, with a label at every intersection. Off the main
- * thread.
+ * texture's orientation is right, which is what the Phase 1 orientation check looks for. DBG `basemap placeholder`
+ * draws the globe with it (D48: the regions it drew for the detail patches went with them). Off the main thread.
  */
 class PlaceholderBasemap : BasemapSource {
     override val sourceName = "placeholder"
@@ -56,49 +50,6 @@ class PlaceholderBasemap : BasemapSource {
         }
         return bitmap
     }
-
-    override fun region(box: RegionBox, level: Int): RegionImage {
-        val (width, height) = box.bitmapSize(level)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(GlobeVisualConfig.PLACEHOLDER_OCEAN)
-        val minor = linePaint(GlobeVisualConfig.GRID_LINE_ALPHA, GlobeVisualConfig.GRID_LINE_PX)
-        val major = linePaint(GlobeVisualConfig.MAJOR_LINE_ALPHA, GlobeVisualConfig.MAJOR_LINE_PX)
-        val text = textPaint()
-        // Meridians are counted from the box's west edge without wrapping; their labels wrap.
-        val west = box.focus.lon - box.lonHalfDeg
-        fun x(lon: Int) = ((lon - west) / box.lonSpan * width).toFloat()
-        fun y(lat: Int) = (box.v(lat.toDouble()) * height).toFloat()
-
-        val step = BasemapConfig.gridStepDeg(box.latSpan)
-        val lons = multiples(west, west + box.lonSpan, step)
-        val lats = multiples(box.latMin, box.latMax, step)
-        for (lon in lons) {
-            val wrapped = wrap(lon)
-            val paint = if (wrapped == 0 || abs(wrapped) == HALF_TURN) major else minor
-            canvas.drawLine(x(lon), 0f, x(lon), height.toFloat(), paint)
-        }
-        for (lat in lats) canvas.drawLine(0f, y(lat), width.toFloat(), y(lat), if (lat == 0) major else minor)
-
-        // Labels go on every line where the 36 px text fits between lines, otherwise on every second, third, … line:
-        // Close-up's 1° lines are only 60 px apart.
-        val offset = GlobeVisualConfig.LABEL_OFFSET_PX
-        val lonEvery = step * ceil((text.measureText(WIDEST_LABEL) + 2 * offset) / (step * width / box.lonSpan)).toInt().coerceAtLeast(1)
-        val latEvery = step * ceil((GlobeVisualConfig.LABEL_TEXT_PX + 2 * offset) / (step * height / box.latSpan)).toInt().coerceAtLeast(1)
-        for (lat in lats) {
-            if (lat % latEvery != 0) continue
-            for (lon in lons) {
-                if (wrap(lon) % lonEvery == 0) canvas.drawText("${latLabel(lat)} ${lonLabel(wrap(lon))}", x(lon) + offset, y(lat) - offset, text)
-            }
-        }
-        return RegionImage(bitmap, box)
-    }
-
-    /** The multiples of [step] from [from] to [to]. */
-    private fun multiples(from: Double, to: Double, step: Int): IntProgression =
-        ceil(from / step).toInt() * step..floor(to / step).toInt() * step step step
-
-    private fun wrap(lon: Int): Int = GlobeMath.wrap180(lon.toDouble()).roundToInt()
 
     private fun linePaint(alpha: Float, width: Float) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -136,8 +87,5 @@ class PlaceholderBasemap : BasemapSource {
         const val HEMISPHERE_DEG = 180f
         const val QUARTER_TURN = 90
         const val HALF_TURN = 180
-
-        /** The longest graticule label, which sets how far apart labels must be. */
-        const val WIDEST_LABEL = "89S 179W"
     }
 }

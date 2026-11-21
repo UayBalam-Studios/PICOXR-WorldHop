@@ -1,0 +1,16 @@
+EVT app_started
+EVT globe_opened ms=161
+EVT launch_window_shown elapsed_ms=2499
+EVT sharp_texture_loaded name=imagery ms=1613 bytes=79604888 thread=io attempts=1
+EVT fade_material_loaded ms=2961 thread=io attempts=2 params=…
+EVT surface_material_loaded ms=2322 thread=io attempts=1 params=… instances=1 ramp=12
+EVT shelf_window state=open reason=launch
+EVT sharp_texture_loaded name=relief ms=1168 bytes=44739624 thread=io attempts=1
+EVT terrain_loaded ms=256 width=2048 height=1024
+EVT probe_mesh_thread main_ms=64.02 mesh_ms=1695.68 texture_ms=0.00 resources_thread=default off_main_error=-
+EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=203 reason=first
+EVT globe_ready level=0 ms=5636 tris=84828 textures=2 imagery=sharp relief=sharp
+EVT ocean_motion state=on reason=ready
+EVT marker_layer_ready level=1 dots=3242 labels=276 tris=8140 ms=1404 reason=prebuild
+EVT marker_layer_ready level=2 dots=4131 labels=508 tris=11310 ms=2400 reason=prebuild
+EVT marker_layer_ready level=3 dots=4131 labels=660 tris=12222 ms=2424 reason=prebuild

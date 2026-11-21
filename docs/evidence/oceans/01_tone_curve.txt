@@ -1,0 +1,20 @@
+Tone curve, measured 2026-11-20 on the emulator (Pico_Emulator_6_1, bundle 6.1.0) with DBG ocean_probe 4:
+GlobeSurface draws ten known linear greys by latitude (floor(10 v) / 10), and the screenshot's pixel at the disc's
+middle gives each band's displayed sRGB byte. Captures: 01_tone_curve_equator.png (focus 0, -150),
+01_tone_curve_-62_-150.png (south pole facing), 01_tone_curve_62_-150.png (north pole facing).
+
+linear  displayed sRGB byte
+0.0     0
+0.1     59
+0.2     98
+0.3     126
+0.4     150   (152 at the equator capture, 149 at the south one)
+0.5     168
+0.6     181
+0.7     191
+0.8     195
+0.9     201
+
+Plain sRGB would be 0, 89, 124, 149, 170, 188, 203, 218, 231, 243: the runtime's curve darkens the darks and flattens
+the highlights. Bands seen low on the disc (grazing, near the dock's hint pill) read 10-13 brighter; only the disc's
+middle is used. OceanConfig.TONE_CURVE_SRGB holds these values for MarkerContrastTest.

@@ -1,0 +1,52 @@
+EVT surface_material_loaded ms=6842 thread=io attempts=1 params=ripple_mix,ripple_gain,glint_color,light_dir,view_dir,shimmer_color,deep_tint,north_axis,swell_freq,ripple_freq,swell_offset,ripple_offset,limb_cos_outer,limb_cos_inner,wave_strength,data_srgb,detail_low,detail_high,coast_code_low,coast_code_high,deep_code_low,deep_code_high,slope_max,ramp,shimmer_strength,relief,shade_gain,glint_power,glint_strength,relief_gain,ocean_mode,albedo,terrain,ocean_ramp instances=3 ramp=12
+EVT globe_ready level=0 ms=16551 tris=84828 textures=2
+EVT ocean_motion state=on reason=ready
+EVT debug_ocean_probe mode=2
+EVT debug_ocean_probe mode=3
+EVT debug_ocean_probe mode=4
+EVT debug_ocean_probe mode=5
+EVT debug_ocean_probe mode=4
+EVT debug_ocean_probe mode=off
+EVT debug_ocean state=off
+EVT ocean_motion state=off reason=ocean
+EVT debug_cmd cmd=ocean_glint arg=""
+EVT ocean_glint lat=18.97 lon=-170.10 level=0
+EVT debug_ocean state=on
+EVT ocean_motion state=on reason=debug
+EVT debug_ocean_probe mode=4
+EVT debug_ocean_probe mode=off
+EVT settings_changed key=reduce_motion value=true
+EVT ocean_motion state=off reason=reduce_motion
+EVT settings_changed key=reduce_motion value=false
+EVT ocean_motion state=on reason=reduce_motion
+EVT debug_cmd cmd=terrain_at arg="25.0 -77.5"
+EVT terrain_at lat=25.00 lon=-77.50 code=128 meters=0 wet=0.16 coast=0.16 deep=0.00 level=0 lift_mm=0.07
+EVT debug_cmd cmd=terrain_at arg="-10 -150"
+EVT terrain_at lat=-10.00 lon=-150.00 code=40 meters=-3754 wet=1.00 coast=0.00 deep=0.99 level=0 lift_mm=0.00
+EVT cap_build level=3 prep_ms=528.77 resources_ms=3240.49 terrain_ms=468 tris=10734 rise_max_mm=3.22 shaded=true
+EVT globe_level_ready level=3 ms=3789 tris=22960 dots=4131 labels=662 main_ms=5.10 collider=sphere
+EVT debug_ocean_probe mode=2
+EVT debug_ocean_probe mode=off
+EVT globe_level_ready level=0 ms=801 tris=84828 dots=1149 labels=3 main_ms=0.00 collider=sphere
+EVT debug_cmd cmd=ocean_glint arg=""
+EVT ocean_glint lat=17.09 lon=-69.88 level=0
+EVT debug_ocean state=off
+EVT ocean_motion state=off reason=ocean
+EVT debug_ocean state=on
+EVT ocean_motion state=on reason=debug
+EVT debug_ocean_preset name=calm
+EVT debug_ocean_preset name=medium
+EVT debug_ocean_preset name=bold
+EVT cap_build level=3 prep_ms=713.72 resources_ms=1886.83 terrain_ms=626 tris=10731 rise_max_mm=13.35 shaded=true
+EVT globe_level_ready level=3 ms=2615 tris=22957 dots=4131 labels=662 main_ms=5.96 collider=sphere
+EVT debug_ocean state=off
+EVT ocean_motion state=off reason=ocean
+EVT debug_ocean state=on
+EVT ocean_motion state=on reason=debug
+EVT debug_ocean_preset name=calm
+EVT debug_ocean_preset name=medium
+EVT debug_ocean_preset name=bold
+EVT debug_cmd cmd=ocean_glint arg=""
+EVT ocean_glint lat=26.45 lon=-83.29 level=3
+(state during Reduce motion) relief=on ocean=still ocean_preset=medium
+(state after the presets) relief=on ocean=on ocean_preset=bold

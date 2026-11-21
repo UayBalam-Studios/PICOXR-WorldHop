@@ -43,9 +43,6 @@ interface FlightRunner {
 interface LevelRunner {
     /** Builds and shows [rebuild]'s level; the runner dispatches [GlobeAction.TransitionDone] once it lands. */
     fun rebuild(rebuild: GlobeEffect.Rebuild)
-
-    /** Refreshes the shown cap's detail patch at [refresh]'s focus; nothing waits for it (zoom-3d). */
-    fun refresh(refresh: GlobeEffect.RefreshDetail)
 }
 
 /**
@@ -192,8 +189,6 @@ class GlobeSession(
                 }
                 GlobeEffect.StopAnimation -> runner?.takeIf { it.isFlying }?.stop()
                 is GlobeEffect.Rebuild -> levels?.rebuild(effect) ?: dispatch(GlobeAction.TransitionDone(effect.level, effect.focus))
-                // With no volume there's no patch to refresh.
-                is GlobeEffect.RefreshDetail -> levels?.refresh(effect)
                 is GlobeEffect.ShowMessage -> _messages.tryEmit(effect.message)
             }
         }

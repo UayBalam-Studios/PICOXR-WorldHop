@@ -1,49 +1,38 @@
 package com.uaybalam.globehop.core.globe
 
-import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.math.Easing
-import com.uaybalam.globehop.core.math.Quat
 import kotlin.math.pow
 
 /**
  * The growing globe (zoom-3d). Every level shows the whole sphere, centered in GlobeVolume, which grows to the level's
  * size so the sphere always fits: radius R_k (`LevelSpec.surfaceRadiusM`). GlobePicker measures from the same center.
- * At caps the base sphere sits BASE_SINK_M under R_k, below the detail patch and its markers, which are built at R_k.
- * Coordinates are relative to the content center. Pure.
+ * Since D48 the one sharp globe is the whole surface at every level, at R_k exactly, where the markers are built (no
+ * detail patch to sink under). Coordinates are relative to the content center. Pure.
  */
 class ZoomGeometry(private val geometry: GlobeGeometry = GlobeGeometry()) {
     /** L0Group's pose: the uniform [scale] of the r0 sphere. */
     data class Pose(val scale: Double)
 
-    /** A local transform: [rotation], then a uniform [scale]. */
-    data class LocalTransform(val rotation: Quat, val scale: Double)
-
-    /** R_k, the sphere the level's markers and detail patch sit on. */
+    /** R_k, the sphere the level's markers sit on. */
     fun radiusM(level: Int): Double = LevelSpecs[level].surfaceRadiusM(geometry)
 
     /** GlobeVolume's side at [level]. */
     fun volumeM(level: Int): Double = LevelSpecs[level].volumeM(geometry)
 
-    /** The base sphere's pose at [level]. */
-    fun pose(level: Int): Pose = poseOf(radiusM(level), sinkM(level))
+    /** The globe's pose at [level]: R_k / r0. */
+    fun pose(level: Int): Pose = Pose(radiusM(level) / geometry.r0M)
 
     /** The pose [t] (0…1) of the way from [from] to [to], eased; the radius moves in log space, so each step feels alike. */
     fun poseAt(from: Int, to: Int, t: Double): Pose {
         val e = Easing.easeInOutCubic(t)
-        val radius = radiusM(from) * (radiusM(to) / radiusM(from)).pow(e)
-        val sink = sinkM(from) + (sinkM(to) - sinkM(from)) * e
-        return poseOf(radius, sink)
+        return Pose(radiusM(from) * (radiusM(to) / radiusM(from)).pow(e) / geometry.r0M)
     }
 
     /**
-     * The local transform under L0Group for a detail patch built in the globe frame on R_k (D45): no turn, and a scale
-     * that cancels L0Group's growth, so the patch shows where its lat/lon are and turns and grows with the globe.
+     * How far along the growth from [from] to [to] the pose [t] is, 0…1, in the same eased log space as [poseAt]: what
+     * eases the per-level relief strength with the globe's size (D48).
      */
-    fun patchTransform(pose: Pose): LocalTransform = LocalTransform(Quat.IDENTITY, 1.0 / pose.scale)
-
-    private fun sinkM(level: Int): Double = if (level == 0) 0.0 else GlobeConfig.BASE_SINK_M * geometry.scale
-
-    private fun poseOf(radiusM: Double, sinkM: Double): Pose = Pose((radiusM - sinkM) / geometry.r0M)
+    fun progressAt(t: Double): Double = Easing.easeInOutCubic(t.coerceIn(0.0, 1.0))
 }

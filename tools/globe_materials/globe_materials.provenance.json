@@ -1,12 +1,12 @@
 {
   "schemaVersion": "spatialcraft.editor-pack-provenance/v1",
   "managed": false,
-  "generatedAt": "2026-11-19T20:19:32.342Z",
+  "generatedAt": "2026-11-20T20:24:17.734Z",
   "bundle": {
     "path": "/Users/sergionunez/myCodeStash/PicoXrProjects/PICOXR-WorldHop/app/src/main/assets/globe_materials.bundle",
     "digest": {
       "algorithm": "sha256",
-      "value": "dbbf725314fb23bd74bb2a64ed2dc230d9df39821a2bf0f2918320305e2185f4"
+      "value": "d8a21e94b69e4e6f57cf3bdb9bdbac0a5581885fd3aa33fbd1b3f764a82e3eee"
     },
     "scenesPath": "tools/globe_materials/globe_materials.scenes.json",
     "scenesDigest": {

@@ -1,0 +1,7 @@
+The wave trains move, and Reduce motion holds them still (2026-11-20, emulator, auto-rotate off so the globe doesn't
+spin; the "today" look). DBG ocean_probe 2 (the wave slopes), two screenshots 10 s apart, the globe's middle
+(800 x 800 px), pixels differing by more than 8:
+- Reduce motion off: 173,507 pixels changed (mean difference 6.20): the trains travel.
+- Reduce motion on:  0 pixels changed (mean 0.00): ocean_motion state=off reason=reduce_motion.
+The emulator ran at 2 FPS (its window behind others), so each frame stepped the clock at most MAX_STEP_MS (100 ms)
+and the waves moved at a fifth of their speed there; on the headset, frames are 11-14 ms.

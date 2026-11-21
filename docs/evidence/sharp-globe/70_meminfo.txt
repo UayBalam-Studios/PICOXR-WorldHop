@@ -1,0 +1,23 @@
+Memory, emulator-5554, 2026-11-20 (the emulator restarted at 15:43; every number below is from the same boot).
+`pico-cli shell "dumpsys meminfo com.uaybalam.globehop"`, TOTAL PSS / Ashmem PSS, about 20-30 s after the level showed.
+PERF-08's limit: 297,673 KB.
+
+                 before (D47 build)            after (D48, the sharp globe)
+Globe level      302,178 KB / 64,776 KB         262,420 KB / 23,729 KB
+Region           -                              256,142 KB
+Area             -                              260,416 KB
+Close-up         298,776 KB / 84,324 KB         267,437 KB / 23,855 KB
+
+The app keeps no imagery bitmaps any more: the joined 4096 x 2048 t0 bitmap (32 MiB of the SDK's image pool), the
+t0 terrain texture's bitmap (8 MiB) and each detail patch's region bitmaps (about 14 + 4 MiB at Close-up) are gone.
+The sharp textures (79.6 MB + 44.7 MB of ASTC, mips included) don't count in the app's PSS: D48's probe loaded 625 MB
+of KTX (ten loads) and the app's TOTAL PSS rose 4.4 MB (298,776 -> 303,190 KB). The SDK hands them to its runtime
+(com.pico.spatial.runtime), whose GPU memory the emulator doesn't report (Graphics 0); the headset's perf tools show it.
+
+Load times (warm launches, emulator at 60+ FPS): both KTX files 240-290 ms, loaded at once at app start;
+globe_ready 1,036-1,094 ms (the D47 build: about 1,900 ms, decoding and joining the t0 JPEGs and computing the t0
+terrain's slopes on the device). A cold first launch after install: globe_ready 5,636 ms before the loads ran in
+parallel and the terrain globe built while they loaded; reopening the globe in the same process: 601 ms.
+
+APK (debug): 117,454,782 bytes before, 210,188,144 bytes after (+92.7 MB: the KTX files, 124.3 MB stored
+uncompressed, less the t1, t2 and terrain/t1 tiles, 30.4 MB).

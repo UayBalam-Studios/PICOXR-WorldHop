@@ -23,16 +23,10 @@ class LevelSpecTest {
     }
 
     @Test
-    fun everyDetailPatchIsAboutHalfAMeterAcross() {
-        // R_k · sin θ_k in reference meters: 0.67, 0.54 and 0.45 m across in the device's 1.42 m geometry (D41).
-        assertEquals(0.165, LevelSpecs.L1.patchHalfWidthM(reference), 1e-3)
-        assertEquals(0.133, LevelSpecs.L2.patchHalfWidthM(reference), 1e-3)
-        assertEquals(0.111, LevelSpecs.L3.patchHalfWidthM(reference), 1e-3)
-        val device = GlobeGeometry()
-        for (spec in listOf(LevelSpecs.L1, LevelSpecs.L2, LevelSpecs.L3)) {
-            val across = 2 * spec.patchHalfWidthM(device)
-            assertTrue("L${spec.level}: $across", across in 0.4..0.7)
-        }
+    fun theLatitudeLimitsStay() {
+        // D48 dropped the detail patches that set the close levels' limits (90° − θ_k − 1°) and kept the limits (the
+        // human's choice): 70° at the Globe level, then 59°, 69° and 75°.
+        assertEquals(listOf(70.0, 59.0, 69.0, 75.0), LevelSpecs.ALL.map { it.focusLatLimitDeg })
     }
 
     @Test
