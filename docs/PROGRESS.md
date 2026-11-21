@@ -3328,3 +3328,26 @@ The human's report (2026-11-19, with two emulator screenshots of the Himalayas a
 - [ ] **The 1° shape at Close-up:** ranges are a 1° (111 km) shape now, with the fine ridges in the shading; D45's patch rose at 0.35°. Judge whether the center needs more.
 - [ ] **Pinches on raised dots** away from the center (La Paz, Cusco, Kathmandu): the airport under the dot selects or tops the list.
 - [ ] **The frame rate** with the 82,500-triangle terrain globe, while turning at every level.
+
+## Line endings on Windows (2026-11-21)
+
+The human asked for an APK on the headset from their Windows PC. The first build there showed a globe without airports: `airports_failed reason=BAD_HEADER`. The clone has `core.autocrlf=true` and the repo had no `.gitattributes`, so git checked out every text asset with CRLF, and AirportCodec, which splits on `\n`, read the header's last column as `region\r`. The tools write LF (`newline="\n"`, and the landmark editor's binary writes); only the checkout converted.
+
+#### D47. The app's assets and the test fixtures keep LF in every checkout (2026-11-21)
+- **`.gitattributes`:** `text=auto eol=lf` for `app/src/main/assets/**` and `core/src/test/resources/**` (the SSE streams and the live captures), whatever `core.autocrlf` says; Gradle's own `gradlew` LF and `*.bat` CRLF; png, jpg, glb, usdz, bundle and jar `binary`.
+- **Renormalized:** only `licenses/OFL-DMMono.txt` changed in the index, CRLF to LF (whitespace only); every other covered file was already LF there.
+- **Older clones** keep their CRLF copies until they check them out again (CLAUDE.md, Commands, Gradle).
+- AirportCodec still takes LF only: the file's format is DATA-01's, and it's now LF wherever it's checked out.
+
+#### Findings
+- **On the headset** (PICO OS 6.2.0, API 36, a fresh install): with the CRLF assets, `airports_failed reason=BAD_HEADER ms=102` and `hint kind=data_failed`; landmarks.json, shelf.json and the basemap manifest parsed anyway (JSON doesn't mind). With LF, `airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0`, `globe_ready` in 6.9 s, the tour's welcome (`tour_shown card=welcome source=launch`), and no crash or ANR.
+- **The checkout:** with `core.autocrlf=true`, the 24 covered text files deleted and checked out again came back LF, and `gradlew.bat` CRLF.
+- **That PC's build** has no `.env`, so fares, Things to do and Plan my trip are off there (`fares_skipped reason=no_key`).
+
+#### Done
+- `.gitattributes`; `OFL-DMMono.txt` renormalized; CLAUDE.md's Commands, Gradle (Windows).
+- **Checks** on Windows (JDK 21, `.\gradlew.bat`): `:app:assembleDebug testDebugUnitTest :core:test` passed: 549 `:core` and 42 app tests. No Kotlin or Compose code changed, so lint and the design-style verifier didn't need to run.
+
+### Human checklist
+- [ ] **Other Windows clones:** after pulling, list CRLF copies with `git ls-files --eol app/src/main/assets core/src/test/resources | grep w/crlf`, and check them out again.
+- [ ] **The headset build** on the Windows PC: copy `.env` there for fares and Plan my trip, then rebuild.

@@ -822,6 +822,9 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Build: `./gradlew :app:assembleDebug`
 - Unit tests: `./gradlew testDebugUnitTest :core:test`
 - Lint: `./gradlew :app:lintDebug`
+- **On Windows** (D47), run `.\gradlew.bat` with `JAVA_HOME` set to a JDK 21 and `ANDROID_HOME` set to the Android SDK (the clone has no local.properties). The SDK's `platform-tools\adb.exe` installs on the headset: `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
+  - `.gitattributes` keeps the text files under `app/src/main/assets/` and `core/src/test/resources/` LF whatever `core.autocrlf` says. With CRLF, the app read airports.tsv's header as `region\r` (`airports_failed reason=BAD_HEADER`).
+  - A clone made before D47 keeps its CRLF copies until they're checked out again: `git ls-files --eol app/src/main/assets core/src/test/resources | grep w/crlf` lists them; delete those files and `git checkout -- <them>`.
 
 **Environment check.** `pico-cli doctor --format json --platform spatial --agent-tool claude-code`. pico-cli 0.6.1 has no `--project` flag, so run it from the repo root.
 
