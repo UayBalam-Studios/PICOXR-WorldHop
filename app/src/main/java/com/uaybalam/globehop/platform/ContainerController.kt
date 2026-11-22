@@ -13,6 +13,14 @@ import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Who wants the room Stage (D50): it stays open while anyone does. */
+enum class RoomUser(val code: String) {
+    LANDMARKS("landmarks"),
+    CHUPI("chupi"),
+}
 
 /**
  * Opens and closes SettingsWindow, the fares window (D28), the Trips window (D30), the landmark shelf and its preview
@@ -20,7 +28,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * and emits their EVTs (SP-03, SP-09, SP-20). Each is opened with its id as the tag, which keeps a single instance. The
  * fares, Trips, shelf and preview windows share their place right of the globe, kept by [RightSpots]: opening one
  * closes the others. The globe is the launch window since D41: the system opens it, and closing it closes the others.
- * The landmarks Stage (D37) opens in the Mixed style, which puts the app in Full Space while it lasts. Main thread.
+ * The room Stage (D50; D37's landmarks Stage, now shared with Chupi) opens in the Mixed style, which puts the app in
+ * Full Space while it lasts, and stays open while the landmarks or Chupi want it; Chupi's perch window is its own
+ * [WindowSlot] left of the globe. Main thread.
  */
 class ContainerController(
     private val app: Application,
@@ -48,9 +58,23 @@ class ContainerController(
     /** The shelf or the preview is asked for or showing (D43): the column's Landmarks button is pressed, even mid-swap. */
     val landmarksWanted: StateFlow<Boolean> = _landmarksWanted.asStateFlow()
 
-    private val _landmarksOpen = MutableStateFlow(false)
-    val landmarksOpen: StateFlow<Boolean> = _landmarksOpen.asStateFlow()
-    private var landmarksCloseReason: String? = null
+    private val _roomOpen = MutableStateFlow(false)
+
+    /** The room Stage (D50; the landmarks' Stage until then) is open: the app is in Full Space. */
+    val roomOpen: StateFlow<Boolean> = _roomOpen.asStateFlow()
+    private val roomWants = mutableSetOf<RoomUser>()
+    private val _roomWanted = MutableStateFlow<Set<RoomUser>>(emptySet())
+
+    /** Who wants the room Stage now. */
+    val roomWanted: StateFlow<Set<RoomUser>> = _roomWanted.asStateFlow()
+    private val roomLock = Mutex()
+    private var roomCloseReason: String? = null
+
+    private val perch = WindowSlot()
+    private val _perchOpen = MutableStateFlow(false)
+
+    /** Chupi's perch window shows (D50). */
+    val perchOpen: StateFlow<Boolean> = _perchOpen.asStateFlow()
 
     private var globeCloseReason: String? = null
     private var globeCreatedAtMs: Long? = null
@@ -83,6 +107,7 @@ class ContainerController(
         GhLog.evt("globe_closed", "reason" to reason)
         run(spots.closeAll(REASON_GLOBE))
         if (_settingsOpen.value) closeSettings()
+        closePerch(REASON_GLOBE)
     }
 
     fun toggleSettings(context: Context? = null) = if (_settingsOpen.value) closeSettings() else openSettings(context)
@@ -174,6 +199,39 @@ class ContainerController(
 
     fun onPreviewGone() = onGone(RightSpot.PREVIEW)
 
+    /**
+     * Chupi's perch (D50): a volume left of the globe, opened when Chupi first goes to rest and kept while Chupi is in
+     * the room, so it stays where you moved it. Logs `perch_window state=open|closed reason=…`.
+     */
+    fun openPerch(reason: String) = runPerch(perch.open(reason))
+
+    fun closePerch(reason: String) = runPerch(perch.close(reason))
+
+    /** The perch window is asked for or showing, not on its way out. */
+    fun perchWanted(): Boolean = perch.wanted
+
+    fun onPerchShown() {
+        val (reason, next) = perch.shown()
+        _perchOpen.value = true
+        GhLog.evt("perch_window", "state" to "open", "reason" to reason)
+        runPerch(next)
+    }
+
+    fun onPerchGone() {
+        val (reason, next) = perch.gone()
+        _perchOpen.value = false
+        GhLog.evt("perch_window", "state" to "closed", "reason" to reason)
+        runPerch(next)
+    }
+
+    private fun runPerch(command: WindowSlot.Command?) {
+        when (command) {
+            WindowSlot.Command.OPEN -> context().openWindowContainer(ContainerIds.PERCH, ContainerIds.PERCH)
+            WindowSlot.Command.CLOSE -> context().closeWindowContainer(ContainerIds.PERCH, ContainerIds.PERCH)
+            null -> Unit
+        }
+    }
+
     private fun onShown(spot: RightSpot) {
         val (event, next) = spots.shown(spot)
         shown.getValue(spot).value = true
@@ -200,38 +258,52 @@ class ContainerController(
     }
 
     /**
-     * Opens the landmarks Stage (D37) in the Mixed style: passthrough stays on, the props are lit by the room, and the
-     * app is in Full Space until it closes. Logs `landmarks_stage state=open result=allowed|not_allowed|error`; true
-     * when it's open.
+     * [user] wants the room Stage (D50: the landmarks' D37 Stage, shared with Chupi), which opens in the Mixed style:
+     * passthrough stays on, its props are lit by the room, and the app is in Full Space until it closes. A want lasts
+     * until [releaseRoom], refused or not, so whoever opens the room later finds everyone who wants it. Logs `room_stage
+     * state=open result=allowed|not_allowed|error by wanted`; true when it's open.
      */
-    suspend fun openLandmarks(): Boolean {
-        if (_landmarksOpen.value) return true
-        when (val result = context().openStage(ContainerIds.LANDMARKS, StageStyle.Mixed)) {
-            OpenStageResult.Allowed -> {
-                _landmarksOpen.value = true
-                GhLog.evt("landmarks_stage", "state" to "open", "result" to "allowed")
+    suspend fun openRoom(user: RoomUser): Boolean {
+        roomWants += user
+        _roomWanted.value = roomWants.toSet()
+        return roomLock.withLock {
+            if (_roomOpen.value) return@withLock true
+            when (val result = context().openStage(ContainerIds.ROOM, StageStyle.Mixed)) {
+                OpenStageResult.Allowed -> {
+                    _roomOpen.value = true
+                    GhLog.evt("room_stage", "state" to "open", "result" to "allowed", "by" to user.code, "wanted" to wantedCodes())
+                }
+                OpenStageResult.NotAllowed ->
+                    GhLog.evt("room_stage", "state" to "open", "result" to "not_allowed", "by" to user.code, "wanted" to wantedCodes())
+                is OpenStageResult.Error ->
+                    GhLog.evt("room_stage", "state" to "open", "result" to "error", "by" to user.code, "code" to result.code, "reason" to result.reason)
             }
-            OpenStageResult.NotAllowed -> GhLog.evt("landmarks_stage", "state" to "open", "result" to "not_allowed")
-            is OpenStageResult.Error ->
-                GhLog.evt("landmarks_stage", "state" to "open", "result" to "error", "code" to result.code, "reason" to result.reason)
+            _roomOpen.value
         }
-        return _landmarksOpen.value
     }
 
-    /** Closes the landmarks Stage with [reason]; a close already on its way keeps its own. */
-    suspend fun closeLandmarks(reason: String) {
-        if (!_landmarksOpen.value || landmarksCloseReason != null) return
-        landmarksCloseReason = reason
+    /**
+     * [user] no longer wants the room. It closes with [reason] once nobody does; a close already on its way keeps its
+     * own. True when this call closes it.
+     */
+    suspend fun releaseRoom(user: RoomUser, reason: String): Boolean {
+        roomWants -= user
+        _roomWanted.value = roomWants.toSet()
+        if (roomWants.isNotEmpty() || !_roomOpen.value || roomCloseReason != null) return false
+        roomCloseReason = reason
         closeStage()
+        return true
     }
 
-    /** The landmarks Stage was destroyed: closed by us, or by the system (its menu, another app). */
-    fun onLandmarksGone() {
-        if (!_landmarksOpen.value) return
-        _landmarksOpen.value = false
-        GhLog.evt("landmarks_stage", "state" to "closed", "reason" to (landmarksCloseReason ?: REASON_SYSTEM))
-        landmarksCloseReason = null
+    /** The room Stage was destroyed: closed by us, or by the system (its menu, another app). Wants stay. */
+    fun onRoomGone() {
+        if (!_roomOpen.value) return
+        _roomOpen.value = false
+        GhLog.evt("room_stage", "state" to "closed", "reason" to (roomCloseReason ?: REASON_SYSTEM), "wanted" to wantedCodes())
+        roomCloseReason = null
     }
+
+    private fun wantedCodes(): String = roomWants.joinToString(",") { it.code }.ifEmpty { "-" }
 
     /** Debug builds only: the WebView probe window (Phase 1). */
     fun openWebProbe() = context().openWindowContainer(ContainerIds.WEBPROBE, ContainerIds.WEBPROBE)

@@ -100,6 +100,12 @@
     <!-- Trip landmarks (D37): a saved trip's landmarks around you, in Full Space, while the Trips window shows it. -->
     <string name="settings_trips">Trips</string>
     <string name="landmarks_in_room">Landmarks in your room</string>
+    <!-- Chupi, the hummingbird companion (D50, board 33; docs/prompts/companion_lines.md, "Settings"). -->
+    <string name="settings_chupi">Chupi</string>
+    <string name="chupi_switch">Chupi</string>
+    <string name="chupi_switch_detail">A hummingbird who helps you explore</string>
+    <string name="chupi_sounds">Chupi\'s sounds</string>
+    <string name="chupi_sounds_detail">Chirps and wing sounds</string>
     <string name="label_size">Label size</string>
     <string name="settings_distance">Distance</string>
     <string name="clear_recents">Clear recent searches</string>

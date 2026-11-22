@@ -19,6 +19,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Globe relief (branch `sergio/feature/relief`) | Merged into `main` by the human (PR #14). Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
 | Living oceans (branch `sergio/feature/livingwater`) | Built on the emulator (2026-11-20): the Water Lab's "Today" look, the human's pick: eight wave trains moving with the trade winds and the westerlies, shading the water and breaking up a soft sun glint, on water only and still with Reduce motion (D47). The headset checks the waves' smoothness, the glint and the frame rate |
 | One sharp globe (branch `sergio/feature/sharp-globe`) | Built on the emulator (2026-11-20): the whole globe at full detail at every level, one 16384 × 8192 imagery and one 8192 × 4096 relief texture in ASTC, with no detail patch, so nothing changes as the globe turns; the waves stay on while it turns (D48). The app's memory went down; the APK went up 93 MB. The headset checks the sharpness, the colours and the frame rate |
+| Chupi, the hummingbird companion (branch `chupi-companion`) | C0–C2 done on the headset (2026-11-21). C3 built (2026-11-22): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, which you can move with Chupi on it (D50). Builds, tests and lint pass; the perch window hasn't run on the headset yet |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -3513,3 +3514,232 @@ The human asked for an APK on the headset from their Windows PC. The first build
 ### Human checklist
 - [ ] **Other Windows clones:** after pulling, list CRLF copies with `git ls-files --eol app/src/main/assets core/src/test/resources | grep w/crlf`, and check them out again.
 - [ ] **The headset build** on the Windows PC: copy `.env` there for fares and Plan my trip, then rebuild.
+
+## Chupi, the hummingbird companion: C0 probes (2026-11-21)
+
+The human's request (2026-11-21): "integrate an AI companion to World Hop that will help you keep track of the app context and also, aid you in exploring the app. The companion should be animated and interact with the elements in the app." First, at their request, the Tripo hummingbird's textures were detailed in Blender (outside the repo, beside the source model). The plan, approved the same day, runs in phases C0–C6, one at a time; this is C0, the probes, run on the headset (the human's choice: not the emulator).
+
+#### D50. Chupi, a hummingbird companion that flies in the room (2026-11-21)
+- **The human's choices:**
+  - the name Chupi;
+  - it flies anywhere in the room, so it lives in a room Stage (Mixed; Full Space while it's on), shared with D37's landmarks, since one Stage opens at a time;
+  - it speaks in chirps, like a bird, with what it says in a speech bubble; never speech, and a wide range of sound expressions (below);
+  - **no voice input in this version** (2026-11-21, after C0 and the engine comparison): you talk to it by typing or by tapping the suggestions in its bubble, and you call it by pinching it or with its button in the controls column. Voice is a possible later feature (Later, below);
+  - it acts in the app with your OK: a fare search (which spends SerpApi searches) and anything that clears the trip ask first;
+  - it reacts with motion and speaks when asked, with rare tips you can mute; the first-flight tour stays as it is.
+- **The phases:** C0 probes; C1 boards and copy (where the typing field lives, the bubble, the sound list's cues); C2 the asset (clips and the chirp bank); C3 Chupi in the room, no AI; C4 talk (typing and suggestions; Claude over D38's raw HTTPS with tool use, the app's state as mid-conversation system messages); C5 acting with your OK; C6 tips and performance.
+- **Chupi's sounds:** short bird sounds from Chupi's position in the room (`ObjectAudioComponent`), each expression with several variants so it never repeats exactly:
+  - **talking:** chirp syllables while its words appear in the bubble, a few per word, rising at a question and brighter at an exclamation;
+  - **greeting** when it appears or you pinch it, and **goodbye** when it leaves;
+  - **happy** (a quick upward trill) and **excited** (a cascading trill and a flutter) when a trip is saved or a good fare shows;
+  - **curious** (a rising chirp) when it asks you something, like "Search now?";
+  - **thinking** (soft looping burbles) while it waits for its answer or the fares;
+  - **yes** (two quick rising notes) and **no** (two falling notes) for confirmations;
+  - **oops** (low and wobbly) when something fails, like a search or the network;
+  - **surprise** (a sharp high peep) and **attention** (three quick chips) when it points something out or has a tip;
+  - **playful** (a rapid chip-chip-chip) and **sleepy** (slow soft tweets) when you've been idle a while;
+  - **the wing hum**, a hummingbird's buzz, looping while it flies: louder and higher when it darts, soft while it hovers; with a take-off whoosh and a landing flutter.
+
+  They're built by a script into a bank of short WAVs (`tools/companion_audio/`, C2), placeholders under PH_ until recorded ones replace them. AudioPlayerController documents volume and fades but no pitch, so the variants are separate files; `Entity.playAudioStream` (live, synthesized audio) is the alternative C2 can probe. The SDK allows 40 object and ambient audio controllers per app, at most 39 playing at once, so the bank plays through a small pool. Settings gets "Chupi's sounds" to mute them.
+- **The model:** the Tripo hummingbird (29k triangles, 11 bones, no clips), detailed in headless Blender: relief from its painted feathers, the gorget's scales, barbs on the flight feathers, down on the belly, a glossy black eye, metallic sheen, and a `KHR_materials_sheen` rim (PICO supports sheen; `KHR_materials_iridescence` isn't in its list). Only its images changed; the mesh, skin and bones are byte for byte the source's. It moves into `tools/companion_model/` in C2.
+
+#### Findings (the headset, PICO OS 6.2.0; `docs/evidence/companion/00_probes.md`)
+- **The room Stage** (debug-only `chupi_probe`, Mixed): `openStage` is Allowed with the headset worn and NotAllowed while it sleeps. Head tracking (`HMDTrackingProvider` in `com.pico.spatial.tracking.hmd`, which has no API page in the knowledge base; `javap`) started SUCCESS and SUPPORTED.
+- **The model** (the detailed GLB at 1024², sheen 512², with two test clips; 2.2 MB) loads on IO in 217 ms (1,218 ms the first time after the install) with one skeleton root, and draws in the room, lit by it, 0.25 m across.
+- **Clips** loop by default (`AnimationEvents.Looped`); `repeat(0)` plays once and fires `Completed`; a 0.3 s `CROSSFADE` back to the loop works. Blender's exporter writes constant channels as STEP, which the SDK refuses, so they're switched to LINEAR after export (constant, so nothing moves differently).
+- **Code can turn a bone:** the joints are entities (`findEntity("bone_2")`), and a rotation set every frame in `PostSystemUpdate` wins over a playing clip, with the skin following: the head tipped up 35° while the wings flapped. So Chupi can look at you or at a target without head-turn clips.
+- **Windows draw over Chupi:** 0.8 m in front of the globe's center, between you and it, Chupi didn't show, as the knowledge base warns. Chupi flies around windows and perches at their edges.
+- **The globe in the room:** `convertPositionTo(Vector3.ZERO, stageRoot)` from the globe's root gives its center in the Stage's frame: (0.02, 1.18, −2.03) m.
+- **The bubble:** `AttachmentPanelComponent` with an Android View follows Chupi, and its button took pinches. It needs an Activity context: the Application crashed it ("must be activity or system app context"); the Stage composition's `SpatialStubActivity` works.
+- **Chirps:** `ObjectAudioComponent` with `AudioResource.load(name, "asset://…")` and `playAudio` played a synthesized 48 kHz WAV.
+- **Head pose:** raw (−0.02, 1.55, −0.03); `root.convertPositionFrom(raw, null)` gave z −0.29. C3 settles which is right with a marker before Chupi comes near you.
+- **Speech:** Android reports one recognizer (`com.qualcomm.qti.voiceai.speech`, not on-device); the microphone is granted through PICO's `PicoGrantPermissionsActivity`. With it granted, recognition fails (errors 11 and 4): the service has no speech model ("model size 0 … no existing model to use", so `initSession` fails). Android's SpeechRecognizer can't serve Chupi on this build, and Claude takes no audio, so voice would need its own engine. The human chose no voice for this version (Later, below).
+- **Memory:** 307,900 KB TOTAL PSS with the globe, the tour card and Chupi. The headset has no baseline without Chupi yet; C3 measures one.
+
+#### Done (debug builds only)
+- `debug/probes/ChupiProbe.kt`: the probe Stage, `ChupiProbeStage`, and DBG `probe_chupi open|close|load|clips|play <clip> [fade_s] [once]|stop|at "x y z"|joint <deg>|joint off|convert|front|bubble|chirp|head`.
+- DebugHooksImpl (the Stage, the command); `app/src/debug/assets/chupi_probe/` (`PH_chupi_probe.glb`, `PH_chirp_probe.wav`).
+- **Removed with the voice decision:** the speech probe (`SpeechProbe.kt`, DBG `speech|mic|listen`) and the debug manifest's RECORD_AUDIO; their answers stay in the evidence. The build without them was installed on the headset over the probe build, and World Hop no longer lists RECORD_AUDIO there.
+- **Checks** on Windows: `:app:assembleDebug testDebugUnitTest :core:test` passed (no test changed); `:app:lintDebug` has 0 errors and 49 warnings, four of them in the probe code (two `ObsoleteSdkInt` version checks and two hard-coded probe strings, debug only). The design-style verifier's script isn't in this clone (`.claude/skills/` is git-ignored), and only debug Compose changed.
+
+### Evidence (`docs/evidence/companion/`)
+- `00_probes.md` (the answers), `12_flap_in_room.png`, `13_joint_hold_while_flapping.png`, `14_joint_no_clip.png`, `15_front_of_globe.png`, `16_bubble.png`, `17_meminfo.txt`, and the event and crash logs.
+- **Your headset data:** the debug build was installed over World Hop with the same key, so it was kept. During the run you picked From and To on the globe yourself. No fares were searched, and no SerpApi, Claude or PromptLayer request was made.
+
+### Later: voice input (not in this version; the human's decision, 2026-11-21)
+Talking to Chupi out loud, starting when you say "Chupi", is a possible later feature. It costs more than this version: either a bigger app or a paid speech service, plus tuning time on the headset. What C0 and the comparison found (official sources, 2026-11-21):
+- **The headset can't do it on its own.** Its only `SpeechRecognizer` service (Qualcomm's) has no speech model, and Claude takes no audio, so voice needs a speech engine of its own.
+- **PICO's own speech-to-text doesn't fit.** `SpeechService`, in PICO Platform Services, appears only in the knowledge base's Unity docs: a cloud service "temporarily available only in Chinese mainland", Chinese and English only, at most 60 s a take, behind PICO Developer Platform registration. The Spatial SDK documents no speech service.
+- **Fully on-device** (no audio leaves the headset; the only way to listen for "Chupi" all the time): **sherpa-onnx** (k2-fsa, Apache-2.0; a JNI library plus a Kotlin API) is one runtime for all three jobs.
+  - **The wake word:** keyword spotting from text, with no training, so "CHUPI" can be written as a keyword (the English KWS model, about 6 MB).
+  - **Cutting out what you say:** Silero VAD, under 1 MB.
+  - **Transcription:** English through a streaming Zipformer (about 42 MB). Spanish through Moonshine `base-es` (63 MB; the Moonshine Community License allows commercial use only with registration and under a revenue threshold), else Vosk `small-es` (39 MB, Apache-2.0, a second native stack, weaker accuracy).
+  - **Costs:** about 110 MB of models and 19 MB of native libraries added to the APK, CPU on the headset while listening, and tuning, since no keyword model is trained on Spanish and a short invented word may trigger by mistake or be missed. It needs testing with English and Spanish speakers.
+- **Hybrid** (the wake word on the headset, the sentence after "Chupi" to a cloud speech service such as Google Cloud, Microsoft Azure, Deepgram or AssemblyAI):
+  - **Smaller and better:** about 25 MB added, and better accuracy in both languages.
+  - **What it adds:** each request's audio leaves the headset; a new host and key; a per-minute bill; a network round trip; and an update to the privacy text. Providers and prices weren't compared yet.
+  - **Rule:** room audio would never go to the cloud just to hear the wake word.
+- **Ruled out:**
+  - Vosk alone: its grammar drops words outside its vocabulary, so it can't spot "Chupi".
+  - whisper.cpp: it pads every take to 30 s, it's slow when streaming on Android, and it has no wake word.
+  - Picovoice: its engine goes online to check its AccessKey, and its free tier is ending.
+  - Android's on-device recognizer: it only uses the system's service.
+  - openWakeWord: English only, with non-commercial pretrained models.
+- **Already known:** RECORD_AUDIO comes through PICO's `PicoGrantPermissionsActivity`, so the request should come from a moment the user expects.
+
+### Human checklist
+- [x] **The speech engine** (the C0 gate): no voice in this version, the human's decision (2026-11-21), after first choosing on-device and seeing the costs (Later, above).
+- [ ] **Did you hear the chirp,** and did it seem to come from Chupi's side?
+- [ ] **Chupi's size** at 25 cm across, and its lighting in your room.
+- [ ] **The bubble:** readable, and placed well above Chupi.
+
+## Chupi, C1: boards and copy (2026-11-21)
+
+D50's second phase: what Chupi looks like and says, before any code.
+
+#### Done
+- **Boards 30–33** (`docs/ui/`; their pages `mockups/V2ChupiHello`, `V2ChupiShows`, `V2ChupiAsks`, `V2ChupiSettings`): drawn here in the V2 boards' markup and tokens, not imported from the canvas, and rendered with headless Edge (the README has the Windows command).
+  - **30, hello:** Chupi right of the globe with its bubble (the first greeting, three ideas, "Ask Chupi…"), and Talk to Chupi in the column above Landmarks.
+  - **31, shows a place:** "Somewhere warm in December?". Chupi points at Cancún from just outside the globe, which rings it; "Set Cancún as To" comes first.
+  - **32, asks first:** Chupi set Dec 9 – 16 and asks before spending a search, with Not now and Search.
+  - **33, Settings:** the Chupi group (Chupi, Chupi's sounds, Chupi's tips) and the privacy footnote.
+  - **Chupi's pictures** are the detailed model rendered in Blender (`mockups/assets/chupi_hover.png`, `chupi_point.png`).
+  - **Placement:** Chupi stays clear of every window on all four, since C0 showed windows draw over it.
+- **`docs/prompts/companion_lines.md`** holds the app's own lines:
+  - how you reach Chupi, and the greetings;
+  - the suggestions for each state, and the thinking state;
+  - the four confirmations (round trip, one way, start over, book) and their timeout;
+  - seven failure lines and five tips with their limits;
+  - the reactions, the Settings strings and `about_privacy`;
+  - the 16 sounds, with what each is like and when it plays.
+- **`docs/prompts/companion_prompt.md`** is Claude's side:
+  - **the template:** `globehop-companion`, one system message with no variables, so the cache holds;
+  - **the model:** Opus 5.5 by default, Sonnet or Haiku 5.5 allowed, at low effort;
+  - **the request:** streamed, strict tools, the app's state as a mid-conversation system message after each of your messages;
+  - **the snapshot's format,** 15 tools (3 of them ask you first), and the reply as JSON (`mood`, `say`, up to 3 `suggestions`);
+  - **a starter system prompt,** and privacy and cost (about one to three cents a message on Opus 5.5).
+- **`docs/ui/README.md`:** the four rows and the notes.
+
+#### Open for C4
+- Structured outputs with tool use in one streamed request (expected to work; confirmed on the first live run).
+- Whether a room panel takes the system keyboard. If it doesn't, "Ask Chupi…" moves to the dock's panels (a C3 probe).
+
+### Human checklist
+- [ ] **Review the copy** in `docs/prompts/companion_lines.md`: the greetings, the suggestions, the confirmations, the failure lines, the tips and the Settings strings.
+- [ ] **Review boards 30–33:** Chupi's places, the bubble, the column's button, the Settings group.
+- [ ] **The sound list:** add or drop expressions before C2 builds the bank.
+- [ ] **Chupi's model** in PromptLayer: Opus 5.5 (the default), Sonnet 5.5 (what Plan my trip uses), or Haiku 5.5 (fastest and cheapest). Then create `globehop-companion` with the starter prompt before C4.
+
+## Chupi, C2: the model and the chirp bank (2026-11-21)
+
+D50's third phase: Chupi's moves and sounds, each built by a script with a self-test, then checked on the headset. The app doesn't use them yet; C3 does.
+
+#### Done
+- **`tools/companion_model/`:** `build_chupi.py`, its README, and C0's `detail_textures.py` (unchanged). Blender 5.2 runs the build and the renders; plain Python runs the self-test.
+  - **`app/src/main/assets/models/chupi.glb`**, 2.1 MB, from the detailed hummingbird:
+    - 29,342 triangles and the 11 bones;
+    - 18 clips at 60 fps: 8 loops (hover, dart, talk, listen, think, point, perch_idle, nap) and 10 one-shots (greet, happy, excited, surprise, nod, shake, droop, perch_land, take_off, preen). The README has what each is for;
+    - textures of 1024 px (base color, normal) and 512 px (roughness-metal, sheen), with `KHR_materials_sheen` kept;
+    - a 1-unit wingspan with the origin at the body's center, so the app sizes Chupi and turns it about its middle.
+  - **The hover** sweeps the wings fore and aft at 10 Hz in a figure eight, as a hummingbird's do; dart leans into a 12 Hz beat. Perched, the wings fold back along the tail.
+  - **The source** (`hummingbird_detailed.glb`) stays outside the repo: copy it into the git-ignored `tools/input/chupi/`. The GLB records its SHA-256.
+  - **The self-test's clip rules:**
+    - every clip keys all the bones, LINEAR, on the 60 fps grid;
+    - loops end where they start, and one-shots start and end on `hover` or `perch_idle` within 2°, so cross-fades never jump;
+    - no bone turns more than 120° from rest. Flips and spins are the entity's own transform in C3, since a blend between q and −q could fold through zero.
+- **`tools/companion_audio/`:** `build_chirps.py` (standard library) and its README.
+  - **`app/src/main/assets/audio/chupi/`:** 70 WAVs (mono, 16-bit, 32 kHz; 3.0 MB) for 26 sounds:
+    - the expressions in `companion_lines.md`, with take-off and landing separate and the wing hum as a hover loop and a dart loop;
+    - talking as phrases, one per sentence: short, medium or long, each as a statement, question or exclamation, with 2 files of each.
+  - **`sounds.json`** lists each sound's files, their lengths in ms and whether it loops. The app will read it, so recorded sounds can replace the placeholders file for file.
+  - **The shape:** loops repeat without a seam, one-shots start and end silent, and each kind is levelled to its own loudness.
+- **The probe (debug builds):** `probe_chupi load chupi` loads the built model; `sound <id> [n]`, `sound all` and `sound stop` play the bank from Chupi's position.
+- **`.gitattributes`:** `*.wav binary`.
+
+#### Findings (the headset, worn)
+- **The model:** `chupi.glb` loads on IO in 229 ms, at 0.257 × 0.195 × 0.223 m at scale 0.25, with one skeleton and all 18 clips.
+  - Each loop fires `Looped` and each one-shot `Completed`.
+  - The hand-backs to `hover` and `perch_idle` cross-fade in 0.1–0.4 s.
+- **The bank:** all 26 sounds played from Chupi, one controller at a time, closed after each. `getDuration` matched every listed length.
+- **No crash.** Memory: 294,411 KB TOTAL PSS with the globe and a route, the shelf, the probe Stage, Chupi and the bank loaded. C0 measured 307,900 KB with bigger textures, in another state; there's still no baseline without Chupi (C3).
+- **Blender, for whoever touches the build:**
+  - The glTF importer turned the armature's parent −90° about the vertical, so poses go through the armature's world matrix.
+  - A skinned mesh's positions are stored in world space.
+  - The importer turns key times into frames at the scene's frame rate when it imports, so the renderer sets 60 fps first. At 24 fps, the first pose sheet showed the wrong moments.
+
+#### Checks
+- **Self-tests:** `build_chupi.py --self-test` and `build_chirps.py --self-test` pass.
+- **Gradle:** `:app:assembleDebug testDebugUnitTest :core:test` passed; no test changed, and no app code outside the debug probe.
+- **Lint:** `:app:lintDebug` has 0 errors and 47 warnings. The probe's are its two hard-coded bubble strings from C0, debug only.
+- **The headset:** installed and launched without a crash or ANR.
+
+#### Evidence (`docs/evidence/companion/`)
+- **The poses:** `23_chupi_clips.png` (22 key poses from three-quarters on) and `24_chupi_clips_side.png` (the same from the side).
+- **The sounds:** `25_chirps_spectrograms.png`, each sound's first file, 0–2.2 s across and 0–12 kHz up. The left column runs greeting, goodbye, happy, excited, curious, thinking, yes, no, oops, surprise, attention, playful and sleepy; the right runs wing_hover, wing_dart, take_off, landing and the nine talk phrases (short, medium, long; statement, question, exclaim).
+- **The headset run:** `26_hover_in_room.png`, `27_think_in_room.png`, `29_meminfo.txt`, `30_events_c2.txt` and `31_crash_c2.txt` (empty). The perch shot missed Chupi (you were looking down), so it isn't kept.
+- **To listen on the PC:** `build/chupi_audition.wav` plays every sound in order, the loops three times (83 s, git-ignored); `build/chupi_audition.txt` says what plays when. Rebuild it with `python -I tools/companion_audio/build_chirps.py --audition build/chupi_audition.wav`.
+
+### Human checklist
+- [ ] **The sounds:** from the headset run or the audition, which sound you'd change, and whether any expression is missing. C0's question (did the chirp seem to come from Chupi's side?) applies to these too.
+- [ ] **The moves:** does the 10 Hz beat read as a hummingbird on the headset? Check also the folded wings, and any move you'd add before C3 places them.
+- [ ] **Still open:** C0's size and bubble checks (C3 shows both again); C1's review of the copy and boards, and the model in PromptLayer.
+
+## Chupi, C3: Chupi in the room, without AI (2026-11-22)
+
+D50's fourth phase: Chupi flies in the room, reacts to what you do, rests and naps, all without Claude. The bubble and talking come in C4.
+
+#### Done
+- **The room Stage is shared.** D37's `landmarks` Stage is now `room` (`ui/stage/RoomStage`, one SpatialView with the landmarks' props and Chupi). `ContainerController.openRoom(user)` and `releaseRoom(user, reason)` keep it open while the landmarks or Chupi want it (`RoomUser`), and LandmarkDirector asks for it the same way.
+  - **Chupi wants it** while its switch is on, once the globe is in front.
+  - **Refused** (the headset asleep), Chupi asks again every 15 s; **closed by the system**, not until the globe comes back to the front.
+- **`:core`'s `companion/`:**
+  - `CompanionDirector`, the reducer for what Chupi does: it flies in and greets, waits at home and points at the globe when From or To changes; it thinks while fares load, reacts to the answer, a saved trip and a landmark preview; it perches and preens after 2 idle minutes and naps after 5; it stays home and quiet during a tour card, and flies off when switched off;
+  - `RoomSpots` and `Flight`: every spot and flight keeps Chupi's whole body 5° outside the globe's silhouette, since windows draw over the Stage;
+  - `SoundBank` reads C2's `sounds.json`;
+  - `config/CompanionConfig` holds the numbers. Its tests are CompanionDirectorTest (15), RoomSpotsTest (12) and SoundBankTest (3).
+- **The app:**
+  - `domain/CompanionSession` runs Chupi from the app's flows (the trip, the fares, a saved trip, the preview, the tour, the windows on the right, the globe's level), the head tracker and the frames;
+  - `ecs/CompanionProp` loads the model, plays clips and is the pinch target;
+  - `ecs/CompanionAudio` plays the bank through two slots, the wing hum and a mood loop;
+  - `ecs/AfterCallback` (below).
+- **Facing you,** up and down too: Chupi tips its body toward your eyes, 75% of the way while hovering and 40% perched, within 25° up and 40° down.
+- **A softer flight sound** (the human's feedback): the wing hum was rebuilt as a hummingbird's soft whir (harmonics round a formant, low noise), and it plays only in flight and for 1.5 s after.
+- **Settings → Chupi:** "Chupi" and "Chupi's sounds", both on by default.
+- **The perch window** (the human's idea, 2026-11-22; it replaces the perch on the controls column):
+  - **What it is:** a fixed-scale volume like the landmark preview (0.44 × 0.50 × 0.38 m), left of the globe, holding a branch (`PH_chupi_perch.glb`). It opens the first time Chupi goes to rest; the branch fades in as Chupi heads there and out after it leaves. The window stays open while Chupi is in the room, so it keeps the spot you drag it to.
+  - **Chupi on it is drawn inside the window:** Chupi flies in the room to a hover 10 cm over the branch, then the window's own copy of Chupi takes over and lands on the twig. So nothing draws over it, and it moves with the window when you drag it.
+  - **To leave,** the copy rises back to the hover while take_off plays, and the room's Chupi flies on from there.
+  - **What sends it off:** the window closed with its window bar (Chupi carries on from where it was, home), or a globe grown over it at a closer level (Chupi leaves, and the window closes so it opens beside the bigger globe next time). A zoom that leaves it clear, or a window opening on the right, doesn't move a resting Chupi.
+  - **`tools/companion_model/build_perch.py`** (Blender) builds the branch: a wooden base with moss, a curved trunk, a thin twig with leaves and a fuchsia, mirrored so the flower faces away from the globe, and a `perch_point` node where Chupi's feet go. 3,208 triangles, 88 KB, plain colors; its self-test checks the size, the bounds, the materials and the node.
+  - **Chupi's height on the twig:** its belly is 4.1 cm under its center (measured in Blender in perch_idle), so the center sits 4.2 cm over the twig. The bar perch's 6.5 cm came from a misread pivot.
+  - **Its place:** `Placement.left(globe, 100 dp)`, so its middle lands about 30° left at the Globe level, clear of the controls column (whose outer edge is about 24° left). Settings opens above it while it's open.
+  - **`platform/WindowSlot`** opens and closes it with RightSpots' rules for one window (WindowSlotTest).
+- **Flights over the globe:** a flight's clock angle unwraps so it passes over the globe, never under it past the dock (`Flight.overTheTop`); the perch window sits at a clock near ±180°.
+
+#### Findings (the headset, worn, before the perch window)
+- **An ANR** (the human: "It crashed"): `AudioPlayerController.close()` inside `AudioEvents.PlaybackCompleted` deadlocked the main thread; its `runBlocking` waits on the SDK's thread. Clip, sound and landing work in answer to SDK events is now posted after the callback (`AfterCallback`).
+- **No clips** (`chupi_loaded clips=0`) when the model was added under a disabled entity: Chupi hides by scale.
+- **The head tracker** reports zeros right after it starts; Chupi waits for a real reading (at most 3 s) before it appears. The head its spots are planned from moves only when you move 25 cm, so turning your head doesn't move Chupi, and a spot that drifted is measured from where Chupi is (the headset logged 0 m flights every few seconds).
+- **A pointing hold** was lost when a spot moved mid-hold; it's kept now (a test covers it).
+- **The globe drew over Chupi** wherever their outlines met, as windows do over the Stage. The human chose to keep the room Stage, with Chupi kept outside the globe's outline (5°, since 3° still clipped it).
+- **The bar perch didn't hold:** Chupi landed mid-bar or behind it at every correction (`43_perch_step1–4`, `44`–`47`). An Augment follows your view by default (`followViewpoints = ViewPoint.All`), so the bar's top edge moves with your head, and a SpatialView in the bar gave a constant point about 1.9 m off when converted into the room. Hence the perch window.
+- **Memory:** 302,658 KB TOTAL PSS with Chupi on and 315,297 KB with it off, in different states (`39`, `40`); the numbers move by 30 MB or more between runs, so there's no clean baseline yet.
+
+#### Checks
+- **Gradle:** `:app:assembleDebug testDebugUnitTest :core:test` pass (app 48 tests, core 584, 2 skipped: the sharp textures aren't on this PC); `:app:lintDebug` passes.
+- **Self-tests:** `build_perch.py --self-test`, `build_chupi.py --self-test` and `build_chirps.py --self-test` pass.
+- **Not run:** the design-style verifier (its skill folder is git-ignored and isn't on this PC; the perch window has no 2D UI), and the perch window on the headset (the human was away; the build isn't installed).
+
+#### Evidence (`docs/evidence/companion/`)
+- **The headset runs before the perch window:** `32_c3_home.png`, `33_c3_called_perch.png`, `33_c3_near.png`, `34_c3_point.png`, `35_c3_home_right_free.png`, `36_c3_home_left_busy.png`, `37_c3_perch.png`, `38_c3_nap.png`, `39_meminfo_chupi_on.txt`, `40_meminfo_chupi_off.txt`, `41_events_c3.txt` and `42_crash_c3.txt` (empty).
+- **The bar perch attempts:** `43_perch_step1–4.png`, `44_perch_now.png`, `45_perch_anchor.png`, `46_perch_globe_level.png` and `47_perch_region_level.png`.
+- **The branch** (Blender renders): `48_perch_branch.png`, and Chupi on it in perch_idle, `49_perch_chupi_q34.png`, `50_perch_chupi_front.png` and `51_perch_chupi_side.png`.
+
+### Human checklist
+- [ ] **Install and run** (the headset worn): `adb install -r app\build\outputs\apk\debug\app-debug.apk`, then launch World Hop. Pinch Chupi: the perch window should open left of the globe, the branch fade in, and Chupi land on the twig.
+- [ ] **Its place:** is the perch window clear of the controls column and the globe? If not, `UiConfig.PERCH_WINDOW_GAP` moves it.
+- [ ] **Sitting:** do Chupi's feet sit on the twig, in front of nothing? (`PERCH_LIFT_M`, 4.2 cm, sets the height.)
+- [ ] **Moving it:** drag the perch window by its window bar with Chupi on it. Chupi should move with it and keep facing you.
+- [ ] **Leaving:** pick a From: Chupi rises off the branch and flies to the globe over the top, and the branch fades. Is the swap between the window's Chupi and the room's visible?
+- [ ] **Zoom to Close-up** with Chupi on the branch: it should leave if the globe covers the window, and the window close.
+- [ ] **Still open:** the hum (is it soothing now?), Chupi's size, and C0–C2's open checks.

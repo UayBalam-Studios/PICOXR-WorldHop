@@ -205,6 +205,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             session.setReady(true)
             syncOcean(REASON_READY)
             app.debugHooks.onGlobeAssembled(assembler)
+            app.globe.value = assembler
             // The level survives the volume closing (SP-09): a cap level is grown again at once.
             val shown = session.view.value
             if (shown.level > 0) director.request(GlobeEffect.Rebuild(shown.level, shown.focus, instant = true))
@@ -270,6 +271,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     /** The volume went to the background: the spin stops, and the idle timer waits for the foreground (SP-09). */
     fun onBackground() {
         foregroundSinceMs.value = null
+        app.globeForeground.value = false
         session.dispatch(GlobeAction.Pause(now()))
         syncOcean(REASON_BACKGROUND)
     }
@@ -277,6 +279,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     fun onForeground() {
         foregroundSinceMs.value = now()
         syncOcean(REASON_FOREGROUND)
+        app.globeForeground.value = true
     }
 
     fun dispose() {
@@ -289,6 +292,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         FrameDriver.ticker = null
         scope.cancel()
         director.dispose()
+        if (app.globe.value === assembler) app.globe.value = null
         if (assembler.isBuilt) app.debugHooks.onGlobeDisposed()
         routes.dispose()
         layers.forEach { it?.dispose() }

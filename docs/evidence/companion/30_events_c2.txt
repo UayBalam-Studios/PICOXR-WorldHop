@@ -1,0 +1,184 @@
+﻿10-17 12:48:02.180 13271 13271 I GlobeHop: EVT app_started
+10-17 12:48:02.218 13271 13271 I GlobeHop: EVT debug_probe_results count=0
+10-17 12:48:02.218 13271 13271 I GlobeHop: EVT debug_settings link_opener=real today=-
+10-17 12:48:02.219 13271 13271 I GlobeHop: EVT fares_skipped reason=no_key
+10-17 12:48:02.224 13271 13271 I GlobeHop: EVT airport_selected field=FROM iata=TGZ source=restore
+10-17 12:48:02.224 13271 13271 I GlobeHop: EVT airport_selected field=TO iata=EDI source=restore
+10-17 12:48:02.224 13271 13271 I GlobeHop: EVT trip_restored from=TGZ to=EDI dep=2026-11-06 ret=2026-12-17 cleared=false
+10-17 12:48:02.260 13271 13295 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=55
+10-17 12:48:02.362 13271 13271 I GlobeHop: EVT saved_trips_loaded count=0 ms=163
+10-17 12:48:02.363 13271 13271 I GlobeHop: EVT tour_record value=skipped reason=stored
+10-17 12:48:02.552 13271 13271 I GlobeHop: EVT globe_opened ms=44
+10-17 12:48:02.564 13271 13271 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-17 12:48:02.586 13271 13271 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+10-17 12:48:02.614 13271 13271 I GlobeHop: EVT launch_window_shown elapsed_ms=551
+10-17 12:48:02.808 13271 13294 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=617
+10-17 12:48:02.922 13271 13271 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+10-17 12:48:03.028 13271 13271 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+10-17 12:48:03.178 13271 13271 I GlobeHop: EVT globe_focus lat=16.562 lon=-93.026 reason=default
+10-17 12:48:03.178 13271 13271 I GlobeHop: EVT route_shown from=TGZ to=EDI km=8467.24
+10-17 12:48:03.179 13271 13271 I GlobeHop: EVT globe_focus lat=45.016 lon=-62.823 reason=route
+10-17 12:48:03.185 13271 13271 I GlobeHop: EVT surface_material_loaded ms=822 thread=io attempts=1 params=north_axis,light_dir,data_srgb,slope_max,ramp,relief,relief_gain,albedo,terrain,ocean_ramp instances=3 ramp=12
+10-17 12:48:03.243 13271 13296 I GlobeHop: EVT basemap_ready source=tiles ms=64
+10-17 12:48:03.346 13271 13296 I GlobeHop: EVT terrain_loaded ms=103 width=2048 height=1024
+10-17 12:48:03.363 13271 13271 I GlobeHop: EVT shelf_window state=open reason=launch
+10-17 12:48:03.365 13271 13271 I GlobeHop: EVT lifecycle container=shelf state=foreground
+10-17 12:48:03.473 13271 13271 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+10-17 12:48:03.539 13271 13271 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 12:48:03.561 13271 13271 I GlobeHop: EVT probe_container id=dock_panels size=404x40 unit=dp w_m=0.42 h_m=0.04
+10-17 12:48:03.574 13271 13271 I GlobeHop: EVT fade_material_loaded ms=1356 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+10-17 12:48:03.578 13271 13271 I GlobeHop: EVT hint kind=ready
+10-17 12:48:03.779 13271 13271 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 12:48:03.891 13271 13271 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 12:48:06.760 13271 13271 I GlobeHop: EVT probe_mesh_thread main_ms=25.21 mesh_ms=658.33 texture_ms=697.34 resources_thread=default off_main_error=-
+10-17 12:48:06.823 13271 13271 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 12:48:06.937 13271 13271 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 12:48:06.938 13271 13271 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=114 reason=first
+10-17 12:48:06.938 13271 13271 I GlobeHop: EVT globe_ready level=0 ms=4430 tris=84830 textures=2
+10-17 12:48:06.979 13271 13271 I GlobeHop: EVT labels_planned level=1 count=2 dropped=0
+10-17 12:48:07.775 13271 13271 I GlobeHop: EVT plane_loaded ms=754 thread=io
+10-17 12:48:07.785 13271 13271 I GlobeHop: EVT labels_planned level=1 count=279 dropped=871
+10-17 12:48:07.786 13271 13271 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=279 tris=8158 ms=804 reason=prebuild
+10-17 12:48:07.823 13271 13271 I GlobeHop: EVT labels_planned level=2 count=2 dropped=0
+10-17 12:48:08.390 13271 13271 I GlobeHop: EVT plane_started
+10-17 12:48:09.149 13271 13271 I GlobeHop: EVT labels_planned level=2 count=509 dropped=2733
+10-17 12:48:09.150 13271 13271 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=509 tris=11316 ms=1326 reason=prebuild
+10-17 12:48:09.190 13271 13271 I GlobeHop: EVT labels_planned level=3 count=2 dropped=0
+10-17 12:48:10.515 13271 13271 I GlobeHop: EVT labels_planned level=3 count=655 dropped=3476
+10-17 12:48:10.516 13271 13271 I GlobeHop: EVT marker_layer_ready level=3 dots=4131 labels=655 tris=12192 ms=1325 reason=prebuild
+10-17 12:48:18.462 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=open
+10-17 12:48:18.500 13271 13271 I GlobeHop: EVT probe_chupi_open result=allowed
+10-17 12:48:18.528 13271 13271 I GlobeHop: EVT probe_chupi_stage state=shown
+10-17 12:48:18.531 13271 13271 I GlobeHop: EVT probe_chupi_head result=start start=SUCCESS support=SUPPORTED
+10-17 12:48:18.532 13271 13271 I GlobeHop: EVT lifecycle container=chupi_probe state=foreground
+10-17 12:48:25.130 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="load chupi"
+10-17 12:48:25.374 13271 13271 I GlobeHop: EVT probe_chupi_load result=ok model=chupi.glb ms=229 thread=io size_m=0.257x0.195x0.223 skeletons=1 clips=dart,droop,excited,greet,happy,hover,listen,nap,nod,perch_idle,perch_land,point,preen,shake,surprise,take_off,talk,think
+10-17 12:48:32.671 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=clips
+10-17 12:48:32.675 13271 13271 I GlobeHop: EVT probe_chupi_clips count=18 names=dart,droop,excited,greet,happy,hover,listen,nap,nod,perch_idle,perch_land,point,preen,shake,surprise,take_off,talk,think
+10-17 12:48:34.214 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover"
+10-17 12:48:34.223 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.00 once=false duration_s=1.00 playing=true
+10-17 12:48:35.212 13271 13271 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=1
+10-17 12:48:36.212 13271 13271 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=2
+10-17 12:48:37.222 13271 13271 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=3
+10-17 12:48:42.720 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play dart 0.25"
+10-17 12:48:42.721 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=dart fade_s=0.25 once=false duration_s=0.50 playing=true
+10-17 12:48:44.649 13271 13271 I GlobeHop: EVT globe_ring iata=TIJ
+10-17 12:48:44.650 13271 13271 I GlobeHop: EVT landmark_previewed city=tijuana id=tijuana-arch airport=TIJ source=card
+10-17 12:48:44.727 13271 13271 I GlobeHop: EVT preview_window state=open reason=card
+10-17 12:48:44.735 13271 13271 I GlobeHop: EVT lifecycle container=landmark_preview state=foreground
+10-17 12:48:44.739 13271 13271 I GlobeHop: EVT probe_container id=landmark_preview size=600x675 unit=dp w_m=0.48 h_m=0.54
+10-17 12:48:44.768 13271 13271 I GlobeHop: EVT probe_container id=preview_pill size=90x36 unit=dp w_m=0.09 h_m=0.04
+10-17 12:48:44.809 13271 13271 I GlobeHop: EVT probe_container id=preview_card size=440x177 unit=dp w_m=0.46 h_m=0.18
+10-17 12:48:44.829 13271 13271 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+10-17 12:48:45.001 13271 13271 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 12:48:45.001 13271 13271 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=171 reason=trip
+10-17 12:48:45.046 13271 13271 I GlobeHop: EVT lifecycle container=shelf state=background
+10-17 12:48:45.092 13271 13271 I GlobeHop: EVT shelf_window state=closed reason=preview
+10-17 12:48:45.129 13271 13271 I GlobeHop: EVT globe_focus lat=32.541 lon=-116.970 reason=landmark
+10-17 12:48:45.163 13271 13271 I GlobeHop: EVT landmark_loaded iata=TIJ id=tijuana-arch ms=322 thread=io
+10-17 12:48:45.170 13271 13271 I GlobeHop: EVT preview_ready id=tijuana-arch ms=328 cached=false
+10-17 12:48:46.258 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.25"
+10-17 12:48:46.260 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:48:47.680 13271 13271 I GlobeHop: EVT preview_turned id=tijuana-arch deg=303.22 source=drag
+10-17 12:48:48.480 13271 13271 I GlobeHop: EVT preview_turned id=tijuana-arch deg=214.51 source=drag
+10-17 12:48:48.550 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play talk 0.25"
+10-17 12:48:48.552 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=talk fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:48:49.681 13271 13271 I GlobeHop: EVT preview_turned id=tijuana-arch deg=739.68 source=drag
+10-17 12:48:51.713 13271 13271 I GlobeHop: EVT globe_focus lat=20.436 lon=-133.755 reason=drag
+10-17 12:48:52.863 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.25"
+10-17 12:48:52.865 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:48:55.313 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play listen 0.25"
+10-17 12:48:55.316 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=listen fade_s=0.25 once=false duration_s=2.00 playing=true
+10-17 12:48:59.717 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.25"
+10-17 12:48:59.719 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:49:02.075 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play think 0.25"
+10-17 12:49:02.080 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=think fade_s=0.25 once=false duration_s=2.00 playing=true
+10-17 12:49:11.926 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.25"
+10-17 12:49:11.928 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:49:14.425 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play point 0.25"
+10-17 12:49:14.427 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=point fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:49:19.106 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.25"
+10-17 12:49:19.108 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.25 once=false duration_s=1.00 playing=true
+10-17 12:49:21.403 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play greet 0.2 once"
+10-17 12:49:21.406 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=greet fade_s=0.20 once=true duration_s=1.00 playing=true
+10-17 12:49:22.413 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:24.044 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:24.046 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:26.780 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play happy 0.2 once"
+10-17 12:49:26.782 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=happy fade_s=0.20 once=true duration_s=1.00 playing=true
+10-17 12:49:27.790 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:29.903 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:29.905 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:32.754 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play excited 0.2 once"
+10-17 12:49:32.756 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=excited fade_s=0.20 once=true duration_s=1.20 playing=true
+10-17 12:49:33.967 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:37.300 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:37.302 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:39.999 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play surprise 0.2 once"
+10-17 12:49:40.002 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=surprise fade_s=0.20 once=true duration_s=0.60 playing=true
+10-17 12:49:40.612 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:42.357 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:42.358 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:44.661 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play nod 0.2 once"
+10-17 12:49:44.663 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=nod fade_s=0.20 once=true duration_s=0.60 playing=true
+10-17 12:49:45.267 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:47.329 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:47.331 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:49.727 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play shake 0.2 once"
+10-17 12:49:49.730 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=shake fade_s=0.20 once=true duration_s=0.70 playing=true
+10-17 12:49:50.434 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:52.186 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:52.187 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:49:54.713 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play droop 0.2 once"
+10-17 12:49:54.715 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=droop fade_s=0.20 once=true duration_s=1.60 playing=true
+10-17 12:49:56.334 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:49:58.371 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:49:58.373 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:50:01.241 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play perch_land 0.2 once"
+10-17 12:50:01.243 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=perch_land fade_s=0.20 once=true duration_s=0.80 playing=true
+10-17 12:50:02.045 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:50:03.671 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play perch_idle 0.1"
+10-17 12:50:03.673 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=perch_idle fade_s=0.10 once=false duration_s=4.00 playing=true
+10-17 12:50:12.395 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play preen 0.2 once"
+10-17 12:50:12.397 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=preen fade_s=0.20 once=true duration_s=2.40 playing=true
+10-17 12:50:14.800 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:50:16.735 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play nap 0.4"
+10-17 12:50:16.737 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=nap fade_s=0.40 once=false duration_s=4.00 playing=true
+10-17 12:50:22.252 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play perch_idle 0.4"
+10-17 12:50:22.254 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=perch_idle fade_s=0.40 once=false duration_s=4.00 playing=true
+10-17 12:50:24.676 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play take_off 0.2 once"
+10-17 12:50:24.681 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=take_off fade_s=0.20 once=true duration_s=0.60 playing=true
+10-17 12:50:25.279 13271 13271 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 12:50:27.006 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play hover 0.2"
+10-17 12:50:27.008 13271 13271 I GlobeHop: EVT probe_chupi_play result=ok clip=hover fade_s=0.20 once=false duration_s=1.00 playing=true
+10-17 12:50:30.190 13271 13271 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="sound all"
+10-17 12:50:30.192 13271 13271 I GlobeHop: EVT probe_chupi_sound_all state=start sounds=26
+10-17 12:50:30.225 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=greeting n=1 file=PH_chupi_greeting_1.wav ms=325 duration_ms=325 loop=false controllers=1
+10-17 12:50:31.018 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=goodbye n=1 file=PH_chupi_goodbye_1.wav ms=359 duration_ms=359 loop=false controllers=1
+10-17 12:50:31.842 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=happy n=1 file=PH_chupi_happy_1.wav ms=422 duration_ms=422 loop=false controllers=1
+10-17 12:50:32.729 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=excited n=1 file=PH_chupi_excited_1.wav ms=604 duration_ms=604 loop=false controllers=1
+10-17 12:50:33.797 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=curious n=1 file=PH_chupi_curious_1.wav ms=207 duration_ms=207 loop=false controllers=1
+10-17 12:50:34.483 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=thinking n=1 file=PH_chupi_thinking_1.wav ms=2000 duration_ms=2000 loop=true controllers=1
+10-17 12:50:40.949 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=yes n=1 file=PH_chupi_yes_1.wav ms=227 duration_ms=227 loop=false controllers=1
+10-17 12:50:41.639 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=no n=1 file=PH_chupi_no_1.wav ms=261 duration_ms=261 loop=false controllers=1
+10-17 12:50:42.363 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=oops n=1 file=PH_chupi_oops_1.wav ms=447 duration_ms=447 loop=false controllers=1
+10-17 12:50:43.274 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=surprise n=1 file=PH_chupi_surprise_1.wav ms=168 duration_ms=168 loop=false controllers=1
+10-17 12:50:43.903 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=attention n=1 file=PH_chupi_attention_1.wav ms=232 duration_ms=232 loop=false controllers=1
+10-17 12:50:44.597 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=playful n=1 file=PH_chupi_playful_1.wav ms=371 duration_ms=371 loop=false controllers=1
+10-17 12:50:45.428 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=sleepy n=1 file=PH_chupi_sleepy_1.wav ms=1315 duration_ms=1315 loop=false controllers=1
+10-17 12:50:47.218 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=wing_hover n=1 file=PH_chupi_wing_hover_1.wav ms=1000 duration_ms=1000 loop=true controllers=1
+10-17 12:50:50.692 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=wing_dart n=1 file=PH_chupi_wing_dart_1.wav ms=1000 duration_ms=1000 loop=true controllers=1
+10-17 12:50:54.158 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=take_off n=1 file=PH_chupi_take_off_1.wav ms=354 duration_ms=354 loop=false controllers=1
+10-17 12:50:54.977 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=landing n=1 file=PH_chupi_landing_1.wav ms=314 duration_ms=314 loop=false controllers=1
+10-17 12:50:55.755 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_short_statement n=1 file=PH_chupi_talk_short_statement_1.wav ms=367 duration_ms=367 loop=false controllers=1
+10-17 12:50:56.589 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_short_question n=1 file=PH_chupi_talk_short_question_1.wav ms=569 duration_ms=569 loop=false controllers=1
+10-17 12:50:57.625 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_short_exclaim n=1 file=PH_chupi_talk_short_exclaim_1.wav ms=324 duration_ms=324 loop=false controllers=1
+10-17 12:50:58.416 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_medium_statement n=1 file=PH_chupi_talk_medium_statement_1.wav ms=1120 duration_ms=1120 loop=false controllers=1
+10-17 12:51:00.002 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_medium_question n=1 file=PH_chupi_talk_medium_question_1.wav ms=1221 duration_ms=1221 loop=false controllers=1
+10-17 12:51:01.695 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_medium_exclaim n=1 file=PH_chupi_talk_medium_exclaim_1.wav ms=1040 duration_ms=1040 loop=false controllers=1
+10-17 12:51:03.199 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_long_statement n=1 file=PH_chupi_talk_long_statement_1.wav ms=2183 duration_ms=2183 loop=false controllers=1
+10-17 12:51:05.850 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_long_question n=1 file=PH_chupi_talk_long_question_1.wav ms=2165 duration_ms=2165 loop=false controllers=1
+10-17 12:51:08.482 13271 13271 I GlobeHop: EVT probe_chupi_sound result=playing id=talk_long_exclaim n=1 file=PH_chupi_talk_long_exclaim_1.wav ms=1838 duration_ms=1838 loop=false controllers=1
+10-17 12:51:10.774 13271 13271 I GlobeHop: EVT probe_chupi_sound_all state=done
+10-17 12:51:18.286 13271 13271 I GlobeHop: EVT globe_focus lat=36.616 lon=-93.850 reason=drag
+10-17 12:51:19.383 13271 13271 I GlobeHop: EVT globe_focus lat=45.291 lon=-66.009 reason=drag

@@ -1,0 +1,512 @@
+﻿11-22 07:31:38.538 11127 11127 I GlobeHop: EVT app_started
+11-22 07:31:38.560 11127 11127 I GlobeHop: EVT debug_probe_results count=0
+11-22 07:31:38.560 11127 11127 I GlobeHop: EVT debug_settings link_opener=real today=-
+11-22 07:31:38.561 11127 11127 I GlobeHop: EVT fares_skipped reason=no_key
+11-22 07:31:38.572 11127 11127 I GlobeHop: EVT airport_selected field=FROM iata=TGZ source=restore
+11-22 07:31:38.572 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=OGG source=restore
+11-22 07:31:38.572 11127 11127 I GlobeHop: EVT trip_restored from=TGZ to=OGG dep=- ret=- cleared=false
+11-22 07:31:38.573 11127 11127 I GlobeHop: EVT chupi_reaction reaction=from result=away
+11-22 07:31:38.573 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=away
+11-22 07:31:38.666 11127 11151 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=117
+11-22 07:31:38.715 11127 11127 I GlobeHop: EVT saved_trips_loaded count=0 ms=169
+11-22 07:31:38.718 11127 11127 I GlobeHop: EVT tour_record value=skipped reason=stored
+11-22 07:31:38.801 11127 11127 I GlobeHop: EVT sharp_texture_failed name=imagery reason=absent detail=- attempts=0
+11-22 07:31:38.801 11127 11127 I GlobeHop: EVT sharp_texture_failed name=relief reason=absent detail=- attempts=0
+11-22 07:31:38.886 11127 11127 I GlobeHop: EVT globe_opened ms=44
+11-22 07:31:38.903 11127 11127 I GlobeHop: EVT lifecycle container=globe state=foreground
+11-22 07:31:38.922 11127 11127 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-22 07:31:38.966 11127 11127 I GlobeHop: EVT launch_window_shown elapsed_ms=465
+11-22 07:31:39.270 11127 11127 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-22 07:31:39.535 11127 11127 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+11-22 07:31:39.535 11127 11127 I GlobeHop: EVT chupi_column w_m=0.07 h_m=0.43
+11-22 07:31:39.906 11127 11127 I GlobeHop: EVT shelf_window state=open reason=launch
+11-22 07:31:39.909 11127 11127 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-22 07:31:40.101 11127 11127 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-22 07:31:40.162 11127 11147 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=1620
+11-22 07:31:40.215 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:31:40.272 11127 11127 I GlobeHop: EVT globe_focus lat=16.562 lon=-93.026 reason=default
+11-22 07:31:40.273 11127 11127 I GlobeHop: EVT route_shown from=TGZ to=OGG km=6653.01
+11-22 07:31:40.274 11127 11127 I GlobeHop: EVT globe_focus lat=21.727 lon=-124.275 reason=route
+11-22 07:31:40.515 11127 11127 I GlobeHop: EVT probe_container id=dock_panels size=157x40 unit=dp w_m=0.16 h_m=0.04
+11-22 07:31:40.600 11127 11127 I GlobeHop: EVT hint kind=blocked_no_departure
+11-22 07:31:40.646 11127 11127 I GlobeHop: EVT fade_material_loaded ms=2085 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-22 07:31:40.647 11127 11223 I GlobeHop: EVT terrain_loaded ms=366 width=2048 height=1024
+11-22 07:31:40.716 11127 11127 I GlobeHop: EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-22 07:31:40.786 11127 11127 I GlobeHop: EVT hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-22 07:31:40.788 11127 11127 I GlobeHop: EVT lifecycle container=room state=foreground
+11-22 07:31:40.813 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:31:40.824 11127 11127 I GlobeHop: EVT surface_material_loaded ms=2105 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,data_srgb,warp_amount,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,slope_max,ramp,relief,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-22 07:31:40.860 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:31:40.870 11127 11127 I GlobeHop: EVT chupi_sounds_loaded sounds=26 files=70
+11-22 07:31:41.050 11127 11127 I GlobeHop: EVT chupi_loaded ms=180 thread=io clips=18 missing=-
+11-22 07:31:41.132 11127 11223 I GlobeHop: EVT basemap_ready source=t0 ms=70
+11-22 07:31:41.253 11127 11127 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Shown
+11-22 07:31:41.255 11127 11127 I GlobeHop: EVT chupi_head raw=0.003,1.647,0.007 stage=0.003,1.647,-0.249
+11-22 07:31:41.257 11127 11127 I GlobeHop: EVT chupi_shown x=-1.22 y=3.16 z=-1.40
+11-22 07:31:41.259 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:41.259 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:31:41.259 11127 11127 I GlobeHop: EVT chupi_fly to=home m=1.55 ms=1413 dart=true clear_deg=5.00
+11-22 07:31:41.283 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:31:42.683 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:42.684 11127 11127 I GlobeHop: EVT chupi_clip name=greet once=true
+11-22 07:31:42.690 11127 11127 I GlobeHop: EVT chupi_sound id=greeting file=PH_chupi_greeting_4.wav loop=false
+11-22 07:31:42.715 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:31:43.705 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:43.934 11127 11127 I GlobeHop: EVT probe_mesh_thread main_ms=18.57 mesh_ms=621.43 texture_ms=642.26 resources_thread=default off_main_error=-
+11-22 07:31:44.027 11127 11127 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-22 07:31:44.198 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:31:44.199 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=170 reason=first
+11-22 07:31:44.200 11127 11127 I GlobeHop: EVT globe_ready level=0 ms=5358 tris=84830 textures=2 imagery=t0 relief=t0
+11-22 07:31:44.200 11127 11127 I GlobeHop: EVT ocean_motion state=on reason=ready
+11-22 07:31:44.240 11127 11127 I GlobeHop: EVT labels_planned level=1 count=2 dropped=0
+11-22 07:31:44.867 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:31:44.867 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.88 ms=798 dart=true clear_deg=5.00
+11-22 07:31:44.879 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:31:45.102 11127 11127 I GlobeHop: EVT plane_loaded ms=796 thread=io
+11-22 07:31:45.274 11127 11127 I GlobeHop: EVT labels_planned level=1 count=280 dropped=870
+11-22 07:31:45.275 11127 11127 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=280 tris=8164 ms=1033 reason=prebuild
+11-22 07:31:45.317 11127 11127 I GlobeHop: EVT labels_planned level=2 count=2 dropped=0
+11-22 07:31:45.667 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:45.680 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:31:45.715 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:31:46.769 11127 11127 I GlobeHop: EVT labels_planned level=2 count=509 dropped=2733
+11-22 07:31:46.770 11127 11127 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=509 tris=11316 ms=1452 reason=prebuild
+11-22 07:31:46.813 11127 11127 I GlobeHop: EVT labels_planned level=3 count=2 dropped=0
+11-22 07:31:48.172 11127 11127 I GlobeHop: EVT labels_planned level=3 count=656 dropped=3475
+11-22 07:31:48.173 11127 11127 I GlobeHop: EVT marker_layer_ready level=3 dots=4131 labels=656 tris=12198 ms=1358 reason=prebuild
+11-22 07:31:53.917 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:31:53.917 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.41 ms=550 dart=true clear_deg=5.00
+11-22 07:31:53.934 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:31:54.482 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:54.497 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:31:54.935 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:31:54.935 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.19 ms=550 dart=true clear_deg=5.00
+11-22 07:31:54.963 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:31:55.494 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:55.519 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:31:57.984 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:31:57.984 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.62 ms=565 dart=true clear_deg=5.00
+11-22 07:31:58.001 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:31:58.551 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:31:58.570 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:02.475 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_geometry arg=-
+11-22 07:32:02.475 11127 11127 I GlobeHop: EVT chupi_head raw=0.091,1.995,0.313 stage=0.091,1.995,0.057
+11-22 07:32:02.476 11127 11127 I GlobeHop: EVT chupi_geometry head=-0.002,1.997,0.360 globe=0.133,2.689,-1.658 radius=0.57 room_scale=1.00 globe_deg=15.41 perch=-0.379,2.903,-1.042 right_busy=true at=-0.367,2.741,-0.642 clear_deg=5.00
+11-22 07:32:05.015 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.11 ms=550 dart=false clear_deg=5.00
+11-22 07:32:05.027 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:05.573 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:06.028 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.10 ms=550 dart=false clear_deg=5.00
+11-22 07:32:06.583 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:07.028 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:07.028 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.32 ms=550 dart=true clear_deg=5.00
+11-22 07:32:07.040 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:07.585 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:07.601 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:08.414 11127 11127 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-22 07:32:08.416 11127 11127 I GlobeHop: EVT state from=TGZ to=OGG active=TO trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_DEPARTURE level=0 lat=21.727 lon=-124.275 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=1 today=2026-11-22 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=t0 relief_source=t0 ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_shown=true chupi_at=home chupi_pose=hover chupi_loop=hover chupi_quiet=false landmarks_shown=- shelf=open shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=- plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-
+11-22 07:32:10.006 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_tap arg=-
+11-22 07:32:10.007 11127 11127 I GlobeHop: EVT chupi_tap source=debug
+11-22 07:32:10.007 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=hover shown=true event=Tapped
+11-22 07:32:10.008 11127 11127 I GlobeHop: EVT chupi_fly to=perch m=0.18 ms=550 dart=false clear_deg=-1.38
+11-22 07:32:10.562 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=perched shown=true event=Arrived
+11-22 07:32:10.563 11127 11127 I GlobeHop: EVT chupi_clip name=perch_land once=true
+11-22 07:32:10.574 11127 11127 I GlobeHop: EVT chupi_sound id=greeting file=PH_chupi_greeting_2.wav loop=false
+11-22 07:32:11.385 11127 11127 I GlobeHop: EVT chupi_clip name=perch_idle once=false
+11-22 07:32:19.359 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_geometry arg=-
+11-22 07:32:19.360 11127 11127 I GlobeHop: EVT chupi_head raw=0.102,1.960,0.235 stage=0.102,1.960,-0.021
+11-22 07:32:19.361 11127 11127 I GlobeHop: EVT chupi_geometry head=0.054,1.915,0.114 globe=0.143,2.069,-1.594 radius=0.57 room_scale=1.00 globe_deg=19.31 perch=-0.316,2.282,-0.938 right_busy=true at=-0.316,2.327,-0.938 clear_deg=0.51
+11-22 07:32:23.907 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_react arg=from
+11-22 07:32:23.907 11127 11127 I GlobeHop: EVT chupi_reaction reaction=from result=ok
+11-22 07:32:23.907 11127 11127 I GlobeHop: EVT chupi_state at=point pose=hover shown=true event=React
+11-22 07:32:23.908 11127 11127 I GlobeHop: EVT chupi_clip name=take_off once=true
+11-22 07:32:23.908 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:23.908 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.51 ms=550 dart=true clear_deg=5.00
+11-22 07:32:23.923 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:24.470 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:32:24.477 11127 11127 I GlobeHop: EVT chupi_sound id=curious file=PH_chupi_curious_3.wav loop=false
+11-22 07:32:24.491 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:29.109 11127 11127 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Tick
+11-22 07:32:29.110 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:29.110 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.29 ms=550 dart=true clear_deg=5.00
+11-22 07:32:29.127 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:29.662 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:29.680 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:36.594 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_react arg=to
+11-22 07:32:36.594 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=ok
+11-22 07:32:36.594 11127 11127 I GlobeHop: EVT chupi_state at=point pose=hover shown=true event=React
+11-22 07:32:36.595 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:36.595 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.28 ms=550 dart=true clear_deg=5.00
+11-22 07:32:36.611 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:37.160 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:32:37.161 11127 11127 I GlobeHop: EVT chupi_clip name=happy once=true
+11-22 07:32:37.176 11127 11127 I GlobeHop: EVT chupi_sound id=happy file=PH_chupi_happy_4.wav loop=false
+11-22 07:32:37.197 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:38.174 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:32:41.209 11127 11127 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Tick
+11-22 07:32:41.210 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:41.210 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.28 ms=550 dart=true clear_deg=5.00
+11-22 07:32:41.239 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:41.763 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:41.784 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:32:44.260 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_react arg=fares_low
+11-22 07:32:44.261 11127 11127 I GlobeHop: EVT chupi_reaction reaction=fares_low result=ok
+11-22 07:32:44.261 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:44.262 11127 11127 I GlobeHop: EVT chupi_clip name=surprise once=true
+11-22 07:32:44.277 11127 11127 I GlobeHop: EVT chupi_sound id=surprise file=PH_chupi_surprise_3.wav loop=false
+11-22 07:32:44.874 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:47.800 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_react arg=fares_failed
+11-22 07:32:47.801 11127 11127 I GlobeHop: EVT chupi_reaction reaction=fares_failed result=ok
+11-22 07:32:47.801 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:47.802 11127 11127 I GlobeHop: EVT chupi_clip name=droop once=true
+11-22 07:32:47.816 11127 11127 I GlobeHop: EVT chupi_sound id=oops file=PH_chupi_oops_1.wav loop=false
+11-22 07:32:49.407 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:52.246 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_react arg=saved
+11-22 07:32:52.247 11127 11127 I GlobeHop: EVT chupi_reaction reaction=saved result=ok
+11-22 07:32:52.247 11127 11127 I GlobeHop: EVT chupi_clip name=excited once=true
+11-22 07:32:52.256 11127 11127 I GlobeHop: EVT chupi_sound id=excited file=PH_chupi_excited_4.wav loop=false
+11-22 07:32:53.451 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:55.897 11127 11127 I GlobeHop: EVT debug_cmd cmd=shelf arg=close
+11-22 07:32:56.227 11127 11127 I GlobeHop: EVT lifecycle container=shelf state=background
+11-22 07:32:56.291 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:32:56.291 11127 11127 I GlobeHop: EVT chupi_fly to=home m=1.18 ms=1077 dart=true clear_deg=5.00
+11-22 07:32:56.310 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:32:56.310 11127 11127 I GlobeHop: EVT shelf_window state=closed reason=debug
+11-22 07:32:57.373 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:32:57.397 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:33:06.830 11127 11127 I GlobeHop: EVT debug_cmd cmd=shelf arg=open
+11-22 07:33:06.933 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:33:06.933 11127 11127 I GlobeHop: EVT chupi_fly to=home m=1.18 ms=1077 dart=true clear_deg=5.00
+11-22 07:33:06.972 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:33:06.972 11127 11127 I GlobeHop: EVT shelf_window state=open reason=debug
+11-22 07:33:06.974 11127 11127 I GlobeHop: EVT lifecycle container=shelf state=foreground
+11-22 07:33:07.102 11127 11127 I GlobeHop: EVT probe_container id=shelf size=480x720 unit=dp w_m=0.38 h_m=0.58
+11-22 07:33:08.018 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:33:08.039 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:33:12.962 11127 11127 I GlobeHop: EVT chupi_reaction reaction=preview result=ok
+11-22 07:33:12.963 11127 11127 I GlobeHop: EVT chupi_clip name=nod once=true
+11-22 07:33:12.975 11127 11127 I GlobeHop: EVT chupi_sound id=curious file=PH_chupi_curious_2.wav loop=false
+11-22 07:33:12.976 11127 11127 I GlobeHop: EVT globe_ring iata=AMS
+11-22 07:33:12.978 11127 11127 I GlobeHop: EVT landmark_previewed city=amsterdam id=rijksmuseum airport=AMS source=card
+11-22 07:33:13.063 11127 11127 I GlobeHop: EVT preview_window state=open reason=card
+11-22 07:33:13.072 11127 11127 I GlobeHop: EVT lifecycle container=landmark_preview state=foreground
+11-22 07:33:13.076 11127 11127 I GlobeHop: EVT probe_container id=landmark_preview size=600x675 unit=dp w_m=0.48 h_m=0.54
+11-22 07:33:13.087 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:33:13.110 11127 11127 I GlobeHop: EVT probe_container id=preview_pill size=90x36 unit=dp w_m=0.09 h_m=0.04
+11-22 07:33:13.202 11127 11127 I GlobeHop: EVT probe_container id=preview_card size=440x340 unit=dp w_m=0.46 h_m=0.35
+11-22 07:33:13.273 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:33:13.273 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=185 reason=trip
+11-22 07:33:13.435 11127 11127 I GlobeHop: EVT lifecycle container=shelf state=background
+11-22 07:33:13.498 11127 11127 I GlobeHop: EVT shelf_window state=closed reason=preview
+11-22 07:33:13.563 11127 11127 I GlobeHop: EVT landmark_loaded iata=AMS id=rijksmuseum ms=320 thread=io
+11-22 07:33:13.575 11127 11127 I GlobeHop: EVT preview_ready id=rijksmuseum ms=331 cached=false
+11-22 07:33:13.633 11127 11127 I GlobeHop: EVT globe_focus lat=52.309 lon=4.764 reason=landmark
+11-22 07:33:13.677 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:33:17.535 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_idle arg=perch
+11-22 07:33:17.535 11127 11127 I GlobeHop: EVT debug_chupi cmd=chupi_idle arg=perch
+11-22 07:33:17.536 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=hover shown=true event=Tick
+11-22 07:33:17.536 11127 11127 I GlobeHop: EVT chupi_fly to=perch m=0.08 ms=550 dart=false clear_deg=2.67
+11-22 07:33:17.548 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:33:18.096 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=perched shown=true event=Arrived
+11-22 07:33:18.097 11127 11127 I GlobeHop: EVT chupi_clip name=perch_land once=true
+11-22 07:33:18.105 11127 11127 I GlobeHop: EVT chupi_sound id=landing file=PH_chupi_landing_3.wav loop=false
+11-22 07:33:18.906 11127 11127 I GlobeHop: EVT chupi_clip name=preen once=true
+11-22 07:33:19.012 11127 11127 I GlobeHop: EVT chupi_sound id=playful file=PH_chupi_playful_3.wav loop=false
+11-22 07:33:19.494 11127 11127 I GlobeHop: EVT preview_turned id=rijksmuseum deg=28.03 source=drag
+11-22 07:33:21.318 11127 11127 I GlobeHop: EVT chupi_clip name=perch_idle once=false
+11-22 07:33:28.646 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_idle arg=nap
+11-22 07:33:28.646 11127 11127 I GlobeHop: EVT debug_chupi cmd=chupi_idle arg=nap
+11-22 07:33:28.647 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=napping shown=true event=Tick
+11-22 07:33:28.647 11127 11127 I GlobeHop: EVT chupi_clip name=nap once=false
+11-22 07:33:28.658 11127 11127 I GlobeHop: EVT chupi_sound id=sleepy file=PH_chupi_sleepy_2.wav loop=false
+11-22 07:33:37.851 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi_tap arg=-
+11-22 07:33:37.851 11127 11127 I GlobeHop: EVT chupi_tap source=debug
+11-22 07:33:37.852 11127 11127 I GlobeHop: EVT chupi_state at=perch pose=perched shown=true event=Tapped
+11-22 07:33:37.862 11127 11127 I GlobeHop: EVT chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-22 07:33:37.862 11127 11127 I GlobeHop: EVT chupi_clip name=perch_idle once=false
+11-22 07:33:48.296 11127 11127 I GlobeHop: EVT globe_focus lat=35.846 lon=-58.907 reason=drag
+11-22 07:33:48.846 11127 11127 I GlobeHop: EVT globe_pick lat=36.437 lon=-63.727 level=0 candidates=0 result=zoom
+11-22 07:33:48.846 11127 11127 I GlobeHop: EVT globe_level from=0 to=1 lat=36.437 lon=-63.727 reason=tap
+11-22 07:33:48.847 11127 11127 I GlobeHop: EVT globe_volume m=1.62
+11-22 07:33:48.919 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.62 h_m=1.62
+11-22 07:33:48.982 11127 11127 I GlobeHop: EVT labels_planned level=1 count=3 dropped=0
+11-22 07:33:49.641 11127 11127 I GlobeHop: EVT labels_planned level=1 count=277 dropped=872
+11-22 07:33:49.641 11127 11127 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=277 tris=8146 ms=658 reason=level
+11-22 07:33:49.646 11127 11127 I GlobeHop: EVT globe_level_ready level=1 ms=800 tris=90868 dots=3242 labels=280 collider=sphere
+11-22 07:33:49.850 11127 11127 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Moved
+11-22 07:33:49.850 11127 11127 I GlobeHop: EVT chupi_clip name=take_off once=true
+11-22 07:33:49.851 11127 11127 I GlobeHop: EVT chupi_fly to=home m=0.11 ms=550 dart=false clear_deg=5.00
+11-22 07:33:49.872 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-22 07:33:50.096 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:33:50.227 11127 11127 I GlobeHop: EVT globe_pick lat=34.004 lon=-70.370 level=1 candidates=0 result=zoom
+11-22 07:33:50.227 11127 11127 I GlobeHop: EVT globe_level from=1 to=2 lat=34.004 lon=-70.370 reason=tap
+11-22 07:33:50.228 11127 11127 I GlobeHop: EVT globe_volume m=1.87
+11-22 07:33:50.310 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.87 h_m=1.87
+11-22 07:33:50.364 11127 11127 I GlobeHop: EVT labels_planned level=2 count=3 dropped=0
+11-22 07:33:50.415 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:33:50.459 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi arg=off
+11-22 07:33:50.460 11127 11127 I GlobeHop: EVT settings_changed key=chupi value=false
+11-22 07:33:50.461 11127 11127 I GlobeHop: EVT chupi_state at=away pose=hover shown=true event=Switch
+11-22 07:33:50.471 11127 11127 I GlobeHop: EVT chupi_sound id=goodbye file=PH_chupi_goodbye_1.wav loop=false
+11-22 07:33:50.471 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:33:50.471 11127 11127 I GlobeHop: EVT chupi_fly to=away m=1.64 ms=1490 dart=true clear_deg=43.00
+11-22 07:33:50.489 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-22 07:33:51.483 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:33:51.962 11127 11127 I GlobeHop: EVT chupi_state at=away pose=hover shown=false event=Arrived
+11-22 07:33:51.963 11127 11127 I GlobeHop: EVT chupi_vanished
+11-22 07:33:51.986 11127 11127 I GlobeHop: EVT labels_planned level=2 count=510 dropped=2731
+11-22 07:33:51.986 11127 11127 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=510 tris=11322 ms=1621 reason=level
+11-22 07:33:51.988 11127 11127 I GlobeHop: EVT globe_level_ready level=2 ms=1760 tris=94044 dots=4131 labels=513 collider=sphere
+11-22 07:33:52.493 11127 11127 I GlobeHop: EVT lifecycle container=room state=background
+11-22 07:33:52.507 11127 11127 I GlobeHop: EVT room_stage state=closed reason=chupi_off wanted=-
+11-22 07:33:52.740 11127 11127 I GlobeHop: EVT globe_focus lat=33.888 lon=-98.788 reason=drag
+11-22 07:33:54.284 11127 11127 I GlobeHop: EVT globe_pick lat=25.856 lon=-100.334 level=2 candidates=12 result=list
+11-22 07:33:54.284 11127 11127 I GlobeHop: EVT candidate_list_shown count=5
+11-22 07:33:55.770 11127 11127 I GlobeHop: EVT candidate_chosen index=4 iata=LRD
+11-22 07:33:55.771 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=away
+11-22 07:33:55.771 11127 11127 I GlobeHop: EVT globe_level from=2 to=0 lat=22.084 lon=-96.118 reason=route
+11-22 07:33:55.771 11127 11127 I GlobeHop: EVT route_shown from=TGZ to=LRD km=1388.92
+11-22 07:33:55.775 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=LRD source=list
+11-22 07:33:55.848 11127 11127 I GlobeHop: EVT hint kind=blocked_no_departure
+11-22 07:33:55.861 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:33:55.899 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:33:55.991 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:33:55.991 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1151 labels=0 tris=2302 ms=91 reason=trip
+11-22 07:33:56.291 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:33:56.383 11127 11127 I GlobeHop: EVT globe_volume m=1.42
+11-22 07:33:56.386 11127 11127 I GlobeHop: EVT globe_level_ready level=0 ms=615 tris=85026 dots=1151 labels=4 collider=sphere
+11-22 07:33:56.410 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:33:56.597 11127 11127 I GlobeHop: EVT globe_focus lat=22.084 lon=-96.118 reason=route
+11-22 07:33:57.038 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:33:58.197 11127 11127 I GlobeHop: EVT globe_focus lat=45.164 lon=-89.541 reason=drag
+11-22 07:33:58.599 11127 11127 I GlobeHop: EVT globe_pick lat=46.932 lon=-68.888 level=0 candidates=3 result=list
+11-22 07:33:58.599 11127 11127 I GlobeHop: EVT candidate_list_shown count=3
+11-22 07:33:59.828 11127 11127 I GlobeHop: EVT candidate_list_dismissed reason=cancel
+11-22 07:33:59.850 11127 11127 I GlobeHop: EVT hint kind=blocked_no_departure
+11-22 07:34:00.092 11127 11127 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-22 07:34:00.093 11127 11127 I GlobeHop: EVT state from=TGZ to=LRD active=TO trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_DEPARTURE level=0 lat=45.164 lon=-89.541 anim=false transitioning=false spin=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=1 today=2026-11-22 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=t0 relief_source=t0 ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=closed room_wanted=- chupi=false chupi_sounds=true chupi_shown=false chupi_at=away chupi_pose=hover chupi_loop=hover chupi_quiet=false landmarks_shown=- shelf=closed shelf_region=all shelf_query=0 shelf_scroll=7 preview=open preview_landmark=rijksmuseum preview_airport=AMS ring=AMS plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-
+11-22 07:34:00.332 11127 11127 I GlobeHop: EVT globe_pick lat=36.990 lon=-62.984 level=0 candidates=0 result=zoom
+11-22 07:34:00.332 11127 11127 I GlobeHop: EVT globe_level from=0 to=1 lat=36.990 lon=-62.984 reason=tap
+11-22 07:34:00.333 11127 11127 I GlobeHop: EVT globe_volume m=1.62
+11-22 07:34:00.373 11127 11127 I GlobeHop: EVT labels_planned level=1 count=3 dropped=0
+11-22 07:34:00.389 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.62 h_m=1.62
+11-22 07:34:00.917 11127 11127 I GlobeHop: EVT labels_planned level=1 count=276 dropped=874
+11-22 07:34:00.917 11127 11127 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=276 tris=8140 ms=543 reason=level
+11-22 07:34:00.941 11127 11127 I GlobeHop: EVT globe_level_ready level=1 ms=608 tris=90862 dots=3242 labels=279 collider=sphere
+11-22 07:34:01.235 11127 11127 I GlobeHop: EVT globe_pick lat=33.210 lon=-52.969 level=1 candidates=0 result=zoom
+11-22 07:34:01.235 11127 11127 I GlobeHop: EVT globe_level from=1 to=2 lat=33.210 lon=-52.969 reason=tap
+11-22 07:34:01.236 11127 11127 I GlobeHop: EVT globe_volume m=1.87
+11-22 07:34:01.283 11127 11127 I GlobeHop: EVT labels_planned level=2 count=3 dropped=0
+11-22 07:34:01.299 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.87 h_m=1.87
+11-22 07:34:01.963 11127 11127 I GlobeHop: EVT globe_pick lat=31.933 lon=-45.118 level=2 candidates=0 result=busy
+11-22 07:34:02.482 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:02.647 11127 11127 I GlobeHop: EVT globe_pick lat=41.074 lon=-52.742 level=2 candidates=0 result=busy
+11-22 07:34:03.103 11127 11127 I GlobeHop: EVT labels_planned level=2 count=511 dropped=2730
+11-22 07:34:03.104 11127 11127 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=511 tris=11328 ms=1820 reason=level
+11-22 07:34:03.106 11127 11127 I GlobeHop: EVT globe_level_ready level=2 ms=1870 tris=94050 dots=4131 labels=514 collider=sphere
+11-22 07:34:03.433 11127 11127 I GlobeHop: EVT globe_pick lat=32.919 lon=-53.556 level=2 candidates=0 result=zoom
+11-22 07:34:03.433 11127 11127 I GlobeHop: EVT globe_level from=2 to=3 lat=32.919 lon=-53.556 reason=tap
+11-22 07:34:03.433 11127 11127 I GlobeHop: EVT globe_volume m=2.15
+11-22 07:34:03.543 11127 11127 I GlobeHop: EVT globe_volume_size w_m=2.15 h_m=2.15
+11-22 07:34:03.617 11127 11127 I GlobeHop: EVT labels_planned level=3 count=3 dropped=0
+11-22 07:34:03.660 11127 11127 I GlobeHop: EVT globe_pick lat=41.786 lon=-79.399 level=3 candidates=0 result=busy
+11-22 07:34:03.960 11127 11127 I GlobeHop: EVT globe_pick lat=32.136 lon=-60.690 level=3 candidates=0 result=busy
+11-22 07:34:04.494 11127 11127 I GlobeHop: EVT globe_pick lat=30.297 lon=-56.779 level=3 candidates=0 result=busy
+11-22 07:34:04.670 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:05.191 11127 11127 I GlobeHop: EVT labels_planned level=3 count=656 dropped=3474
+11-22 07:34:05.192 11127 11127 I GlobeHop: EVT marker_layer_ready level=3 dots=4131 labels=656 tris=12198 ms=1573 reason=level
+11-22 07:34:05.194 11127 11127 I GlobeHop: EVT globe_level_ready level=3 ms=1761 tris=94920 dots=4131 labels=659 collider=sphere
+11-22 07:34:05.518 11127 11127 I GlobeHop: EVT globe_pick lat=23.730 lon=-51.839 level=3 candidates=0 result=none
+11-22 07:34:05.534 11127 11127 I GlobeHop: EVT hint kind=message_no_airports_here
+11-22 07:34:05.715 11127 11127 I GlobeHop: EVT globe_pick lat=27.473 lon=-57.324 level=3 candidates=0 result=none
+11-22 07:34:05.915 11127 11127 I GlobeHop: EVT globe_pick lat=32.276 lon=-61.453 level=3 candidates=0 result=none
+11-22 07:34:06.089 11127 11127 I GlobeHop: EVT globe_pick lat=32.275 lon=-61.482 level=3 candidates=0 result=none
+11-22 07:34:06.312 11127 11127 I GlobeHop: EVT globe_pick lat=32.382 lon=-61.727 level=3 candidates=0 result=none
+11-22 07:34:06.713 11127 11127 I GlobeHop: EVT globe_pick lat=32.497 lon=-61.855 level=3 candidates=1 result=select
+11-22 07:34:06.713 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=away
+11-22 07:34:06.714 11127 11127 I GlobeHop: EVT globe_level from=3 to=0 lat=25.134 lon=-79.766 reason=route
+11-22 07:34:06.714 11127 11127 I GlobeHop: EVT route_shown from=TGZ to=BDA km=3347.36
+11-22 07:34:06.717 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=BDA source=globe
+11-22 07:34:06.795 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:06.846 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:06.948 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:34:06.949 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=102 reason=trip
+11-22 07:34:07.235 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:34:07.326 11127 11127 I GlobeHop: EVT globe_volume m=1.42
+11-22 07:34:07.331 11127 11127 I GlobeHop: EVT globe_level_ready level=0 ms=617 tris=85024 dots=1150 labels=4 collider=sphere
+11-22 07:34:07.358 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:34:07.549 11127 11127 I GlobeHop: EVT globe_focus lat=25.134 lon=-79.766 reason=route
+11-22 07:34:07.631 11127 11127 I GlobeHop: EVT globe_pick lat=31.212 lon=-73.953 level=0 candidates=0 result=zoom
+11-22 07:34:07.631 11127 11127 I GlobeHop: EVT globe_level from=0 to=1 lat=31.212 lon=-73.953 reason=tap
+11-22 07:34:07.632 11127 11127 I GlobeHop: EVT globe_volume m=1.62
+11-22 07:34:07.677 11127 11127 I GlobeHop: EVT labels_planned level=1 count=3 dropped=0
+11-22 07:34:07.707 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.62 h_m=1.62
+11-22 07:34:08.428 11127 11127 I GlobeHop: EVT labels_planned level=1 count=277 dropped=872
+11-22 07:34:08.428 11127 11127 I GlobeHop: EVT marker_layer_ready level=1 dots=3242 labels=277 tris=8146 ms=749 reason=level
+11-22 07:34:08.431 11127 11127 I GlobeHop: EVT globe_level_ready level=1 ms=799 tris=90868 dots=3242 labels=280 collider=sphere
+11-22 07:34:08.528 11127 11127 I GlobeHop: EVT globe_pick lat=32.112 lon=-65.372 level=1 candidates=0 result=busy
+11-22 07:34:08.871 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:09.567 11127 11127 I GlobeHop: EVT globe_pick lat=34.643 lon=-63.724 level=1 candidates=1 result=select
+11-22 07:34:09.567 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=BDA source=globe
+11-22 07:34:10.330 11127 11127 I GlobeHop: EVT hint kind=blocked_no_departure
+11-22 07:34:10.500 11127 11127 I GlobeHop: EVT globe_pick lat=35.867 lon=-66.048 level=1 candidates=0 result=zoom
+11-22 07:34:10.500 11127 11127 I GlobeHop: EVT globe_level from=1 to=2 lat=35.867 lon=-66.048 reason=tap
+11-22 07:34:10.501 11127 11127 I GlobeHop: EVT globe_volume m=1.87
+11-22 07:34:10.554 11127 11127 I GlobeHop: EVT labels_planned level=2 count=3 dropped=0
+11-22 07:34:10.585 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.87 h_m=1.87
+11-22 07:34:11.738 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:12.531 11127 11127 I GlobeHop: EVT labels_planned level=2 count=510 dropped=2731
+11-22 07:34:12.532 11127 11127 I GlobeHop: EVT marker_layer_ready level=2 dots=4131 labels=510 tris=11322 ms=1977 reason=level
+11-22 07:34:12.534 11127 11127 I GlobeHop: EVT globe_level_ready level=2 ms=2035 tris=94044 dots=4131 labels=513 collider=sphere
+11-22 07:34:13.800 11127 11127 I GlobeHop: EVT globe_pick lat=32.323 lon=-63.133 level=2 candidates=1 result=select
+11-22 07:34:13.801 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=BDA source=globe
+11-22 07:34:14.511 11127 11127 I GlobeHop: EVT globe_pick lat=32.697 lon=-62.983 level=2 candidates=1 result=select
+11-22 07:34:14.511 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=BDA source=globe
+11-22 07:34:15.224 11127 11127 I GlobeHop: EVT globe_pick lat=31.194 lon=-69.810 level=2 candidates=0 result=zoom
+11-22 07:34:15.224 11127 11127 I GlobeHop: EVT globe_level from=2 to=3 lat=31.194 lon=-69.810 reason=tap
+11-22 07:34:15.225 11127 11127 I GlobeHop: EVT globe_volume m=2.15
+11-22 07:34:15.303 11127 11127 I GlobeHop: EVT labels_planned level=3 count=3 dropped=0
+11-22 07:34:15.334 11127 11127 I GlobeHop: EVT globe_volume_size w_m=2.15 h_m=2.15
+11-22 07:34:15.419 11127 11127 I GlobeHop: EVT debug_cmd cmd=chupi arg=on
+11-22 07:34:15.421 11127 11127 I GlobeHop: EVT settings_changed key=chupi value=true
+11-22 07:34:16.460 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:16.971 11127 11127 I GlobeHop: EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-22 07:34:17.016 11127 11127 I GlobeHop: EVT hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-22 07:34:17.016 11127 11127 I GlobeHop: EVT lifecycle container=room state=foreground
+11-22 07:34:17.239 11127 11127 I GlobeHop: EVT chupi_loaded ms=223 thread=io clips=18 missing=-
+11-22 07:34:17.325 11127 11127 I GlobeHop: EVT labels_planned level=3 count=653 dropped=3477
+11-22 07:34:17.325 11127 11127 I GlobeHop: EVT marker_layer_ready level=3 dots=4131 labels=653 tris=12180 ms=2020 reason=level
+11-22 07:34:17.327 11127 11127 I GlobeHop: EVT globe_level_ready level=3 ms=2102 tris=94902 dots=4131 labels=656 collider=sphere
+11-22 07:34:17.614 11127 11127 I GlobeHop: EVT globe_focus lat=46.446 lon=-58.340 reason=drag
+11-22 07:34:18.012 11127 11127 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Shown
+11-22 07:34:18.012 11127 11127 I GlobeHop: EVT chupi_head raw=-0.001,1.975,-0.004 stage=-0.001,1.975,-0.260
+11-22 07:34:18.012 11127 11127 I GlobeHop: EVT chupi_shown x=-1.34 y=3.96 z=-0.17
+11-22 07:34:18.013 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:34:18.013 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:34:18.013 11127 11127 I GlobeHop: EVT chupi_fly to=home m=1.56 ms=1423 dart=true clear_deg=5.00
+11-22 07:34:18.013 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:18.013 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.013 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.456 11127 11127 I GlobeHop: EVT chupi_clip name=hover once=false
+11-22 07:34:19.457 11127 11127 I GlobeHop: EVT chupi_clip name=greet once=true
+11-22 07:34:19.467 11127 11127 I GlobeHop: EVT chupi_sound id=greeting file=PH_chupi_greeting_1.wav loop=false
+11-22 07:34:19.467 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:19.770 11127 11127 I GlobeHop: EVT chupi_reaction reaction=from result=ok
+11-22 07:34:19.770 11127 11127 I GlobeHop: EVT chupi_state at=point pose=hover shown=true event=React
+11-22 07:34:19.770 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.34 ms=550 dart=true clear_deg=5.00
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=ok
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_clip name=dart once=false
+11-22 07:34:19.771 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.34 ms=550 dart=true clear_deg=5.00
+11-22 07:34:19.772 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.772 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:19.772 11127 11127 I GlobeHop: EVT globe_level from=3 to=0 lat=25.134 lon=-79.766 reason=route
+11-22 07:34:19.772 11127 11127 I GlobeHop: EVT route_shown from=BDA to=TGZ km=3347.36
+11-22 07:34:19.775 11127 11127 I GlobeHop: EVT swapped from=BDA to=TGZ
+11-22 07:34:19.881 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:19.934 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:20.014 11127 11127 I GlobeHop: EVT chupi_sound id=wing_dart result=error
+11-22 07:34:20.025 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:34:20.025 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=88 reason=trip
+11-22 07:34:20.291 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:34:20.325 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:20.325 11127 11127 I GlobeHop: EVT chupi_clip name=happy once=true
+11-22 07:34:20.334 11127 11127 I GlobeHop: EVT chupi_sound id=happy file=PH_chupi_happy_3.wav loop=false
+11-22 07:34:20.334 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:20.382 11127 11127 I GlobeHop: EVT globe_volume m=1.42
+11-22 07:34:20.385 11127 11127 I GlobeHop: EVT globe_level_ready level=0 ms=613 tris=85024 dots=1150 labels=4 collider=sphere
+11-22 07:34:20.407 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+11-22 07:34:20.596 11127 11127 I GlobeHop: EVT globe_focus lat=25.134 lon=-79.766 reason=route
+11-22 07:34:20.597 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.06 ms=550 dart=false clear_deg=5.00
+11-22 07:34:20.597 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:20.597 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:21.015 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:21.040 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:21.147 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:21.147 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:21.328 11127 11127 I GlobeHop: EVT globe_focus lat=54.387 lon=-55.153 reason=drag
+11-22 07:34:22.016 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:23.163 11127 11127 I GlobeHop: EVT globe_pick lat=45.346 lon=-54.062 level=0 candidates=1 result=select
+11-22 07:34:23.163 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=ok
+11-22 07:34:23.164 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.00 ms=0 dart=false clear_deg=5.00
+11-22 07:34:23.164 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:23.165 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:23.165 11127 11127 I GlobeHop: EVT chupi_clip name=happy once=true
+11-22 07:34:23.173 11127 11127 I GlobeHop: EVT chupi_sound id=happy file=PH_chupi_happy_2.wav loop=false
+11-22 07:34:23.174 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:23.174 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:23.174 11127 11127 I GlobeHop: EVT route_shown from=BDA to=YYT km=1972.05
+11-22 07:34:23.178 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=YYT source=globe
+11-22 07:34:23.219 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:23.237 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:23.326 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:34:23.326 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=88 reason=trip
+11-22 07:34:23.578 11127 11127 I GlobeHop: EVT globe_focus lat=40.142 lon=-59.387 reason=route
+11-22 07:34:23.692 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:34:23.827 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:24.026 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:24.171 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:24.232 11127 11127 I GlobeHop: EVT globe_pick lat=27.816 lon=-79.456 level=0 candidates=12 result=list
+11-22 07:34:24.232 11127 11127 I GlobeHop: EVT candidate_list_shown count=5
+11-22 07:34:26.128 11127 11127 I GlobeHop: EVT candidate_chosen index=2 iata=FPO
+11-22 07:34:26.128 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=ok
+11-22 07:34:26.129 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.00 ms=0 dart=false clear_deg=5.00
+11-22 07:34:26.129 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:26.129 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:26.130 11127 11127 I GlobeHop: EVT chupi_clip name=happy once=true
+11-22 07:34:26.139 11127 11127 I GlobeHop: EVT chupi_sound id=happy file=PH_chupi_happy_1.wav loop=false
+11-22 07:34:26.140 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:26.140 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:26.140 11127 11127 I GlobeHop: EVT route_shown from=BDA to=FPO km=1501.07
+11-22 07:34:26.143 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=FPO source=list
+11-22 07:34:26.203 11127 11127 I GlobeHop: EVT hint kind=blocked_no_departure
+11-22 07:34:26.214 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:26.237 11127 11127 I GlobeHop: EVT labels_planned level=0 count=4 dropped=0
+11-22 07:34:26.337 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:34:26.337 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=100 reason=trip
+11-22 07:34:26.550 11127 11127 I GlobeHop: EVT globe_focus lat=29.645 lon=-71.889 reason=route
+11-22 07:34:26.659 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:34:26.817 11127 11127 I GlobeHop: EVT plane_started
+11-22 07:34:27.037 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:27.137 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:27.597 11127 11127 I GlobeHop: EVT globe_pick lat=32.167 lon=-64.816 level=0 candidates=1 result=select
+11-22 07:34:27.598 11127 11127 I GlobeHop: EVT chupi_reaction reaction=to result=ok
+11-22 07:34:27.599 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.00 ms=0 dart=false clear_deg=5.00
+11-22 07:34:27.599 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:27.599 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:27.600 11127 11127 I GlobeHop: EVT chupi_clip name=happy once=true
+11-22 07:34:27.600 11127 11127 I GlobeHop: EVT chupi_sound id=happy result=error
+11-22 07:34:27.600 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:27.600 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:27.600 11127 11127 I GlobeHop: EVT route_hidden reason=cleared
+11-22 07:34:27.617 11127 11127 I GlobeHop: EVT airport_selected field=TO iata=BDA source=globe
+11-22 07:34:27.663 11127 11127 I GlobeHop: EVT hint kind=blocked_same_airport
+11-22 07:34:27.673 11127 11127 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-22 07:34:27.693 11127 11127 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+11-22 07:34:27.793 11127 11127 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+11-22 07:34:27.793 11127 11127 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=99 reason=trip
+11-22 07:34:28.040 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:28.119 11127 11127 I GlobeHop: EVT trip_saved
+11-22 07:34:28.595 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:28.880 11127 11127 I GlobeHop: EVT debug_cmd cmd=dump_state arg=-
+11-22 07:34:28.881 11127 11127 I GlobeHop: EVT state from=BDA to=BDA active=TO trip=ROUND_TRIP pax=1 dep=- ret=- status=SAME_AIRPORT level=0 lat=41.351 lon=-59.519 anim=false transitioning=false spin=false route=false candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=1 today=2026-11-22 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=t0 relief_source=t0 ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_shown=true chupi_at=point chupi_pose=hover chupi_loop=point chupi_quiet=false landmarks_shown=- shelf=closed shelf_region=all shelf_query=0 shelf_scroll=7 preview=open preview_landmark=rijksmuseum preview_airport=AMS ring=AMS plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-
+11-22 07:34:29.044 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:29.329 11127 11127 I GlobeHop: EVT globe_focus lat=61.400 lon=-45.662 reason=drag
+11-22 07:34:29.802 11127 11127 I GlobeHop: EVT globe_pick lat=56.092 lon=-40.955 level=0 candidates=0 result=zoom
+11-22 07:34:29.802 11127 11127 I GlobeHop: EVT globe_level from=0 to=1 lat=56.092 lon=-40.955 reason=tap
+11-22 07:34:29.803 11127 11127 I GlobeHop: EVT globe_volume m=1.62
+11-22 07:34:29.854 11127 11127 I GlobeHop: EVT labels_planned level=1 count=3 dropped=0
+11-22 07:34:29.882 11127 11127 I GlobeHop: EVT globe_volume_size w_m=1.62 h_m=1.62
+11-22 07:34:30.049 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.13 ms=550 dart=false clear_deg=5.00
+11-22 07:34:30.049 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:30.050 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:30.050 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:30.616 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false
+11-22 07:34:30.616 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:30.637 11127 11127 I GlobeHop: EVT labels_planned level=1 count=278 dropped=871
+11-22 07:34:30.638 11127 11127 I GlobeHop: EVT marker_layer_ready level=1 dots=3243 labels=278 tris=8154 ms=782 reason=level
+11-22 07:34:30.640 11127 11127 I GlobeHop: EVT globe_level_ready level=1 ms=837 tris=90876 dots=3243 labels=281 collider=sphere
+11-22 07:34:30.850 11127 11127 I GlobeHop: EVT chupi_fly to=point m=0.00 ms=0 dart=false clear_deg=5.00
+11-22 07:34:30.850 11127 11127 I GlobeHop: EVT chupi_sound id=wing_hover result=error
+11-22 07:34:30.851 11127 11127 I GlobeHop: EVT chupi_clip name=point once=false

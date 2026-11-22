@@ -43,6 +43,10 @@ data class AppSettings(
     val units: DistanceUnit? = null,
     /** Trip landmarks in the room (D37): on until the user turns them off. */
     val landmarks: Boolean = true,
+    /** Chupi, the hummingbird companion, in the room (D50): on until the user turns it off. */
+    val chupi: Boolean = true,
+    /** Chupi's chirps and wing sounds (D50). */
+    val chupiSounds: Boolean = true,
 ) {
     /** The provider Search uses: the stored one, unless LinkConfig turned it off (FR-06). */
     fun effectiveProvider(flags: Map<FlightProvider, Boolean> = LinkConfig.ENABLED): FlightProvider =

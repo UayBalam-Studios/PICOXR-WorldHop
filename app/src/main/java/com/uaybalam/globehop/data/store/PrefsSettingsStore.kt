@@ -9,7 +9,8 @@ import com.uaybalam.globehop.core.settings.LabelScale
 
 /**
  * The Settings choices in SharedPreferences `globehop_prefs` (DATA-05): `provider`, `auto_rotate`, `reduce_motion`,
- * `label_scale` (a float), `units` (absent until the user picks one, D-22) and `landmarks` (D37). A missing or
+ * `label_scale` (a float), `units` (absent until the user picks one, D-22), `landmarks` (D37), and `chupi` and
+ * `chupi_sounds` (D50). A missing or
  * unreadable value is the default. Blocking: every call, the first `getSharedPreferences` included, runs on Dispatchers.IO, so StrictMode
  * sees no disk access on Main.
  */
@@ -25,6 +26,8 @@ class PrefsSettingsStore(private val context: Context) {
             labelScale = LabelScale.of(read(defaults.labelScale.factor.toFloat()) { prefs.getFloat(LABEL_SCALE, defaults.labelScale.factor.toFloat()) }.toDouble()),
             units = read(null) { prefs.getString(UNITS, null) }?.let(::unit),
             landmarks = read(defaults.landmarks) { prefs.getBoolean(LANDMARKS, defaults.landmarks) },
+            chupi = read(defaults.chupi) { prefs.getBoolean(CHUPI, defaults.chupi) },
+            chupiSounds = read(defaults.chupiSounds) { prefs.getBoolean(CHUPI_SOUNDS, defaults.chupiSounds) },
         )
     }
 
@@ -36,6 +39,8 @@ class PrefsSettingsStore(private val context: Context) {
                 .putBoolean(REDUCE_MOTION, settings.reduceMotion)
                 .putFloat(LABEL_SCALE, settings.labelScale.factor.toFloat())
                 .putBoolean(LANDMARKS, settings.landmarks)
+                .putBoolean(CHUPI, settings.chupi)
+                .putBoolean(CHUPI_SOUNDS, settings.chupiSounds)
         val units = settings.units
         if (units == null) editor.remove(UNITS) else editor.putString(UNITS, units.name)
         editor.commit()
@@ -62,5 +67,7 @@ class PrefsSettingsStore(private val context: Context) {
         private const val LABEL_SCALE = "label_scale"
         private const val UNITS = "units"
         private const val LANDMARKS = "landmarks"
+        private const val CHUPI = "chupi"
+        private const val CHUPI_SOUNDS = "chupi_sounds"
     }
 }

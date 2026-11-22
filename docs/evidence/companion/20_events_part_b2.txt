@@ -1,0 +1,8 @@
+﻿10-17 10:18:34.808 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=speech
+10-17 10:18:34.810 27912 27912 I GlobeHop: EVT probe_chupi_speech available=true on_device=false permission=true services=com.qualcomm.qti.voiceai.speech
+10-17 10:18:37.086 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=listen
+10-17 10:18:37.086 27912 27912 I GlobeHop: EVT probe_chupi_listen event=start on_device=false permission=true
+10-17 10:18:37.091 27912 27912 I GlobeHop: EVT probe_chupi_listen event=error code=11 on_device=false
+10-17 10:18:37.106 27912 27912 I GlobeHop: EVT probe_chupi_listen event=error code=4 on_device=false
+10-17 10:18:50.436 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=speech
+10-17 10:18:50.438 27912 27912 I GlobeHop: EVT probe_chupi_speech available=true on_device=false permission=true services=com.qualcomm.qti.voiceai.speech

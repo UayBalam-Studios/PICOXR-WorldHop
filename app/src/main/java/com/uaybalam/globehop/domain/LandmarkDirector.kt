@@ -9,6 +9,7 @@ import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.ContainerController
 import com.uaybalam.globehop.platform.DebugCommand
+import com.uaybalam.globehop.platform.RoomUser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,9 +26,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The room's landmarks (D37): while the Trips window shows a trip whose destination has some and Settings' switch is
- * on, [shown] holds them and the landmarks Stage opens. When they stop showing, the Stage closes after CLOSE_DELAY_MS,
- * so clicking through trips doesn't flicker in and out of Full Space. A Stage the system refused or closed itself
- * isn't asked for again until other landmarks show. Logs `landmarks_shown iata count source` and `landmarks_hidden
+ * on, [shown] holds them and they want the room Stage (shared with Chupi since D50). When they stop showing, they let
+ * it go after CLOSE_DELAY_MS, so clicking through trips doesn't flicker in and out of Full Space; it closes once Chupi
+ * doesn't want it either. A Stage the system refused or closed itself isn't asked for again until other landmarks show. Logs `landmarks_shown iata count source` and `landmarks_hidden
  * reason`; DBG `landmarks_show <IATA>|auto` stands in for the trip's destination. Main thread.
  */
 class LandmarkDirector(
@@ -62,7 +63,7 @@ class LandmarkDirector(
                 .collect(::apply)
         }
         scope.launch {
-            containers.landmarksOpen.drop(1).collect { open ->
+            containers.roomOpen.drop(1).collect { open ->
                 if (open) return@collect
                 val ours = closing
                 closing = false
@@ -94,21 +95,25 @@ class LandmarkDirector(
             _shown.value = next
             GhLog.evt("landmarks_shown", "iata" to next.iata, "count" to next.landmarks.size, "source" to next.source.code)
         }
-        if (!containers.landmarksOpen.value && next != given) open(next)
+        // Wanted even when the room is already open (Chupi's, D50), so it stays open for them after Chupi leaves.
+        if (next != given) open(next)
     }
 
     private suspend fun open(landmarks: ShownLandmarks) {
-        if (!containers.openLandmarks()) given = landmarks
+        if (!containers.openRoom(RoomUser.LANDMARKS)) given = landmarks
     }
 
     private fun scheduleClose(reason: String) {
-        if (!containers.landmarksOpen.value || closeJob?.isActive == true) return
+        if (closeJob?.isActive == true) return
+        if (!containers.roomOpen.value) {
+            scope.launch { containers.releaseRoom(RoomUser.LANDMARKS, reason) }
+            return
+        }
         closeJob =
             scope.launch {
                 delay(LandmarkConfig.CLOSE_DELAY_MS)
-                if (!containers.landmarksOpen.value || _shown.value != null) return@launch
-                closing = true
-                containers.closeLandmarks(reason)
+                if (_shown.value != null) return@launch
+                closing = containers.releaseRoom(RoomUser.LANDMARKS, reason)
             }
     }
 

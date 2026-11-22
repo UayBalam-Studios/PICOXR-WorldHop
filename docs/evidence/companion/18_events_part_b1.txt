@@ -1,0 +1,163 @@
+﻿10-17 10:11:43.887 27912 27912 I GlobeHop: EVT app_started
+10-17 10:11:43.924 27912 27912 I GlobeHop: EVT debug_probe_results count=0
+10-17 10:11:43.924 27912 27912 I GlobeHop: EVT debug_settings link_opener=real today=-
+10-17 10:11:43.925 27912 27912 I GlobeHop: EVT fares_skipped reason=no_key
+10-17 10:11:43.970 27912 27937 I GlobeHop: EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=58
+10-17 10:11:44.057 27912 27912 I GlobeHop: EVT saved_trips_loaded count=0 ms=153
+10-17 10:11:44.058 27912 27912 I GlobeHop: EVT tour_record value=pending reason=stored
+10-17 10:11:44.230 27912 27912 I GlobeHop: EVT globe_opened ms=43
+10-17 10:11:44.242 27912 27912 I GlobeHop: EVT lifecycle container=globe state=foreground
+10-17 10:11:44.263 27912 27912 I GlobeHop: EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+10-17 10:11:44.286 27912 27912 I GlobeHop: EVT launch_window_shown elapsed_ms=513
+10-17 10:11:44.419 27912 27935 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=522
+10-17 10:11:44.558 27912 27912 I GlobeHop: EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+10-17 10:11:44.661 27912 27912 I GlobeHop: EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+10-17 10:11:44.793 27912 27912 I GlobeHop: EVT globe_focus lat=53.495 lon=-2.265 reason=default
+10-17 10:11:44.917 27912 27938 I GlobeHop: EVT basemap_ready source=tiles ms=121
+10-17 10:11:44.935 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:11:44.959 27912 27912 I GlobeHop: EVT probe_container id=dock_panels size=447x40 unit=dp w_m=0.47 h_m=0.04
+10-17 10:11:44.970 27912 27912 I GlobeHop: EVT surface_material_loaded ms=910 thread=io attempts=1 params=north_axis,light_dir,data_srgb,slope_max,ramp,relief,relief_gain,albedo,terrain,ocean_ramp instances=3 ramp=12
+10-17 10:11:44.975 27912 27912 I GlobeHop: EVT hint kind=blocked_no_from
+10-17 10:11:44.983 27912 27912 I GlobeHop: EVT fade_material_loaded ms=1059 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+10-17 10:11:45.073 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:11:45.124 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:11:45.149 27912 27938 I GlobeHop: EVT terrain_loaded ms=233 width=2048 height=1024
+10-17 10:11:48.831 27912 27912 I GlobeHop: EVT probe_mesh_thread main_ms=29.65 mesh_ms=734.82 texture_ms=806.95 resources_thread=default off_main_error=-
+10-17 10:11:48.856 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:11:48.993 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:11:48.994 27912 27912 I GlobeHop: EVT marker_layer_ready level=0 dots=1151 labels=0 tris=2302 ms=138 reason=first
+10-17 10:11:48.994 27912 27912 I GlobeHop: EVT globe_ready level=0 ms=4807 tris=84826 textures=2
+10-17 10:11:49.006 27912 27912 I GlobeHop: EVT labels_planned level=1 count=0 dropped=0
+10-17 10:11:49.605 27912 27912 I GlobeHop: EVT tour_shown card=welcome result=- source=launch
+10-17 10:11:49.740 27912 27912 I GlobeHop: EVT probe_container id=tour size=480x391 unit=dp w_m=0.50 h_m=0.41
+10-17 10:11:49.880 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:11:49.893 27912 27912 I GlobeHop: EVT labels_planned level=1 count=283 dropped=868
+10-17 10:11:49.894 27912 27912 I GlobeHop: EVT marker_layer_ready level=1 dots=3244 labels=283 tris=8186 ms=888 reason=prebuild
+10-17 10:11:49.906 27912 27912 I GlobeHop: EVT labels_planned level=2 count=0 dropped=0
+10-17 10:11:51.037 27912 27912 I GlobeHop: EVT labels_planned level=2 count=511 dropped=2733
+10-17 10:11:51.039 27912 27912 I GlobeHop: EVT marker_layer_ready level=2 dots=4133 labels=511 tris=11332 ms=1132 reason=prebuild
+10-17 10:11:51.039 27912 27912 I GlobeHop: EVT labels_planned level=3 count=0 dropped=0
+10-17 10:11:52.160 27912 27912 I GlobeHop: EVT labels_planned level=3 count=661 dropped=3472
+10-17 10:11:52.161 27912 27912 I GlobeHop: EVT marker_layer_ready level=3 dots=4133 labels=661 tris=12232 ms=1121 reason=prebuild
+10-17 10:12:01.951 27912 27912 I GlobeHop: EVT globe_focus lat=70.000 lon=-16.871 reason=drag
+10-17 10:12:03.053 27912 27912 I GlobeHop: EVT globe_focus lat=-10.254 lon=-68.800 reason=drag
+10-17 10:12:04.751 27912 27912 I GlobeHop: EVT globe_focus lat=-12.393 lon=-178.066 reason=drag
+10-17 10:12:05.258 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=speech
+10-17 10:12:05.264 27912 27912 I GlobeHop: EVT probe_chupi_speech available=true on_device=false permission=false services=com.qualcomm.qti.voiceai.speech
+10-17 10:12:06.184 27912 27912 I GlobeHop: EVT globe_focus lat=70.000 lon=-76.144 reason=drag
+10-17 10:12:06.708 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=open
+10-17 10:12:06.736 27912 27912 I GlobeHop: EVT probe_chupi_open result=allowed
+10-17 10:12:06.766 27912 27912 I GlobeHop: EVT probe_chupi_stage state=shown
+10-17 10:12:06.769 27912 27912 I GlobeHop: EVT probe_chupi_head result=start start=SUCCESS support=SUPPORTED
+10-17 10:12:06.769 27912 27912 I GlobeHop: EVT lifecycle container=chupi_probe state=foreground
+10-17 10:12:06.948 27912 27912 I GlobeHop: EVT globe_focus lat=70.000 lon=-64.241 reason=drag
+10-17 10:12:07.750 27912 27912 I GlobeHop: EVT globe_focus lat=-13.039 lon=-71.504 reason=drag
+10-17 10:12:08.783 27912 27912 I GlobeHop: EVT globe_focus lat=-6.825 lon=-27.483 reason=drag
+10-17 10:12:10.017 27912 27912 I GlobeHop: EVT globe_focus lat=1.164 lon=21.420 reason=drag
+10-17 10:12:11.349 27912 27912 I GlobeHop: EVT globe_focus lat=9.597 lon=78.716 reason=drag
+10-17 10:12:12.617 27912 27912 I GlobeHop: EVT globe_focus lat=31.709 lon=158.486 reason=drag
+10-17 10:12:13.098 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=load
+10-17 10:12:13.326 27912 27912 I GlobeHop: EVT probe_chupi_load result=ok ms=217 thread=io size_m=0.250x0.142x0.169 skeletons=1 clips=probe_flap,probe_nod
+10-17 10:12:13.887 27912 27912 I GlobeHop: EVT globe_focus lat=-11.707 lon=168.775 reason=drag
+10-17 10:12:19.647 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play probe_flap"
+10-17 10:12:19.653 27912 27912 I GlobeHop: EVT probe_chupi_play result=ok clip=probe_flap fade_s=0.00 once=false duration_s=1.00 playing=true
+10-17 10:12:20.646 27912 27912 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=1
+10-17 10:12:21.645 27912 27912 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=2
+10-17 10:12:22.647 27912 27912 I GlobeHop: EVT probe_chupi_event event=looped ours=true n=3
+10-17 10:12:28.276 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play probe_nod 0.3 once"
+10-17 10:12:28.282 27912 27912 I GlobeHop: EVT probe_chupi_play result=ok clip=probe_nod fade_s=0.30 once=true duration_s=0.80 playing=true
+10-17 10:12:29.081 27912 27912 I GlobeHop: EVT probe_chupi_event event=completed ours=true
+10-17 10:12:32.107 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play probe_flap 0.3"
+10-17 10:12:32.108 27912 27912 I GlobeHop: EVT probe_chupi_play result=ok clip=probe_flap fade_s=0.30 once=false duration_s=1.00 playing=true
+10-17 10:12:34.805 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="joint 35"
+10-17 10:12:34.808 27912 27912 I GlobeHop: EVT probe_chupi_joint result=set name=bone_2 deg=35.00 playing=true
+10-17 10:12:36.134 27912 27912 I GlobeHop: EVT probe_chupi_joint result=held frames=120
+10-17 10:12:43.396 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=stop
+10-17 10:12:43.398 27912 27912 I GlobeHop: EVT probe_chupi_stop was_playing=true
+10-17 10:12:43.692 27912 27912 I GlobeHop: EVT globe_focus lat=-64.201 lon=78.151 reason=drag
+10-17 10:12:45.548 27912 27912 I GlobeHop: EVT globe_focus lat=-70.000 lon=98.729 reason=drag
+10-17 10:12:45.890 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="joint 35"
+10-17 10:12:45.891 27912 27912 I GlobeHop: EVT probe_chupi_joint result=set name=bone_2 deg=35.00 playing=false
+10-17 10:12:47.228 27912 27912 I GlobeHop: EVT probe_chupi_joint result=held frames=120
+10-17 10:12:47.459 27912 27912 I GlobeHop: EVT globe_focus lat=-0.761 lon=34.413 reason=drag
+10-17 10:12:48.566 27912 27912 I GlobeHop: EVT globe_pick lat=9.710 lon=39.454 level=0 candidates=4 result=list
+10-17 10:12:48.566 27912 27912 I GlobeHop: EVT candidate_list_shown count=4
+10-17 10:12:48.663 27912 27912 I GlobeHop: EVT probe_container id=dock_panels size=560x409 unit=dp w_m=0.58 h_m=0.43
+10-17 10:12:48.765 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:12:51.214 27912 27912 I GlobeHop: EVT candidate_chosen index=2 iata=DIR
+10-17 10:12:51.243 27912 27912 I GlobeHop: EVT airport_selected field=FROM iata=DIR source=list
+10-17 10:12:51.243 27912 27912 I GlobeHop: EVT field_active field=TO reason=auto
+10-17 10:12:51.328 27912 27912 I GlobeHop: EVT labels_planned level=0 count=1 dropped=0
+10-17 10:12:51.430 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:12:51.432 27912 27912 I GlobeHop: EVT marker_layer_ready level=0 dots=1150 labels=0 tris=2300 ms=102 reason=trip
+10-17 10:12:51.749 27912 27912 I GlobeHop: EVT trip_saved
+10-17 10:12:53.183 27912 27912 I GlobeHop: EVT globe_focus lat=20.826 lon=101.473 reason=drag
+10-17 10:12:53.636 27912 27912 I GlobeHop: EVT globe_pick lat=39.706 lon=107.937 level=0 candidates=4 result=list
+10-17 10:12:53.636 27912 27912 I GlobeHop: EVT candidate_list_shown count=4
+10-17 10:12:53.718 27912 27912 I GlobeHop: EVT probe_container id=dock_panels size=560x409 unit=dp w_m=0.58 h_m=0.43
+10-17 10:12:53.781 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="joint off"
+10-17 10:12:53.781 27912 27912 I GlobeHop: EVT probe_chupi_joint result=released name=bone_2
+10-17 10:12:53.822 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:12:54.615 27912 27912 I GlobeHop: EVT candidate_chosen index=2 iata=DSN
+10-17 10:12:54.617 27912 27912 I GlobeHop: EVT route_shown from=DIR to=DSN km=7446.30
+10-17 10:12:54.625 27912 27912 I GlobeHop: EVT airport_selected field=TO iata=DSN source=list
+10-17 10:12:54.713 27912 27912 I GlobeHop: EVT labels_planned level=0 count=2 dropped=0
+10-17 10:12:54.747 27912 27912 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 10:12:54.850 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:12:54.851 27912 27912 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=103 reason=trip
+10-17 10:12:55.025 27912 27912 I GlobeHop: EVT globe_focus lat=28.782 lon=71.157 reason=route
+10-17 10:12:55.128 27912 27912 I GlobeHop: EVT trip_saved
+10-17 10:12:55.348 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=front
+10-17 10:12:55.351 27912 27912 I GlobeHop: EVT probe_chupi_convert result=ok x=0.021 y=1.181 z=-2.029 stage_open=true
+10-17 10:12:55.351 27912 27912 I GlobeHop: EVT probe_chupi_at x=0.012 y=1.181 z=-1.217 reason=front
+10-17 10:12:55.606 27912 27912 I GlobeHop: EVT plane_loaded ms=871 thread=io
+10-17 10:12:56.214 27912 27912 I GlobeHop: EVT plane_started
+10-17 10:13:00.215 27912 27912 I GlobeHop: EVT globe_focus lat=27.935 lon=4.258 reason=drag
+10-17 10:13:02.702 27912 27912 I GlobeHop: EVT globe_pick lat=56.724 lon=-3.115 level=0 candidates=12 result=list
+10-17 10:13:02.702 27912 27912 I GlobeHop: EVT candidate_list_shown count=5
+10-17 10:13:02.785 27912 27912 I GlobeHop: EVT probe_container id=dock_panels size=560x483 unit=dp w_m=0.58 h_m=0.50
+10-17 10:13:02.875 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:13:04.160 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="at -0.55 1.45 -1.3"
+10-17 10:13:04.161 27912 27912 I GlobeHop: EVT probe_chupi_at x=-0.550 y=1.450 z=-1.300 reason=debug
+10-17 10:13:04.181 27912 27912 I GlobeHop: EVT candidate_chosen index=2 iata=ABZ
+10-17 10:13:04.182 27912 27912 I GlobeHop: EVT route_shown from=DIR to=ABZ km=6491.06
+10-17 10:13:04.184 27912 27912 I GlobeHop: EVT airport_selected field=TO iata=ABZ source=list
+10-17 10:13:04.253 27912 27912 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 10:13:04.268 27912 27912 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 10:13:04.370 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:13:04.373 27912 27912 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=104 reason=trip
+10-17 10:13:04.592 27912 27912 I GlobeHop: EVT globe_focus lat=35.251 lon=26.539 reason=route
+10-17 10:13:04.687 27912 27912 I GlobeHop: EVT trip_saved
+10-17 10:13:04.868 27912 27912 I GlobeHop: EVT plane_started
+10-17 10:13:05.773 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg="play probe_flap"
+10-17 10:13:05.774 27912 27912 I GlobeHop: EVT probe_chupi_play result=ok clip=probe_flap fade_s=0.00 once=false duration_s=1.00 playing=true
+10-17 10:13:06.016 27912 27912 I GlobeHop: EVT globe_focus lat=21.734 lon=-67.878 reason=drag
+10-17 10:13:07.151 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=bubble
+10-17 10:13:07.168 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=shown context=SpatialStubActivity
+10-17 10:13:07.950 27912 27912 I GlobeHop: EVT globe_focus lat=14.714 lon=-92.854 reason=drag
+10-17 10:13:10.028 27912 27912 I GlobeHop: EVT globe_pick lat=17.296 lon=-92.390 level=0 candidates=4 result=list
+10-17 10:13:10.028 27912 27912 I GlobeHop: EVT candidate_list_shown count=4
+10-17 10:13:10.105 27912 27912 I GlobeHop: EVT probe_container id=dock_panels size=560x409 unit=dp w_m=0.58 h_m=0.43
+10-17 10:13:10.198 27912 27912 I GlobeHop: EVT globe_volume_size w_m=1.42 h_m=1.42
+10-17 10:13:13.990 27912 27912 I GlobeHop: EVT candidate_chosen index=2 iata=GUA
+10-17 10:13:13.991 27912 27912 I GlobeHop: EVT route_shown from=DIR to=GUA km=14115.99
+10-17 10:13:13.993 27912 27912 I GlobeHop: EVT airport_selected field=TO iata=GUA source=list
+10-17 10:13:14.073 27912 27912 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 10:13:14.090 27912 27912 I GlobeHop: EVT labels_planned level=0 count=3 dropped=0
+10-17 10:13:14.192 27912 27912 I GlobeHop: EVT labels_planned level=0 count=0 dropped=0
+10-17 10:13:14.192 27912 27912 I GlobeHop: EVT marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=101 reason=trip
+10-17 10:13:14.435 27912 27912 I GlobeHop: EVT globe_focus lat=27.972 lon=-23.131 reason=route
+10-17 10:13:14.502 27912 27912 I GlobeHop: EVT trip_saved
+10-17 10:13:14.690 27912 27912 I GlobeHop: EVT plane_started
+10-17 10:13:15.815 27912 27912 I GlobeHop: EVT globe_focus lat=32.209 lon=3.661 reason=drag
+10-17 10:13:16.001 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=chirp
+10-17 10:13:16.029 27912 27912 I GlobeHop: EVT probe_chupi_chirp result=playing
+10-17 10:13:18.959 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:19.486 27912 27912 I GlobeHop: EVT debug_cmd cmd=probe_chupi arg=head
+10-17 10:13:19.488 27912 27912 I GlobeHop: EVT probe_chupi_head result=ok raw=-0.024,1.549,-0.034 stage=-0.024,1.549,-0.290
+10-17 10:13:21.346 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:22.113 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:22.313 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:22.481 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:22.657 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button
+10-17 10:13:22.813 27912 27912 I GlobeHop: EVT probe_chupi_bubble event=button

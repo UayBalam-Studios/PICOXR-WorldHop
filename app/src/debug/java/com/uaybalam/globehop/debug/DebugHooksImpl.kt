@@ -9,6 +9,7 @@ import com.pico.spatial.core.ecs.HoverEffectComponent
 import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.ui.foundation.dsl.Form
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.Stage
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
@@ -33,11 +34,14 @@ import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
+import com.uaybalam.globehop.debug.probes.ChupiProbe
+import com.uaybalam.globehop.debug.probes.ChupiProbeStage
 import com.uaybalam.globehop.debug.probes.FadeProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
+import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.domain.SearchStatus
@@ -68,6 +72,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val probes = ProbeState()
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
     private val fadeProbe by lazy { FadeProbe(app, container.mainScope) }
+    private val chupiProbe by lazy { ChupiProbe(app, container, container.mainScope) }
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
     private var realFares: FareSource? = null
@@ -99,6 +104,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /** DBG `preview_spot left|right|above|below|default` (D43, not persisted); read when a preview next opens. */
     override var previewSpot = WindowSpot.RIGHT
+
+    /** DBG `perch_spot left|right|above|below|default` (D50, not persisted); read when Chupi's perch next opens. */
+    override var perchSpot = WindowSpot.LEFT
         private set
 
     override fun install(container: AppContainer) {
@@ -137,6 +145,8 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                     )
                 }
             }
+            // D47 C0: the Chupi probes' room Stage (DBG `probe_chupi open`).
+            Stage(id = ChupiProbe.STAGE_ID) { AppRoot(container) { ChupiProbeStage(chupiProbe) } }
         }
 
     override fun onGlobeAssembled(globe: GlobeHandle) {
@@ -200,6 +210,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "reduce_motion" -> onOff(arg)?.let(c.settings::setReduceMotion) ?: ignored(command)
             "auto_rotate" -> onOff(arg)?.let(c.settings::setAutoRotate) ?: ignored(command)
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
+            "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
+            "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
+            in CompanionSession.COMMANDS -> Unit
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
@@ -209,6 +222,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
             "shelf_spot" -> spot(arg)?.let { shelfSpot = it } ?: ignored(command)
             "preview_spot" -> spot(arg)?.let { previewSpot = it } ?: ignored(command)
+            "perch_spot" -> spot(arg)?.let { perchSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
             "probe_webview" -> c.containers.openWebProbe()
@@ -217,6 +231,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_blend" -> blendProbe.toggle(globe)
             "probe_fade" -> fadeProbe.command(arg, globe, c.fade, (c.airports.state.value as? AirportsState.Ready)?.index)
             "probe_hover" -> setHover(arg == ON)
+            "probe_chupi" -> chupiProbe.command(arg, globe)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
             "volume" ->
                 arg?.toFloatOrNull()?.takeIf { it > 0f }?.let { meters ->
@@ -381,7 +396,17 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trip_tab" to c.tripsSession.tab.value.code,
             "destination" to (c.destinations.source?.name ?: OFF),
             "landmarks" to prefs.landmarks,
-            "landmarks_stage" to if (c.containers.landmarksOpen.value) "open" else "closed",
+            "room_stage" to if (c.containers.roomOpen.value) "open" else "closed",
+            "room_wanted" to c.containers.roomWanted.value.joinToString(",") { it.code }.ifEmpty { "-" },
+            "chupi" to prefs.chupi,
+            "chupi_sounds" to prefs.chupiSounds,
+            "chupi_shown" to c.companion.state.value.shown,
+            "chupi_at" to c.companion.state.value.at.name.lowercase(),
+            "chupi_pose" to c.companion.state.value.pose.name.lowercase(),
+            "chupi_loop" to c.companion.state.value.loop.id,
+            "chupi_quiet" to c.companion.state.value.quiet,
+            "chupi_in_perch" to c.companion.inPerch,
+            "perch_window" to if (c.containers.perchOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
             "shelf" to if (c.containers.shelfOpen.value) "open" else "closed",
             "shelf_region" to (c.shelf.region.value?.code ?: "all"),
