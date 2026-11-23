@@ -111,6 +111,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                 GlobeGroup(state, viewModel)
                 DistanceGroup(state.units, viewModel::onUnits)
                 TripsGroup(state, viewModel::onLandmarks)
+                ChupiGroup(state, viewModel::onChupi, viewModel::onChupiSounds)
                 RecentsGroup(state, viewModel::onClearRecents)
                 HelpGroup(viewModel::onReplayTour)
                 AboutGroup(state)
@@ -223,6 +224,19 @@ private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
 }
 
 /**
+ * "Chupi" (D50, board 33): the hummingbird in the room, and its chirps and wing sounds. The tips switch (C6) and the
+ * privacy footnote (C4, when Chupi first sends anything) come later.
+ */
+@Composable
+private fun ChupiGroup(state: SettingsUiState, onChupi: (Boolean) -> Unit, onSounds: (Boolean) -> Unit) {
+    Group(R.string.settings_chupi) {
+        SwitchRow(R.string.chupi_switch, state.settings.chupi, onChupi, detail = R.string.chupi_switch_detail)
+        HorizontalDivider()
+        SwitchRow(R.string.chupi_sounds, state.settings.chupiSounds, onSounds, detail = R.string.chupi_sounds_detail)
+    }
+}
+
+/**
  * "Recent searches": two taps clear them (FR-20). Armed, the row reads "Tap again to clear" on the brand's selected
  * fill, its icon in the row's own color (11_settings_end); with no recents it's disabled.
  */
@@ -306,10 +320,11 @@ private fun AboutLine(text: String) {
 
 /** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the brand's action when on. */
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null) {
     ListItem(
         headlineContent = { Text(text = stringResource(label)) },
         modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable { onChange(!checked) },
+        supportingContent = detail?.let { { Text(text = stringResource(it)) } },
         trailingContent = {
             Switch(
                 checked = checked,

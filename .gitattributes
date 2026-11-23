@@ -1,0 +1,19 @@
+# Line endings (D49, 2026-11-21). The app ships its assets byte for byte and the tests read their fixtures the same
+# way, so their text files keep LF in every checkout, whatever core.autocrlf says. On a Windows clone with
+# core.autocrlf=true, airports.tsv came out with CRLF and the app read its header's last column as "region\r"
+# (airports_failed reason=BAD_HEADER, a globe without airports).
+/app/src/main/assets/**    text=auto eol=lf
+/core/src/test/resources/** text=auto eol=lf
+
+# Gradle's own defaults: the Unix start script needs LF, the Windows one CRLF.
+/gradlew                    text eol=lf
+*.bat                       text eol=crlf
+
+# Binary files, never converted.
+*.png    binary
+*.jpg    binary
+*.glb    binary
+*.wav    binary
+*.usdz   binary
+*.bundle binary
+*.jar    binary

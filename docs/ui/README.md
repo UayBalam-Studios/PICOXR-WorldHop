@@ -35,6 +35,10 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `27_v2_tour_to.png` | Tour 2 · Where to? | "Now, where to?", "Pinch where you're going. Tap + on the left to zoom in and find smaller airports.", the chips Pinch a dot and Zoom in; FROM · TIJ pinned, Cancún ringed, the To field outlined | D44 | V2 round 3 |
 | `28_v2_tour_search.png` | Tour 4 · Search | Every field set and at 60%, Search glowing, and a card right of the dock pointing at it: "Ready to search", "Pinch Search to see round-trip fares for these dates." | D44 | V2 round 3 |
 | `29_v2_tour_done.png` | Tour 5 · First results and tips | The V2 results window right of the globe and a card over the globe pointing at it: "Tour complete", "Here are your flights", three tips, "Replay the tour from Settings." and Done | D44 | V2 round 3 |
+| `30_v2_chupi_hello.png` | Chupi · Hello | Chupi hovering right of the globe, clear of its window, with its bubble: "Chupi" and the chirp mark, the first greeting, three ideas ("Somewhere warm this winter", "A weekend getaway", "What can you do?") and the "Ask Chupi…" field; Talk to Chupi pressed in the column, above Landmarks | D50 | Chupi C1 (C3, C4) |
+| `31_v2_chupi_shows.png` | Chupi · Shows a place | You asked "Somewhere warm in December?"; Chupi points at Cancún from just outside the globe, which rings it ("Cancún · CUN", D43's gold ring) beside FROM · TIJ; the answer, "Set Cancún as To" first, "Somewhere else", "Things to do there" | D50 | Chupi C1 (C4, C5) |
+| `32_v2_chupi_asks.png` | Chupi · Asks before a search | TIJ → CUN with Dec 9 – Dec 16, which Chupi set; the route drawn; Chupi by the dock's end asks "Dates set! Search round-trip fares for Tijuana → Cancún, Dec 9 – 16? It uses one of your searches." with Not now and Search | D50 | Chupi C1 (C5) |
+| `33_v2_chupi_settings.png` | Settings · Chupi | Settings (720 × 760) with the Chupi group under Trips: Chupi, Chupi's sounds and Chupi's tips, each with a line under it, and the privacy footnote | D50 | Chupi C1 (C3, C4) |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
 
@@ -146,6 +150,14 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **The welcome's icon (25)** is the flat World Hop icon, not the board's drawn one.
   - **Not on the boards:** step 3 opens the date panel by itself; the plain hint pill hides under a card; the idle spin holds still; Settings has Help → Replay the tour.
 
+- **Chupi (D50, C1, 2026-11-21).** Boards 30–33 weren't imported from the canvas: they were drawn here in the V2 boards' markup and tokens (`V2ChupiHello`, `V2ChupiShows`, `V2ChupiAsks`, `V2ChupiSettings`), for the human's review. Chupi's lines and sounds are in `docs/prompts/companion_lines.md`, and Claude's side in `docs/prompts/companion_prompt.md`.
+  - **Chupi itself** is the detailed hummingbird model rendered in Blender (`assets/chupi_hover.png`, `assets/chupi_point.png`, the second mirrored on 31). In the app it's a 3D bird in the room Stage, about 25 cm across, with its clips.
+  - **It stays clear of windows:** on the headset, window content draws over the room Stage even when Chupi is nearer (C0). So Chupi hovers beside the globe and the dock, points from just outside the globe's edge, and moves to the globe's left when a window holds the right. Its places on the boards are examples.
+  - **The bubble** is a panel that follows Chupi in the room (`AttachmentPanelComponent`, C0). The "Ask Chupi…" field is in it. If a room panel can't take the system keyboard (a C3 probe), the field moves to the dock's panels, which can.
+  - **No voice:** you type or tap; Chupi chirps. The chirp mark by "Chupi" shows it's chirping.
+  - **The column:** Talk to Chupi goes above Landmarks. It shows pressed while Chupi's bubble is open.
+  - **Not drawn:** the thinking dots, the failure lines, the tips and the reactions (they're in the lines file).
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -178,4 +190,10 @@ To render a board again after the canvas changes, import its page again, then ru
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --user-data-dir="$TMPDIR/globehop-chrome" --window-size=1600,1000 --virtual-time-budget=8000 --screenshot="$PWD/docs/ui/01_main.png" "file://$PWD/docs/ui/mockups/Main.dc.html"
+```
+
+On the Windows PC (no Chrome there), Edge takes the same flags; boards 30–33 were rendered this way, with `--window-size=920,960` for 33:
+
+```powershell
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --user-data-dir="$env:TEMP\globehop-edge" --window-size=1600,1000 --virtual-time-budget=8000 --screenshot="$PWD\docs\ui\30_v2_chupi_hello.png" "file:///$($PWD -replace '\\','/')/docs/ui/mockups/V2ChupiHello.dc.html"
 ```

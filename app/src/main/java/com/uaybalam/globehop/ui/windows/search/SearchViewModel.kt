@@ -97,6 +97,22 @@ class SearchViewModel(private val app: AppContainer) {
     private val _focusRequests = MutableSharedFlow<Field>(extraBufferCapacity = 1)
     val focusRequests: SharedFlow<Field> = _focusRequests
 
+    /**
+     * The keyboard closes, the field letting go of the focus (the human's request, 2026-11-23: you shouldn't have to
+     * close it yourself): after a pick from the suggestions, a recent search or a globe pick while typing, and on the
+     * keyboard's own search key, which leaves the suggestions showing when it picks nothing.
+     */
+    private val _closeKeyboard = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val closeKeyboard: SharedFlow<String> = _closeKeyboard
+
+    private fun closeKeyboard(reason: String) {
+        if (focusedField == null) return
+        _closeKeyboard.tryEmit(reason)
+    }
+
+    /** The keyboard was closed for [reason] (`keyboard_closed reason=pick|recent|search_key|selection`). */
+    fun onKeyboardClosed(reason: String) = GhLog.evt("keyboard_closed", "reason" to reason)
+
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
         scope.launch {
@@ -111,7 +127,10 @@ class SearchViewModel(private val app: AppContainer) {
             var previous = trip.value
             trip.collect { draft ->
                 val typing = _typing.value
-                if (typing != null && draft.airport(typing.field) != previous.airport(typing.field)) onDismissSuggestions()
+                if (typing != null && draft.airport(typing.field) != previous.airport(typing.field)) {
+                    onDismissSuggestions()
+                    closeKeyboard(KEYBOARD_SELECTION)
+                }
                 previous = draft
             }
         }
@@ -205,10 +224,12 @@ class SearchViewModel(private val app: AppContainer) {
 
     /** The keyboard's search action picks the top suggestion when it scored 0 or is the only one (UI-02). */
     fun onImeSearch(field: Field) {
-        val typing = _typing.value?.takeIf { it.field == field } ?: return
-        val suggestions = typing.suggestions ?: app.airports.search?.search(typing.query) ?: return
-        val top = suggestions.firstOrNull() ?: return
-        if (top.score == AirportSearch.SCORE_IATA || suggestions.size == 1) choose(field, top.airport)
+        val typing = _typing.value?.takeIf { it.field == field }
+        val suggestions = typing?.let { it.suggestions ?: app.airports.search?.search(it.query) }
+        val top = suggestions?.firstOrNull()
+        if (top != null && (top.score == AirportSearch.SCORE_IATA || suggestions.size == 1)) choose(field, top.airport)
+        // Done typing: the keyboard goes either way, and an unpicked query keeps its suggestions to pinch.
+        closeKeyboard(KEYBOARD_SEARCH_KEY)
     }
 
     /**
@@ -299,6 +320,7 @@ class SearchViewModel(private val app: AppContainer) {
         val recent = recents.value.getOrNull(index) ?: return
         val loaded = (airports.value as? AirportsState.Ready)?.index ?: return
         onDismissSuggestions()
+        closeKeyboard(KEYBOARD_RECENT)
         app.tripRepository.applyRecent(recent, loaded, position = index + 1)
         if (routeComplete()) return
         airport(trip.value.from)?.let { app.globeSession.dispatch(GlobeAction.FlyTo(it.latLon, FocusReason.FLY, app.clock.uptimeMs())) }
@@ -307,6 +329,7 @@ class SearchViewModel(private val app: AppContainer) {
     /** Selects [airport] into [field] and flies the globe to it, unless that completes a route (FR-11). */
     private fun choose(field: Field, airport: Airport) {
         onDismissSuggestions()
+        closeKeyboard(KEYBOARD_PICK)
         app.tripRepository.dispatch(TripAction.SelectAirport(airport.iata, field, SelectSource.SEARCH))
         if (routeComplete()) return
         app.globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.SEARCH, app.clock.uptimeMs()))
@@ -385,5 +408,9 @@ class SearchViewModel(private val app: AppContainer) {
         const val DATES_COMMAND_BUFFER = 4
         const val HINT_MESSAGE_MS = UiConfig.NO_AIRPORTS_SNACK_MS
         const val REASON_USER = "user"
+        const val KEYBOARD_PICK = "pick"
+        const val KEYBOARD_RECENT = "recent"
+        const val KEYBOARD_SEARCH_KEY = "search_key"
+        const val KEYBOARD_SELECTION = "selection"
     }
 }

@@ -21,8 +21,17 @@ object ContainerIds {
     /** A landmark's 3D preview (D43): a small fixed-scale volume in the shelf's place, its card an Augment under it. */
     const val PREVIEW = "landmark_preview"
 
-    /** The Stage for a trip's landmarks (D37): Mixed style, so the props stand in the room in Full Space. */
-    const val LANDMARKS = "landmarks"
+    /**
+     * The room Stage (D50): Mixed style, so a trip's landmarks (D37) and Chupi stand and fly in the room, in Full
+     * Space. It was D37's `landmarks` Stage.
+     */
+    const val ROOM = "room"
+
+    /**
+     * Chupi's perch (D50): a small fixed-scale volume left of the globe holding a branch, opened the first time Chupi
+     * goes to rest. While it rests, Chupi sits in it, so the window carries it when you move it.
+     */
+    const val PERCH = "chupi_perch"
 
     /** Debug builds only: the Phase 1 WebView probe (D-29). */
     const val WEBPROBE = "webprobe"

@@ -1,0 +1,30 @@
+Chupi, C3 round 5: the perch run before the scale fix (headset PB321XPGL6110024G, 2026-11-23).
+GlobeHop EVT lines, copied from the console (the buffer was cleared before the next launch).
+
+11-23 07:50:17.978   726   726 I GlobeHop: EVT app_started
+11-23 07:50:19.862   726   726 I GlobeHop: EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-23 07:50:19.937   726   726 I GlobeHop: EVT chupi_sounds_loaded sounds=26 files=70
+11-23 07:50:20.116   726   726 I GlobeHop: EVT chupi_loaded ms=179 thread=io clips=18 missing=-
+11-23 07:50:22.182   726   726 I GlobeHop: EVT globe_ready level=0 ms=3900 tris=84826 textures=2 imagery=t0 relief=t0
+11-23 07:50:22.184   726   726 I GlobeHop: EVT chupi_head raw=0.000,1.652,0.057 stage=0.000,1.652,-0.199
+11-23 07:50:22.186   726   726 I GlobeHop: EVT chupi_state at=home pose=hover shown=true event=Shown
+11-23 07:50:22.188   726   726 I GlobeHop: EVT chupi_shown x=-1.46 y=3.54 z=-0.48
+11-23 07:50:22.192   726   726 I GlobeHop: EVT chupi_fly to=home m=1.49 ms=1355 dart=true clear_deg=5.00
+11-23 07:51:24.522   726   726 I GlobeHop: EVT chupi_state at=perch pose=hover shown=true event=Tick
+11-23 07:51:24.530   726   726 I GlobeHop: EVT perch_window_spot gap_m=0.53 volume_m=1.42
+11-23 07:51:24.580   726   726 I GlobeHop: EVT perch_window state=open reason=chupi
+11-23 07:51:24.584   726   726 I GlobeHop: EVT probe_container id=chupi_perch size=550x625 unit=dp w_m=0.44 h_m=0.50
+11-23 07:51:24.884   726   726 I GlobeHop: EVT chupi_loaded ms=262 thread=io clips=18 missing=-
+11-23 07:51:24.884   726   726 I GlobeHop: EVT perch_loaded ms=281 thread=io feet=0.000,-0.037,0.000 node=0.000,-0.037,0.000
+11-23 07:51:24.887   726   726 I GlobeHop: EVT chupi_fly to=perch m=0.99 ms=904 dart=true clear_deg=18.08
+11-23 07:51:25.813   726   726 I GlobeHop: EVT chupi_perch state=in feet=0.000,-0.037,0.000
+11-23 07:51:25.814   726   726 I GlobeHop: EVT chupi_state at=perch pose=perched shown=true event=Arrived
+11-23 07:51:25.814   726   726 I GlobeHop: EVT chupi_clip name=perch_land once=true
+11-23 07:51:26.327   726   726 I GlobeHop: EVT chupi_perch state=landed body=0.000,0.005,0.000 min=-0.096,-0.327,-0.076 max=0.080,-0.179,0.127 inside=false
+11-23 07:51:26.624   726   726 I GlobeHop: EVT chupi_clip name=preen once=true
+11-23 07:51:29.050   726   726 I GlobeHop: EVT chupi_clip name=perch_idle once=false
+
+Reading: the body was placed at y 0.005 m in the window's frame; its mesh drew from y -0.327 to -0.179 m,
+0.247 m lower, across the window's floor at -0.25 m (55_perch_cut.png). The GLB's top node carries the
+translation (-0.0098, -0.3293, 0.0332). The 0.25 scale was set on that entity, and an entity's scale doesn't
+scale its own translation, so the body landed (1 - 0.25) x that translation off: (-0.007, -0.247, +0.025) m.

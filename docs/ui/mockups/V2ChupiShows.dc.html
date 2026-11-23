@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chupi shows a place</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input::placeholder{color:rgba(235,235,245,0.55);font-weight:500}
+</style>
+</helmet>
+<!-- D50 C1, board 31. Drawn locally (not imported from the canvas), in the V2 boards' markup and tokens. -->
+<div style="position: relative; width: 1600px; height: 1000px; overflow: hidden; background: #1B1D22; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #F5F5F7">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" style="position: absolute; left: 0px; top: 0px; width: 1600px; height: 1000px; object-fit: cover">
+</sc-if>
+
+<img src="assets/3348d81e954955f2de0cd87bd5830324.webp" alt="The globe, large and straight ahead, turned to the Americas, with gold airport dots" style="position: absolute; left: 174px; top: 12px; width: 776px; height: 776px">
+<div aria-hidden="true" style="position: absolute; left: 479px; top: 414px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 8px; background: #3D8BFD; border: 2px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.45)"></div>
+<div style="position: absolute; left: 439px; top: 380px; height: 28px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; border-radius: 8px; background: rgba(0,0,0,0.58); font: 700 14px/18px Inter, system-ui, sans-serif; color: #FFFFFF; white-space: nowrap">FROM · TIJ</div>
+<div aria-hidden="true" style="position: absolute; left: 600px; top: 455px; width: 60px; height: 60px; box-sizing: border-box; border-radius: 30px; border: 2px solid rgba(255,201,74,0.70); background: rgba(255,201,74,0.16)"></div>
+<div aria-hidden="true" style="position: absolute; left: 614px; top: 469px; width: 32px; height: 32px; box-sizing: border-box; border-radius: 16px; border: 3px solid #FFFFFF; box-shadow: 0 0 18px rgba(255,201,74,0.75)"></div>
+<div style="position: absolute; left: 568px; top: 415px; height: 32px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; border-radius: 10px; background: rgba(0,0,0,0.62); font: 600 15px/20px Inter, system-ui, sans-serif; color: #FFFFFF; white-space: nowrap">Cancún · CUN</div>
+
+<div role="toolbar" aria-label="Globe controls" aria-orientation="vertical" style="position: absolute; left: 130px; top: 162px; width: 72px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 36px; background: rgba(26,28,33,0.78); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 20px 60px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.08)">
+<button type="button" aria-label="Zoom in" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></button>
+<span style="font: 600 13px/18px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.80)">Globe</span>
+<button type="button" aria-label="Zoom out" disabled="" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 0; background: rgba(255,255,255,0.04); color: rgba(235,235,245,0.30)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<button type="button" aria-label="Reset globe" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></button>
+<span aria-hidden="true" style="width: 32px; height: 1px; flex: 0 0 1px; margin: 4px 0; background: rgba(255,255,255,0.16)"></span>
+<button type="button" aria-label="Talk to Chupi" aria-pressed="true" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 2px solid #5A98F2; background: rgba(29,62,142,0.55); color: #F5F5F7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 8.4c-1.5-.3-2.9.6-3.4 2L8.6 14c-1.3 1.3-2.9 2-4.9 2.1 1.7 1.4 4 1.7 6 .9 2.6-1 4.3-3 5.2-5.4"></path><path d="M16.4 8.6l5.1-1.5"></path><path d="M11.9 10.4C10.6 7.3 8.3 4.9 4.6 3.6c.6 3.4 2.5 6.1 5.6 7.6"></path><circle cx="14.9" cy="9.6" r="0.6" fill="currentColor"></circle></svg></button>
+<button type="button" aria-label="Landmarks" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9L12 4.5 20.5 9"></path><path d="M5.5 9.5v8"></path><path d="M10 9.5v8"></path><path d="M14 9.5v8"></path><path d="M18.5 9.5v8"></path><path d="M3.5 20h17"></path></svg></button>
+<button type="button" aria-label="Trips" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></button>
+<button type="button" aria-label="Settings" style="width: 56px; height: 56px; flex: 0 0 56px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</div>
+
+<div role="search" aria-label="Flight search" style="position: absolute; left: 234px; top: 792px; width: 656px; height: 96px; box-sizing: border-box; padding: 12px; display: flex; align-items: center; gap: 8px; border-radius: 28px; background: rgba(26,28,33,0.78); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 24px 64px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08)">
+<div style="position: relative; flex: 0 0 308px; display: flex; gap: 8px">
+<label style="width: 150px; height: 72px; flex: 0 0 150px; box-sizing: border-box; padding: 0 22px 0 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08)"><span style="display: flex; justify-content: space-between; font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">From<span style="font-family: 'DM Mono', ui-monospace, Menlo, monospace">TIJ</span></span><input type="text" value="Tijuana" readonly="" style="width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: #F5F5F7; font: 600 18px/24px Inter, system-ui, sans-serif"></label>
+<label style="width: 150px; height: 72px; flex: 0 0 150px; box-sizing: border-box; padding: 0 16px 0 24px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08)"><span style="font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">To</span><input type="text" value="" placeholder="City or code" readonly="" style="width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: #F5F5F7; font: 600 18px/24px Inter, system-ui, sans-serif"></label>
+<button type="button" aria-label="Swap From and To" style="position: absolute; left: 134px; top: 16px; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 20px; border: 1px solid rgba(255,255,255,0.18); background: #2B2E35; color: #F5F5F7; box-shadow: 0 4px 12px rgba(0,0,0,0.30)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"></path><path d="M15 4l4 4-4 4"></path><path d="M20 16H5"></path><path d="M9 12l-4 4 4 4"></path></svg></button>
+</div>
+<button type="button" style="width: 180px; height: 72px; flex: 0 0 180px; box-sizing: border-box; padding: 0 16px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.08); color: #F5F5F7; text-align: left"><span style="font: 500 12px/16px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.72)">Round trip · 1 adult</span><span style="font: 500 18px/24px Inter, system-ui, sans-serif; color: rgba(235,235,245,0.60)">Add dates</span></button>
+<button type="button" disabled="" style="width: 128px; height: 72px; flex: 0 0 128px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; border: 0; background: rgba(255,255,255,0.08); color: rgba(235,235,245,0.40); font: 600 17px/22px Inter, system-ui, sans-serif"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg>Search</button>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 502px; top: 908px; width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.55)"></div>
+
+<!-- Chupi just outside the globe's edge, its beak toward Cancún; the globe rings the place (show_on_globe). -->
+<img src="assets/chupi_point.png" alt="Chupi in profile, its beak pointing at Cancún on the globe" style="position: absolute; left: 846px; top: 382px; width: 220px; height: 220px; transform: scaleX(-1); filter: drop-shadow(0 18px 24px rgba(0,0,0,0.35))">
+
+<section aria-label="Chupi says" aria-live="polite" style="position: absolute; left: 1090px; top: 300px; width: 440px; box-sizing: border-box; padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 14px; border-radius: 28px; background: rgba(30,32,38,0.94); backdrop-filter: blur(40px) saturate(150%); -webkit-backdrop-filter: blur(40px) saturate(150%); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 30px 80px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08)">
+<svg aria-hidden="true" width="18" height="28" viewBox="0 0 18 28" style="position: absolute; left: -17px; top: 160px"><path d="M18 0 L0 14 L18 28 Z" fill="rgba(30,32,38,0.94)"></path></svg>
+<p style="margin: 0; align-self: flex-end; max-width: 300px; box-sizing: border-box; padding: 8px 14px; border-radius: 18px 18px 4px 18px; background: rgba(90,152,242,0.22); font: 500 16px/22px Inter, system-ui, sans-serif">Somewhere warm in December?</p>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font: 700 13px/18px Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #5A98F2">Chupi</span>
+<span aria-label="Chirping" style="display: flex; align-items: flex-end; gap: 3px; height: 16px"><span style="width: 3px; height: 7px; border-radius: 2px; background: #5A98F2"></span><span style="width: 3px; height: 14px; border-radius: 2px; background: #5A98F2"></span><span style="width: 3px; height: 10px; border-radius: 2px; background: #5A98F2"></span><span style="width: 3px; height: 16px; border-radius: 2px; background: #5A98F2"></span><span style="width: 3px; height: 6px; border-radius: 2px; background: #5A98F2"></span></span>
+</div>
+<p style="margin: 0; font: 400 18px/27px Inter, system-ui, sans-serif">Cancún! It's warm and sunny in December, with beaches and Mayan ruins nearby. Want it as your destination?</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="height: 40px; box-sizing: border-box; padding: 0 16px; border-radius: 20px; border: 0; background: #094BAB; color: #FFFFFF; font: 600 15px/20px Inter, system-ui, sans-serif">Set Cancún as To</button>
+<button type="button" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.08); color: #F5F5F7; font: 600 15px/20px Inter, system-ui, sans-serif">Somewhere else</button>
+<button type="button" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.08); color: #F5F5F7; font: 600 15px/20px Inter, system-ui, sans-serif">Things to do there</button>
+</div>
+<label style="height: 56px; box-sizing: border-box; padding: 0 6px 0 18px; display: flex; align-items: center; gap: 10px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.08)"><input type="text" value="" placeholder="Ask Chupi…" readonly="" style="flex: 1 1 auto; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: #F5F5F7; font: 500 17px/24px Inter, system-ui, sans-serif"><button type="button" aria-label="Send" disabled="" style="width: 44px; height: 44px; flex: 0 0 44px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px; border: 0; background: rgba(255,255,255,0.10); color: rgba(235,235,245,0.45)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></button></label>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>

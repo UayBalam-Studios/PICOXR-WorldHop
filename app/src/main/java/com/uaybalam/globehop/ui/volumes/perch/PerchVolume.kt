@@ -1,0 +1,60 @@
+package com.uaybalam.globehop.ui.volumes.perch
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import com.pico.spatial.core.ecs.event.AnimationEvents
+import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.foundation.gesture.detectSpatialPointerEvent
+import com.uaybalam.globehop.ecs.PerchProp
+import com.uaybalam.globehop.platform.ContainerIds
+import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.probeContainerSize
+
+/**
+ * Chupi's perch window (D50, the human's idea 2026-11-22): a fixed-scale volume left of the globe, the landmark
+ * preview's kind, holding a branch ([PerchProp]). Chupi sits on it while it rests; you move the window by its window
+ * bar, as any other, and Chupi goes with it. A pinch on Chupi here calls it, as in the room. CompanionSession runs it:
+ * this only hands over its entities and their clip events, and tells ContainerController when the window goes.
+ */
+@Composable
+fun PerchVolume(modifier: Modifier = Modifier) {
+    val app = LocalAppContainer.current
+    val context = LocalContext.current
+    val perch = remember { PerchProp() }
+    ContainerLifecycle(
+        container = ContainerIds.PERCH,
+        onShown = app.containers::onPerchShown,
+        onGone = {
+            app.companion.detachPerch(perch)
+            perch.destroy()
+            app.containers.onPerchGone()
+        },
+    )
+    Box(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.PERCH)) {
+        SpatialView(
+            modifier =
+                Modifier.fillMaxSize()
+                    .pointerInput(perch) {
+                        detectSpatialPointerEvent(context = context) { events ->
+                            for (e in events) {
+                                if (e.isDownEvent() || e.isUpEvent()) app.companion.onPointer(VIEW_PERCH, e.isDownEvent(), e.kind.name, e.targetedEntity?.let(perch.chupi::isChupi))
+                            }
+                            false
+                        }
+                    },
+            initial = { content, _ ->
+                perch.attach(content)
+                content.subscribe(AnimationEvents.Completed::class.java) { perch.chupi.onCompleted(it.playbackController) }
+                app.companion.attachPerch(perch)
+            },
+        )
+    }
+}
+
+private const val VIEW_PERCH = "perch"

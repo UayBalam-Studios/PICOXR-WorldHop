@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "rate": 32000,
+  "format": "wav pcm16 mono",
+  "builder": "tools/companion_audio/build_chirps.py",
+  "sounds": {
+    "greeting": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_greeting_1.wav",
+          "ms": 325
+        },
+        {
+          "file": "PH_chupi_greeting_2.wav",
+          "ms": 344
+        },
+        {
+          "file": "PH_chupi_greeting_3.wav",
+          "ms": 338
+        },
+        {
+          "file": "PH_chupi_greeting_4.wav",
+          "ms": 365
+        }
+      ]
+    },
+    "goodbye": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_goodbye_1.wav",
+          "ms": 359
+        },
+        {
+          "file": "PH_chupi_goodbye_2.wav",
+          "ms": 386
+        },
+        {
+          "file": "PH_chupi_goodbye_3.wav",
+          "ms": 398
+        }
+      ]
+    },
+    "happy": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_happy_1.wav",
+          "ms": 422
+        },
+        {
+          "file": "PH_chupi_happy_2.wav",
+          "ms": 295
+        },
+        {
+          "file": "PH_chupi_happy_3.wav",
+          "ms": 366
+        },
+        {
+          "file": "PH_chupi_happy_4.wav",
+          "ms": 331
+        }
+      ]
+    },
+    "excited": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_excited_1.wav",
+          "ms": 604
+        },
+        {
+          "file": "PH_chupi_excited_2.wav",
+          "ms": 597
+        },
+        {
+          "file": "PH_chupi_excited_3.wav",
+          "ms": 602
+        },
+        {
+          "file": "PH_chupi_excited_4.wav",
+          "ms": 560
+        }
+      ]
+    },
+    "curious": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_curious_1.wav",
+          "ms": 207
+        },
+        {
+          "file": "PH_chupi_curious_2.wav",
+          "ms": 194
+        },
+        {
+          "file": "PH_chupi_curious_3.wav",
+          "ms": 218
+        },
+        {
+          "file": "PH_chupi_curious_4.wav",
+          "ms": 224
+        },
+        {
+          "file": "PH_chupi_curious_5.wav",
+          "ms": 222
+        }
+      ]
+    },
+    "thinking": {
+      "loop": true,
+      "files": [
+        {
+          "file": "PH_chupi_thinking_1.wav",
+          "ms": 2000
+        },
+        {
+          "file": "PH_chupi_thinking_2.wav",
+          "ms": 2000
+        }
+      ]
+    },
+    "yes": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_yes_1.wav",
+          "ms": 227
+        },
+        {
+          "file": "PH_chupi_yes_2.wav",
+          "ms": 207
+        },
+        {
+          "file": "PH_chupi_yes_3.wav",
+          "ms": 209
+        }
+      ]
+    },
+    "no": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_no_1.wav",
+          "ms": 261
+        },
+        {
+          "file": "PH_chupi_no_2.wav",
+          "ms": 269
+        },
+        {
+          "file": "PH_chupi_no_3.wav",
+          "ms": 266
+        }
+      ]
+    },
+    "oops": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_oops_1.wav",
+          "ms": 447
+        },
+        {
+          "file": "PH_chupi_oops_2.wav",
+          "ms": 424
+        },
+        {
+          "file": "PH_chupi_oops_3.wav",
+          "ms": 449
+        }
+      ]
+    },
+    "surprise": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_surprise_1.wav",
+          "ms": 168
+        },
+        {
+          "file": "PH_chupi_surprise_2.wav",
+          "ms": 170
+        },
+        {
+          "file": "PH_chupi_surprise_3.wav",
+          "ms": 78
+        }
+      ]
+    },
+    "attention": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_attention_1.wav",
+          "ms": 232
+        },
+        {
+          "file": "PH_chupi_attention_2.wav",
+          "ms": 235
+        },
+        {
+          "file": "PH_chupi_attention_3.wav",
+          "ms": 252
+        }
+      ]
+    },
+    "playful": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_playful_1.wav",
+          "ms": 371
+        },
+        {
+          "file": "PH_chupi_playful_2.wav",
+          "ms": 457
+        },
+        {
+          "file": "PH_chupi_playful_3.wav",
+          "ms": 425
+        },
+        {
+          "file": "PH_chupi_playful_4.wav",
+          "ms": 313
+        }
+      ]
+    },
+    "sleepy": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_sleepy_1.wav",
+          "ms": 1315
+        },
+        {
+          "file": "PH_chupi_sleepy_2.wav",
+          "ms": 1767
+        },
+        {
+          "file": "PH_chupi_sleepy_3.wav",
+          "ms": 1308
+        }
+      ]
+    },
+    "wing_hover": {
+      "loop": true,
+      "files": [
+        {
+          "file": "PH_chupi_wing_hover_1.wav",
+          "ms": 1000
+        }
+      ]
+    },
+    "wing_dart": {
+      "loop": true,
+      "files": [
+        {
+          "file": "PH_chupi_wing_dart_1.wav",
+          "ms": 1000
+        }
+      ]
+    },
+    "take_off": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_take_off_1.wav",
+          "ms": 354
+        },
+        {
+          "file": "PH_chupi_take_off_2.wav",
+          "ms": 369
+        },
+        {
+          "file": "PH_chupi_take_off_3.wav",
+          "ms": 330
+        }
+      ]
+    },
+    "landing": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_landing_1.wav",
+          "ms": 314
+        },
+        {
+          "file": "PH_chupi_landing_2.wav",
+          "ms": 313
+        },
+        {
+          "file": "PH_chupi_landing_3.wav",
+          "ms": 360
+        }
+      ]
+    },
+    "talk_short_statement": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_short_statement_1.wav",
+          "ms": 367
+        },
+        {
+          "file": "PH_chupi_talk_short_statement_2.wav",
+          "ms": 564
+        }
+      ]
+    },
+    "talk_short_question": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_short_question_1.wav",
+          "ms": 569
+        },
+        {
+          "file": "PH_chupi_talk_short_question_2.wav",
+          "ms": 587
+        }
+      ]
+    },
+    "talk_short_exclaim": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_short_exclaim_1.wav",
+          "ms": 324
+        },
+        {
+          "file": "PH_chupi_talk_short_exclaim_2.wav",
+          "ms": 565
+        }
+      ]
+    },
+    "talk_medium_statement": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_medium_statement_1.wav",
+          "ms": 1120
+        },
+        {
+          "file": "PH_chupi_talk_medium_statement_2.wav",
+          "ms": 1111
+        }
+      ]
+    },
+    "talk_medium_question": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_medium_question_1.wav",
+          "ms": 1221
+        },
+        {
+          "file": "PH_chupi_talk_medium_question_2.wav",
+          "ms": 1094
+        }
+      ]
+    },
+    "talk_medium_exclaim": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_medium_exclaim_1.wav",
+          "ms": 1040
+        },
+        {
+          "file": "PH_chupi_talk_medium_exclaim_2.wav",
+          "ms": 1298
+        }
+      ]
+    },
+    "talk_long_statement": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_long_statement_1.wav",
+          "ms": 2183
+        },
+        {
+          "file": "PH_chupi_talk_long_statement_2.wav",
+          "ms": 1573
+        }
+      ]
+    },
+    "talk_long_question": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_long_question_1.wav",
+          "ms": 2165
+        },
+        {
+          "file": "PH_chupi_talk_long_question_2.wav",
+          "ms": 1862
+        }
+      ]
+    },
+    "talk_long_exclaim": {
+      "loop": false,
+      "files": [
+        {
+          "file": "PH_chupi_talk_long_exclaim_1.wav",
+          "ms": 1838
+        },
+        {
+          "file": "PH_chupi_talk_long_exclaim_2.wav",
+          "ms": 1939
+        }
+      ]
+    }
+  }
+}

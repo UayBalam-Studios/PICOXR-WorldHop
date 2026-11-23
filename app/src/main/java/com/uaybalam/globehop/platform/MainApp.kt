@@ -22,12 +22,15 @@ import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.companion.CompanionPlan
+import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.PreviewConfig
 import com.uaybalam.globehop.log.GhLog
-import com.uaybalam.globehop.ui.stage.LandmarksStage
+import com.uaybalam.globehop.ui.stage.RoomStage
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
 import com.uaybalam.globehop.ui.volumes.globe.GlobeRoot
+import com.uaybalam.globehop.ui.volumes.perch.PerchVolume
 import com.uaybalam.globehop.ui.volumes.preview.PreviewVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
@@ -36,7 +39,7 @@ import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
 /**
  * Declares GlobeHop's containers (§5.4): the globe, the launch window since D41, with the search dock and the controls
- * column as its Augments; SettingsWindow, the fares window (D28), the Trips window (D30), the landmarks Stage (D37), and
+ * column as its Augments; SettingsWindow, the fares window (D28), the Trips window (D30), the room Stage (D37, D50), and
  * debug-only windows.
  */
 fun mainApp(scope: SpatialAppScope) =
@@ -70,13 +73,14 @@ fun mainApp(scope: SpatialAppScope) =
         }
 
         // SettingsWindow (SP-03, UI-09): left of the globe (D41), past the controls column, since the fares and Trips
-        // windows take its right; debug builds can move it into the emulator's view.
+        // windows take its right; above Chupi's perch when that holds the left (D50). Debug builds can move it into the
+        // emulator's view.
         WindowContainer(
             id = ContainerIds.SETTINGS,
             form = Form.Planar,
             defaultSize = WindowContainerSize(width = UiConfig.SETTINGS_WIDTH, height = UiConfig.SETTINGS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
-            placement = { beside(container.debugHooks.settingsSpot) },
+            placement = { settingsSpot(container.debugHooks.settingsSpot) },
             enableMaterialBackground = false,
         ) {
             AppRoot(container) {
@@ -193,10 +197,45 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
-        // The landmarks Stage (D37): a trip's landmarks in the room. LandmarkDirector opens it in the Mixed style while the
-        // Trips window shows a trip whose destination has some, which puts the app in Full Space.
-        Stage(id = ContainerIds.LANDMARKS) {
-            AppRoot(container) { LandmarksStage() }
+        // Chupi's perch (D50, the human's idea 2026-11-22): a small fixed-scale volume like the landmark preview, left of
+        // the globe, holding a branch. It opens the first time Chupi goes to rest and stays while Chupi is in the room,
+        // so it keeps the spot you move it to; the branch shows only while Chupi rests or heads there.
+        WindowContainer(
+            id = ContainerIds.PERCH,
+            form = Form.Volumetric,
+            defaultSize =
+                WindowContainerSize(CompanionConfig.PERCH_VOLUME_W_M, CompanionConfig.PERCH_VOLUME_H_M, CompanionConfig.PERCH_VOLUME_D_M, LengthUnit.Meters),
+            resizeType = ContainerResizeType.ContentSize,
+            enableMaterialBackground = false,
+            volumeAlignment = VolumeAlignment.Gravity,
+            defaultVolumeBasePanelType = VolumeBasePanelType.Default,
+            placement = { perchSpot(container.debugHooks.perchSpot, container.globeVolumeM.value.toDouble()) },
+            worldScale = WorldScale.Fixed,
+        ) {
+            AppRoot(container) {
+                val converter = LocalPhysicalLengthConverter.current
+                val width = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_W_M, LengthUnit.Meters)
+                val height = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_H_M, LengthUnit.Meters)
+                val depth = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_D_M, LengthUnit.Meters)
+                PerchVolume(
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = width,
+                            maxWidth = width,
+                            minHeight = height,
+                            maxHeight = height,
+                            minDepth = depth,
+                            maxDepth = depth,
+                        )
+                )
+            }
+        }
+
+        // The room Stage (D50; D37's landmarks Stage): a trip's landmarks and Chupi in the room. It opens in the Mixed style
+        // while the landmarks (the Trips window shows a trip whose destination has some) or Chupi (its switch) want it,
+        // which puts the app in Full Space.
+        Stage(id = ContainerIds.ROOM) {
+            AppRoot(container) { RoomStage() }
         }
 
         container.debugHooks.declareContainers(this)
@@ -215,6 +254,28 @@ private fun PlacementContext.beside(spot: WindowSpot): Placement {
         WindowSpot.BELOW -> Placement.bottom(globe)
         WindowSpot.DEFAULT -> Placement.none()
     }
+}
+
+/**
+ * Chupi's perch window's spot: left of the globe, far enough out that neither the deepest level's globe nor its
+ * controls column ever covers Chupi there (CompanionPlan), so no zoom sends Chupi off it. The gap is from the globe's
+ * volume as it is now ([volumeM] wide), in its fixed scale's dp (0.8 mm each). Logs `perch_window_spot gap_m volume_m`.
+ */
+private fun PlacementContext.perchSpot(spot: WindowSpot, volumeM: Double): Placement {
+    val globe = containers.firstOrNull { it.id == ContainerIds.GLOBE }
+    if (spot != WindowSpot.LEFT || globe == null) return beside(spot)
+    val gapM = CompanionPlan().perchGapM(volumeM)
+    GhLog.evt("perch_window_spot", "gap_m" to gapM, "volume_m" to volumeM)
+    return Placement.left(globe, (gapM / GlobeConfig.EMULATOR_M_PER_DP).dp)
+}
+
+/**
+ * SettingsWindow's spot: left of the globe, or above Chupi's perch window when that's open (D50), which would otherwise
+ * sit under it.
+ */
+private fun PlacementContext.settingsSpot(spot: WindowSpot): Placement {
+    val perch = containers.firstOrNull { it.id == ContainerIds.PERCH }
+    return if (spot == WindowSpot.LEFT && perch != null) Placement.top(perch) else beside(spot)
 }
 
 /**

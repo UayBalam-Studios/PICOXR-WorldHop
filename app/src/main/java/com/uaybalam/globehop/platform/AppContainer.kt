@@ -38,6 +38,7 @@ import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.data.store.PrefsTourStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
+import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
@@ -51,7 +52,9 @@ import com.uaybalam.globehop.domain.SettingsRepository
 import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
+import com.uaybalam.globehop.ecs.CompanionAudio
 import com.uaybalam.globehop.ecs.FadeMaterial
+import com.uaybalam.globehop.ecs.GlobeHandle
 import com.uaybalam.globehop.ecs.MaterialBundle
 import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
@@ -63,6 +66,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -234,6 +238,33 @@ class AppContainer(val app: Application) {
             debugCommands = debugCommands,
             scope = mainScope,
         )
+
+    /** The built globe's entities (GlobeViewModel sets it once assembled, null once torn down), for the room to find it (D50). */
+    val globe = MutableStateFlow<GlobeHandle?>(null)
+
+    /** The globe's container is in the foreground (its lifecycle's start and stop). */
+    val globeForeground = MutableStateFlow(false)
+
+    /** Chupi's voice (D50): the C2 bank, played from Chupi in the room. */
+    val companionAudio = CompanionAudio(app.assets)
+
+    /** Chupi, the hummingbird companion (D50, C3): in the room Stage while Settings' switch is on. */
+    val companion =
+        CompanionSession(
+            settings = settings,
+            containers = containers,
+            globeSession = globeSession,
+            globe = globe,
+            globeForeground = globeForeground,
+            trip = tripRepository.state,
+            fares = fares.state,
+            savedTripAdded = tripsSession.newId,
+            previewShown = shelf.preview.map { it?.landmarkId },
+            tourShowing = tour.card.map { it != null },
+            debugCommands = debugCommands,
+            audio = companionAudio,
+            scope = mainScope,
+        )
     val debugHooks: DebugHooks = DebugHooksImpl(app)
 
     /** The globe, the launch window since D41, emits `launch_window_shown` once per process start (SP-02). */
@@ -254,6 +285,7 @@ class AppContainer(val app: Application) {
         landmarkDirector.start()
         shelf.start()
         tour.start()
+        companion.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())

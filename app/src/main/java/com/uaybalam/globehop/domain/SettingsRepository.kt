@@ -43,6 +43,15 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
 
     fun setLandmarks(on: Boolean) = set(LANDMARKS, on) { it.copy(landmarks = on) }
 
+    fun setChupi(on: Boolean) = set(CHUPI, on) { it.copy(chupi = on) }
+
+    fun setChupiSounds(on: Boolean) = set(CHUPI_SOUNDS, on) { it.copy(chupiSounds = on) }
+
+    /** Suspends until `globehop_prefs` has been read, so a switch the user turned off never shows as on. */
+    suspend fun awaitLoaded() {
+        loaded.await()
+    }
+
     private fun set(key: String, value: Any, change: (AppSettings) -> AppSettings) {
         scope.launch {
             loaded.await()
@@ -61,5 +70,7 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
         const val LABEL_SCALE = "label_scale"
         const val UNITS = "units"
         const val LANDMARKS = "landmarks"
+        const val CHUPI = "chupi"
+        const val CHUPI_SOUNDS = "chupi_sounds"
     }
 }
