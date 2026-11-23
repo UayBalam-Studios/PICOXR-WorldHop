@@ -16,4 +16,5 @@
 *.wav    binary
 *.usdz   binary
 *.bundle binary
+*.ktx    binary
 *.jar    binary

@@ -2,7 +2,7 @@ package com.uaybalam.globehop.core.basemap
 
 import com.uaybalam.globehop.core.TestData
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.RandomAccessFile
@@ -13,7 +13,8 @@ import java.security.MessageDigest
 /**
  * The sharp globe's KTX files (D48) against the manifest's record of them: the KTX 1.1 header (format, size, the full
  * mip chain), the byte count and the SHA-256, so a texture encoded again without --sharp-ktx's manifest step fails.
- * The files are git-ignored until the human accepts them on the headset, so a checkout without them skips this.
+ * The files are in git since 2026-11-23, so a checkout without them fails here (until then this skipped, and the
+ * Windows PC's builds drew t0 without the textures).
  */
 class SharpTexturesTest {
     private val manifest = checkNotNull(BasemapManifest.parse(File(TestData.basemapDir, "manifest.json").readText()))
@@ -44,7 +45,7 @@ class SharpTexturesTest {
 
     private fun check(texture: SharpTexture) {
         val file = File(TestData.basemapDir, texture.file)
-        assumeTrue("${texture.file} isn't in this checkout (git-ignored until accepted)", file.isFile)
+        assertTrue("${texture.file} is missing from this checkout", file.isFile)
         val h = header(file)
         assertEquals(texture.glInternalFormat, h.internalFormat)
         assertEquals(texture.width, h.width)

@@ -33,9 +33,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - **Kept:** each is made global and kept for the app's life, since closing the globe closes the app (D41). The SDK
  *   hands them to its runtime, so they don't count in the app's own memory (D48's probe: 625 MB of KTX loads, 4 MB of
  *   PSS).
- * - **[await]** waits at most its timeout for both; a texture that's missing (the files are git-ignored until the
- *   human accepts them), that the manifest names differently, that failed or that's late comes back null, and the
- *   globe draws t0's instead, per texture.
+ * - **[await]** waits at most its timeout for both; a texture that's missing from the assets, that the manifest
+ *   names differently, that failed or that's late comes back null, and the globe draws t0's instead, per texture.
  *
  * `sharp_texture_loaded name ms bytes thread attempts` or `sharp_texture_failed name reason detail attempts`.
  */

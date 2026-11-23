@@ -3407,7 +3407,7 @@ Asked, they chose full detail with a bigger app, the waves staying on while the 
   - The main build now writes only t0 (the fallback) and terrain/t0 (the terrain globe's rise and the markers' lift). t1, t2 and terrain/t1 are gone (352 files, 30.4 MB).
 - **The app** (`ecs/SharpTextures`):
   - **Loading:** both textures load at launch, at once, on IO with `TextureResource.load(FROM_ASSETS)`, with a retry for the native loader. They're made global and kept for the app's life.
-  - **The globe waits for them**, up to 8 s, while its terrain globe builds, so it never shows t0 and then sharpens. Per texture it falls back to t0: a checkout without the git-ignored files draws t0, `sharp_texture_failed reason=absent`.
+  - **The globe waits for them**, up to 8 s, while its terrain globe builds, so it never shows t0 and then sharpens. Per texture it falls back to t0: a checkout without the files draws t0, `sharp_texture_failed reason=absent`.
   - **No detail patch** (CapGroup, PatchDrape, RegionBox, TerrainRegion, the regions in the basemap sources, `GlobeEffect.RefreshDetail`): a level change is the growth, the markers' fade and the hit sphere, and no drag or fly-to rebuilds anything. The globe sits at R_k exactly (BASE_SINK_M went with the patch). GlobeSurface needs one instance, not three.
 - **The relief's strength** per level is ReliefConfig.SHADE_SHARP: 125, 62.5, 50, 50.
   - Region to Close-up keep their patches' values, since the resolution is the same.
@@ -3490,7 +3490,7 @@ Asked, they chose full detail with a bigger app, the waves staying on while the 
 - [ ] **The seams** at 0° and 180°, and the coasts up close.
 - [ ] **The glint during fast drags:** the waves no longer fade.
 - [ ] **The frame rate, the PICO runtime's GPU memory and the launch time** (`pico-cli perf`).
-- [ ] **Once you accept the textures,** commit them once: remove their line from `.gitignore`, then `git add app/src/main/assets/basemap/sharp/*.ktx`. Every re-encode adds its full size to the history.
+- [x] **The textures are in git** (2026-11-23, your choice, ahead of this check). Kept out until then, they never reached the Windows PC, so its headset builds drew t0 (`sharp_texture_failed reason=absent`). `.gitattributes` marks `*.ktx` binary, and SharpTexturesTest and the basemap self-test now fail without them. Every re-encode adds its full size to the history.
 
 ## Line endings on Windows (2026-11-21)
 

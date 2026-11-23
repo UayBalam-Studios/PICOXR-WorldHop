@@ -55,7 +55,3 @@ tools/.venv/
 
 # Phase evidence is always tracked
 !docs/evidence/**
-
-# The sharp globe's textures (D48), about 124 MB: kept out of git until the human accepts them on the headset, then
-# committed once (every re-encode would add its full size to the history). Without them the app draws t0.
-app/src/main/assets/basemap/sharp/*.ktx
