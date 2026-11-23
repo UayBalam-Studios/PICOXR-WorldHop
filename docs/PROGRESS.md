@@ -3743,3 +3743,140 @@ D50's fourth phase: Chupi flies in the room, reacts to what you do, rests and na
 - [ ] **Leaving:** pick a From: Chupi rises off the branch and flies to the globe over the top, and the branch fades. Is the swap between the window's Chupi and the room's visible?
 - [ ] **Zoom to Close-up** with Chupi on the branch: it should leave if the globe covers the window, and the window close.
 - [ ] **Still open:** the hum (is it soothing now?), Chupi's size, and C0–C2's open checks.
+
+## Chupi, C3: the headset's feedback, round 2 (2026-11-23)
+
+The human ran the perch window build and reported four things. The headset restarted after the run, so its log was gone (it starts at 02:19); each fix comes from the code and the knowledge base.
+
+#### Done
+- **"Chupi still flies in front of the left side bar":** the controls column is now part of what Chupi keeps outside, like the globe. `:core`'s `Panel` and `RoomSpots.outline` turn its corners in the room into an outline seen from your head, and every spot and flight keeps Chupi's body 5° outside it. The footprint is generous (0.6 m tall) because the column turns to face you and sat higher on the headset than the layout said. The tour's cards now count as holding the right side, and Settings the left (home goes right, or above the globe when both sides are held).
+- **"When zooming in, Chupi flies left to right":** each level change re-planned the spots round the bigger globe, and a perch the bigger globe covered sent Chupi home across the globe. Now `CompanionPlan` plans round the deepest level's globe and the column at every level, so nothing moves on a zoom (and the level no longer sends `Moved`). Home is about 38° off the globe's middle: 33° right and 9° up from your seat, or 29° left and 14° up while windows hold the right. The pointing spot leans 15° toward the top (it was 24°).
+  - The perch window now opens far enough left that Chupi on its twig clears the Close-up globe and column: about 35° left of your seat, 0.53 m beside the Globe level's volume (0.16 m beside Close-up's). `perch_window_spot gap_m volume_m` logs it. A perch window you move nearer the globe still works until a zoom actually covers it.
+- **The keyboard closes by itself:** after a pick from the suggestions, a recent search, a globe pick while typing, and on the keyboard's enter key (an unpicked query keeps its suggestions to pinch). `keyboard_closed reason`.
+- **"Pinch and the fingers aren't being properly detected":** what's known so far:
+  - **Never logged:** no headset run has ever logged a real pinch on Chupi. Every `chupi_tap` in the evidence is `source=debug`, and C0's probe never logged `probe_chupi_tap`.
+  - **The target matching is fine:** the SDK's `TargetEntity.hit` matches by identity down the entity tree, as the preview's drag does on the headset. Chupi now uses `TargetEntity.hit(holder)`, as the docs do.
+  - **The likely causes:**
+    - Windows: the globe's volume reaches about 28° off its middle at the Globe level (47° at Close-up), and the knowledge base doesn't say whether a window's box takes a pinch before the room's entities.
+    - Feedback: Chupi had no hover highlight, so you couldn't tell when it was targeted.
+  - **What changed:** Chupi now has the system's hover highlight, and the room and the perch window log every press and release they receive, and what it hit (`chupi_input view event kind hit`). The next run tells which cause it is.
+
+#### Checks
+- `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` pass: app 48 tests, core 588. The new tests are RoomSpotsTest's `spotsAndFlightsKeepClearOfTheControlsColumnAtEveryLevel`, `aSpotDoesntDependOnTheLevelShown`, `withWindowsOnBothSidesItWaitsAboveTheGlobe` and `thePerchWindowOpensClearOfTheDeepestLevel`.
+- Installed on the headset, not run.
+
+### Human checklist
+- [ ] **The column:** does Chupi stay clear of the controls column wherever it waits and flies? Check with the shelf open at launch, when Chupi waits upper left.
+- [ ] **Zooming:** zoom in and out with Chupi at home and on its perch: it should stay put.
+- [ ] **The perch window's spot:** about 35° left, clear of the globe at Close-up. Is it too far out?
+- [ ] **The keyboard:** type a city and pick a suggestion, then type an IATA code and press enter: the keyboard should close both times.
+- [ ] **Pinching Chupi:** look at Chupi (it should highlight) and pinch it, in the room and on its perch, at the Globe level and at Close-up. Then send me the log (`adb logcat -d -s GlobeHop`, or ask me to pull it) before the headset restarts. If pinches fail on the app's windows too, turn Chupi off (the room Stage closes) and try again: that tells whether Full Space is involved.
+
+## Chupi, C3: the headset's feedback, round 3 (2026-11-23)
+
+The human: Chupi still first goes to a spot in the middle of the left bar, and it never goes to rest. This time the log was still on the headset (a 3-minute run, 02:54–02:57).
+
+#### What the log showed
+- **The first spot:** Chupi appeared and flew home at 02:54:13, but the globe was ready only at 02:54:15. So its spot was planned from a guessed globe position (the head plus C0's 0.37 m down, 2.03 m ahead) with no column to avoid. Once the globe existed, the next tick moved it 0.44 m.
+- **The head:** `chupi_head raw=-0.002,1.590,0.002 stage=-0.002,1.590,-0.254`. The tracker reports the world's frame, and the knowledge base converts it into the room's root (`root.convertPositionFrom(position, null)`). Chupi planned from the raw one, 25 cm off.
+- **Never resting:** Chupi re-flew home three times in 3 minutes: 0.44 m when the globe appeared, 0.06 m after a zoom, 0.40 m later. Each arrival restarted its 2-minute idle clock, so it never perched.
+- **No pinch reached the room** (no `chupi_input` at all), but it isn't clear the human tried one this run.
+
+#### Done
+- **Not before the globe:** Chupi waits for the globe to be built and in the room before it appears. Without the globe there's no geometry, so no spot is ever planned from a guess.
+- **The head** is converted into the room's frame, as the knowledge base does.
+- **Resting:** a re-flight keeps the idle clock (only what you do restarts it). Chupi re-flies only when its spot moved 20 cm, or it's now closer than 2.5° to the globe or the column (`chupi_drift spot m clear_deg`). It perches after 60 s idle at home (it was 2 minutes).
+- **Tests:** CompanionDirectorTest's `aReFlightKeepsTheIdleClockSoItStillGoesToRest`. Gradle builds, tests (app 48, core 589) and lint pass. Installed on the headset.
+
+### Human checklist
+- [ ] **The first spot:** from launch (the shelf on the right, so home is upper left), does Chupi fly straight to a spot clear of the left bar?
+- [ ] **Resting:** leave Chupi a minute: it should fly to its perch window, land and preen, and nap after a few more minutes.
+- [ ] **Pinching:** pinch Chupi once while it waits, and once on its perch. Then ask me to pull the log.
+
+## Chupi, C3: the headset's feedback, round 4 (2026-11-23)
+
+The human, after a fresh install: "Chupi now goes to the left … The second position it goes to is the desired initial position." The log (`53_events_round3.txt`) showed why:
+- Chupi flew in to its right spot.
+- The tour's welcome card appeared during that flight. Round 2 had made the tour's cards count as holding the right side, so the next tick moved Chupi 1.55 m to the upper left.
+- It also came in from the far upper left whichever side its home was, so it crossed over the globe first.
+
+#### Done
+- **The tour's cards no longer hold the right side.** The welcome is 0.50 × 0.41 m right of the globe at its middle height; its top is about 7° under your eyes, and Chupi's body at the right spot stays above +3°. So Chupi stays at its right spot through the tour.
+- **Chupi comes in and leaves beyond its home's side** (`RoomSpots.awayClockDeg`, RoomSpotsTest's `itComesInFromItsHomesSideNeverAcrossTheGlobe`).
+- **Checks:** Gradle builds, tests and lint pass. Installed over the fresh install, whose tour is still pending, so the next launch shows the welcome again.
+
+### Human checklist
+- [ ] **From launch:** with the welcome card showing, Chupi comes in from the upper right and stays at its right spot.
+
+## Chupi, C3: the headset's feedback, round 5 (2026-11-23)
+
+The human: "When starting, Chupi goes too close to the tutorial's first menu. Can you move Chupi a bit to the right, so that it doesn't go through the text? As well, when Chupi is resting, it doesn't position itself on the perch … it is cut out in half." The log of that run is `54_events_round4.txt`.
+
+#### What the log showed
+- **The welcome card:** Chupi stayed at its right spot through the tour, as round 4 meant. Worked out from C0's seat, that spot is 33° right and 9° up, above the card's right half (the card reaches 32° right, its top 6° under your eyes). The plan didn't know the card was there.
+- **The perch:** the hand-off ran (`chupi_perch state=in feet=0.000,-0.037,0.000`, the twig's point), but the log can't say where Chupi drew or what cut it. The headset was asleep, so there's no screenshot yet.
+- **Pinching:** a gaze pinch on the perched Chupi arrived, press and release, both on Chupi, 166 ms apart (`chupi_input view=perch … hit=chupi`). The SDK's tap gesture didn't fire, so no `chupi_tap`.
+
+#### Done
+- **The tour's card is a panel Chupi keeps clear of.** The card reports where and how big it's drawn; Chupi plans round it as it does the column, and while a card shows its right spot is lower on the ring, so it waits beside the card's right edge: about 41° right and 6° up, instead of 33° right and 9° up over the card.
+- **Pinching Chupi works from the events that arrive:** a press on Chupi released within 600 ms in the same view is the tap (`chupi_tap source=pinch view kind ms`). The SDK's tap detectors are gone from both views.
+- **The perch:** once Chupi settles, the log says where its copy draws in the window (`chupi_perch state=landed body min max inside`), against the window's 0.44 × 0.50 × 0.38 m box.
+- **Checks:** Gradle builds, tests (core 592, app 48) and lint pass. The design-style verifier isn't on this PC. Installed on the headset.
+
+#### The cut in half, found (07:51, the human wearing the headset)
+- **The log:** `chupi_perch state=landed body=0.000,0.005,0.000 min=-0.096,-0.327,-0.076 max=0.080,-0.179,0.127 inside=false`. Chupi's body was placed at the window's middle, but it drew 0.25 m lower, across the window's floor (−0.25 m).
+- **The screenshot** (`55_perch_cut.png`): the branch where it belongs, and Chupi on its wooden base, half under the floor.
+- **The clips** move the root bone only a few centimetres (the GLB's keys), so they aren't the cause.
+- **The cause:** `chupi.glb`'s top node carries the build's centering translation, (−0.0098, −0.3293, 0.0332) model units. The app scaled that entity to 0.25 in place, and an entity's scale doesn't scale its own translation. So Chupi drew at 0.75 × that offset: (−0.007, −0.247, +0.025) m, the measured (−0.008, −0.247, +0.026).
+- **It was everywhere:** in the room Chupi has drawn 25 cm under every spot planned for it since C3, about 11° low at 1.3 m, with its pinch collider in the air above it. That fits Chupi on the welcome card's text (planned 9° up, drawn about 2° down, the card's top 6° down) and over the left bar's middle in rounds 2 and 3.
+- **The fix:** the scale goes on a parent of the loaded model (`CompanionProp`'s scaler), so the translation scales too.
+
+#### Checked on the headset (08:01–08:03, `57_events_round5.txt`)
+- **The welcome card:** the card reported itself (`chupi_card state=shown align=center_left w_m=0.50 h_m=0.41`), Chupi moved 0.26 m to its spot beside it, and the screenshot shows it upper right of the card, clear of its text (`57_welcome_beside.png`).
+- **The perch:** `chupi_perch state=landed body=0.000,0.005,0.000 min=-0.123,-0.080,-0.080 max=0.126,0.067,0.096 inside=true`: Chupi draws on the twig, inside the window. The human was looking elsewhere, so there's no screenshot of it.
+- **Pinching:** a real pinch in the room sent Chupi to its perch (`chupi_state at=perch … event=Tapped`), and 16 pinches on the perched Chupi each logged `chupi_tap source=pinch view=perch` (66–144 ms). A tap on the perch does nothing visible yet: the bubble it's meant to open is C4.
+
+### Human checklist
+- [ ] **The perch:** Chupi sits on the twig, whole (the log says so; look at it).
+- [ ] **The room:** Chupi flies at the spots planned for it, now 25 cm higher than before, clear of the left bar.
+- [ ] **Pinching:** pinch Chupi while it waits, and on its perch. It should go to its perch, or come off it.
+- [ ] **The perch:** wear the headset while Chupi rests and tell me, so I can take a screenshot of the cut.
+
+## Chupi, C3: a softer look-at glow and a textured perch (2026-11-23)
+
+The human: "make Chupi glow less when the user is looking at it … make the twig's textures feel more in line with the design of Chupi … or give me a prompt so I can generate it with Tripo."
+
+#### The glow
+- **What PICO allows:** `HoverEffectComponent` has no settings (knowledge base, and `javap` of 6.1.9: only a no-argument constructor), and the SDK reports no gaze on an entity. So the glow can't be dimmed; the app can only choose which mesh the system lights.
+- **The human's choice:** a faint ring lights up instead of the bird. `CompanionProp.halo` is a thin white annulus round Chupi's body (0.140–0.147 m, 10% opacity, double-sided PBR), in the plane Chupi faces. It carries the collider, the interactable flag and the hover effect, so only the ring glows. DBG `chupi_halo <0..1>` tunes its opacity live.
+
+#### The perch
+- **Baked textures:** procedural materials baked into one 1024 px color map (with ambient occlusion) and one normal map: bark with grain, cracks and a little lichen, a log-slice base with rings, clumpy moss, leaves with a midrib and veins, mottled petals. 3,560 triangles, 385 KB (`58_perch_textured_q34.png` with Chupi, `58_perch_textured_front.png` alone).
+- **Tripo:** Chupi came from Tripo, so a Tripo perch would match it best. `docs/prompts/chupi_perch_tripo.md` has the prompt (image to 3D from the front render, or text to 3D), the settings, and the steps to bring the model in.
+- **Missing clips, once:** the first build with the ring, launched while the headset slept, logged `chupi_loaded ms=1547 clips=0` (every clip missing; the build before found all 18 in 160 ms). It added the ring, whose mesh is built off the main thread, between attaching the model and reading its skeleton. The skeleton is read first again; whether the sleep or the order caused it, the next worn run's `chupi_loaded` line will tell.
+- **Checks:** Gradle builds, tests and lint pass; the perch's self-test passes.
+
+#### On the headset (08:47, `59_events_ring.txt`)
+- **Clips:** `chupi_loaded clips=18` for the room's Chupi and the perch's copy, with the skeleton read before the ring is added.
+- **Pinching the ring:** a pinch in the room sent Chupi to its perch, and pinches on the perched Chupi logged `chupi_tap source=pinch view=perch` (66–297 ms). The ring's collider takes them as the body's did.
+- **The perch:** Chupi sits whole on the twig (`chupi_perch state=landed … inside=true`; the bounds now include the ring, ±0.147 m). In the room's dim, warm light the perch reads darker than in the render, its bark and moss textured (`59_ring_perch_headset.png`, `59_ring_perch_crop.png`).
+- **The ring** shows as a faint circle round Chupi. A still can't say when the system lights it; that's the human's call.
+
+### Human checklist
+- [ ] **The glow:** look at Chupi: only a faint ring round it should light up. If the ring is too faint or too strong, tell me and I'll set `chupi_halo`.
+- [ ] **The perch:** the bark, base, moss and leaves read as textured beside Chupi.
+- [ ] **Tripo (optional):** generate a perch with the prompt and put the GLB in `tools/input/chupi/`.
+
+## Chupi, C3: a slimmer perch, leaves on stalks (2026-11-23)
+
+The human: "The mesh of the twig, specifically where the leaf connect doesn't look natural … the branch feels too big. It should be smaller."
+
+#### Done
+- **Slimmer:** the trunk, the twig and the side twigs are 20–30% thinner (the twig 4.2 mm under Chupi's feet, was 5.5; its top stays on `perch_point`, so the app doesn't change).
+- **Leaves on stalks:** every twig narrows to a fine tip instead of a capped stump, and each leaf grows out of it on a 9 mm stalk shaded from olive-brown to green. The flower hangs from the side twig itself on a thin red stalk; before, a thick brown stalk poked out beside the twig.
+- **The texture atlas** (found on the way): Smart UV Project cut the thin twigs into strips a texel or two wide, which took the flower's pink when the texture was sampled small, and a wider angle made bright streaks. Tubes now keep Blender's own along-and-around unwrap, scaled to meters, every island shares one texel density, and the build stops on any overlap.
+- **Renders:** `60_perch_slim_q34.png`, and the leaf joins in `60_perch_leaf_join_side.png` and `60_perch_leaf_join_tip.png`. 3,608 triangles, 402 KB; the self-test passes.
+- **On the headset** (09:04, `61_events_slim_perch.txt`): both copies of Chupi loaded all 18 clips, the new perch loaded with its `perch_point` where the app expects it (`perch_loaded … node=-0.000,-0.036,0.000`), and Chupi landed on the twig inside the window (`chupi_perch state=landed … inside=true`). The human: "This is good."
+
+### Human checklist
+- [x] **The leaf joins:** the leaves grow out of the twig tips naturally, and the branch no longer feels too big (the human, 2026-11-23).

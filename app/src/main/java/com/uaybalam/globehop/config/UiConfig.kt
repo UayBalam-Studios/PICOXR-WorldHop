@@ -39,13 +39,6 @@ object UiConfig {
     val SHELF_BADGE_INSET = 8.dp
     val SHELF_FADE = 56.dp
 
-    /**
-     * Chupi's perch window (D50) opens this far left of the globe's volume (Placement.left's offset, in the globe's
-     * fixed-scale dp, 0.8 mm each): at the Globe level its middle lands about 30° left of the globe's center, so Chupi
-     * clears the controls column, whose outer edge is about 24° left (GlobeLayout). To check on the headset.
-     */
-    val PERCH_WINDOW_GAP = 100.dp
-
     // The landmark preview (D43, docs/ui/mockups/V2LmPreview, V2LmAirports): the volume's Augments, its pill on top
     // and its card hanging under it, drawn at PREVIEW_AUGMENT_SCALE (a fixed-scale volume's Augments draw at 0.8 mm a
     // dp, and the volume opens about 1.25 m away; the headset tunes it).

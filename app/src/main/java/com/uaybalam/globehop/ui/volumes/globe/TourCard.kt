@@ -18,11 +18,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +51,7 @@ import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.companion.CardFootprint
 import com.uaybalam.globehop.core.globe.TourAlign
 import com.uaybalam.globehop.core.globe.TourLayout
 import com.uaybalam.globehop.core.globe.TourSizes
@@ -79,14 +86,24 @@ fun TourCardAugment(
     onShowMe: () -> Unit,
     onSkip: () -> Unit,
     onDone: () -> Unit,
+    onFootprint: (CardFootprint?) -> Unit,
 ) {
     val converter = LocalPhysicalLengthConverter.current
+    // Read outside DockScaled: a px here is a px there, and this density gives the dp the converter turns into meters.
+    val density = LocalDensity.current
     val width = card.width()
     fun meters(dp: Dp): Double = converter.dpToLength(dp * UiConfig.DOCK_SCALE, LengthUnit.Meters).toDouble()
     val layout = remember { TourLayout() }
     val anchor = layout.anchor(card.placement, level, TourSizes(meters(width), meters(UiConfig.DOCK_WIDTH), meters(UiConfig.DOCK_HEIGHT)))
     val pointer = pointerFor(card, anchor.placement)
     val corner = if (card == TourCard.Welcome) UiConfig.TOUR_WELCOME_CORNER else UiConfig.TOUR_CARD_CORNER
+    // Where the card is and how big it's drawn, for Chupi to keep clear of (the human's feedback, 2026-11-23).
+    var drawn by remember(card) { mutableStateOf<Pair<Double, Double>?>(null) }
+    val footprint = drawn?.let { (w, h) -> CardFootprint(anchor, w, h) }
+    DisposableEffect(footprint) {
+        footprint?.let(onFootprint)
+        onDispose { onFootprint(null) }
+    }
     // A new placement is a new Augment: its alignment is set when it's created.
     key(anchor.align, anchor.placement) {
         Augment(
@@ -98,7 +115,22 @@ fun TourCardAugment(
             focusable = false,
         ) {
             DockScaled {
-                PointedCard(pointer = pointer, width = width, corner = corner, welcome = card == TourCard.Welcome) {
+                PointedCard(
+                    pointer = pointer,
+                    width = width,
+                    corner = corner,
+                    welcome = card == TourCard.Welcome,
+                    modifier =
+                        Modifier.onSizeChanged { size ->
+                            if (size.width > 0 && size.height > 0) {
+                                drawn =
+                                    with(density) {
+                                        converter.dpToLength(size.width.toDp(), LengthUnit.Meters).toDouble() to
+                                            converter.dpToLength(size.height.toDp(), LengthUnit.Meters).toDouble()
+                                    }
+                            }
+                        },
+                ) {
                     when (card) {
                         TourCard.Welcome -> WelcomeContent(onShowMe = onShowMe, onSkip = onSkip)
                         is TourCard.Step -> StepContent(card.step, tripType, faresOff, provider, onSkip)
@@ -144,14 +176,21 @@ private fun TourAlign.toAugment(): AugmentContentAlignment =
 
 /** The card's dark panel, with its pointer beside it. */
 @Composable
-private fun PointedCard(pointer: TourPointer?, width: Dp, corner: Dp, welcome: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun PointedCard(
+    pointer: TourPointer?,
+    width: Dp,
+    corner: Dp,
+    welcome: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val padding =
         if (welcome) {
             PaddingValues(UiConfig.TOUR_WELCOME_PADDING)
         } else {
             PaddingValues(horizontal = UiConfig.TOUR_CARD_PADDING_H, vertical = UiConfig.TOUR_CARD_PADDING_V)
         }
-    Row(verticalAlignment = pointer?.alignment ?: Alignment.Top) {
+    Row(modifier = modifier, verticalAlignment = pointer?.alignment ?: Alignment.Top) {
         if (pointer?.side == PointerSide.LEFT) Pointer(pointer)
         Column(
             modifier = Modifier.width(width).darkPanel(corner, GlobeHopColors.popupPanel).probeContainerSize(PROBE).padding(padding),

@@ -12,8 +12,7 @@ import com.pico.spatial.core.ecs.event.AnimationEvents
 import com.pico.spatial.core.ecs.event.AudioEvents
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import com.pico.spatial.ui.foundation.content.SpatialView
-import com.pico.spatial.ui.foundation.gesture.TargetEntity
-import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
+import com.pico.spatial.ui.foundation.gesture.detectSpatialPointerEvent
 import com.uaybalam.globehop.ecs.CompanionProp
 import com.uaybalam.globehop.ecs.LandmarkProps
 import com.uaybalam.globehop.log.GhLog
@@ -48,9 +47,19 @@ fun RoomStage() {
             chupi.destroy()
         }
     }
-    val target = remember { TargetEntity.any { chupi.isChupi(it) } }
     SpatialView(
-        modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectSpatialTapGesture(context, target) { app.companion.onTapped() } },
+        modifier =
+            Modifier.fillMaxSize()
+                // Every pinch's press and release that reaches the room, logged (chupi_input), never consumed. A press
+                // on Chupi released soon after is a tap (CompanionSession.onPointer): the SDK's tap gesture never fired.
+                .pointerInput(Unit) {
+                    detectSpatialPointerEvent(context = context) { events ->
+                        for (e in events) {
+                            if (e.isDownEvent() || e.isUpEvent()) app.companion.onPointer(VIEW_ROOM, e.isDownEvent(), e.kind.name, e.targetedEntity?.let(chupi::isChupi))
+                        }
+                        false
+                    }
+                },
         initial = { content, _ ->
             content.addEntity(props.root)
             content.addEntity(chupi.root)
@@ -61,3 +70,5 @@ fun RoomStage() {
     )
     LaunchedEffect(props) { app.landmarkDirector.shown.collect { props.show(it) } }
 }
+
+private const val VIEW_ROOM = "room"

@@ -1,8 +1,11 @@
 package com.uaybalam.globehop.core.companion
 
 import com.uaybalam.globehop.core.config.CompanionConfig
+import com.uaybalam.globehop.core.config.GlobeLayoutConfig
+import com.uaybalam.globehop.core.globe.TourLayout
 import com.uaybalam.globehop.core.math.Vec3
 import kotlin.math.abs
+import kotlin.math.atan2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -48,6 +51,16 @@ class RoomSpotsTest {
     }
 
     @Test
+    fun itComesInFromItsHomesSideNeverAcrossTheGlobe() {
+        val frame = ViewFrame(head, globe)
+        for (g in listOf(free, busy)) {
+            val home = frame.polar(RoomSpots.place(SpotKind.HOME, g)!!.position).clockDeg
+            val away = frame.polar(RoomSpots.place(SpotKind.AWAY, g)!!.position).clockDeg
+            assertTrue("home at $home°, away at $away°", (home < 90.0) == (away < 90.0))
+        }
+    }
+
+    @Test
     fun homeIsRightOfTheGlobeUnlessAWindowHoldsThatSide() {
         assertTrue(RoomSpots.place(SpotKind.HOME, free)!!.position.x > globe.x)
         assertTrue(RoomSpots.place(SpotKind.HOME, busy)!!.position.x < globe.x)
@@ -75,8 +88,8 @@ class RoomSpotsTest {
         assertNotNull(perch)
         assertTrue(perch!!.perched)
         assertEquals(0.0, (perch.position - perchHover).length(), 1e-12)
-        // At Close-up the globe grows to 0.933 m: the window beside the 1.42 m globe is behind its silhouette now.
-        assertNull(RoomSpots.place(SpotKind.PERCH, free.copy(globeRadiusM = 0.933, perch = perchHover)))
+        // At Close-up the globe grows to 0.933 m: a window moved next to the 1.42 m globe is behind its silhouette now.
+        assertNull(RoomSpots.place(SpotKind.PERCH, free.copy(nowRadiusM = 0.933, perch = perchHover)))
         // In front of the globe's middle it isn't a perch either: the globe would draw over Chupi.
         assertNull(RoomSpots.place(SpotKind.PERCH, free.copy(perch = Vec3(globe.x, globe.y, globe.z + 0.67))))
     }
@@ -100,6 +113,110 @@ class RoomSpotsTest {
         assertEquals(182.0, Flight.overTheTop(12.0, -178.0), 1e-9)
         assertEquals(-348.0, Flight.overTheTop(-178.0, 12.0), 1e-9)
         assertEquals(40.0, Flight.overTheTop(120.0, 40.0), 1e-9)
+    }
+
+    /** The room as the app plans it: the deepest level's sphere and the column at every level, the volume unturned (its meters are the room's). */
+    private val plan = CompanionPlan()
+    private fun inRoom(p: Vec3) = globe + p
+    private val planned =
+        RoomGeometry(head, globe, plan.radiusM(), panels = plan.columns().map { c -> Panel(c.map { inRoom(it) }) })
+
+    @Test
+    fun spotsAndFlightsKeepClearOfTheControlsColumnAtEveryLevel() {
+        for (g in listOf(planned, planned.copy(rightBusy = true), planned.copy(leftBusy = true), planned.copy(rightBusy = true, leftBusy = true))) {
+            val spots = listOf(SpotKind.HOME, SpotKind.POINT, SpotKind.NEAR, SpotKind.AWAY).map { RoomSpots.place(it, g)!!.position }
+            for (p in spots) {
+                for ((level, corners) in plan.columns().withIndex()) {
+                    val outline = RoomSpots.outline(g.frame, Panel(corners.map { inRoom(it) }))
+                    val polar = g.frame.polar(p)
+                    val body = RoomSpots.bodyDeg(polar.distanceM)
+                    val edge = outline.edgeAt(polar.clockDeg, body)
+                    assertTrue("level $level: a spot at ${polar.offDeg}° overlaps the column out to $edge°", edge == null || polar.offDeg - body >= edge)
+                }
+                assertTrue(RoomSpots.clearanceDeg(p, g) >= CompanionConfig.CLEAR_DEG - 1e-6)
+            }
+            for (a in spots) for (b in spots) {
+                val f = Flight(a, b, g, 0L)
+                for (i in 0..100) assertTrue("a flight clears by ${RoomSpots.clearanceDeg(f.position(i / 100.0), g)}°", RoomSpots.clearanceDeg(f.position(i / 100.0), g) >= CompanionConfig.CLEAR_DEG - 0.5)
+            }
+        }
+    }
+
+    @Test
+    fun aSpotDoesntDependOnTheLevelShown() {
+        // The planned geometry doesn't change with the level: only the globe as it is now does, which spots ignore.
+        for (now in listOf(0.568, 0.67, 0.79, 0.933)) {
+            assertEquals(RoomSpots.place(SpotKind.HOME, planned)!!.position, RoomSpots.place(SpotKind.HOME, planned.copy(nowRadiusM = now))!!.position)
+        }
+    }
+
+    /** Degrees right of straight ahead and up from the head's level, as you see [p]. */
+    private fun seen(p: Vec3): Pair<Double, Double> {
+        val v = p - head
+        val right = Math.toDegrees(atan2(v.x, -v.z))
+        val up = Math.toDegrees(atan2(v.y, kotlin.math.sqrt(v.x * v.x + v.z * v.z)))
+        return right to up
+    }
+
+    @Test
+    fun withATourCardShowingItWaitsBesideTheCardNotOverIt() {
+        // The welcome at the Globe level: 0.50 × 0.41 m as the headset measured it, right of the globe at its middle.
+        val welcome = CardFootprint(TourLayout().beside(0, 0.50), 0.50, 0.41)
+        val card = Panel(plan.card(welcome).map { inRoom(it) })
+        val g = planned.copy(card = card)
+        val (rightBefore, _) = seen(RoomSpots.place(SpotKind.HOME, planned)!!.position)
+        val home = RoomSpots.place(SpotKind.HOME, g)!!.position
+        val (right, up) = seen(home)
+        // A bit further right, and still within PICO's ±42° for content you look at.
+        assertTrue("home at $right° right, was $rightBefore°", right > rightBefore + 3.0 && right < 42.0)
+        assertTrue("home at $up° up", up > -5.0)
+        val spots = listOf(SpotKind.HOME, SpotKind.POINT, SpotKind.NEAR, SpotKind.AWAY).map { RoomSpots.place(it, g)!!.position }
+        for (p in spots) {
+            val polar = g.frame.polar(p)
+            val body = RoomSpots.bodyDeg(polar.distanceM)
+            val edge = RoomSpots.outline(g.frame, card).edgeAt(polar.clockDeg, body)
+            assertTrue("a spot at ${polar.offDeg}° overlaps the card out to $edge°", edge == null || polar.offDeg - body >= edge + CompanionConfig.CLEAR_DEG - 1e-6)
+        }
+        for (a in spots) for (b in spots) {
+            val f = Flight(a, b, g, 0L)
+            for (i in 0..100) assertTrue(RoomSpots.clearanceDeg(f.position(i / 100.0), g) >= CompanionConfig.CLEAR_DEG - 0.5)
+        }
+        // With a window on the right, the card doesn't matter: Chupi waits upper left as before.
+        assertEquals(RoomSpots.place(SpotKind.HOME, planned.copy(rightBusy = true))!!.position, RoomSpots.place(SpotKind.HOME, g.copy(rightBusy = true))!!.position)
+    }
+
+    @Test
+    fun aCardsCornersFollowItsAnchor() {
+        val beside = TourLayout().beside(0, 0.50)
+        val c = plan.card(CardFootprint(beside, 0.50, 0.40))
+        assertEquals(beside.point.x, c.minOf { it.x }, 1e-9)
+        assertEquals(beside.point.x + 0.50, c.maxOf { it.x }, 1e-9)
+        assertEquals(0.20, c.maxOf { it.y }, 1e-9)
+        assertEquals(-0.20, c.minOf { it.y }, 1e-9)
+    }
+
+    @Test
+    fun withWindowsOnBothSidesItWaitsAboveTheGlobe() {
+        val frame = ViewFrame(head, globe)
+        assertTrue(frame.polar(RoomSpots.place(SpotKind.HOME, planned.copy(leftBusy = true))!!.position).clockDeg < 90.0)
+        val both = planned.copy(rightBusy = true, leftBusy = true)
+        assertEquals(90.0, frame.polar(RoomSpots.place(SpotKind.HOME, both)!!.position).clockDeg, 1e-6)
+        assertTrue(frame.polar(RoomSpots.place(SpotKind.NEAR, planned.copy(leftBusy = true))!!.position).clockDeg < 90.0)
+    }
+
+    @Test
+    fun thePerchWindowOpensClearOfTheDeepestLevel() {
+        // Seen from where PICO opens windows (1.75 m in front of the globe's center), at the globe's depth, Chupi on the
+        // twig clears the Close-up globe and its column.
+        val view = Vec3(globe.x, globe.y, globe.z + GlobeLayoutConfig.VIEW_DISTANCE_M)
+        val closeUp = RoomGeometry(view, globe, plan.radiusM(), nowPanels = listOf(Panel(plan.column(plan.level).map { inRoom(it) })))
+        val hover = inRoom(Vec3(-plan.perchCenterXM(), 0.0, 0.0))
+        assertNotNull(RoomSpots.place(SpotKind.PERCH, closeUp.copy(perch = hover)))
+        // Halfway there it would be behind the column.
+        assertNull(RoomSpots.place(SpotKind.PERCH, closeUp.copy(perch = inRoom(Vec3(-plan.perchCenterXM() * 0.55, 0.0, 0.0)))))
+        // The gap from the globe's volume: wider beside the Globe level's 1.42 m than beside Close-up's 2.15 m.
+        assertTrue(plan.perchGapM(1.42) > plan.perchGapM(2.15))
+        assertEquals(plan.perchCenterXM() - 0.71 - CompanionConfig.PERCH_VOLUME_W_M / 2.0, plan.perchGapM(1.42), 1e-9)
     }
 
     @Test

@@ -107,6 +107,7 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
             onShowMe = app.tour::showMe,
             onSkip = app.tour::skip,
             onDone = app.tour::finish,
+            onFootprint = app.companion::onTourCard,
         )
     }
     LaunchedEffect(tourCard) {

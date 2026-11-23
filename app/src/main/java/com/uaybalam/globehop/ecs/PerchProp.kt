@@ -109,6 +109,17 @@ class PerchProp {
         return if (dx * dx + dz * dz < 1e-8) null else atan2(dx, dz)
     }
 
+    /**
+     * Where Chupi's copy draws now, in the volume's frame (its visual bounds' min and max), so a headset run shows
+     * whether it fits inside the 0.44 × 0.50 × 0.38 m window or the window cuts it (the human, 2026-11-23: "it is
+     * cut out in half"). Null if the SDK can't say.
+     */
+    fun chupiBounds(): Pair<Vec3, Vec3>? =
+        runCatching {
+            val b = chupi.holder.getVisualBounds(root, recursive = true)
+            b.min.toVec3() to b.max.toVec3()
+        }.getOrNull()
+
     fun destroy() {
         chupi.destroy()
         branch?.destroy()

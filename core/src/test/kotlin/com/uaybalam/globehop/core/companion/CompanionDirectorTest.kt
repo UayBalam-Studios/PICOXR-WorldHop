@@ -161,6 +161,17 @@ class CompanionDirectorTest {
     }
 
     @Test
+    fun aReFlightKeepsTheIdleClockSoItStillGoesToRest() {
+        // Its spot moved twice while it waited at home: it still perches IDLE_PERCH_MS after it got there.
+        val moved = run(atHome(0L), CompanionEvent.Moved(20_000L), Arrived(20_600L), CompanionEvent.Moved(50_000L), Arrived(50_600L)).state
+        assertEquals(0L, moved.idleSinceMs)
+        assertTrue(FlyTo(SpotKind.PERCH) in CompanionDirector.reduce(moved, Tick(CompanionConfig.IDLE_PERCH_MS, perchOffered = true)).commands)
+        // Something you did restarts it.
+        val reacted = run(moved, React(Reaction.FROM, 55_000L), Arrived(55_500L)).state
+        assertEquals(55_500L, reacted.idleSinceMs)
+    }
+
+    @Test
     fun movedSpotsFlyItAgainUnlessItIsFlying() {
         val s = atHome()
         assertTrue(FlyTo(SpotKind.HOME) in CompanionDirector.reduce(s, CompanionEvent.Moved(10L)).commands)

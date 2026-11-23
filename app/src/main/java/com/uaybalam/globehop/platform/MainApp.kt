@@ -22,6 +22,7 @@ import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.pico.spatial.ui.platform.resize.VolumeBasePanelType
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.companion.CompanionPlan
 import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.PreviewConfig
@@ -208,7 +209,7 @@ fun mainApp(scope: SpatialAppScope) =
             enableMaterialBackground = false,
             volumeAlignment = VolumeAlignment.Gravity,
             defaultVolumeBasePanelType = VolumeBasePanelType.Default,
-            placement = { perchSpot(container.debugHooks.perchSpot) },
+            placement = { perchSpot(container.debugHooks.perchSpot, container.globeVolumeM.value.toDouble()) },
             worldScale = WorldScale.Fixed,
         ) {
             AppRoot(container) {
@@ -255,10 +256,17 @@ private fun PlacementContext.beside(spot: WindowSpot): Placement {
     }
 }
 
-/** Chupi's perch window's spot: left of the globe, a little farther out than the others, clear of the controls column. */
-private fun PlacementContext.perchSpot(spot: WindowSpot): Placement {
+/**
+ * Chupi's perch window's spot: left of the globe, far enough out that neither the deepest level's globe nor its
+ * controls column ever covers Chupi there (CompanionPlan), so no zoom sends Chupi off it. The gap is from the globe's
+ * volume as it is now ([volumeM] wide), in its fixed scale's dp (0.8 mm each). Logs `perch_window_spot gap_m volume_m`.
+ */
+private fun PlacementContext.perchSpot(spot: WindowSpot, volumeM: Double): Placement {
     val globe = containers.firstOrNull { it.id == ContainerIds.GLOBE }
-    return if (spot == WindowSpot.LEFT && globe != null) Placement.left(globe, UiConfig.PERCH_WINDOW_GAP) else beside(spot)
+    if (spot != WindowSpot.LEFT || globe == null) return beside(spot)
+    val gapM = CompanionPlan().perchGapM(volumeM)
+    GhLog.evt("perch_window_spot", "gap_m" to gapM, "volume_m" to volumeM)
+    return Placement.left(globe, (gapM / GlobeConfig.EMULATOR_M_PER_DP).dp)
 }
 
 /**

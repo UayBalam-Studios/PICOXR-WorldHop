@@ -4,7 +4,9 @@ import android.os.SystemClock
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import com.uaybalam.globehop.core.companion.Arrival
+import com.uaybalam.globehop.core.companion.CardFootprint
 import com.uaybalam.globehop.core.companion.Clip
+import com.uaybalam.globehop.core.companion.CompanionPlan
 import com.uaybalam.globehop.core.companion.CompanionCommand
 import com.uaybalam.globehop.core.companion.CompanionDirector
 import com.uaybalam.globehop.core.companion.CompanionEvent
@@ -13,6 +15,7 @@ import com.uaybalam.globehop.core.companion.Facing
 import com.uaybalam.globehop.core.companion.Flight
 import com.uaybalam.globehop.core.companion.HoverMotion
 import com.uaybalam.globehop.core.companion.Look
+import com.uaybalam.globehop.core.companion.Panel
 import com.uaybalam.globehop.core.companion.Place
 import com.uaybalam.globehop.core.companion.Pose
 import com.uaybalam.globehop.core.companion.Reaction
@@ -143,12 +146,25 @@ class CompanionSession(
     val inPerch: Boolean get() = inPerchNow
 
     private var rightBusy = false
+
+    /** The first-flight tour's card while one shows, as drawn (TourCardAugment reports it). */
+    private var card: CardFootprint? = null
+
+    /** A pinch's press on Chupi: when, and in which view, until its release makes it a tap. */
+    private var pressMs = -1L
+    private var pressView: String? = null
+
+    /** Settings holds the globe's left (D50: windows draw over Chupi, so it waits elsewhere). */
+    private var leftBusy = false
     private var releasing = false
     private var givenUp = false
     private var retryJob: Job? = null
     private var headLogged = false
 
     private val zoom = ZoomGeometry()
+
+    /** What Chupi plans round: the deepest level's globe and the column at every level, so no zoom moves it. */
+    private val plan = CompanionPlan(zoom)
 
     fun start() {
         scope.launch {
@@ -163,16 +179,18 @@ class CompanionSession(
         scope.launch { previewShown.distinctUntilChanged().drop(1).filterNotNull().collect { react(Reaction.PREVIEW) } }
         scope.launch { tourShowing.distinctUntilChanged().collect { dispatch(CompanionEvent.Quiet(it, now())) } }
         scope.launch {
-            combine(containers.faresOpen, containers.tripsOpen, containers.shelfOpen, containers.previewOpen) { a, b, c, d -> a || b || c || d }
+            // The windows right of the globe hold its right side; Settings holds its left. The tour's cards don't: they
+            // sit right of the globe at its middle, below Chupi's spot there (their top 7° under your eyes, Chupi's
+            // body above +3°), and making them hold the right sent Chupi left as the welcome showed (2026-11-23).
+            // A zoom moves nothing: Chupi plans round the deepest level (CompanionPlan).
+            val right = combine(containers.faresOpen, containers.tripsOpen, containers.shelfOpen, containers.previewOpen) { a, b, c, d -> a || b || c || d }
+            combine(right, containers.settingsOpen) { r, l -> r to l }
                 .distinctUntilChanged()
-                .collect {
-                    rightBusy = it
+                .collect { (r, l) ->
+                    rightBusy = r
+                    leftBusy = l
                     spotsMoved()
                 }
-        }
-        scope.launch {
-            globeSession.view.map { if (it.transition == null) it.level else -1 }.filter { it >= 0 }.distinctUntilChanged().drop(1)
-                .collect { spotsMoved() }
         }
         scope.launch { containers.roomOpen.drop(1).collect(::onRoomOpen) }
         scope.launch {
@@ -456,7 +474,12 @@ class CompanionSession(
         loading = scope.launch {
             audio.load()
             if (!p.load() || prop !== p || !_state.value.wanted) return@launch
-            // Its spots are planned from your head: wait for the tracker's first real reading (it starts at zeros).
+            // Its spots are planned round the globe and its column: not before the globe is built and in the room. On
+            // the headset Chupi flew in 2 s before globe_ready, to a spot planned from a guess, over the column
+            // (the human's feedback, 2026-11-23).
+            globe.first { it != null }
+            while (prop === p && geometry(p) == null) delay(CompanionConfig.HEAD_POLL_MS)
+            // And from your head: wait for the tracker's first real reading (it starts at zeros).
             withTimeoutOrNull(CompanionConfig.HEAD_WAIT_MS) {
                 while (trackedHead() == null) delay(CompanionConfig.HEAD_POLL_MS)
             }
@@ -494,10 +517,59 @@ class CompanionSession(
         dispatch(CompanionEvent.React(reaction, now()))
     }
 
-    /** Chupi was pinched (the room's tap gesture). */
-    fun onTapped() {
-        GhLog.evt("chupi_tap", "source" to "pinch")
+    /**
+     * A pinch's press or release reached the room or the perch window ([view]), [hit] Chupi, something else or nothing
+     * (null): `chupi_input`, so a headset run shows whether pinches on Chupi arrive at all (the human, 2026-11-23:
+     * "pinch and the fingers aren't being properly detected"). [kind] is the SDK's interaction kind (gaze, ray, direct).
+     */
+    fun onPointer(view: String, down: Boolean, kind: String, hit: Boolean?) {
+        val t = now()
+        if (down) {
+            pressMs = if (hit == true) t else -1L
+            pressView = view
+        } else if (pressMs >= 0L && pressView == view) {
+            // The SDK's tap gesture never fired on Chupi, though press and release both reached it (2026-11-23), so
+            // a press on Chupi released soon after, in the same view, is the tap.
+            val held = t - pressMs
+            pressMs = -1L
+            if (held <= CompanionConfig.TAP_MAX_MS) tapped(view, kind, held)
+        }
+        GhLog.evt(
+            "chupi_input",
+            "view" to view,
+            "event" to if (down) "down" else "up",
+            "kind" to kind,
+            "hit" to when (hit) {
+                true -> "chupi"
+                false -> "other"
+                null -> "none"
+            },
+            "at" to _state.value.at.name.lowercase(Locale.ROOT),
+            "in_perch" to inPerchNow,
+        )
+    }
+
+    /** Chupi was pinched: pressed and released within TAP_MAX_MS in the room or the perch window. */
+    private fun tapped(view: String, kind: String, heldMs: Long) {
+        GhLog.evt("chupi_tap", "source" to "pinch", "view" to view, "kind" to kind, "ms" to heldMs)
         dispatch(CompanionEvent.Tapped(now(), perchOffered()))
+    }
+
+    /**
+     * The tour's card now showing, as drawn, or null when none does. Chupi keeps clear of it and waits a little
+     * further right (the human's feedback, 2026-11-23: it hovered too close to the welcome's text).
+     */
+    fun onTourCard(footprint: CardFootprint?) {
+        if (footprint == card) return
+        card = footprint
+        GhLog.evt(
+            "chupi_card",
+            "state" to if (footprint == null) "gone" else "shown",
+            "align" to (footprint?.anchor?.align?.name?.lowercase(Locale.ROOT) ?: "-"),
+            "w_m" to (footprint?.widthM ?: 0.0),
+            "h_m" to (footprint?.heightM ?: 0.0),
+        )
+        spotsMoved()
     }
 
     /**
@@ -687,6 +759,7 @@ class CompanionSession(
             val u = ((now - m.startMs).toDouble() / m.ms).coerceIn(0.0, 1.0)
             if (u >= 1.0 && !m.done) {
                 m.done = true
+                if (afterRise == null) AfterCallback.post { logLanded(pr) }
                 // Risen: the room's Chupi flies on, after this ECS callback returns.
                 AfterCallback.post {
                     val spot = afterRise
@@ -713,6 +786,23 @@ class CompanionSession(
         p.place(position, yaw, pitch)
     }
 
+    /** Settled on the branch: where its copy draws in the window, against the window's box (`chupi_perch state=landed`). */
+    private fun logLanded(pr: PerchProp) {
+        if (perch !== pr || !inPerchNow) return
+        val b = pr.chupiBounds()
+        val half = Vec3(CompanionConfig.PERCH_VOLUME_W_M / 2.0, CompanionConfig.PERCH_VOLUME_H_M / 2.0, CompanionConfig.PERCH_VOLUME_D_M / 2.0)
+        val inside = b != null && listOf(b.first.x, b.first.y, b.first.z).zip(listOf(-half.x, -half.y, -half.z)).all { (v, lo) -> v >= lo } &&
+            listOf(b.second.x, b.second.y, b.second.z).zip(listOf(half.x, half.y, half.z)).all { (v, hi) -> v <= hi }
+        GhLog.evt(
+            "chupi_perch",
+            "state" to "landed",
+            "body" to fmt(perchLocal),
+            "min" to (b?.first?.let(::fmt) ?: "-"),
+            "max" to (b?.second?.let(::fmt) ?: "-"),
+            "inside" to inside,
+        )
+    }
+
     /** What Chupi looks at: your head as it is now (it follows a lean), or the globe's front (where a chosen airport lands). */
     private fun lookTarget(): Vec3? {
         val g = lastGeometry ?: return null
@@ -729,9 +819,16 @@ class CompanionSession(
         val g = geometry(p) ?: return
         // A resting spot that moved (the user, the globe) sends Chupi there: measured from where Chupi is, so a spot it
         // already reached never sends it again (the headset logged 0 m flights every few seconds, C3).
+        // Only a real move counts: the spot moved DRIFT_M, or Chupi where it is now comes closer to the globe or the
+        // column than half the clear sky. Small shifts (a lean, the globe's volume resizing) leave it be.
         if (flight == null && rest != null && restSpot != SpotKind.AWAY && !inPerchNow) {
             val now = RoomSpots.place(restSpot, g)
-            if (now != null && (now.position - position).length() > CompanionConfig.DRIFT_M) spotsMoved()
+            val drift = now?.let { (it.position - position).length() } ?: 0.0
+            val clear = RoomSpots.clearanceDeg(position, g)
+            if (now != null && (drift > CompanionConfig.DRIFT_M || clear < CompanionConfig.CLEAR_DEG / 2)) {
+                GhLog.evt("chupi_drift", "spot" to restSpot.name.lowercase(Locale.ROOT), "m" to drift, "clear_deg" to clear)
+                spotsMoved()
+            }
         }
         val hover = RoomSpots.place(SpotKind.PERCH, g)
         val f = flight
@@ -768,27 +865,53 @@ class CompanionSession(
     /** The head the spots are planned from: it moves only when the user does, so small head turns don't move Chupi. */
     private var anchorHead: Vec3? = null
 
-    /** The room now, in the Stage's frame: the head, the globe's sphere and the hover over the perch window's branch. */
+    /**
+     * The room now, in the Stage's frame: the head; the globe as Chupi plans round it (the deepest level's sphere, the
+     * controls column at every level) and as it is now; and the hover over the perch window's branch.
+     */
     private fun geometry(p: CompanionProp): RoomGeometry? {
         val head = head(p)
         val handle = globe.value
         val level = globeSession.view.value.level
         val localRadius = zoom.radiusM(level)
+        // No globe, no plan: spots planned from a guessed globe sent Chupi over the column (2026-11-23).
         val center = handle?.let { h -> runCatching { h.root.convertPositionTo(Vector3(0f, 0f, 0f), p.root) }.getOrNull()?.toVec3() }
-            ?: head + Vec3(0.0, -CompanionConfig.DEFAULT_GLOBE_DOWN_M, -CompanionConfig.DEFAULT_GLOBE_AHEAD_M)
+            ?: return null
         // The sphere's radius in the room, measured: a point on its surface converted like its center, so any scale
         // between the volume and the Stage counts.
         val surface = handle?.let { h -> runCatching { h.root.convertPositionTo(Vector3(localRadius.toFloat(), 0f, 0f), p.root) }.getOrNull()?.toVec3() }
         val radius = surface?.let { (it - center).length() }?.takeIf { it > 0.0 } ?: localRadius
         roomScale = radius / localRadius
         val hover = perch?.takeIf { perchReady }?.let { it.toRoom(hoverLocal(it), p.root) }
-        return RoomGeometry(head, center, radius, hover, rightBusy).also { lastGeometry = it }
+        fun panelIn(corners: List<Vec3>): Panel? {
+            val h = handle ?: return null
+            return Panel(corners.map { v -> runCatching { h.root.convertPositionTo(Vector3(v.x.toFloat(), v.y.toFloat(), v.z.toFloat()), p.root) }.getOrNull()?.toVec3() ?: return null })
+        }
+        val columns = plan.columns().mapNotNull { panelIn(it) }
+        val now = listOfNotNull(panelIn(plan.column(level)))
+        val shownCard = card?.let { panelIn(plan.card(it)) }
+        return RoomGeometry(
+            head = head,
+            globeCenter = center,
+            globeRadiusM = plan.radiusM() * roomScale,
+            perch = hover,
+            rightBusy = rightBusy,
+            leftBusy = leftBusy,
+            panels = columns,
+            nowRadiusM = radius,
+            nowPanels = now,
+            card = shownCard,
+        ).also { lastGeometry = it }
     }
 
     /** The tracker's head in the Stage's frame, or null before its first real reading (it starts at all zeros, the floor). */
     private fun trackedHead(): Vec3? {
-        val v = runCatching { hmd?.latestData?.hmdPose?.position }.getOrNull()?.toVec3() ?: return null
-        return v.takeIf { it.y >= CompanionConfig.MIN_HEAD_Y_M }
+        val raw = runCatching { hmd?.latestData?.hmdPose?.position }.getOrNull() ?: return null
+        if (raw.y < CompanionConfig.MIN_HEAD_Y_M) return null
+        // The tracker reports the world's frame; the room's entities live in the root's (knowledge base, HMD tracking:
+        // `rootEntity.convertPositionFrom(pose.position, null)`). On the headset they were 0.25 m apart in z.
+        val root = prop?.root ?: return null
+        return runCatching { root.convertPositionFrom(raw, null) }.getOrNull()?.toVec3()?.takeIf { it.y >= CompanionConfig.MIN_HEAD_Y_M }
     }
 
     /** The head the spots are planned from (see [anchorHead]). */
@@ -796,8 +919,8 @@ class CompanionSession(
         val v = trackedHead() ?: return anchorHead ?: Vec3(0.0, CompanionConfig.DEFAULT_HEAD_Y_M, 0.0)
         if (!headLogged) {
             headLogged = true
-            val converted = runCatching { p.root.convertPositionFrom(Vector3(v.x.toFloat(), v.y.toFloat(), v.z.toFloat()), null) }.getOrNull()?.toVec3()
-            GhLog.evt("chupi_head", "raw" to fmt(v), "stage" to (converted?.let(::fmt) ?: "-"))
+            val raw = runCatching { hmd?.latestData?.hmdPose?.position }.getOrNull()?.toVec3()
+            GhLog.evt("chupi_head", "raw" to (raw?.let(::fmt) ?: "-"), "stage" to fmt(v))
         }
         val anchor = anchorHead
         if (anchor == null || (v - anchor).length() > CompanionConfig.HEAD_MOVE_M) anchorHead = v
@@ -829,6 +952,12 @@ class CompanionSession(
                 if (parts.getOrNull(1) == "once" || !clip.loop) p.once(listOf(clip), p.loopClip ?: Clip.HOVER) else p.loop(clip)
             }
             CMD_SOUND -> audio.play(arg)
+            CMD_HALO -> {
+                val opacity = arg.toFloatOrNull()?.coerceIn(0f, 1f) ?: return GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to "bad_arg")
+                prop?.setHaloOpacity(opacity)
+                perch?.chupi?.setHaloOpacity(opacity)
+                GhLog.evt("debug_chupi", "cmd" to command.cmd, "opacity" to opacity)
+            }
             CMD_IDLE -> {
                 val back = if (arg == "nap") CompanionConfig.IDLE_NAP_MS else CompanionConfig.IDLE_PERCH_MS
                 _state.value = _state.value.copy(idleSinceMs = now() - back)
@@ -860,12 +989,15 @@ class CompanionSession(
                     "head" to fmt(g.head),
                     "globe" to fmt(g.globeCenter),
                     "radius" to g.globeRadiusM,
+                    "radius_now" to g.nowRadiusM,
+                    "left_busy" to g.leftBusy,
                     "room_scale" to roomScale,
                     "globe_deg" to RoomSpots.globeDeg(g),
                     "perch" to (g.perch?.let(::fmt) ?: "-"),
                     "in_perch" to inPerchNow,
                     "perch_yaw_deg" to Math.toDegrees(perchYaw),
                     "right_busy" to g.rightBusy,
+                    "card" to (g.card != null),
                     "at" to fmt(position),
                     "clear_deg" to RoomSpots.clearanceDeg(position, g),
                 )
@@ -903,9 +1035,10 @@ class CompanionSession(
         const val CMD_FLY = "chupi_fly"
         const val CMD_CLIP = "chupi_clip"
         const val CMD_SOUND = "chupi_sound"
+        const val CMD_HALO = "chupi_halo"
         const val CMD_IDLE = "chupi_idle"
         const val CMD_GEOMETRY = "chupi_geometry"
         const val CMD_PERCH = "chupi_perch"
-        val COMMANDS = setOf(CMD_TAP, CMD_REACT, CMD_FLY, CMD_CLIP, CMD_SOUND, CMD_IDLE, CMD_GEOMETRY, CMD_PERCH)
+        val COMMANDS = setOf(CMD_TAP, CMD_REACT, CMD_FLY, CMD_CLIP, CMD_SOUND, CMD_HALO, CMD_IDLE, CMD_GEOMETRY, CMD_PERCH)
     }
 }

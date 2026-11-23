@@ -14,6 +14,14 @@ object CompanionConfig {
     /** Its pinch target, a sphere round its body. */
     const val COLLIDER_RADIUS_M = 0.12
 
+    /**
+     * The faint ring round its body that the system's look-at highlight lights up instead of the bird (2026-11-23):
+     * just outside the spread wings (BODY_RADIUS_M), in the plane Chupi faces.
+     */
+    const val HALO_INNER_M = 0.140
+    const val HALO_OUTER_M = 0.147
+    const val HALO_SEGMENTS = 64
+
     /** The sound bank and its manifest, under the app's assets. */
     const val SOUND_DIR = "audio/chupi"
     const val SOUND_MANIFEST = "audio/chupi/sounds.json"
@@ -29,27 +37,49 @@ object CompanionConfig {
     /** How far from the head Chupi waits: nearer than the globe, so it looks its size and stays clear. */
     const val HOME_DISTANCE_M = 1.30
 
-    /** Clear sky between Chupi's body and the globe's silhouette (3° let the globe clip it on the headset, C3). */
+    /**
+     * Clear sky between Chupi's body and the globe's silhouette or the UI beside it (3° let the globe clip it on the
+     * headset, C3).
+     */
     const val CLEAR_DEG = 5.0
 
     /**
-     * Where round the globe Chupi waits, as a clock angle seen from the head (0° right, 90° above, 180° left). Right of
-     * the globe when nothing holds the right side (board 30); the shelf, results, Trips and the preview open there, and
-     * windows draw over Chupi, so with any of them up it waits upper left.
+     * Where round the globe Chupi waits, as a clock angle seen from the head (0° right, 90° above, 180° left). Chupi
+     * keeps clear of the globe as the deepest level shows it (CompanionPlan), about 38° off its middle, so these lean
+     * up a little to keep it in comfortable view. Right of the globe when nothing holds the right side (board 30); the
+     * shelf, results, Trips and the preview open there, and windows draw over Chupi, so with any of them up it waits
+     * upper left, and above the globe while Settings also holds the left. The tour's cards sit below the right spot.
      */
-    const val HOME_RIGHT_CLOCK_DEG = 12.0
-    const val HOME_LEFT_CLOCK_DEG = 138.0
+    const val HOME_RIGHT_CLOCK_DEG = 30.0
 
-    /** The clock angles Chupi may use: above the controls column (left) and the dock (below); right only when free. */
-    const val ARC_LEFT_LIMIT_DEG = 145.0
+    /**
+     * Right of the globe while a tour card shows: lower, so Chupi waits beside the welcome's right edge rather than
+     * over its text (the human's feedback, 2026-11-23: "move Chupi a bit to the right"). The card is a panel Chupi
+     * keeps clear of, so it's pushed out past the card's far edge.
+     */
+    const val HOME_RIGHT_TOUR_CLOCK_DEG = 20.0
+    const val HOME_LEFT_CLOCK_DEG = 140.0
+    const val HOME_TOP_CLOCK_DEG = 90.0
+
+    /** The clock angles Chupi may use: clear of the dock (below), right and left only when free. */
+    const val ARC_LEFT_LIMIT_DEG = 150.0
+    const val ARC_LEFT_LIMIT_BUSY_DEG = 100.0
     const val ARC_RIGHT_LIMIT_FREE_DEG = -20.0
     const val ARC_RIGHT_LIMIT_BUSY_DEG = 40.0
 
-    /** Near you, when there's no perch: upper left of the globe, well above the controls column, seen from the head. */
+    /** Near you, when there's no perch: upper left of the globe (upper right while Settings holds the left). */
     const val NEAR_DISTANCE_M = 1.0
-    const val NEAR_CLOCK_DEG = 120.0
+    const val NEAR_CLOCK_DEG = 140.0
 
-    /** Off, it flies up and away to the left, out of view, before it goes. */
+    /**
+     * The controls column's footprint, in meters in the globe's volume (CompanionPlan.column): its width
+     * (UiConfig.COLUMN_WIDTH × DOCK_SCALE at 0.8 mm a dp), and a generous height. It's about 0.36–0.44 m tall, but it
+     * turns to face you and on the headset its edges sat higher than the layout said, so Chupi gives it room.
+     */
+    const val COLUMN_WIDTH_M = 0.075
+    const val COLUMN_FOOTPRINT_HEIGHT_M = 0.6
+
+    /** Off, it flies up and away, out of view, beyond home's side (this clock on the left, mirrored on the right); it comes in from there too. */
     const val AWAY_DISTANCE_M = 2.4
     const val AWAY_CLOCK_DEG = 125.0
     const val AWAY_EXTRA_DEG = 38.0
@@ -94,18 +124,24 @@ object CompanionConfig {
     const val PERCH_FADE_MS = 400L
     const val PERCH_HIDE_DELAY_MS = 700L
 
+    /**
+     * The perch window opens far enough left that Chupi on its twig clears the deepest level's globe and column by this
+     * much, seen from where PICO opens windows (CompanionPlan.perchCenterXM), so no zoom covers it.
+     */
+    const val PERCH_CLEAR_DEG = 3.0
+
     /** A perch window that hasn't shown with its branch and Chupi loaded after this long isn't waited for. */
     const val PERCH_OPEN_TIMEOUT_MS = 8_000L
 
     /** The head the spots are planned from moves only when the user moves this far, so head turns don't move Chupi. */
     const val HEAD_MOVE_M = 0.25
 
-    /** Where the globe's center is from the head until the room can measure it (C0: 0.37 m down, 2.03 m ahead). */
-    const val DEFAULT_GLOBE_DOWN_M = 0.37
-    const val DEFAULT_GLOBE_AHEAD_M = 2.03
-
-    /** A spot that moved this far (the globe was moved or grew) sends a resting Chupi there again. */
-    const val DRIFT_M = 0.05
+    /**
+     * A spot that moved this far (you moved, or the globe was moved) sends a resting Chupi there again, as does one
+     * where it's now closer than CLEAR_DEG / 2 to the globe or the column. 5 cm re-flew it every time the globe grew a
+     * little or you leaned (the headset, 2026-11-23).
+     */
+    const val DRIFT_M = 0.20
 
     /** How often Chupi checks the clock (idle, holds) and the room. */
     const val TICK_MS = 1_000L
@@ -141,6 +177,12 @@ object CompanionConfig {
     const val FACE_DOWN_MAX_DEG = 40.0
     const val PITCH_DEG_PER_S = 120.0
 
+    /**
+     * A pinch on Chupi is a tap when its release follows its press within this (the headset's gaze pinches took 166 ms).
+     * The SDK's tap detector never fired on Chupi, though both events reached it (2026-11-23).
+     */
+    const val TAP_MAX_MS = 600L
+
     /** The wings hum while Chupi flies and this long after it lands, then fall quiet while it hovers still. */
     const val HUM_TAIL_MS = 1_500L
 
@@ -166,7 +208,7 @@ object CompanionConfig {
     const val NEAR_HOLD_MS = 6_000L
 
     /** Idle at home this long, it perches and preens; perched this long, it naps. */
-    const val IDLE_PERCH_MS = 120_000L
+    const val IDLE_PERCH_MS = 60_000L
     const val IDLE_NAP_MS = 300_000L
 
     /** How long clips cross-fade. */

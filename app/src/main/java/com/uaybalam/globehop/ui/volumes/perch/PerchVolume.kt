@@ -9,8 +9,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import com.pico.spatial.core.ecs.event.AnimationEvents
 import com.pico.spatial.ui.foundation.content.SpatialView
-import com.pico.spatial.ui.foundation.gesture.TargetEntity
-import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
+import com.pico.spatial.ui.foundation.gesture.detectSpatialPointerEvent
 import com.uaybalam.globehop.ecs.PerchProp
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
@@ -37,10 +36,18 @@ fun PerchVolume(modifier: Modifier = Modifier) {
             app.containers.onPerchGone()
         },
     )
-    val target = remember(perch) { TargetEntity.any { perch.chupi.isChupi(it) } }
     Box(modifier = modifier.fillMaxSize().probeContainerSize(ContainerIds.PERCH)) {
         SpatialView(
-            modifier = Modifier.fillMaxSize().pointerInput(perch) { detectSpatialTapGesture(context, target) { app.companion.onTapped() } },
+            modifier =
+                Modifier.fillMaxSize()
+                    .pointerInput(perch) {
+                        detectSpatialPointerEvent(context = context) { events ->
+                            for (e in events) {
+                                if (e.isDownEvent() || e.isUpEvent()) app.companion.onPointer(VIEW_PERCH, e.isDownEvent(), e.kind.name, e.targetedEntity?.let(perch.chupi::isChupi))
+                            }
+                            false
+                        }
+                    },
             initial = { content, _ ->
                 perch.attach(content)
                 content.subscribe(AnimationEvents.Completed::class.java) { perch.chupi.onCompleted(it.playbackController) }
@@ -49,3 +56,5 @@ fun PerchVolume(modifier: Modifier = Modifier) {
         )
     }
 }
+
+private const val VIEW_PERCH = "perch"

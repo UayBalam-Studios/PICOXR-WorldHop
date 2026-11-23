@@ -203,7 +203,10 @@ object CompanionDirector {
         if (a?.clip != null) cmds += CompanionCommand.Once(listOf(a.clip), s.loop)
         if (a?.sound != null && !s.quiet) cmds += CompanionCommand.Sound(a.sound)
         // A re-flight after its spot moved (no arrival) keeps the hold it had: pointing still ends (seen on the headset, C3).
-        val next = s.copy(flying = false, pose = Pose.HOVER, arrival = null, returnAtMs = a?.holdMs?.let { now + it } ?: s.returnAtMs, idleSinceMs = now)
+        // It keeps the idle clock too: on the headset every small re-flight restarted it, so Chupi never went to rest
+        // (the human's feedback, 2026-11-23). What you do (a pick, a pinch, an answer) restarts it.
+        val idle = if (a != null) now else s.idleSinceMs
+        val next = s.copy(flying = false, pose = Pose.HOVER, arrival = null, returnAtMs = a?.holdMs?.let { now + it } ?: s.returnAtMs, idleSinceMs = idle)
         return Step(next, cmds)
     }
 

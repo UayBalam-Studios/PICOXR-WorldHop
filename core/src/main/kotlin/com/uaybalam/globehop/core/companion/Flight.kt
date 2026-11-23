@@ -16,8 +16,8 @@ data class FlightPoint(val position: Vec3, val headingYaw: Double?, val done: Bo
 /**
  * A dart or glide from [from] to [to] (D50, C3), planned round the head: the clock angle, the angle off the line to
  * the globe and the distance each ease from one end to the other, bowing [CompanionConfig.FLIGHT_BOW_DEG] outward
- * mid-flight. In between, no point comes closer to the globe's silhouette than Chupi's spots do, so a flight never
- * crosses a window; the ends stay exact, a perch's tuck included. Pure.
+ * mid-flight. In between, no point comes closer to the globe's silhouette or the column beside it than Chupi's spots
+ * do, so a flight never crosses a window; the ends stay exact. Pure.
  */
 class Flight(
     val from: Vec3,
@@ -25,7 +25,7 @@ class Flight(
     private val geometry: RoomGeometry,
     val startMs: Long,
 ) {
-    private val frame = ViewFrame(geometry.head, geometry.globeCenter)
+    private val frame = geometry.frame
     private val a = frame.polar(from)
     private val b = frame.polar(to)
 
@@ -59,7 +59,7 @@ class Flight(
         val dist = a.distanceM + (b.distanceM - a.distanceM) * s
         val mid = sin(PI * s)
         var off = a.offDeg + (b.offDeg - a.offDeg) * s + CompanionConfig.FLIGHT_BOW_DEG * mid
-        val need = RoomSpots.ringDeg(geometry, dist) - off
+        val need = RoomSpots.ringDeg(geometry, dist, clock) - off
         if (need > 0.0) off += need * min(1.0, mid * PUSH_GAIN)
         return frame.point(Polar(clock, off, dist))
     }

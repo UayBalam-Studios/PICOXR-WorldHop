@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,9 +72,9 @@ import com.uaybalam.globehop.ui.theme.darkPanel
  * The search dock (D41, docs/ui/mockups/V2Dock): one row under the globe, From and To with Swap between them, the
  * dates, and Search. It's an Augment of the globe, PICO's place for a window's main actions below it, so it moves with
  * the globe and can't be closed on its own; [anchor] is its top center (GlobeLayout's dockTop at the current level).
- * It's focusable, so a field takes the keyboard. Its lists, hint and the date panel show above it (DockPanels); the
- * rest of the dock is disabled while the date panel is open. With fares on, Search shows them in the fares window to
- * the globe's right (D28); without, it opens the browser.
+ * It's focusable, so a field takes the keyboard, which closes again after a pick or the keyboard's enter key. Its
+ * lists, hint and the date panel show above it (DockPanels); the rest of the dock is disabled while the date panel is
+ * open. With fares on, Search shows them in the fares window to the globe's right (D28); without, it opens the browser.
  */
 @Composable
 fun SearchDock(
@@ -102,6 +104,17 @@ fun SearchDock(
         enableMaterialBackground = false,
         focusable = true,
     ) {
+        // The dock's Augment is its own window, with its own focus: the fields let go of it here, which closes the
+        // system keyboard (a pick, a recent search, the keyboard's search key).
+        val focusManager = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(viewModel, focusManager) {
+            viewModel.closeKeyboard.collect { reason ->
+                keyboard?.hide()
+                focusManager.clearFocus(force = true)
+                viewModel.onKeyboardClosed(reason)
+            }
+        }
         DockScaled {
             Row(
                 modifier =
@@ -242,7 +255,8 @@ private fun DockField(
                 // Angeles" one letter short at bodyLarge. DOCK_SCALE still draws it larger than the board's 18 px.
                 textStyle = PicoTheme.typography.bodyMedium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onImeSearch() }),
+                // Whichever action the system keyboard's enter key sends, it ends the typing (and closes the keyboard).
+                keyboardActions = KeyboardActions(onSearch = { onImeSearch() }, onDone = { onImeSearch() }, onGo = { onImeSearch() }),
                 singleLine = true,
                 // The field's own fill is the Box's, brighter while focused, so the TextField draws none.
                 colors = TextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent, focusedColor = Color.Transparent),
