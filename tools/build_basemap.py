@@ -570,8 +570,8 @@ def check_terrain(out_dir, terrain):
 
 
 def check_sharp(out_dir, sharp):
-    """The sharp section and the KTX files it names (D48). The files may be absent: they're git-ignored until the
-    human accepts them, and the app falls back to t0 without them. Returns the list of failures."""
+    """The sharp section and the KTX files it names (D48). The files are in git since 2026-11-23, so a
+    missing one fails: the app would quietly fall back to t0. Returns the list of failures."""
     failures = []
     names = [t[0] for t in SHARP_TEXTURES]
     for name, _, file, size, _, internal in SHARP_TEXTURES:
@@ -587,7 +587,7 @@ def check_sharp(out_dir, sharp):
                 failures.append("sharp %s %s: %r, expected %r" % (name, key, entry.get(key), value))
         path = os.path.join(out_dir, file)
         if not os.path.exists(path):
-            print("self-test: %s absent (git-ignored until accepted; the app falls back to t0)" % file)
+            failures.append("%s is missing (it's in git; without it the app falls back to t0)" % file)
             continue
         header, _ = read_ktx(path)
         if (header["glInternalFormat"], header["width"], header["height"], header["mips"]) != (internal, size["width"], size["height"], expected["mips"]):
