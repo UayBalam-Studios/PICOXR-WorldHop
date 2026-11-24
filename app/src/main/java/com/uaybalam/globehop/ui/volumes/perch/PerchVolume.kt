@@ -19,8 +19,9 @@ import com.uaybalam.globehop.ui.common.probeContainerSize
 /**
  * Chupi's perch window (D50, the human's idea 2026-11-22): a fixed-scale volume left of the globe, the landmark
  * preview's kind, holding a branch ([PerchProp]). Chupi sits on it while it rests; you move the window by its window
- * bar, as any other, and Chupi goes with it. A pinch on Chupi here calls it, as in the room. CompanionSession runs it:
- * this only hands over its entities and their clip events, and tells ContainerController when the window goes.
+ * bar, as any other, and Chupi goes with it. A pinch on Chupi here calls it, as in the room, and opens or closes its
+ * chat box above the window (C4). CompanionSession runs it: this only hands over its entities and their clip events,
+ * shows the chat box, and tells ContainerController when the window goes.
  */
 @Composable
 fun PerchVolume(modifier: Modifier = Modifier) {
@@ -55,6 +56,8 @@ fun PerchVolume(modifier: Modifier = Modifier) {
             },
         )
     }
+    // Chupi's chat box, above the window while it's open (C4).
+    ChatBubbleAugment(app.chupiChat)
 }
 
 private const val VIEW_PERCH = "perch"

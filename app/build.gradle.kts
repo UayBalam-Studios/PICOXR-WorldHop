@@ -37,6 +37,9 @@ android {
         buildConfigField("String", "PROMPTLAYER_API_KEY", javaString(envValue("PROMPTLAYER_API_KEY")))
         buildConfigField("String", "PROMPTLAYER_PROMPT_NAME", javaString(envValue("PROMPTLAYER_PROMPT_NAME")))
         buildConfigField("String", "PROMPTLAYER_PROMPT_LABEL", javaString(envValue("PROMPTLAYER_PROMPT_LABEL")))
+        // Chupi's chat (D50, C4): the same two keys, its own template; empty name and label mean ChupiChatConfig's.
+        buildConfigField("String", "PROMPTLAYER_COMPANION_NAME", javaString(envValue("PROMPTLAYER_COMPANION_NAME")))
+        buildConfigField("String", "PROMPTLAYER_COMPANION_LABEL", javaString(envValue("PROMPTLAYER_COMPANION_LABEL")))
     }
 
     buildTypes {

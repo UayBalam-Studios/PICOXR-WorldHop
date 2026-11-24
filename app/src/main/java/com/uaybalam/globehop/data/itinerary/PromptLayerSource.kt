@@ -22,9 +22,10 @@ sealed interface TemplateFetch {
 }
 
 /**
- * The plan's prompt from PromptLayer's Prompt Registry (D38): template [name] at release [label], fetched with
- * [apiKey] and kept in memory for TEMPLATE_TTL_MS, so a fetch serves the next plans too. The request carries no trip
- * data. Logs `plan_prompt_loaded`. Debug builds can copy the answer to [capture].
+ * A prompt from PromptLayer's Prompt Registry (D38; Chupi's too, C4): template [name] at release [label], fetched with
+ * [apiKey] and kept in memory for TEMPLATE_TTL_MS, so a fetch serves the next requests too. The request carries no
+ * trip data. Logs [event] (`plan_prompt_loaded`, or Chupi's `chupi_prompt_loaded`). Debug builds can copy the answer
+ * to [capture].
  */
 class PromptLayerSource(
     private val apiKey: String,
@@ -32,6 +33,7 @@ class PromptLayerSource(
     private val label: String,
     private val clock: Clock,
     private val capture: () -> PlanCapture? = { null },
+    private val event: String = "plan_prompt_loaded",
 ) {
     private val lock = Mutex()
     private var kept: PromptTemplate? = null
@@ -71,7 +73,7 @@ class PromptLayerSource(
 
     private fun loaded(template: PromptTemplate, startMs: Long, cached: Boolean) {
         GhLog.evt(
-            "plan_prompt_loaded",
+            event,
             "name" to template.name,
             "label" to label,
             "version" to template.version,

@@ -1,24 +1,35 @@
-# Chupi's lines and sounds (D50, C1 draft for review)
+# Chupi's lines and sounds (D50; C1's draft, C4's simple chat)
 
-Chupi's own words, the ones the app writes rather than Claude: greetings, suggestions, confirmations, failures, tips and Settings. They're drafts for the human's review (like D43's landmark facts). Claude's answers follow `companion_prompt.md`. Placeholders are in braces. Each line names its sound from the sound list at the end.
+Chupi's own words, the ones the app writes rather than Claude: greetings, suggestions, confirmations, failures, tips and Settings. Claude's answers follow `companion_prompt.md`. Placeholders are in braces. Each line names its sound from the sound list at the end.
+
+**What C4 uses** (the simple chat, 2026-11-23): how you reach Chupi, its one greeting, the thinking state, the failure lines, the reactions, the sounds and the Settings strings below. The suggestions, the confirmations and the tips are C1's drafts for later phases (C5, C6), and the first-time experience isn't in this phase.
 
 ## How you reach Chupi
-- **Calling it:** pinch Chupi, or the hummingbird button in the controls column (`Talk to Chupi`, spoken label). It flies to its perch, a small window left of the globe holding a branch, lands, chirps a greeting and opens its bubble there.
-- **The bubble shows only while Chupi rests on its perch** (the human's choice, 2026-11-22), so anything that sends Chupi elsewhere closes it.
-- **The bubble:** what Chupi says, up to three suggestions, and a text field: `Ask Chupi…` with `Send`. Tapping a suggestion sends it as if you'd typed it.
+- **Calling it:** pinch Chupi. It flies to its perch, a small window left of the globe holding a branch, lands, chirps a greeting and opens its chat box above the window. The hummingbird button in the controls column (`Talk to Chupi`) is for later.
+- **On the perch,** a pinch on Chupi closes the box, and another opens it again with a greeting. The box's close button closes it too.
+- **The box shows only while Chupi rests on its perch** (the human's choice, 2026-11-22), so anything that sends Chupi elsewhere closes it:
+  - the perch window closing;
+  - a globe grown over the perch;
+  - Settings opening (it opens above the perch);
+  - a tour card showing;
+  - Chupi turned off.
+
+  While the box is open, Chupi stays on its perch and reacts with a sound only.
+- **The box:** "CHUPI" with the chirp mark, the conversation (your questions as pills on the right, Chupi's replies under them), and the field `Ask Chupi…` with `Send`. Sending closes the keyboard so you can read the reply. C1's suggestion chips are for later.
 - **No voice** in this version (PROGRESS D50, "Later: voice input").
 
 ## Greetings (sound: greeting)
-The first time ever:
-- "Hi, I'm Chupi! I can find places on the globe, read your fares and keep your trips in mind. Type below or tap an idea."
+**C4's one greeting,** the box's first line, written by the app (no request): "Hi, I'm Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go."
 
-After that, one at random:
-- "Hi! Where shall we fly?"
-- "¡Hola! Ready to explore?"
-- "I'm here. Ask me anything about your trip."
-- "Back again! Somewhere new today?"
+C1's drafts, for later:
+- The first time ever: "Hi, I'm Chupi! I can find places on the globe, read your fares and keep your trips in mind. Type below or tap an idea."
+- After that, one at random:
+  - "Hi! Where shall we fly?"
+  - "¡Hola! Ready to explore?"
+  - "I'm here. Ask me anything about your trip."
+  - "Back again! Somewhere new today?"
 
-## Suggestions
+## Suggestions (later)
 They follow the app's state; the first that applies wins.
 
 | When | Suggestions |
@@ -33,9 +44,10 @@ They follow the app's state; the first that applies wins.
 Claude's answers bring their own suggestions (up to three); these are for when Chupi first opens.
 
 ## Thinking
-- The bubble shows three bouncing dots; spoken label "Chupi is thinking". Sound: thinking, looping until the answer comes.
+- The box shows three bouncing dots; spoken label "Chupi is thinking". Sound: thinking, looping until the first words come.
+- Then each finished sentence of the reply plays a talk phrase, one after another. Perched, Chupi keeps its folded pose: C2's talk, think and listen clips beat its wings, as for hovering.
 
-## Asking first (sound: curious; then yes or no)
+## Asking first (later, C5; sound: curious; then yes or no)
 Chupi asks before anything that costs a search, clears your trip or leaves the app.
 
 | What | Chupi says | Buttons |
@@ -57,10 +69,10 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
 | Claude failed or timed out | "My thoughts got tangled. Could you ask me again?" |
 | Claude declined | "I can't help with that one, but I'd love to help you find a trip." |
 | The answer ran too long | "That got long! Could you ask a smaller question?" |
-| Chat is off (no keys in this build) | "I can't chat in this version, but I'll keep you company." |
-| A search failed after Chupi ran it | "The fares didn't come through. Want me to try again?" |
+| Chat is off (no keys in this build) | "I can't chat in this version, but I'll keep you company." (the box shows it in place of the field) |
+| A search failed after Chupi ran it (later, C5) | "The fares didn't come through. Want me to try again?" |
 
-## Tips (sound: attention)
+## Tips (later, C6; sound: attention)
 - **When:** at most one every TIP_MIN_GAP_MS (10 minutes), each at most once a day, never during the first-flight tour, and never while a bubble is open.
 - **Off switch:** Settings → Chupi's tips. Each tip shows its line and a "Got it" chip.
 
@@ -94,9 +106,9 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
 - **The switches:**
   - **Chupi:** "A hummingbird who helps you explore". On by default.
   - **Chupi's sounds:** "Chirps and wing sounds". On by default.
-  - **Chupi's tips:** "A short tip now and then". On by default.
-- **The footnote under them:** "When you ask Chupi something, what you type and a summary of your trip, fares and saved trips go to Anthropic's Claude to answer. Nothing is sent until you ask."
-- **About → privacy** (`about_privacy`) adds: "What you ask Chupi, with a summary of your trip, goes to Anthropic's Claude."
+  - **Chupi's tips** (later, C6): "A short tip now and then". On by default.
+- **The footnote under them** (C4, `chupi_privacy`): "When you ask Chupi something, what you type and today's date go to Anthropic's Claude to answer. Nothing is sent until you ask." Only the date goes with your questions (the human's choice, 2026-11-23); C1's draft sent a summary of your trip, fares and saved trips.
+- **About → privacy** (`about_privacy`) adds: "What you ask Chupi goes to Claude with today's date, and Chupi's prompt comes from PromptLayer too."
 
 ## Chupi's sounds
 Every sound plays from Chupi's position in the room, each expression with 3–6 variants so it never repeats exactly. They're synthesized placeholders (`PH_`) until recorded ones replace them.

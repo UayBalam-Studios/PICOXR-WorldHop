@@ -23,6 +23,7 @@ import com.uaybalam.globehop.core.companion.RoomGeometry
 import com.uaybalam.globehop.core.companion.RoomSpots
 import com.uaybalam.globehop.core.companion.SpotKind
 import com.uaybalam.globehop.core.companion.Turn
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.fares.PriceLevel
 import com.uaybalam.globehop.core.globe.ZoomGeometry
@@ -69,7 +70,11 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the first time Chupi goes to rest. Chupi flies in the room to a hover over the branch, then its copy in that window
  * ([PerchProp.chupi]) takes over and lands, so nothing draws over it and it moves with the window; to leave, the copy
  * rises back to the hover and the room's Chupi flies on from there. The room's copy, hidden meanwhile, follows the perch
- * so its sounds come from there. Logs `chupi_*` EVTs. Main thread.
+ * so its sounds come from there.
+ *
+ * Its chat box (C4) opens over the perch window when Chupi is called there: [ChupiChat] holds the conversation, and
+ * this runs Chupi's side of it, the thinking burble, a chirp phrase per finished sentence and an oops for a failure.
+ * Logs `chupi_*` EVTs. Main thread.
  */
 class CompanionSession(
     private val settings: SettingsRepository,
@@ -84,6 +89,7 @@ class CompanionSession(
     private val tourShowing: Flow<Boolean>,
     private val debugCommands: SharedFlow<DebugCommand>,
     private val audio: CompanionAudio,
+    private val chat: ChupiChat,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(CompanionState())
@@ -156,6 +162,21 @@ class CompanionSession(
 
     /** Settings holds the globe's left (D50: windows draw over Chupi, so it waits elsewhere). */
     private var leftBusy = false
+
+    /** When the last queued chirp phrase ends (uptime ms): the next one waits for it (C4). */
+    private var chirpsEndMs = 0L
+
+    /** Chupi's side of its chat (C4). */
+    private val chatHost =
+        object : ChatHost {
+            override fun onChatThinking(on: Boolean) = dispatch(CompanionEvent.ChatThinking(on))
+
+            override fun onChatPhrases(soundIds: List<String>) = queueChirps(soundIds)
+
+            override fun onChatTrouble() = run(CompanionCommand.Sound(CompanionDirector.SOUND_OOPS))
+
+            override fun onChatClosed(reason: String) = dispatch(CompanionEvent.ChatClosed(now()))
+        }
     private var releasing = false
     private var givenUp = false
     private var retryJob: Job? = null
@@ -167,6 +188,7 @@ class CompanionSession(
     private val plan = CompanionPlan(zoom)
 
     fun start() {
+        chat.host = chatHost
         scope.launch {
             settings.awaitLoaded()
             settings.state.map { it.chupi }.distinctUntilChanged().collect(::onSwitch)
@@ -189,6 +211,8 @@ class CompanionSession(
                 .collect { (r, l) ->
                     rightBusy = r
                     leftBusy = l
+                    // Settings opens above the perch window, where the chat box sits (C4).
+                    if (l) chat.close(ChupiChat.CLOSE_SETTINGS)
                     spotsMoved()
                 }
         }
@@ -422,6 +446,7 @@ class CompanionSession(
 
     private fun onSwitch(on: Boolean) {
         dispatch(CompanionEvent.Switch(on))
+        if (!on) chat.reset(ChupiChat.REASON_OFF)
         if (on) {
             givenUp = false
             wantRoom()
@@ -612,6 +637,8 @@ class CompanionSession(
     }
 
     private fun run(command: CompanionCommand) {
+        // The box opens and closes whether or not the room's Chupi is there (it lives in the perch window).
+        if (command is CompanionCommand.Chat) return chat.show(command.open, command.reason)
         val p = prop ?: return
         when (command) {
             is CompanionCommand.Appear -> appear(p, command.at)
@@ -626,8 +653,23 @@ class CompanionSession(
                 }
             is CompanionCommand.SoundLoop -> audio.loop(SoundSlot.MOOD, command.id)
             is CompanionCommand.Face -> look = command.look
+            is CompanionCommand.Chat -> Unit
             CompanionCommand.Vanish -> vanish(p)
         }
+    }
+
+    /**
+     * The reply's chirp phrases, one after another (C4): each starts when the one before it ends, PHRASE_GAP_MS
+     * later, while Chupi is shown.
+     */
+    private fun queueChirps(soundIds: List<String>) {
+        val t = now()
+        var at = maxOf(t, chirpsEndMs)
+        for (id in soundIds) {
+            run(CompanionCommand.Sound(id, at - t))
+            at += (audio.longestMs(id) ?: 0L) + ChupiChatConfig.PHRASE_GAP_MS
+        }
+        chirpsEndMs = at
     }
 
     /** The Chupi that shows: the copy on the branch while it rests in its window, else the room's. */
@@ -952,6 +994,16 @@ class CompanionSession(
                 if (parts.getOrNull(1) == "once" || !clip.loop) p.once(listOf(clip), p.loopClip ?: Clip.HOVER) else p.loop(clip)
             }
             CMD_SOUND -> audio.play(arg)
+            CMD_CHAT ->
+                when (arg) {
+                    // With Chupi in the room, the real path (a pinch); without it (the emulator), the box by itself.
+                    "open" -> if (_state.value.shown && !_state.value.leaving) dispatch(CompanionEvent.Tapped(now(), perchOffered())) else chat.show(true, REASON_DEBUG)
+                    "close" -> chat.close(REASON_DEBUG)
+                    else -> GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to "bad_arg", "arg" to arg)
+                }
+            CMD_ASK -> GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to if (chat.send(arg.removeSurrounding("\""))) "sent" else "refused")
+            CMD_CHAT_RESET -> chat.reset(ChupiChat.REASON_DEBUG)
+            CMD_FIELD_FOCUS -> chat.requestFocus()
             CMD_HALO -> {
                 val opacity = arg.toFloatOrNull()?.coerceIn(0f, 1f) ?: return GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to "bad_arg")
                 prop?.setHaloOpacity(opacity)
@@ -1039,6 +1091,14 @@ class CompanionSession(
         const val CMD_IDLE = "chupi_idle"
         const val CMD_GEOMETRY = "chupi_geometry"
         const val CMD_PERCH = "chupi_perch"
-        val COMMANDS = setOf(CMD_TAP, CMD_REACT, CMD_FLY, CMD_CLIP, CMD_SOUND, CMD_HALO, CMD_IDLE, CMD_GEOMETRY, CMD_PERCH)
+        const val CMD_CHAT = "chupi_chat"
+        const val CMD_ASK = "chupi_ask"
+        const val CMD_CHAT_RESET = "chupi_chat_reset"
+        const val CMD_FIELD_FOCUS = "chupi_field_focus"
+        val COMMANDS =
+            setOf(
+                CMD_TAP, CMD_REACT, CMD_FLY, CMD_CLIP, CMD_SOUND, CMD_HALO, CMD_IDLE, CMD_GEOMETRY, CMD_PERCH,
+                CMD_CHAT, CMD_ASK, CMD_CHAT_RESET, CMD_FIELD_FOCUS,
+            )
     }
 }

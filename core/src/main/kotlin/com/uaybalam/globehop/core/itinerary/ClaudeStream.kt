@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * What a streamed answer came to: the [text] of every text delta in order, the [model] `message_start` named and the
- * [fallbackModel] a `fallback` block switched to, the stop reason and its category, the token counts, an in-band
- * [errorType], and whether `message_stop` arrived.
+ * [fallbackModel] a `fallback` block switched to, the stop reason and its category, the token counts (with the
+ * input read from the prompt cache, Chupi's chat, C4), an in-band [errorType], and whether `message_stop` arrived.
  */
 data class StreamResult(
     val text: String,
@@ -21,6 +21,7 @@ data class StreamResult(
     val outputTokens: Int?,
     val errorType: String?,
     val complete: Boolean,
+    val cacheReadTokens: Int? = null,
 ) {
     /** The model that wrote the answer: the fallback when one took over. */
     val servedBy: String? get() = fallbackModel ?: model
@@ -42,12 +43,16 @@ class ClaudeStream {
     private var stopCategory: String? = null
     private var inputTokens: Int? = null
     private var outputTokens: Int? = null
+    private var cacheReadTokens: Int? = null
     private var errorType: String? = null
     private var complete = false
 
     /** True once any text arrived: a retry after it would bill the text twice. */
     var textSeen: Boolean = false
         private set
+
+    /** The text so far, for a reply shown as it streams (Chupi's chat, C4). */
+    val textSoFar: String get() = text.toString()
 
     /** Feeds one line of the stream, without its line break. A blank line ends an event. */
     fun onLine(line: String) {
@@ -67,7 +72,7 @@ class ClaudeStream {
     /** The answer so far: call it once the stream has ended. */
     fun result(): StreamResult {
         dispatch()
-        return StreamResult(text.toString(), model, fallbackModel, stopReason, stopCategory, inputTokens, outputTokens, errorType, complete)
+        return StreamResult(text.toString(), model, fallbackModel, stopReason, stopCategory, inputTokens, outputTokens, errorType, complete, cacheReadTokens)
     }
 
     private fun dispatch() {
@@ -81,6 +86,7 @@ class ClaudeStream {
                 val message = event.obj(MESSAGE)
                 model = message?.string(MODEL) ?: model
                 inputTokens = message?.obj(USAGE)?.int(INPUT_TOKENS) ?: inputTokens
+                cacheReadTokens = message?.obj(USAGE)?.int(CACHE_READ_TOKENS) ?: cacheReadTokens
             }
             CONTENT_BLOCK_START -> {
                 val block = event.obj(CONTENT_BLOCK)
@@ -100,6 +106,7 @@ class ClaudeStream {
                 val usage = event.obj(USAGE)
                 outputTokens = usage?.int(OUTPUT_TOKENS) ?: outputTokens
                 inputTokens = usage?.int(INPUT_TOKENS) ?: inputTokens
+                cacheReadTokens = usage?.int(CACHE_READ_TOKENS) ?: cacheReadTokens
             }
             MESSAGE_STOP -> complete = true
             ERROR -> errorType = event.obj(ERROR)?.string(TYPE) ?: UNKNOWN_ERROR
@@ -122,6 +129,7 @@ class ClaudeStream {
         const val USAGE = "usage"
         const val INPUT_TOKENS = "input_tokens"
         const val OUTPUT_TOKENS = "output_tokens"
+        const val CACHE_READ_TOKENS = "cache_read_input_tokens"
         const val CONTENT_BLOCK = "content_block"
         const val DELTA = "delta"
         const val TO = "to"

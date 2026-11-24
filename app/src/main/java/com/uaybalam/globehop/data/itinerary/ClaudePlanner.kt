@@ -25,13 +25,30 @@ sealed interface ClaudeOutcome {
  * builds can copy the answer to [capture].
  */
 class ClaudePlanner(private val apiKey: String, private val capture: () -> PlanCapture? = { null }) {
-    suspend fun stream(prompt: PlanPrompt): ClaudeOutcome {
+    suspend fun stream(prompt: PlanPrompt): ClaudeOutcome = stream(ClaudeMessages.body(prompt))
+
+    /**
+     * One streamed request with this [body] (Chupi's chat, C4, sends its own). [onText] gets the text so far each time
+     * it grows, on the request's IO thread.
+     */
+    suspend fun stream(body: String, onText: ((String) -> Unit)? = null): ClaudeOutcome {
         val stream = ClaudeStream()
         val tap = capture()
         tap?.onStreamStart()
-        val onLine: (String) -> Unit = if (tap == null) stream::onLine else { line -> tap.onStreamLine(line); stream.onLine(line) }
+        var shown = 0
+        val onLine: (String) -> Unit = { line ->
+            tap?.onStreamLine(line)
+            stream.onLine(line)
+            if (onText != null) {
+                val text = stream.textSoFar
+                if (text.length != shown) {
+                    shown = text.length
+                    onText(text)
+                }
+            }
+        }
         return try {
-            val reply = PlannerHttp.post(URL(ItineraryConfig.CLAUDE_MESSAGES_URL), ClaudeMessages.headers(apiKey), ClaudeMessages.body(prompt), onLine)
+            val reply = PlannerHttp.post(URL(ItineraryConfig.CLAUDE_MESSAGES_URL), ClaudeMessages.headers(apiKey), body, onLine)
             if (reply.code in PlannerHttp.OK_RANGE) {
                 ClaudeOutcome.Answer(stream.result(), stream.textSeen)
             } else {
