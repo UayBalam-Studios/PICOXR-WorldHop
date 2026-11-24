@@ -60,6 +60,27 @@ object UiConfig {
     val PREVIEW_CODE_PADDING = 10.dp
     val PREVIEW_MORE_HEIGHT = 64.dp
     val PREVIEW_MORE_THUMB = 52.dp
+
+    // Chupi's chat box (D50 C4, boards 30 and 32): an Augment over its perch window, drawn at PREVIEW_AUGMENT_SCALE
+    // like the preview's (both are fixed-scale volumes); the headset tunes it.
+    val CHAT_WIDTH = 420.dp
+    val CHAT_CORNER = 28.dp
+    val CHAT_GAP = 12.dp
+    val CHAT_PADDING_H = 18.dp
+    val CHAT_PADDING_TOP = 14.dp
+    val CHAT_PADDING_BOTTOM = 16.dp
+    val CHAT_SPACING = 10.dp
+    val CHAT_LINES_MAX_HEIGHT = 300.dp
+    val CHAT_LINE_GAP = 10.dp
+    val CHAT_YOU_CORNER = 16.dp
+    val CHAT_YOU_PADDING_H = 14.dp
+    val CHAT_YOU_PADDING_V = 8.dp
+    val CHAT_YOU_INSET = 48.dp
+    val CHAT_FIELD_CORNER = 28.dp
+    val CHAT_FIELD_PADDING_START = 18.dp
+    val CHAT_DOT = 8.dp
+    val CHAT_DOT_LIFT = 4.dp
+    const val CHAT_DOT_MS = 900
     val PREVIEW_MORE_CORNER = 16.dp
     val PREVIEW_MORE_PADDING_START = 6.dp
     val PREVIEW_MORE_PADDING_END = 10.dp

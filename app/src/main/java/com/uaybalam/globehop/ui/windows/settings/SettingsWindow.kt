@@ -123,14 +123,9 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
 
 /** A caption over one rounded surface that holds the group's rows. */
 @Composable
-private fun Group(caption: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun Group(caption: Int, footnote: Int? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_CAPTION_GAP)) {
-        Text(
-            text = stringResource(caption),
-            modifier = Modifier.padding(start = UiConfig.SETTINGS_CAPTION_INSET, end = UiConfig.SETTINGS_CAPTION_INSET),
-            style = PicoTheme.typography.bodySmall,
-            color = PicoTheme.colorScheme.labelSecondary,
-        )
+        Caption(caption)
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -138,7 +133,19 @@ private fun Group(caption: Int, content: @Composable ColumnScope.() -> Unit) {
                     .background(PicoTheme.colorScheme.fillTertiary),
             content = content,
         )
+        // A note under the group, in the caption's style (board 33's privacy footnote).
+        footnote?.let { Caption(it) }
     }
+}
+
+@Composable
+private fun Caption(text: Int) {
+    Text(
+        text = stringResource(text),
+        modifier = Modifier.padding(start = UiConfig.SETTINGS_CAPTION_INSET, end = UiConfig.SETTINGS_CAPTION_INSET),
+        style = PicoTheme.typography.bodySmall,
+        color = PicoTheme.colorScheme.labelSecondary,
+    )
 }
 
 /**
@@ -224,12 +231,12 @@ private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
 }
 
 /**
- * "Chupi" (D50, board 33): the hummingbird in the room, and its chirps and wing sounds. The tips switch (C6) and the
- * privacy footnote (C4, when Chupi first sends anything) come later.
+ * "Chupi" (D50, board 33): the hummingbird in the room, and its chirps and wing sounds, with the privacy footnote for
+ * its chat (C4: what you type and today's date go to Claude). The tips switch (C6) comes later.
  */
 @Composable
 private fun ChupiGroup(state: SettingsUiState, onChupi: (Boolean) -> Unit, onSounds: (Boolean) -> Unit) {
-    Group(R.string.settings_chupi) {
+    Group(R.string.settings_chupi, footnote = R.string.chupi_privacy) {
         SwitchRow(R.string.chupi_switch, state.settings.chupi, onChupi, detail = R.string.chupi_switch_detail)
         HorizontalDivider()
         SwitchRow(R.string.chupi_sounds, state.settings.chupiSounds, onSounds, detail = R.string.chupi_sounds_detail)

@@ -137,6 +137,12 @@ object GlobeHopColors {
     /** "Step 1 of 4" and "Tour complete" (boards 26–29): the boards' lighter cobalt is Cobalt Light here (D33). */
     val tourLabel = cobaltLight
 
+    /** The chat box's "CHUPI" label and chirp mark (boards 30, 32; D50 C4). */
+    val chatLabel = cobaltLight
+
+    /** Your question in the chat box, a pill on the right (board 32). */
+    val chatYou = panelFillStrong
+
     /** The circles behind the last card's tip icons (board 29). */
     val tourIconFill = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
 

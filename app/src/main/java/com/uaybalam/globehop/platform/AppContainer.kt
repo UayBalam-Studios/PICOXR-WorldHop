@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.uaybalam.globehop.BuildConfig
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
@@ -13,6 +14,8 @@ import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
+import com.uaybalam.globehop.data.companion.ChatSource
+import com.uaybalam.globehop.data.companion.ClaudeChatSource
 import com.uaybalam.globehop.data.destination.NetworkDestinationSource
 import com.uaybalam.globehop.data.destination.PhotoCache
 import com.uaybalam.globehop.data.destination.PhotoLoader
@@ -38,6 +41,7 @@ import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.data.store.PrefsTourStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
+import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
@@ -47,8 +51,8 @@ import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
 import com.uaybalam.globehop.domain.SearchCoordinator
-import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.SettingsRepository
+import com.uaybalam.globehop.domain.ShelfSession
 import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.domain.TripRepository
 import com.uaybalam.globehop.domain.TripsSession
@@ -60,6 +64,7 @@ import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
 import com.uaybalam.globehop.ecs.SharpTextures
 import com.uaybalam.globehop.ecs.SurfaceMaterial
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,7 +74,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
 class AppContainer(val app: Application) {
@@ -173,6 +177,28 @@ class AppContainer(val app: Application) {
         return NetworkItinerarySource(prompts, ClaudePlanner(claudeKey) { planCapture })
     }
 
+    /** Debug builds (DBG `chupi_capture`): where Chupi's chat copies PromptLayer's and Claude's answers. */
+    @Volatile var chupiCapture: PlanCapture? = null
+
+    /**
+     * Chupi's answers over the network (D50, C4): its prompt from PromptLayer (`globehop-companion`), Claude answering,
+     * with the keys Plan my trip uses. Null without both; DBG `chupi_chat_source real` asks for a new one.
+     */
+    fun companionChat(): ChatSource? {
+        val claudeKey = BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotEmpty() } ?: return null
+        val promptKey = BuildConfig.PROMPTLAYER_API_KEY.takeIf { it.isNotEmpty() } ?: return null
+        val prompts =
+            PromptLayerSource(
+                apiKey = promptKey,
+                name = BuildConfig.PROMPTLAYER_COMPANION_NAME.ifEmpty { ChupiChatConfig.DEFAULT_PROMPT_NAME },
+                label = BuildConfig.PROMPTLAYER_COMPANION_LABEL.ifEmpty { ChupiChatConfig.DEFAULT_PROMPT_LABEL },
+                clock = clock,
+                capture = { chupiCapture },
+                event = "chupi_prompt_loaded",
+            )
+        return ClaudeChatSource(prompts, ClaudePlanner(claudeKey) { chupiCapture })
+    }
+
     /** The destination's photos (FR-45): About's banner and the place cards. Debug builds swap in the bundled fakes. */
     var photos: PhotoLoader = PhotoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
 
@@ -248,7 +274,13 @@ class AppContainer(val app: Application) {
     /** Chupi's voice (D50): the C2 bank, played from Chupi in the room. */
     val companionAudio = CompanionAudio(app.assets)
 
-    /** Chupi, the hummingbird companion (D50, C3): in the room Stage while Settings' switch is on. */
+    /**
+     * Chupi's chat (D50, C4): the conversation in its box over the perch window, Claude answering with the prompt in
+     * PromptLayer. Without both keys the box says it can't chat. Debug builds swap in a fake (DBG `chupi_chat_source`).
+     */
+    val chupiChat = ChupiChat(source = companionChat(), clock = clock, scope = mainScope)
+
+    /** Chupi, the hummingbird companion (D50, C3; its chat, C4): in the room Stage while Settings' switch is on. */
     val companion =
         CompanionSession(
             settings = settings,
@@ -263,6 +295,7 @@ class AppContainer(val app: Application) {
             tourShowing = tour.card.map { it != null },
             debugCommands = debugCommands,
             audio = companionAudio,
+            chat = chupiChat,
             scope = mainScope,
         )
     val debugHooks: DebugHooks = DebugHooksImpl(app)

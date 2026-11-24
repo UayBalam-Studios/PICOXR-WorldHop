@@ -19,7 +19,8 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Globe relief (branch `sergio/feature/relief`) | Merged into `main` by the human (PR #14). Built on the emulator (2026-11-19): relief shading at every level and the ocean coloured by depth (D45); the whole globe risen ×40 at every level as a 1° terrain mesh, the detail patch draped on it, the markers standing on it and picking aimed at them (D46). The headset checks the look, the height in stereo and the frame rate |
 | Living oceans (branch `sergio/feature/livingwater`) | Built on the emulator (2026-11-20): the Water Lab's "Today" look, the human's pick: eight wave trains moving with the trade winds and the westerlies, shading the water and breaking up a soft sun glint, on water only and still with Reduce motion (D47). The headset checks the waves' smoothness, the glint and the frame rate |
 | One sharp globe (branch `sergio/feature/sharp-globe`) | Built on the emulator (2026-11-20): the whole globe at full detail at every level, one 16384 × 8192 imagery and one 8192 × 4096 relief texture in ASTC, with no detail patch, so nothing changes as the globe turns; the waves stay on while it turns (D48). The app's memory went down; the APK went up 93 MB. The headset checks the sharpness, the colours and the frame rate |
-| Chupi, the hummingbird companion (branch `chupi-companion`) | C0–C2 done on the headset (2026-11-21). C3 built (2026-11-22): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, which you can move with Chupi on it (D50). Builds, tests and lint pass; the perch window hasn't run on the headset yet |
+| Chupi, the hummingbird companion (branch `chupi-companion`) | Merged into `main` by the human (PR #17, 2026-11-23). C0–C2 done on the headset (2026-11-21). C3 (2026-11-22–23): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, tuned over six rounds on the headset (D50) |
+| Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -3880,3 +3881,134 @@ The human: "The mesh of the twig, specifically where the leaf connect doesn't lo
 
 ### Human checklist
 - [x] **The leaf joins:** the leaves grow out of the twig tips naturally, and the branch no longer feels too big (the human, 2026-11-23).
+
+## Chupi, C4: a simple trip-planning chat (2026-11-23)
+
+D50's fifth phase, made simpler at the human's request: "The bird would have a simple chatbox so I can add questions and have it reply to me. The system prompt should be in prompt layer and use the claude platform … the system prompt should only focus on helping you figure out what kind of trip you should plan. This initial phase should not introduce the first time user experience. Just prompt and replies tailored to trip planning." The canvas's "Chupi — first-time experience" row (hello, where from, what you love, when, three picks, a closer look, asks before searching) set the prompt's conversation; its screens wait for later.
+
+#### D50, C4: the human's choices (2026-11-23)
+- **The chat:** a box on the bird. You type a question and Chupi replies; the prompt only helps you work out what kind of trip to plan.
+- **The prompt** lives in PromptLayer (`globehop-companion`, label `prod`), and the answers come from the Claude API, with the two keys Plan my trip uses.
+- **The model:** Claude Sonnet 5.5 by default.
+- **What Chupi is told:** only today's date goes with your questions, so Chupi asks where you fly from.
+- **Not in this phase:**
+  - the first-time experience;
+  - C1's 15 tools and confirmations (C5), Claude-written suggestion chips and moods;
+  - the Talk to Chupi button, the tips (C6) and voice.
+
+#### Done
+- **`:core`'s `companion/chat/`:**
+  - **`ChatTemplates`** (the template's rules):
+    - one system message, no variables, Anthropic chat only;
+    - Sonnet 5.5 or Haiku 5.5, else Sonnet 5.5 (`chupi_model_substituted`);
+    - effort low to high, else low; 256–2,048 max tokens, else 1,024.
+  - **`ChatRequest`** (the body):
+    - the prompt as one cached block;
+    - thinking off: `between_tools` on Sonnet 5.5, `disabled` on Haiku 5.5;
+    - the effort; no tools, structured output or fallbacks.
+  - **`ChatConversation`:**
+    - append-only;
+    - the date as a mid-conversation system message after the first question and on a new day;
+    - a failed question dropped with its date message;
+    - a fresh start after 30 answered questions or 30 idle minutes.
+  - **`ChatTrouble`:** Plan my trip's failure reasons sorted into C1's lines.
+  - **`TalkPhrases`:** a reply's finished sentences as C2's talk phrases, found as it streams.
+  - **`config/ChupiChatConfig`** holds the numbers.
+  - **`ClaudeStream`** adds the text so far and the cached input tokens.
+- **The network** (`data/companion/`, a fourth network package, same hosts):
+  - `ClaudeChatSource`: Plan my trip's `PromptLayerSource` (now with its EVT name) and `ClaudePlanner` (now with `stream(body, onText)`; its plan requests are unchanged), with one retry for an overload before any text.
+  - `AppContainer.companionChat()` is null without both keys.
+  - `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template.
+- **Chupi's behaviour** (`CompanionDirector`):
+  - a call from the room flies Chupi to its perch and opens the box as it lands, and a pinch on the perch toggles the box;
+  - while the box is open, Chupi stays on the perch, awake, and reacts with a sound only;
+  - the perch window closing, a covering globe, a tour card, Chupi turned off or the room going all close it;
+  - the thinking burble plays while it waits for the first words.
+- **The chat session** (`domain/ChupiChat`, app-scoped):
+  - the transcript, the requests on the app's scope, the reply shown as it streams, and a chirp per sentence queued back to back by each phrase's length (`CompanionAudio.longestMs`);
+  - an oops for a failure;
+  - closing the box doesn't stop an answer;
+  - Settings opening closes the box (it opens above the perch).
+- **The box** (`ui/volumes/perch/ChatBubble`, boards 30 and 32 without the chips):
+  - an Augment of the perch window, above it, focusable so its field takes the keyboard (as the dock's does), glass off, the dark panel, at DOCK_SCALE;
+  - its content: "CHUPI" with the chirp mark (`ic_gh_chirp`), a close button, the greeting, your questions as pills (`chatYou`) and Chupi's replies, three bouncing dots while it thinks, and `Ask Chupi…` with Send (`ic_gh_send`);
+  - Send or the keyboard's enter key sends and closes the keyboard (`keyboard_closed reason=chat_send`);
+  - without both keys it says it can't chat instead of showing the field.
+- **Settings and privacy:** the Chupi group's footnote (`chupi_privacy`, a footnote slot added to Settings' groups), and `about_privacy`'s new sentence.
+- **The docs:**
+  - `docs/prompts/companion_prompt.md` is the simple chat's contract and its prompt, with C1's tools under "Later";
+  - `companion_lines.md` marks what C4 uses;
+  - `core/src/test/resources/promptlayer/template_globehop_companion.json` holds the prompt in PromptLayer's shape.
+- **Debug builds:**
+  - `debug/FakeChupiChat`: the canvas's conversation as canned replies, streamed a word at a time;
+  - DBG `chupi_chat open|close`, `chupi_ask "<text>"`, `chupi_chat_reset`, `chupi_field_focus`, `chupi_chat_source fake|fake slow|real|off`, `chupi_chat_fail <reason>` and `chupi_capture on|off`;
+  - `dump_state` adds `chupi_chat chupi_chat_source chupi_turns chupi_answering`.
+
+#### Findings (the emulator, fake answers)
+- **The real path runs on the emulator:**
+  - the room Stage opens and Chupi shows;
+  - DBG `chupi_chat open` (a call) flew it to the perch;
+  - the window's copy landed on the twig (`chupi_perch state=landed … inside=true`);
+  - the box opened (`chupi_chat state=open reason=pinch`, 420 × 222 dp, 0.44 × 0.23 m).
+- **Typing with key events:** the field took the keyboard in the perch window's Augment (C1's open question, settled on the emulator; the headset confirms it).
+  - The question went out (`chupi_asked turn=1 chars=19`), the burble played and the keyboard closed.
+  - The first words came at 602 ms (the fake's 600), and two chirp phrases played one after the other.
+- **Fixed on the way:**
+  - **The newest lines stayed out of view.** A bottom-up lazy list keeps the line you were looking at in place when new ones arrive, so the fourth reply never showed. The box now scrolls to the newest line whenever one arrives or grows.
+  - **The placeholder was barely readable.** The field's default placeholder on the dark panel was too faint, so it's now board 30's light grey (`onPanelSecondary`).
+- **The rules held:**
+  - a reaction while chatting was a sound only (`chupi_sound id=curious`, no flight);
+  - a pinch on the perch closed the box, and another greeted and reopened it;
+  - Settings closed it (`reason=settings`);
+  - closing the perch window closed it (`reason=perch_gone`);
+  - three failures in a row (offline, overloaded, declined) showed their lines and chirped oops, and the next question was answered as turn 1, since failed questions never entered the conversation.
+- **The box's height:** with a long conversation it reaches 420 × 462 dp (0.44 × 0.48 m) over the 0.50 m perch window (`CHAT_LINES_MAX_HEIGHT`, 300 dp of lines). The headset judges it.
+- **Captures:** the perch window opens about 35° left, outside the emulator's camera. DBG `volume 0.25` with `perch_spot right` put it beside the small globe, in view. `above` put the box above the frame, and `below` put it behind the dock. A capture lags the scene by up to about 10 s.
+
+#### The live run (2026-11-23, the emulator; the human: "Create it and test")
+- **The template:** created through PromptLayer's publish API (`POST https://api.promptlayer.com/rest/prompt-templates`, the key read from `.env`, never printed):
+  - `globehop-companion` version 1, released at `prod`, with the prompt from `companion_prompt.md` byte for byte and model `claude-sonnet-5-5`;
+  - fetched back the app's way (`template_live_companion.json`), a chat template whose one message is the system prompt.
+- **PromptLayer serves its model as `claude-sonnet-4-6`,** though the publish answer said `claude-sonnet-5-5`, with no warning; Plan my trip's template behaves the same (D38). The app logged `chupi_model_substituted from=claude-sonnet-4-6 to=claude-sonnet-5-5`, as designed.
+- **Five questions** through Claude (`chupi_chat_source=network`, the build's keys), the canvas's conversation:
+  1. "Help me pick a trip": *"Chirp! Happy to help you pick one. First things first: where would you be flying from?"*
+  2. "From Tijuana": what you love on a trip, with the prompt's list.
+  3. "Cities, food and history": when, and for how long.
+  4. "March or April, for a week": Oaxaca, Lisbon and Kyoto with their seasons; Kyoto fits best for the cherry blossoms, "though bloom dates shift each year".
+  5. "Tell me more about your first pick": Oaxaca's food and ruins, and "check when [Holy Week] falls in 2027": it reads the date message.
+- **Every answer:** Sonnet 5.5, `end_turn`, only a text block (thinking off), first words in 450–964 ms, the whole answer in 0.9–2.3 s.
+- **The cache:** the first request wrote the 603-token prompt to the cache (`cache_creation_input_tokens=603`); each later one read it (`cache_read=603`). Billed input grew with the conversation: 30, 69, 143, 193 and 364 tokens. Output was 29–167 tokens.
+- **Cost:** about 0.8 cents for the five at Sonnet 5.5's prices, roughly 0.16 cents a question.
+- **Longer than the prompt asks:** the picks and the follow-up ran 439 and 452 characters in two paragraphs, over the prompt's "under 300 characters". The box shows up to 1,000; the prompt can be tightened in PromptLayer without a build.
+- **Kept as fixtures** (message ids replaced with `msg_fixture`, PromptLayer's ids nulled):
+  - `core/src/test/resources/promptlayer/template_live_companion.json`;
+  - `claude/stream_live_chupi.txt` (the first answer) and `claude/stream_live_chupi_picks.txt` (the picks);
+  - `LiveChatTest` checks the substitution, the tokens, the cache and the chirp phrases.
+- **Your emulator data** was backed up before the run and restored byte for byte after it; the capture folder was removed.
+
+#### Checks
+- **Gradle:** `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` pass: core 623 tests (31 new, `LiveChatTest`'s 3 with the live run), app 48. Lint has 0 errors and 46 warnings; the only one in a changed file is the old unused `tagline`.
+- **The design-style verifier** reports only the R1b error D34 accepts (`GlobeHopTheme.kt`).
+- **The emulator:** no crash or ANR. Your emulator data was backed up first and restored byte for byte afterwards; the tests added no files.
+- **Live:** the run above, with your OK. **Not run:** nothing on the headset.
+
+#### Evidence (`docs/evidence/chupi-chat/`)
+- `01_open_greeting.png`: the box above the perch, Chupi on the twig.
+- `02_typing.png`: "From Tijuana" typed with key events.
+- `03_answer.png`: the first question as a pill, then the reply.
+- `04_picks.png`: the conversation scrolled to Chupi's three picks.
+- `05_thinking.png`: the dots under a question, with the slow fake.
+- `06_failures.png`: offline, busy and declined, then an answer.
+- `07_settings_footnote.png`: About's privacy text with Chupi's sentence.
+- `08_live_claude.png`: the live conversation, scrolled to Chupi's answer about Oaxaca.
+
+### Human checklist
+- [x] **The template** exists: `globehop-companion` version 1 at `prod`, created through the publish API at your request (2026-11-23). To change Chupi's words, edit it in PromptLayer and move `prod`; no build needed. Keep `companion_prompt.md` and the two template fixtures in step if you change it.
+- [x] **The live run:** five questions answered by Claude on the emulator (2026-11-23).
+- [ ] **The answers' length:** the picks ran about 440 characters. Is that fine in the box, or should the prompt ask for shorter ones?
+- [ ] **On the headset:**
+  - pinch Chupi. It should land on its perch, and the box should open above the window, readable and clear of the controls column;
+  - type a question with the system keyboard, then send. The keyboard should close, and Chupi should chirp while its reply appears;
+  - is the box's size right? `CHAT_WIDTH` and `CHAT_LINES_MAX_HEIGHT` set it.
+- [ ] **While it's open,** pick a From in the dock. Chupi should stay on its perch and chirp, not fly off.
+- [ ] **Settings → Chupi:** the privacy footnote under the switches reads well.

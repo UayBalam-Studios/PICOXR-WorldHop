@@ -58,6 +58,9 @@ class CompanionAudio(private val assets: AssetManager) {
         }
     }
 
+    /** The longest of [id]'s files (ms), or null for a sound the bank doesn't have: Chupi's chat queues its chirps by it (C4). */
+    fun longestMs(id: String): Long? = bank[id]?.files?.maxOf { it.ms }
+
     /** Plays [id] once from Chupi. */
     fun play(id: String) {
         if (!enabled) return

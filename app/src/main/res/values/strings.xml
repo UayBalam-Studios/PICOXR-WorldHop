@@ -106,6 +106,20 @@
     <string name="chupi_switch_detail">A hummingbird who helps you explore</string>
     <string name="chupi_sounds">Chupi\'s sounds</string>
     <string name="chupi_sounds_detail">Chirps and wing sounds</string>
+    <!-- Chupi's chat box (D50 C4; docs/prompts/companion_lines.md). -->
+    <string name="chupi_chat_title">Chupi</string>
+    <string name="chupi_chat_greeting">Hi, I\'m Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</string>
+    <string name="chupi_chat_hint">Ask Chupi…</string>
+    <string name="chupi_chat_send">Send</string>
+    <string name="chupi_chat_close">Close</string>
+    <string name="chupi_chat_thinking">Chupi is thinking</string>
+    <string name="chupi_chat_off">I can\'t chat in this version, but I\'ll keep you company.</string>
+    <string name="chupi_trouble_offline">I can\'t reach the internet right now. Try again in a moment?</string>
+    <string name="chupi_trouble_busy">I\'m a bit busy. Give me a few seconds and ask again.</string>
+    <string name="chupi_trouble_tangled">My thoughts got tangled. Could you ask me again?</string>
+    <string name="chupi_trouble_declined">I can\'t help with that one, but I\'d love to help you find a trip.</string>
+    <string name="chupi_trouble_too_long">That got long! Could you ask a smaller question?</string>
+    <string name="chupi_privacy">When you ask Chupi something, what you type and today\'s date go to Anthropic\'s Claude to answer. Nothing is sent until you ask.</string>
     <string name="label_size">Label size</string>
     <string name="settings_distance">Distance</string>
     <string name="clear_recents">Clear recent searches</string>
@@ -113,7 +127,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation. Relief and ocean depths: GEBCO, by the British Oceanographic Data Centre</string>
-    <string name="about_privacy">When you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">When you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. What you ask Chupi goes to Claude with today\'s date, and Chupi\'s prompt comes from PromptLayer too. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. World Hop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>

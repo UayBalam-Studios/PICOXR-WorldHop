@@ -86,4 +86,27 @@ class ClaudeStreamTest {
         // The last event has no blank line after it: result() still reads it.
         assertEquals("Hi there", stream.result().text)
     }
+
+    @Test
+    fun chupisReplyGrowsAsItStreamsAndCountsTheCache() {
+        // Chupi's chat (C4) shows the text so far after each line.
+        val stream = ClaudeStream()
+        val seen = mutableListOf<String>()
+        ItineraryFixtures.resource("/claude/stream_chat.txt").lines().forEach { line ->
+            stream.onLine(line)
+            if (seen.lastOrNull() != stream.textSoFar) seen += stream.textSoFar
+        }
+        val reply = "Tokyo in late March is magic: the cherry blossoms peak then! Do you love big cities, or would you rather have beaches?"
+        // Each piece shows once the blank line after its event arrives.
+        assertEquals(5, seen.size)
+        assertEquals("", seen.first())
+        assertEquals(reply, seen.last())
+        val result = stream.result()
+        assertEquals(reply, result.text)
+        assertEquals("claude-sonnet-5-5", result.model)
+        assertEquals(172, result.inputTokens)
+        assertEquals(640, result.cacheReadTokens)
+        assertEquals(31, result.outputTokens)
+        assertNull(PlanFailures.ofStream(result))
+    }
 }

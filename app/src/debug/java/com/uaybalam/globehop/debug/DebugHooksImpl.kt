@@ -28,6 +28,7 @@ import com.uaybalam.globehop.core.log.LatLonValue
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.data.companion.ChatSource
 import com.uaybalam.globehop.data.destination.DestinationSource
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.fares.FareSource
@@ -79,6 +80,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val fakeDestination = FakeDestinationSource()
     private var realDestination: DestinationSource? = null
     private val fakePlanner = FakeItinerarySource()
+    private val fakeChat = FakeChupiChat()
     private lateinit var realPhotos: PhotoLoader
     private lateinit var assetPhotos: PhotoLoader
     private lateinit var container: AppContainer
@@ -212,6 +214,17 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
+            "chupi_chat_source" -> setChatSource(arg) ?: ignored(command)
+            "chupi_chat_fail" ->
+                PlanFailure.of(arg.orEmpty())?.let {
+                    fakeChat.failNext = it
+                    GhLog.evt("debug_chupi_chat", "action" to "fail", "reason" to it.code)
+                } ?: ignored(command)
+            "chupi_capture" ->
+                onOff(arg)?.let { on ->
+                    container.chupiCapture = if (on) FilePlanCapture(java.io.File(app.cacheDir, CHUPI_CAPTURE_DIR), container.clock) else null
+                    GhLog.evt("debug_chupi_chat", "action" to "capture", "value" to arg)
+                } ?: ignored(command)
             in CompanionSession.COMMANDS -> Unit
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
@@ -406,6 +419,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "chupi_loop" to c.companion.state.value.loop.id,
             "chupi_quiet" to c.companion.state.value.quiet,
             "chupi_in_perch" to c.companion.inPerch,
+            "chupi_chat" to if (c.chupiChat.ui.value.open) "open" else "closed",
+            "chupi_chat_source" to (c.chupiChat.source?.name ?: OFF),
+            "chupi_turns" to c.chupiChat.turns,
+            "chupi_answering" to c.chupiChat.ui.value.waiting,
             "perch_window" to if (c.containers.perchOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
             "shelf" to if (c.containers.shelfOpen.value) "open" else "closed",
@@ -436,6 +453,26 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             is PlanState.Ready -> if (state.failure != null) "ready_failed_" + state.failure.code else "ready"
             is PlanState.Failed -> "failed_" + state.failure.code
         }
+
+    /**
+     * DBG `chupi_chat_source fake|fake slow|real|off` (D50 C4): FakeChupiChat, quick or slow to its first word, Claude
+     * over the network again (when the build has both keys), or none. Not persisted; each choice starts a new
+     * conversation.
+     */
+    private fun setChatSource(arg: String?): Unit? {
+        val c = container
+        val source: ChatSource? =
+            when (arg) {
+                FAKE -> fakeChat.also { it.slow = false }
+                FAKE_SLOW -> fakeChat.also { it.slow = true }
+                REAL -> c.companionChat()
+                OFF -> null
+                else -> return null
+            }
+        c.chupiChat.use(source)
+        GhLog.evt("debug_chupi_chat", "action" to arg, "source" to (source?.name ?: OFF))
+        return Unit
+    }
 
     /**
      * DBG `plan fake|fake slow|real|off` (D38): FakeItinerarySource, quick or after SLOW_MS, the planner over the
@@ -536,6 +573,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
         /** DBG `plan_capture on`: `cacheDir/plan_capture/` (FilePlanCapture). */
         const val PLAN_CAPTURE_DIR = "plan_capture"
+        const val CHUPI_CAPTURE_DIR = "chupi_capture"
 
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,

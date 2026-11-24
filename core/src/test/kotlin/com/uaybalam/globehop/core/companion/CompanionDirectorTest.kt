@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.core.companion
 
 import com.uaybalam.globehop.core.companion.CompanionCommand.Appear
+import com.uaybalam.globehop.core.companion.CompanionCommand.Chat
 import com.uaybalam.globehop.core.companion.CompanionCommand.FlyTo
 import com.uaybalam.globehop.core.companion.CompanionCommand.Loop
 import com.uaybalam.globehop.core.companion.CompanionCommand.Once
@@ -16,7 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** D50 C3: Chupi's behaviour in the room, without AI. */
+/** D50 C3: Chupi's behaviour in the room; C4: its chat box on the perch. */
 class CompanionDirectorTest {
     private fun run(s: CompanionState, vararg events: CompanionEvent): Step =
         events.fold(Step(s)) { step, e -> CompanionDirector.reduce(step.state, e).let { Step(it.state, step.commands + it.commands) } }
@@ -94,22 +95,93 @@ class CompanionDirectorTest {
     }
 
     @Test
-    fun aPinchSendsItToItsPerchToGreetYouWhereItsBubbleWillShow() {
+    fun aPinchSendsItToItsPerchWhereItsChatBoxOpens() {
         val tap = CompanionDirector.reduce(atHome(), CompanionEvent.Tapped(1_000L, perchOffered = true))
         assertTrue(FlyTo(SpotKind.PERCH) in tap.commands)
+        // Not until it lands.
+        assertFalse(tap.state.chatting)
         val sat = CompanionDirector.reduce(tap.state, Arrived(1_600L))
         assertEquals(Pose.PERCHED, sat.state.pose)
         assertTrue(Once(listOf(Clip.PERCH_LAND), Clip.PERCH_IDLE) in sat.commands)
         assertTrue(Sound(CompanionDirector.SOUND_GREETING) in sat.commands)
+        assertTrue(Chat(true, CompanionDirector.CHAT_PINCH) in sat.commands)
+        assertTrue(sat.state.chatting)
         assertFalse(sat.commands.any { it is Once && Clip.PREEN in it.clips })
-        // Pinched again on the perch, it stays and greets; napping, it wakes there.
-        val again = CompanionDirector.reduce(sat.state, CompanionEvent.Tapped(2_000L, perchOffered = true))
-        assertFalse(again.commands.any { it is FlyTo })
-        assertTrue(Sound(CompanionDirector.SOUND_GREETING) in again.commands)
-        val napping = sat.state.copy(pose = Pose.NAPPING, loop = Clip.NAP)
+        // Pinched on the perch, the box closes and Chupi stays; pinched again, it greets and the box opens.
+        val closed = CompanionDirector.reduce(sat.state, CompanionEvent.Tapped(2_000L, perchOffered = true))
+        assertEquals(listOf(Chat(false, CompanionDirector.CHAT_PERCH_TAP)), closed.commands)
+        assertFalse(closed.state.chatting)
+        assertEquals(SpotKind.PERCH, closed.state.at)
+        val reopened = CompanionDirector.reduce(closed.state, CompanionEvent.Tapped(2_500L, perchOffered = true))
+        assertFalse(reopened.commands.any { it is FlyTo })
+        assertTrue(Sound(CompanionDirector.SOUND_GREETING) in reopened.commands)
+        assertTrue(Chat(true, CompanionDirector.CHAT_PERCH_TAP) in reopened.commands)
+        // Napping, it wakes there and opens the box.
+        val napping = closed.state.copy(pose = Pose.NAPPING, loop = Clip.NAP)
         val woken = CompanionDirector.reduce(napping, CompanionEvent.Tapped(3_000L, perchOffered = true))
         assertEquals(Pose.PERCHED, woken.state.pose)
         assertTrue(Loop(Clip.PERCH_IDLE) in woken.commands)
+        assertTrue(woken.state.chatting)
+    }
+
+    /** Called to its perch, its chat box open. */
+    private fun chatting(): CompanionState =
+        run(atHome(), CompanionEvent.Tapped(1_000L, perchOffered = true), Arrived(1_600L)).state
+
+    @Test
+    fun whileChattingItStaysAwakeOnItsPerch() {
+        val s = chatting()
+        // No nap however long the box stays open.
+        val later = CompanionDirector.reduce(s, Tick(1_600L + 3 * CompanionConfig.IDLE_NAP_MS, perchOffered = true))
+        assertTrue(later.commands.isEmpty())
+        assertEquals(Pose.PERCHED, later.state.pose)
+        // Every reaction is a sound on the perch: nothing flies, takes off or changes clip.
+        for (r in Reaction.entries) {
+            val step = CompanionDirector.reduce(s, React(r, 5_000L))
+            assertFalse(r.code, step.commands.any { it is FlyTo || it is Once || it is Loop })
+            assertTrue(r.code, step.commands.any { it is Sound })
+            assertTrue(step.state.chatting)
+        }
+        // A fare search burbles while it waits, with no take-off.
+        val search = CompanionDirector.reduce(s, CompanionEvent.Thinking(true, 6_000L))
+        assertEquals(listOf(SoundLoop(CompanionDirector.SOUND_THINKING)), search.commands)
+        val fares = CompanionDirector.reduce(search.state, React(Reaction.FARES, 7_000L))
+        assertTrue(SoundLoop(null) in fares.commands)
+        assertFalse(fares.state.thinking)
+    }
+
+    @Test
+    fun theChatThinksWithTheBurble() {
+        val s = chatting()
+        val asked = CompanionDirector.reduce(s, CompanionEvent.ChatThinking(true))
+        assertEquals(listOf(SoundLoop(CompanionDirector.SOUND_THINKING)), asked.commands)
+        assertEquals(listOf(SoundLoop(null)), CompanionDirector.reduce(asked.state, CompanionEvent.ChatThinking(false)).commands)
+        // Closed while it waits: the burble stops, and the answer ending later changes nothing.
+        val closed = CompanionDirector.reduce(asked.state, CompanionEvent.ChatClosed(8_000L))
+        assertEquals(listOf(SoundLoop(null)), closed.commands)
+        assertFalse(closed.state.chatting)
+        assertTrue(CompanionDirector.reduce(closed.state, CompanionEvent.ChatThinking(false)).commands.isEmpty())
+        assertTrue(CompanionDirector.reduce(closed.state, CompanionEvent.ChatThinking(true)).commands.isEmpty())
+    }
+
+    @Test
+    fun whatSendsItOffThePerchClosesTheBox() {
+        val s = chatting()
+        val covered = CompanionDirector.reduce(s, CompanionEvent.Moved(9_000L, perchKept = false))
+        assertEquals(Chat(false, CompanionDirector.CHAT_LEFT_PERCH), covered.commands.first())
+        assertFalse(covered.state.chatting)
+        assertTrue(CompanionDirector.reduce(s, CompanionEvent.Moved(9_000L, perchKept = true)).commands.isEmpty())
+        assertEquals(Chat(false, CompanionDirector.CHAT_PERCH_GONE), CompanionDirector.reduce(s, CompanionEvent.PerchLost(9_000L)).commands.first())
+        assertTrue(Chat(false, CompanionDirector.CHAT_TOUR) in CompanionDirector.reduce(s, CompanionEvent.Quiet(true, 9_000L)).commands)
+        assertTrue(Chat(false, CompanionDirector.CHAT_OFF) in CompanionDirector.reduce(s, CompanionEvent.Switch(false)).commands)
+        assertTrue(Chat(false, CompanionDirector.CHAT_GONE) in CompanionDirector.reduce(s, CompanionEvent.Gone).commands)
+    }
+
+    @Test
+    fun aPinchWithNoUsablePerchOpensNoBox() {
+        val near = run(atHome(), CompanionEvent.Tapped(1_000L), Arrived(1_800L))
+        assertFalse(near.commands.any { it is Chat })
+        assertFalse(near.state.chatting)
     }
 
     @Test
