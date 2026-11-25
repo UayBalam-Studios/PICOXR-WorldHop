@@ -39,6 +39,12 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `31_v2_chupi_shows.png` | Chupi · Shows a place | You asked "Somewhere warm in December?"; Chupi points at Cancún from just outside the globe, which rings it ("Cancún · CUN", D43's gold ring) beside FROM · TIJ; the answer, "Set Cancún as To" first, "Somewhere else", "Things to do there" | D50 | Chupi C1 (C4, C5) |
 | `32_v2_chupi_asks.png` | Chupi · Asks before a search | TIJ → CUN with Dec 9 – Dec 16, which Chupi set; the route drawn; Chupi by the dock's end asks "Dates set! Search round-trip fares for Tijuana → Cancún, Dec 9 – 16? It uses one of your searches." with Not now and Search | D50 | Chupi C1 (C5) |
 | `33_v2_chupi_settings.png` | Settings · Chupi | Settings (720 × 760) with the Chupi group under Trips: Chupi, Chupi's sounds and Chupi's tips, each with a line under it, and the privacy footnote | D50 | Chupi C1 (C3, C4) |
+| `34_v2_onboard_welcome.png` | Onboarding 0 · Chupi welcomes you | First launch: "Plan your trip" above the globe; Chupi on its branch left of the globe, its bubble above it: "Hi, I'm Chupi! Let's plan your next trip together.", the three stages (1 Pick a place · 2 Find a flight · 3 Plan your days, each with an icon and a line), Not now and Let's plan a trip, "About two minutes. Replay it any time from Settings."; the dock and the column at 28% | D51 | V2 round 4 |
+| `35_v2_onboard_place.png` | Onboarding 1 · Pick a place | The stage bar on 1, "Where would you like to go?", "Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe."; the two-column shelf ("Pick a destination") open with the Space Needle card highlighted; To ringed, the rest of the dock at 45%; Landmarks pressed | D51 | V2 round 4 |
+| `36_v2_onboard_flight.png` | Onboarding 2 · Find a flight | The title now "Plan your trip to Seattle"; the TO · SEA pin; the Space Needle's preview with "Your destination"; Chupi: "Seattle, great pick!", "Where are you flying from? Pinch your home airport on the globe, or type it in From.", "Next: your dates, then Search."; From ringed | D51 | V2 round 4 |
+| `37_v2_onboard_save.png` | Onboarding 3 · Save your trip | TIJ → SEA drawn with its distance; the results window (Tijuana → Seattle, four made-up fares) with the first fare's bookmark ringed; Chupi: "Here are your flights!", "Pinch the bookmark on one you like to save your trip. Then we'll plan your days." | D51 | V2 round 4 |
+| `38_v2_onboard_plan.png` | Onboarding 4 · Plan your days | The saved trip in Trips (one saved, "New"), on Plan my trip's ask card with Plan my trip glowing; the stage bar done; Chupi: "Your trip to Seattle is saved!", "Pinch Plan my trip and I'll lay out your days. Pinch me any time you want ideas.", Done; Trips pressed with "1" | D51 | V2 round 4 |
+| `39_v2_shelf_cards.png` | The landmark shelf, two columns | The new shelf (520 × 760: "Pick a destination", the region chips, two columns of 234 dp cards) beside the Eiffel Tower's card at 1.9× with what each part is for: the bigger picture, the name and city, "✈ CDG +1", and small round pictures of the Arc de Triomphe and Notre Dame where "+2" was; today's 140 dp card for comparison | D51 | V2 round 4 |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
 
@@ -158,6 +164,15 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **The column:** Talk to Chupi goes above Landmarks. It shows pressed while Chupi's bubble is open.
   - **Not drawn:** the thinking dots, the failure lines, the tips and the reactions (they're in the lines file).
 
+- **V2 round 4: a trip planner at first sight (D51, 2026-11-25, for the client's review).** Boards 34–39 were drawn here, not imported: `tools/ui_boards/build_onboarding_boards.py` writes their pages (`V2OnboardWelcome`, `V2OnboardPlace`, `V2OnboardFlight`, `V2OnboardSave`, `V2OnboardPlan`, `V2ShelfCards`) in the V2 boards' markup and tokens, and `--render` draws them with headless Edge or Chrome. Chupi's lines for the walk-through are in `docs/prompts/companion_lines.md`.
+  - **The frame is 1920 × 1080,** wider than the V2 boards' 1600 × 1000, to fit Chupi's perch on the left and the title above the globe. The older layout (the globe, the column, the dock, the windows on the right) keeps its 1600 coordinates in a layer moved 320 px right and 60 px down, so its markup carries over unchanged.
+  - **Chupi on its branch** (`assets/chupi_perch_front.png`) is the perch and the bird rendered together in Blender with a transparent background (`tools/ui_boards/render_perch.py`, Chupi in its `perch_idle` pose). In the app Chupi sits in its perch window left of the globe (C3), and its bubble is an Augment above that window (C4).
+  - **The landmark pictures** (`assets/lm_<Model>.png`) are the app's own shelf thumbnails, copied by the generator.
+  - **Places are examples:** the perch sits about 35° left of where you sit and the shelf about 45° right, so no camera sees all of a board at once. The Trips window on 38 is drawn at about half its real size.
+  - **The fares on 37 are made up,** as on the earlier boards.
+  - **The preview on 36** is board 24's without Place in my room, which the app keeps hidden (D43).
+  - **Not drawn:** Chupi flying in before the welcome, the dates and Search moments of stage 2, the failure lines, and the welcome as a card beside the globe when Chupi can't appear (they're in the lines file).
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -171,6 +186,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **V2 pages** (the canvas's "Trip planner V2" page), imported on 2026-11-16 from canvas version 1794893504-2c3e: `V2Space`, `V2Proportions`, `V2Icon`, `V2Dock` and `V2TourDates`, rendered as boards 16–20. `canvas.json` is still the 2026-10-29 index.
   - **V2 landmark pages,** imported on 2026-11-17 from canvas version 1794927051-c1e2: `V2LmStart`, `V2LmPreview`, `V2LmAirports` and `V2LmDestination`, rendered as boards 21–24. Their 15 images (the globe views and the landmarks' pictures) are in `assets/`. The page's other boards (Flight results, the rest of the tour) are later rounds and aren't imported.
   - **V2 tour pages,** imported on 2026-11-18 from canvas version 1795069203-7e59: `V2TourWelcome`, `V2TourFrom`, `V2TourTo`, `V2TourSearch` and `V2TourDone`, rendered as boards 25–29 (`V2TourDates`, board 20, hadn't changed). Their three images were already in `assets/`. The page's "V2 · Flight results" board is still a later round.
+  - **V2 round 4 pages** (boards 34–39) are generated, not imported: edit `tools/ui_boards/build_onboarding_boards.py` and run it again rather than editing the pages.
 - **`canvas.json`.** The canvas index: board titles, sizes and order.
 - **`assets/`.**
   - `905ffa83…jpg` is the room photo behind every board (a mockup backdrop only).

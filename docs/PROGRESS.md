@@ -4012,3 +4012,42 @@ D50's fifth phase, made simpler at the human's request: "The bird would have a s
   - is the box's size right? `CHAT_WIDTH` and `CHAT_LINES_MAX_HEIGHT` set it.
 - [ ] **While it's open,** pick a From in the dock. Chupi should stay on its perch and chirp, not fly off.
 - [ ] **Settings → Chupi:** the privacy footnote under the switches reads well.
+
+## V2 round 4: a trip planner at first sight, boards (2026-11-25)
+
+The client's feedback, passed on by the human (2026-11-25): World Hop still isn't understood as a travel planner. They asked for a first-time experience that makes the app's purpose crystal clear (simplifying it, if that helps); bigger landmark cards on the right, in two columns, with small icons of a city's other landmarks at each card's bottom right in place of the "+1" and "+2" badges; and a line above the Earth such as "Plan your trip".
+
+#### D51. Chupi walks you through planning one trip, under a "Plan your trip" title (2026-11-25; boards for the client's review)
+- **The human's choices:**
+  - **Chupi first:** "Ideally, Chupi should be the first thing the user sees when opening World Hop. The companion should walk the user through the first time onboarding." This replaces D44's tour cards and D50's "keeps home and quiet while a tour card shows";
+  - **the title follows the trip:** "Plan your trip" until there's a destination, then "Plan your trip to Seattle", always shown;
+  - **boards first:** draw them for the client to approve, then stop before building.
+- **The walk-through** (boards 34–38; the lines in `docs/prompts/companion_lines.md`, "First-launch walk-through"):
+  - **simpler than D44:** one welcome that says what the app is for, then one line at a time from Chupi, under a three-stage bar that matches the welcome: 1 Pick a place, 2 Find a flight, 3 Plan your days;
+  - **destination first:** it asks where you'd like to go before where you fly from, and the landmark shelf opens for it;
+  - **it ends on planning,** not on the fares: saving a fare opens the trip in Trips on Plan my trip, and Chupi points at it;
+  - **Chupi stays on its perch** left of the globe the whole time, so its box is C4's (the human's 2026-11-22 rule: the bubble only on the perch), and the right side stays free for the shelf, the results and Trips;
+  - **without Chupi** (switched off, the Stage refused, the model not loaded) the same lines show in a card beside the globe, where D44's cards sit.
+- **The title** is a dark pill above the globe with the plane icon, "Plan your trip" or "Plan your trip to {city}" (the city in Cobalt Light). It's not part of the walk-through: it stays.
+- **The shelf** (boards 35 and 39):
+  - **the header** reads "Pick a destination", over "56 landmarks in 22 cities · pinch one to see it in 3D";
+  - **two columns** of 234 dp cards in a window of 520 × 760 dp (480 × 720 today), so each card is about twice today's 140 dp one: a 136 dp picture, the name, the city, then a plane and the airport code ("✈ CDG +1");
+  - **the city's other landmarks** show as small round pictures at the card's bottom right, up to three, then "+N", where the "+2" badge was. They're pictures, not buttons (42 dp, under MIN_TARGET): the card opens its lead landmark, and More in {city} shows the others.
+
+#### Done
+- **Boards 34–39** (`docs/ui/`, pages `mockups/V2Onboard*` and `V2ShelfCards`), drawn by `tools/ui_boards/build_onboarding_boards.py` (standard library only; `--render` uses headless Edge on this PC) at 1920 × 1080, with the older boards' layout moved inside a layer so its markup carries over.
+- **Chupi on its branch** for the boards: `tools/ui_boards/render_perch.py` renders build_perch.py's view with a transparent background in Blender 5.2 (`mockups/assets/chupi_perch_front.png`). The shelf pictures are the app's thumbnails (`mockups/assets/lm_<Model>.png`).
+- **`docs/ui/README.md`:** the six rows and the round's notes. **`companion_lines.md`:** the walk-through's 14 lines and its rules.
+
+#### Open for the build (checked against the knowledge base then)
+- **How far left the perch is:** about 35° from your seat, past PICO's ±33.5° for core content (`spatial-design_pico-design-guidelines.md`). During the walk-through the perch could be planned for the Globe level, nearer, and move out if you zoom in.
+- **The title at closer levels:** an Augment of the globe like the dock, MARGIN_DEG above the silhouette and capped like MAX_DOWN_DEG, so past Area it crosses in front of the globe's top. Chupi's flights over the globe (`Flight.overTheTop`) must keep clear of it, as of the column.
+- **Chupi before the dock:** the room Stage must be allowed first; until Chupi lands, the dock and the column wait at 28%.
+- **The order:** `TourStep.of` follows `TripRules.check`, which reports NO_FROM first; the walk-through needs its own order.
+
+### Human checklist
+- [ ] **Show the client boards 34–39** (the review page), and bring back their answers.
+- [ ] **The walk-through's lines** in `companion_lines.md`, and the stage names (Pick a place, Find a flight, Plan your days).
+- [ ] **The shelf:** "Pick a destination" for its header, and the bigger window (520 × 760).
+- [ ] **At first launch,** should the dock and the column wait at 28% (as drawn) or stay hidden until you answer Chupi?
+- [ ] **Then:** the go-ahead to build V2 round 4 on a new branch.

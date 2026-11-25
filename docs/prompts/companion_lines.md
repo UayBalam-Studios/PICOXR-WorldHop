@@ -29,6 +29,36 @@ C1's drafts, for later:
   - "I'm here. Ask me anything about your trip."
   - "Back again! Somewhere new today?"
 
+## First-launch walk-through (V2 round 4, D51; a draft for the client's review, 2026-11-25)
+Chupi replaces D44's tour cards: it's the first thing you see, and it walks you through planning one trip in three stages. Boards 34–38 draw it. All of it is written by the app (no Claude request), in the box above Chupi's perch.
+
+- **Who gets it:** as D44's tour: a fresh install by itself, and anyone from Settings → Help → "Plan a trip with Chupi" (was "Replay the tour").
+- **How it opens:** the globe appears with "Plan your trip" above it, the dock and the column waiting at 28%. Chupi flies in from your right, over the globe, chirping (sound: greeting), lands on its branch left of the globe, and its box opens.
+- **The stage bar** on every line after the welcome: 1 · Pick a place, 2 · Find a flight, 3 · Plan your days (done ones in Cobalt Light, the current one in white). Skip sits at the top right until the last line.
+- **Destination first:** the walk-through asks for To before From, whatever order the search's own check reports.
+
+| When | Chupi says | Buttons | Sound |
+| --- | --- | --- | --- |
+| The welcome | "Hi, I'm Chupi! Let's plan your next trip together." Then the stages: "1 · Pick a place: A landmark, or any city on the globe", "2 · Find a flight: Fares from your airport, on your dates", "3 · Plan your days: A day-by-day plan for your trip". Under the buttons: "About two minutes. Replay it any time from Settings." | Not now · Let's plan a trip | greeting |
+| Not now | "Okay! Pinch me whenever you want help." The box closes after 3 s, the shelf opens, and the dock and the column come back. | none | curious |
+| 1 · No To yet | "Where would you like to go?" / "Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe." The shelf opens; To is ringed. | Skip | curious |
+| 1 · A landmark's preview opens | "{landmark}! Pinch Set as destination to make {city} your trip." | Skip | happy |
+| 2 · To set, no From | "{city}, great pick!" / "Where are you flying from? Pinch your home airport on the globe, or type it in From." / "Next: your dates, then Search." From is ringed. | Skip | happy |
+| 2 · From set, no dates | "When are you going?" / "Pinch your first day, then your last. Flying one way? Switch at the top." The date panel opens. | Skip | curious |
+| 2 · From and To are the same | "That's the same airport twice. Pick a different one for From." | Skip | oops |
+| 2 · Ready | "All set!" / "Pinch Search to find flights to {city}." Search is ringed. | Skip | attention |
+| 2 · Searching | "Looking for flights…" | none | thinking (loop) |
+| 3 · The fares are in | "Here are your flights!" / "Pinch the bookmark on one you like to save your trip. Then we'll plan your days." The first fare's bookmark is ringed. | Skip | excited |
+| 3 · The fares failed | "The fares didn't come through this time." / "Pinch Search to try again, or open Google Flights from the results." | Skip | oops |
+| 3 · No fares in this build (the browser opened) | "Your flights to {city} are open in your browser." / "Pinch me any time you want ideas for your trip." | Done | curious |
+| 3 · A fare saved | "Your trip to {city} is saved!" / "Pinch Plan my trip and I'll lay out your days. Pinch me any time you want ideas." Trips opens on Plan my trip. | Done | excited |
+| Skip, at any stage | "Okay! I'll be on my branch if you need me." | none | curious |
+
+- **Done or Skip** ends it (D44's record: done or skipped), and the box becomes the chat (C4's greeting and "Ask Chupi…").
+- **While it runs,** Chupi stays on its perch: its reactions are sounds and perched hops only, and no tip shows.
+- **When Chupi can't be there** (switched off, the room Stage refused, its model not loaded): the same lines show in a card beside the globe, where D44's cards sit, with the World Hop icon in place of "CHUPI".
+- **The title above the globe** isn't Chupi's: "Plan your trip" until there's a To, then "Plan your trip to {city}". It stays after the walk-through.
+
 ## Suggestions (later)
 They follow the app's state; the first that applies wins.
 
