@@ -55,3 +55,4 @@ tools/.venv/
 
 # Phase evidence is always tracked
 !docs/evidence/**
+env
