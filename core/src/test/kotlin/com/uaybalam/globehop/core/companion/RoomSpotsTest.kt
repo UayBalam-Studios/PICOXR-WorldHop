@@ -3,8 +3,10 @@ package com.uaybalam.globehop.core.companion
 import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.config.GlobeLayoutConfig
 import com.uaybalam.globehop.core.globe.TourLayout
+import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.Vec3
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.atan2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -214,9 +216,23 @@ class RoomSpotsTest {
         assertNotNull(RoomSpots.place(SpotKind.PERCH, closeUp.copy(perch = hover)))
         // Halfway there it would be behind the column.
         assertNull(RoomSpots.place(SpotKind.PERCH, closeUp.copy(perch = inRoom(Vec3(-plan.perchCenterXM() * 0.55, 0.0, 0.0)))))
-        // The gap from the globe's volume: wider beside the Globe level's 1.42 m than beside Close-up's 2.15 m.
-        assertTrue(plan.perchGapM(1.42) > plan.perchGapM(2.15))
-        assertEquals(plan.perchCenterXM() - 0.71 - CompanionConfig.PERCH_VOLUME_W_M / 2.0, plan.perchGapM(1.42), 1e-9)
+        // Beside the Globe level's 1.42 m volume the perch is planned for the Globe level (2026-11-26: planned for
+        // Close-up, Chupi on it looked far from the globe), about 8° nearer the globe's center.
+        assertEquals(0, plan.levelFor(1.42))
+        assertEquals(plan.level, plan.levelFor(2.15))
+        assertEquals(plan.perchCenterXM(0) - 0.71 - CompanionConfig.PERCH_VOLUME_W_M / 2.0, plan.perchGapM(1.42), 1e-9)
+        val distance = GlobeLayoutConfig.VIEW_DISTANCE_M
+        assertEquals(31.8, Math.toDegrees(atan(plan.perchCenterXM(0) / distance)), 0.2)
+        assertEquals(39.8, Math.toDegrees(atan(plan.perchCenterXM() / distance)), 0.2)
+    }
+
+    @Test
+    fun atEachLevelThePerchClearsThatLevelsGlobeAndColumn() {
+        val view = Vec3(globe.x, globe.y, globe.z + GlobeLayoutConfig.VIEW_DISTANCE_M)
+        for (level in 0..plan.level) {
+            val g = RoomGeometry(view, globe, ZoomGeometry().radiusM(level), nowPanels = listOf(Panel(plan.column(level).map { inRoom(it) })))
+            assertNotNull("L$level", RoomSpots.place(SpotKind.PERCH, g.copy(perch = inRoom(Vec3(-plan.perchCenterXM(level), 0.0, 0.0)))))
+        }
     }
 
     @Test

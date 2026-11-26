@@ -64,6 +64,21 @@ class CompanionProp {
 
     val loaded: Boolean get() = model != null
 
+    /** The model came with its clips. Loaded while the app was paused (the headset asleep), it had none (2026-11-26). */
+    val hasClips: Boolean get() = clips.isNotEmpty()
+
+    /** Drops a loaded model, so [load] reads it again (its clips with it); the holder, the ring and the voice stay. */
+    fun dropModel() {
+        current = null
+        queue.clear()
+        then = null
+        loopClip = null
+        clips.clear()
+        animated = null
+        model?.destroy()
+        model = null
+    }
+
     /**
      * Shown or hidden by the holder's scale, never `enabled`: a model added under a disabled holder had no skeleton and
      * no clips (`chupi_loaded clips=0` on the headset).
@@ -106,8 +121,11 @@ class CompanionProp {
         val skeleton = entity.findSkeletonRootEntity().firstOrNull()
         animated = skeleton ?: entity
         (skeleton?.getAnimationResources() ?: entity.getAnimationResources()).forEach { clips[it.getName()] = it }
-        addHalo()
-        holder.components.set(ObjectAudioComponent())
+        // The ring and the voice once: a reload after a model without clips keeps them.
+        if (haloMesh == null) {
+            addHalo()
+            holder.components.set(ObjectAudioComponent())
+        }
         model = scaler
         val missing = Clip.entries.filter { it.id !in clips }
         GhLog.evt(

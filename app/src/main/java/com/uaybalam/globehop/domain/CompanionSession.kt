@@ -87,6 +87,8 @@ class CompanionSession(
     private val savedTripAdded: Flow<String?>,
     private val previewShown: Flow<String?>,
     private val tourShowing: Flow<Boolean>,
+    /** The walk-through that just ended ended with its Done: the box stays, as the chat (D51). */
+    private val tourDone: () -> Boolean,
     private val debugCommands: SharedFlow<DebugCommand>,
     private val audio: CompanionAudio,
     private val chat: ChupiChat,
@@ -199,7 +201,12 @@ class CompanionSession(
         scope.launch { watchFares() }
         scope.launch { savedTripAdded.distinctUntilChanged().drop(1).filterNotNull().collect { react(Reaction.SAVED) } }
         scope.launch { previewShown.distinctUntilChanged().drop(1).filterNotNull().collect { react(Reaction.PREVIEW) } }
-        scope.launch { tourShowing.distinctUntilChanged().collect { dispatch(CompanionEvent.Quiet(it, now())) } }
+        // The walk-through (D51): Chupi guides from its perch while it runs.
+        scope.launch {
+            tourShowing.distinctUntilChanged().collect { on ->
+                dispatch(CompanionEvent.Guide(on, now(), boxOffered = boxOffered(), keepChat = !on && tourDone()))
+            }
+        }
         scope.launch {
             // The windows right of the globe hold its right side; Settings holds its left. The tour's cards don't: they
             // sit right of the globe at its middle, below Chupi's spot there (their top 7° under your eyes, Chupi's
@@ -344,6 +351,8 @@ class CompanionSession(
             delay(CompanionConfig.PERCH_OPEN_TIMEOUT_MS)
             if (!pendingPerch) return@launch
             perchRefusedUntilMs = now() + CompanionConfig.ROOM_RETRY_MS
+            // The window never showed: the system dropped the open, so the next try must ask again.
+            if (!containers.perchOpen.value) containers.dropPerchOpen()
             perchLost("timeout")
         }
     }
@@ -498,7 +507,19 @@ class CompanionSession(
         if (!_state.value.wanted || _state.value.shown || loading?.isActive == true) return
         loading = scope.launch {
             audio.load()
+            // Loaded while the app is paused (the headset asleep), the model comes without its clips and Chupi never
+            // moves (a first launch, 2026-11-26): load it with the globe in front, and again if it still has none.
+            globeForeground.first { it }
             if (!p.load() || prop !== p || !_state.value.wanted) return@launch
+            var tries = 0
+            while (!p.hasClips && tries < CompanionConfig.CLIP_RELOAD_TRIES) {
+                tries += 1
+                globeForeground.first { it }
+                delay(CompanionConfig.CLIP_RELOAD_DELAY_MS)
+                GhLog.evt("chupi_reload", "reason" to "no_clips", "try" to tries)
+                p.dropModel()
+                if (!p.load() || prop !== p || !_state.value.wanted) return@launch
+            }
             // Its spots are planned round the globe and its column: not before the globe is built and in the room. On
             // the headset Chupi flew in 2 s before globe_ready, to a spot planned from a guess, over the column
             // (the human's feedback, 2026-11-23).
@@ -535,7 +556,7 @@ class CompanionSession(
         val result = when {
             !s.shown -> "away"
             s.leaving -> "leaving"
-            s.quiet -> "quiet"
+            s.chatting -> "perched"
             else -> "ok"
         }
         GhLog.evt("chupi_reaction", "reaction" to reaction.code, "result" to result)
@@ -602,10 +623,14 @@ class CompanionSession(
      * opens when Chupi heads there) and wasn't just refused.
      */
     private fun perchOffered(): Boolean {
-        if (prop == null || now() < perchRefusedUntilMs) return false
+        // Not while the globe is in the background: a window asked for then never shows (the headset, 2026-11-26).
+        if (prop == null || !globeForeground.value || now() < perchRefusedUntilMs) return false
         if (!perchUsable()) return true
         return perchVisible()
     }
+
+    /** The walk-through's box may open on the perch (D51): the perch is offered and Settings, which opens above it, isn't. */
+    private fun boxOffered(): Boolean = perchOffered() && !leftBusy
 
     // ---------------------------------------------------------------- the director
 
@@ -638,7 +663,7 @@ class CompanionSession(
 
     private fun run(command: CompanionCommand) {
         // The box opens and closes whether or not the room's Chupi is there (it lives in the perch window).
-        if (command is CompanionCommand.Chat) return chat.show(command.open, command.reason)
+        if (command is CompanionCommand.Chat) return chat.show(command.open, command.reason, command.guide)
         val p = prop ?: return
         when (command) {
             is CompanionCommand.Appear -> appear(p, command.at)
@@ -894,7 +919,7 @@ class CompanionSession(
             // Empty and hidden by the globe: it closes, and opens beside the globe next time.
             !inPerchNow && f == null && perchUsable() && hover == null && !branchShown -> containers.closePerch(REASON_COVERED)
         }
-        dispatch(CompanionEvent.Tick(now(), perchOffered = perchOffered()))
+        dispatch(CompanionEvent.Tick(now(), perchOffered = perchOffered(), boxOffered = boxOffered()))
     }
 
     // ---------------------------------------------------------------- the room's geometry

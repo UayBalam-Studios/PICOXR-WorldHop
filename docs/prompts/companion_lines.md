@@ -11,8 +11,9 @@ Chupi's own words, the ones the app writes rather than Claude: greetings, sugges
   - the perch window closing;
   - a globe grown over the perch;
   - Settings opening (it opens above the perch);
-  - a tour card showing;
   - Chupi turned off.
+
+  Since D51 the first-launch walk-through shows in the same box (below), so it no longer closes it.
 
   While the box is open, Chupi stays on its perch and reacts with a sound only.
 - **The box:** "CHUPI" with the chirp mark, the conversation (your questions as pills on the right, Chupi's replies under them), and the field `Ask Chupi…` with `Send`. Sending closes the keyboard so you can read the reply. C1's suggestion chips are for later.
@@ -128,7 +129,7 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
 | Set as destination | a small flip | happy |
 | 2 minutes idle | flies to its perch and preens | playful |
 | 5 minutes idle | naps on its perch | sleepy |
-| The tour shows a card | stays home, quiet | none |
+| The walk-through starts (D51) | flies to its perch, where its box shows the walk-through | greeting |
 | Chupi turned off | flies off | goodbye |
 
 ## Settings

@@ -32,10 +32,20 @@ class GlobeLayout(private val zoom: ZoomGeometry = ZoomGeometry()) {
         return LayoutPoint(0.0, -(GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), z)
     }
 
-    /** The controls column's right edge, at its middle, at [level]. */
+    /**
+     * The trip title's bottom center at [level] (D51): on the same plane, [GlobeLayoutConfig.TITLE_MARGIN_DEG] above the
+     * sphere's silhouette, and never further up than [GlobeLayoutConfig.MAX_UP_DEG].
+     */
+    fun titleBottom(level: Int): LayoutPoint {
+        val z = frontZ(level)
+        val angle = min(silhouetteDeg(level) + GlobeLayoutConfig.TITLE_MARGIN_DEG, GlobeLayoutConfig.MAX_UP_DEG)
+        return LayoutPoint(0.0, (GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), z)
+    }
+
+    /** The controls column's right edge, at its middle, at [level]: [GlobeLayoutConfig.COLUMN_MARGIN_DEG] left of the silhouette. */
     fun columnRight(level: Int): LayoutPoint {
         val z = frontZ(level)
-        val angle = min(silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG, GlobeLayoutConfig.MAX_SIDE_DEG)
+        val angle = min(silhouetteDeg(level) + GlobeLayoutConfig.COLUMN_MARGIN_DEG, GlobeLayoutConfig.MAX_SIDE_DEG)
         return LayoutPoint(-(GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), 0.0, z)
     }
 

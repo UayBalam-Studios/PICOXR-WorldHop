@@ -14,12 +14,25 @@ object GlobeLayoutConfig {
      */
     const val CLEAR_M = 0.10
 
-    /** How far outside the sphere's silhouette the dock's top and the column's right edge sit. */
+    /** How far outside the sphere's silhouette the dock's top sits (and the tour's cards beside the globe). */
     const val MARGIN_DEG = 1.5
+
+    /** How far outside the silhouette the controls column's right edge sits: 2° further left than D41's 1.5° (the human, 2026-11-26). */
+    const val COLUMN_MARGIN_DEG = 3.5
+
+    /** How far over the silhouette the trip title's bottom sits: higher than the dock's margin (the human, 2026-11-26). */
+    const val TITLE_MARGIN_DEG = 3.0
 
     /** The furthest below and beside straight ahead the dock and the column go as the globe grows. */
     const val MAX_DOWN_DEG = 30.0
     const val MAX_SIDE_DEG = 30.0
+
+    /**
+     * The furthest above straight ahead the trip title's bottom goes (D51, "Plan your trip"): PICO's design guidelines
+     * put core content within ±20° up and down, never past ±22.5°. At the Globe level it sits TITLE_MARGIN_DEG over the
+     * 18.9° silhouette, at 21.9°; from Region in, the globe is taller than that, so the title crosses its top edge.
+     */
+    const val MAX_UP_DEG = 22.5
 
     /**
      * The first-flight tour's cards (D44, TourLayout) keep their far edge within this of straight ahead: PICO's design
@@ -29,15 +42,14 @@ object GlobeLayoutConfig {
      */
     const val TOUR_MAX_DEG = 38.0
 
-    /** Step 4's card sits this far right of the dock's right end, on its plane. */
-    const val TOUR_DOCK_GAP_M = 0.02
-
-    /** The last card sits in front of the globe's upper right: its right edge this far inside the silhouette… */
-    const val TOUR_DONE_INSET_DEG = 2.0
-
     /**
-     * …and its middle this far above the globe's center, so it sits in the upper right as board 29 draws it, clear of
-     * the route's label at the globe's center (at 5° the card covered it on the emulator, at 10° its top line).
+     * Beside the globe a card may reach this far out (PICO's "never past 42 degrees") rather than slide in over the
+     * globe: the human, 2026-11-26, "The planet should look free, and no UI should appear in front". At the Globe level
+     * the 480 dp welcome reaches 39.8 degrees; zoomed in, where even this doesn't fit, a card still slides in over the
+     * globe's edge.
      */
-    const val TOUR_DONE_UP_DEG = 11.0
+    const val TOUR_EDGE_MAX_DEG = 42.0
+
+    /** The Search card sits this far right of the dock's right end, and the cards under the dock this far below it. */
+    const val TOUR_DOCK_GAP_M = 0.02
 }

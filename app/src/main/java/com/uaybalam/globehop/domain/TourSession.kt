@@ -44,13 +44,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The first-flight tour (V2 round 3, D44), app-scoped: `:core`'s TourReducer and the stored record, and what drives
- * them. A fresh install's first launch shows the welcome in the landmark shelf's place (the human's choice,
- * 2026-11-18); Show me how leads through From, To, the dates and Search, each card following the trip; the search's
- * results bring the last card. Skip opens the shelf. Settings' Replay the tour shows the welcome again, and its Show me
- * how starts a fresh search, keeping a complete one in the recent searches first. While a card shows, the globe's idle
- * spin holds still. Logs `tour_shown card result source` on every change of card, and what the reducer emits. Main
- * thread.
+ * The first-launch walk-through (D44's tour, made Chupi's in D51), app-scoped: `:core`'s TourReducer and the stored
+ * record, and what drives them. A fresh install's first launch shows the welcome in the landmark shelf's place (the
+ * human's choice, 2026-11-18); Let's plan a trip leads through where you'd like to go (the shelf opens for it), where
+ * you fly from, the dates and Search, each card following the trip; the search's results bring the next card, and a
+ * fare saved from them the last, with the trip open in Trips on Plan my trip. Chupi shows the cards in its box over its
+ * perch (CompanionSession), or they show beside the globe. Skip opens the shelf. Settings' Plan a trip with Chupi shows
+ * the welcome again, and its Let's plan a trip starts a fresh search, keeping a complete one in the recent searches
+ * first. While a card shows, the globe's idle spin holds still. Logs `tour_shown card result source` on every change of
+ * card, and what the reducer emits. Main thread.
  */
 class TourSession(
     private val store: PrefsTourStore,
@@ -63,6 +65,7 @@ class TourSession(
     private val fares: FareRepository,
     private val containers: ContainerController,
     private val shelf: ShelfSession,
+    private val trips: TripsSession,
     private val settings: StateFlow<AppSettings>,
     private val clock: Clock,
     private val debugCommands: SharedFlow<DebugCommand>,
@@ -71,11 +74,15 @@ class TourSession(
     private val _state = MutableStateFlow(TourState())
     val state: StateFlow<TourState> = _state.asStateFlow()
 
-    /** The card on show, or null: in the steps it follows the trip's search check. */
+    /** The card on show, or null: in the steps it follows the trip, its To first (D51), then its search check. */
     val card: StateFlow<TourCard?> =
-        combine(_state, trip.state) { state, draft -> state.card(check(draft)) }
+        combine(_state, trip.state) { state, draft -> state.card(check(draft), draft.to != null) }
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The last tour ended with its Done (not Skip, the results going or the globe): Chupi's box then becomes its chat. */
+    var endedByDone = false
+        private set
 
     private val decided = CompletableDeferred<TourRecord>()
     private val writes = Mutex()
@@ -94,6 +101,13 @@ class TourSession(
             }
         }
         scope.launch { fares.state.collect { state -> result(state)?.let { dispatch(TourAction.Fares(it)) } } }
+        scope.launch {
+            // A fare saved (or found among the saved trips) from the results: the last card, and Trips opens on Plan my trip.
+            search.saved.collect {
+                dispatch(TourAction.TripSaved)
+                if (_state.value.phase == TourPhase.SAVED) trips.selectTab(TripsTab.PLAN)
+            }
+        }
         scope.launch { followResults() }
         scope.launch { globe.open.collect { open -> if (!open) dispatch(TourAction.GlobeGone) } }
     }
@@ -166,7 +180,10 @@ class TourSession(
     private fun check(draft: TripDraft): TripCheck = TripRules.check(draft, clock.today())
 
     private fun dispatch(action: TourAction) {
-        val update = TourReducer.reduce(_state.value, action, check(trip.state.value))
+        val draft = trip.state.value
+        val before = _state.value.phase
+        val update = TourReducer.reduce(_state.value, action, check(draft), draft.to != null)
+        if (before != TourPhase.OFF && update.state.phase == TourPhase.OFF) endedByDone = action == TourAction.Finish
         _state.value = update.state
         update.events.forEach(GhLog::evt)
         val record = update.state.record
@@ -197,12 +214,16 @@ class TourSession(
         scope.launch { withContext(NonCancellable) { writes.withLock { withContext(Dispatchers.IO) { store.save(record) } } } }
     }
 
-    /** Each new card is logged; the spin holds while one shows; step 3's own opening is offered again each time it starts. */
+    /**
+     * Each new card is logged; the spin holds while one shows; the dates step's own opening is offered again each time
+     * it starts; where you'd like to go opens the landmark shelf, unless something holds the right side (D51).
+     */
     private suspend fun followCards() {
         var shown: TourCard? = null
         card.collect { card ->
             if (card != TourCard.Step(TourStep.DATES)) datesOffered = false
             if ((card == null) != (shown == null)) globe.holdSpin(card != null)
+            if (card == TourCard.Step(TourStep.TO) && shown != card) scope.launch { shelf.openAtLaunch(REASON_TOUR) }
             if (card != null && card != shown) {
                 GhLog.evt(
                     "tour_shown",

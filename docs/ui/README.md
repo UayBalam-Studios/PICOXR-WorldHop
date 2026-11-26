@@ -172,6 +172,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **The fares on 37 are made up,** as on the earlier boards.
   - **The preview on 36** is board 24's without Place in my room, which the app keeps hidden (D43).
   - **Not drawn:** Chupi flying in before the welcome, the dates and Search moments of stage 2, the failure lines, and the welcome as a card beside the globe when Chupi can't appear (they're in the lines file).
+  - **Since the headset (2026-11-26), the app differs from every earlier board:** nothing draws over the globe at the Globe level (the human: "The planet should look free"). The dock's panels (the date panel of board 20, the hint pill of boards 19 and 21, the suggestions and the recents) hang under the dock, not above it; the column sits 3.5° off the globe and the title 3° above it; the tour's results card (board 29) hangs under the dock instead of over the globe. PROGRESS's V2 round 4 headset section has the numbers.
 
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).

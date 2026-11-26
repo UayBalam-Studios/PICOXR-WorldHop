@@ -14,19 +14,22 @@ class TourReducerTest {
 
     private fun TourUpdate.lines() = events.map { it.format() }
 
-    private fun TourState.then(action: TourAction, check: TripCheck = noFrom) = TourReducer.reduce(this, action, check)
+    private fun TourState.then(action: TourAction, check: TripCheck = noFrom, hasTo: Boolean = true) = TourReducer.reduce(this, action, check, hasTo)
+
+    /** The card for a trip that has a To unless [hasTo] says otherwise. */
+    private fun TourState.cardOf(check: TripCheck, hasTo: Boolean = true) = card(check, hasTo)
 
     private val fresh = TourState(record = TourRecord.PENDING)
     private val welcome = fresh.then(TourAction.ShowWelcome(TourSource.LAUNCH, replay = false)).state
     private val steps = welcome.then(TourAction.ShowMe(nowMs = 1_000, cleared = false, recent = false)).state
 
     @Test
-    fun theStepIsWhatBlocksTheSearch() {
+    fun withAToTheStepIsWhatBlocksTheSearch() {
         val expected =
             mapOf(
                 BlockReason.NO_FROM to TourStep.FROM,
                 BlockReason.NO_TO to TourStep.TO,
-                BlockReason.SAME_AIRPORT to TourStep.TO,
+                BlockReason.SAME_AIRPORT to TourStep.FROM,
                 BlockReason.NO_DEPARTURE to TourStep.DATES,
                 BlockReason.DEPARTURE_PAST to TourStep.DATES,
                 BlockReason.TOO_FAR_AHEAD to TourStep.DATES,
@@ -34,27 +37,45 @@ class TourReducerTest {
                 BlockReason.RETURN_BEFORE_DEPARTURE to TourStep.DATES,
             )
         assertEquals(BlockReason.entries.toSet(), expected.keys)
-        for ((reason, step) in expected) assertEquals("$reason", step, TourStep.of(TripCheck.Blocked(reason)))
-        assertEquals(TourStep.SEARCH, TourStep.of(TripCheck.Ready))
-        assertEquals(listOf(1, 2, 3, 4), TourStep.entries.map { it.number })
-        assertEquals(4, TourStep.COUNT)
+        for ((reason, step) in expected) assertEquals("$reason", step, TourStep.of(TripCheck.Blocked(reason), hasTo = true))
+        assertEquals(TourStep.SEARCH, TourStep.of(TripCheck.Ready, hasTo = true))
+    }
+
+    @Test
+    fun withoutAToItAsksWhereYoudLikeToGoFirst() {
+        for (reason in BlockReason.entries) assertEquals("$reason", TourStep.TO, TourStep.of(TripCheck.Blocked(reason), hasTo = false))
+        // D51: the destination comes before the airport you fly from.
+        assertEquals(TourCard.Step(TourStep.TO), steps.cardOf(noFrom, hasTo = false))
+        assertEquals("to", steps.then(TourAction.Skip, noFrom, hasTo = false).events.first().format().substringAfter("card=").substringBefore(' '))
+    }
+
+    @Test
+    fun theStepsGroupIntoTheWelcomesThreeStages() {
+        assertEquals(
+            listOf(TourStage.PLACE, TourStage.FLIGHT, TourStage.FLIGHT, TourStage.FLIGHT),
+            TourStep.entries.map { it.stage },
+        )
+        assertEquals(listOf(1, 2, 3), TourStage.entries.map { it.number })
+        assertEquals(3, TourStage.COUNT)
+        assertEquals(TourStage.DAYS, TourCard.Done(TourResult.READY).stage)
+        assertNull(TourCard.Welcome.stage)
+        assertNull(TourCard.Saved.stage)
     }
 
     @Test
     fun theStepsFollowTheTripInAnyOrder() {
-        assertEquals(TourCard.Step(TourStep.FROM), steps.card(noFrom))
-        // To picked first: the card stays on From until From is set too.
-        assertEquals(TourCard.Step(TourStep.FROM), steps.card(TripCheck.Blocked(BlockReason.NO_FROM)))
-        assertEquals(TourCard.Step(TourStep.TO), steps.card(noTo))
-        assertEquals(TourCard.Step(TourStep.TO), steps.card(TripCheck.Blocked(BlockReason.SAME_AIRPORT)))
-        assertEquals(TourCard.Step(TourStep.DATES), steps.card(noDates))
-        assertEquals(TourCard.Step(TourStep.SEARCH), steps.card(TripCheck.Ready))
+        assertEquals(TourCard.Step(TourStep.FROM), steps.cardOf(noFrom))
+        assertEquals(TourCard.Step(TourStep.TO), steps.cardOf(noTo))
+        // The same airport twice asks for From again: To was the choice.
+        assertEquals(TourCard.Step(TourStep.FROM), steps.cardOf(TripCheck.Blocked(BlockReason.SAME_AIRPORT)))
+        assertEquals(TourCard.Step(TourStep.DATES), steps.cardOf(noDates))
+        assertEquals(TourCard.Step(TourStep.SEARCH), steps.cardOf(TripCheck.Ready))
     }
 
     @Test
     fun aFreshTourRunsFromTheWelcomeToTheResults() {
-        assertNull(fresh.card(noFrom))
-        assertEquals(TourCard.Welcome, welcome.card(noFrom))
+        assertNull(fresh.cardOf(noFrom))
+        assertEquals(TourCard.Welcome, welcome.cardOf(noFrom))
         assertEquals(TourSource.LAUNCH, welcome.source)
 
         val started = welcome.then(TourAction.ShowMe(nowMs = 1_000, cleared = false, recent = false))
@@ -65,23 +86,23 @@ class TourReducerTest {
         val searched = steps.then(TourAction.SearchStarted(TourMode.FARES, nowMs = 61_000), TripCheck.Ready)
         assertEquals(listOf("EVT tour_done mode=fares ms=60000", "EVT tour_record value=done reason=done"), searched.lines())
         assertEquals(TourRecord.DONE, searched.state.record)
-        assertEquals(TourCard.Done(TourResult.LOADING), searched.state.card(TripCheck.Ready))
+        assertEquals(TourCard.Done(TourResult.LOADING), searched.state.cardOf(TripCheck.Ready))
 
         val ready = searched.state.then(TourAction.Fares(TourResult.READY), TripCheck.Ready)
         assertTrue(ready.events.isEmpty())
-        assertEquals(TourCard.Done(TourResult.READY), ready.state.card(TripCheck.Ready))
-        assertEquals(TourCard.Done(TourResult.FAILED), searched.state.then(TourAction.Fares(TourResult.FAILED)).state.card(noFrom))
+        assertEquals(TourCard.Done(TourResult.READY), ready.state.cardOf(TripCheck.Ready))
+        assertEquals(TourCard.Done(TourResult.FAILED), searched.state.then(TourAction.Fares(TourResult.FAILED)).state.cardOf(noFrom))
 
         val finished = ready.state.then(TourAction.Finish, TripCheck.Ready)
         assertEquals(listOf("EVT tour_closed card=done reason=done"), finished.lines())
-        assertNull(finished.state.card(TripCheck.Ready))
+        assertNull(finished.state.cardOf(TripCheck.Ready))
         assertEquals(TourRecord.DONE, finished.state.record)
     }
 
     @Test
     fun withoutFaresTheLastCardIsTheBrowsers() {
         val searched = steps.then(TourAction.SearchStarted(TourMode.BROWSER, nowMs = 5_000), TripCheck.Ready).state
-        assertEquals(TourCard.Done(TourResult.BROWSER), searched.card(TripCheck.Ready))
+        assertEquals(TourCard.Done(TourResult.BROWSER), searched.cardOf(TripCheck.Ready))
         // Fares never arrive in browser mode; a stray update changes nothing.
         assertEquals(searched, searched.then(TourAction.Fares(TourResult.READY)).state)
     }
@@ -94,7 +115,7 @@ class TourReducerTest {
             fromWelcome.lines(),
         )
         assertEquals(TourRecord.SKIPPED, fromWelcome.state.record)
-        assertNull(fromWelcome.state.card(noFrom))
+        assertNull(fromWelcome.state.cardOf(noFrom))
 
         for ((check, card) in listOf(noFrom to "from", noTo to "to", noDates to "dates", TripCheck.Ready to "search")) {
             val skipped = steps.then(TourAction.Skip, check)
@@ -136,6 +157,22 @@ class TourReducerTest {
     }
 
     @Test
+    fun savingAFareLeadsToTheTripSavedCard() {
+        assertTrue(steps.then(TourAction.TripSaved, TripCheck.Ready).events.isEmpty())
+        val done = steps.then(TourAction.SearchStarted(TourMode.FARES, nowMs = 2_000), TripCheck.Ready).state
+        val saved = done.then(TourAction.TripSaved, TripCheck.Ready)
+        assertEquals(listOf("EVT tour_saved source=launch"), saved.lines())
+        assertEquals(TourCard.Saved, saved.state.cardOf(TripCheck.Ready))
+        // The results window goes as Trips opens: that doesn't end the card.
+        assertEquals(saved.state, saved.state.then(TourAction.ResultsClosed, TripCheck.Ready).state)
+        assertEquals(saved.state, saved.state.then(TourAction.Skip, TripCheck.Ready).state)
+        val finished = saved.state.then(TourAction.Finish, TripCheck.Ready)
+        assertEquals(listOf("EVT tour_closed card=saved reason=done"), finished.lines())
+        assertEquals(TourPhase.OFF, finished.state.phase)
+        assertEquals(TourRecord.DONE, finished.state.record)
+    }
+
+    @Test
     fun closingTheGlobeLeavesAPendingTourPending() {
         val gone = steps.then(TourAction.GlobeGone, noTo)
         assertEquals(listOf("EVT tour_closed card=to reason=globe"), gone.lines())
@@ -163,7 +200,8 @@ class TourReducerTest {
         assertEquals(TourPlacement.BESIDE, TourCard.Welcome.placement)
         for (step in listOf(TourStep.FROM, TourStep.TO, TourStep.DATES)) assertEquals(TourPlacement.BESIDE, TourCard.Step(step).placement)
         assertEquals(TourPlacement.BESIDE_DOCK, TourCard.Step(TourStep.SEARCH).placement)
-        assertEquals(TourPlacement.OVER_GLOBE, TourCard.Done(TourResult.READY).placement)
-        assertEquals(TourPlacement.BESIDE, TourCard.Done(TourResult.BROWSER).placement)
+        // D51: what came of the search and the trip saved hang under the dock, off the globe and the windows on the right.
+        for (result in TourResult.entries) assertEquals(TourPlacement.UNDER_DOCK, TourCard.Done(result).placement)
+        assertEquals(TourPlacement.UNDER_DOCK, TourCard.Saved.placement)
     }
 }

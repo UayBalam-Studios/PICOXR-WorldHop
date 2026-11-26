@@ -210,6 +210,14 @@ class ContainerController(
     /** The perch window is asked for or showing, not on its way out. */
     fun perchWanted(): Boolean = perch.wanted
 
+    /**
+     * Chupi waited for the perch window and it never showed: the open is dropped, so the next one asks the system again.
+     * Logs `perch_window state=dropped`.
+     */
+    fun dropPerchOpen() {
+        if (perch.abandonOpen()) GhLog.evt("perch_window", "state" to "dropped")
+    }
+
     fun onPerchShown() {
         val (reason, next) = perch.shown()
         _perchOpen.value = true

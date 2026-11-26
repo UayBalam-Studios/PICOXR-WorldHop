@@ -70,6 +70,19 @@ class WindowSlot {
             }
         }
 
+    /**
+     * An open that never showed: the system dropped it (asked while the app was paused, on the headset, 2026-11-26), and
+     * every later open waited on it. Back to closed, so the next open asks again; true when there was one to drop.
+     */
+    fun abandonOpen(): Boolean {
+        if (phase != Phase.OPENING) return false
+        phase = Phase.CLOSED
+        openReason = null
+        closeReason = null
+        closeOnShown = false
+        return true
+    }
+
     /** It showed: the reason for its EVT (a window we didn't ask for is the system's), then a close asked for meanwhile. */
     fun shown(): Pair<String, Command?> {
         val reason = openReason ?: REASON_SYSTEM

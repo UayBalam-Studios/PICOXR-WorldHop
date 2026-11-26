@@ -380,12 +380,12 @@
     <string name="plan_failed_too_long">That plan ran too long. Try fewer days.</string>
     <string name="plan_failed_parse">The plan came back in a form World Hop can\'t read. Try again.</string>
     <string name="credit_plans">Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer</string>
-    <!-- The landmark shelf (D43, docs/ui/21–24) -->
+    <!-- The landmark shelf (D43, docs/ui/21–24; "Pick a destination" in two columns, D51, docs/ui/39) -->
     <string name="landmarks_button">Landmarks</string>
-    <string name="shelf_title">Landmarks</string>
+    <string name="shelf_title">Pick a destination</string>
     <plurals name="shelf_count">
-        <item quantity="one">%1$d in %2$d city · pinch one to see it in 3D</item>
-        <item quantity="other">%1$d in %2$d cities · pinch one to see it in 3D</item>
+        <item quantity="one">%1$d landmarks in %2$d city · pinch one to see it in 3D</item>
+        <item quantity="other">%1$d landmarks in %2$d cities · pinch one to see it in 3D</item>
     </plurals>
     <string name="shelf_search">Search landmarks</string>
     <string name="shelf_search_close">Close the search</string>
@@ -398,11 +398,8 @@
     <string name="shelf_region_oceania">Oceania</string>
     <string name="shelf_more_airports">+%1$d</string>
     <string name="shelf_more_landmarks">+%1$d</string>
-    <plurals name="shelf_more_landmarks_cd">
-        <item quantity="one">%d more landmark in this city</item>
-        <item quantity="other">%d more landmarks in this city</item>
-    </plurals>
     <string name="shelf_card_open">See %1$s in 3D</string>
+    <string name="shelf_card_open_others">See %1$s in 3D. Also here: %2$s.</string>
     <string name="shelf_no_match">No landmarks match “%1$s”</string>
     <string name="shelf_off">The landmarks aren\'t available in this build.</string>
     <string name="preview_turn">Pinch and drag to turn it</string>
@@ -416,40 +413,45 @@
     <string name="preview_your_destination">Your destination</string>
     <string name="status_shelf_prompt">Pick a landmark on the right, or pinch an airport on the globe</string>
     <string name="status_destination_set">%1$s is your destination. Now pick where you\'re flying from.</string>
-    <!-- The first-flight tour (D44, boards 25–29 and 20): the boards' copy, plus the variants the app needs. -->
-    <string name="tour_welcome_title">Welcome to World Hop</string>
-    <string name="tour_welcome_body">Find flights by pinching places on the globe. Let\'s find your first one together.</string>
-    <string name="tour_welcome_dates">Dates</string>
-    <string name="tour_welcome_skip">Skip for now</string>
-    <string name="tour_welcome_start">Show me how</string>
-    <string name="tour_welcome_note">About a minute. Replay it any time from Settings.</string>
-    <string name="tour_step">Step %1$d of %2$d</string>
-    <string name="tour_skip">Skip tour</string>
-    <string name="tour_chip_pinch">Pinch a dot</string>
-    <string name="tour_chip_type">Type a city</string>
-    <string name="tour_chip_zoom">Zoom in</string>
-    <string name="tour_from_title">Where are you flying from?</string>
-    <string name="tour_from_body">Look at your home airport\'s gold dot and pinch. Prefer typing? Enter a city in From.</string>
-    <string name="tour_to_title">Now, where to?</string>
-    <string name="tour_to_body">Pinch where you\'re going. Tap + on the left to zoom in and find smaller airports.</string>
+    <!-- The first-launch walk-through (D44's tour, Chupi's since D51, boards 34–38; docs/prompts/companion_lines.md). -->
+    <string name="tour_welcome_title_chupi">Hi, I\'m Chupi! Let\'s plan your next trip together.</string>
+    <string name="tour_welcome_title">Let\'s plan your next trip.</string>
+    <string name="tour_stage_place">Pick a place</string>
+    <string name="tour_stage_flight">Find a flight</string>
+    <string name="tour_stage_days">Plan your days</string>
+    <string name="tour_stage_place_detail">A landmark, or any city on the globe</string>
+    <string name="tour_stage_flight_detail">Fares from your airport, on your dates</string>
+    <string name="tour_stage_days_detail">A day-by-day plan for your trip</string>
+    <string name="tour_stage_numbered">%1$d · %2$s</string>
+    <string name="tour_welcome_skip">Not now</string>
+    <string name="tour_welcome_start">Let\'s plan a trip</string>
+    <string name="tour_welcome_note">About two minutes. Replay it any time from Settings.</string>
+    <string name="tour_step">Step %1$d of %2$d: %3$s</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_to_title">Where would you like to go?</string>
+    <string name="tour_to_body">Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe.</string>
+    <string name="tour_from_title">%1$s, great pick!</string>
+    <string name="tour_from_body">Where are you flying from? Pinch your home airport on the globe, or type it in From.</string>
+    <string name="tour_from_next">Next: your dates, then Search.</string>
     <string name="tour_dates_title">When are you going?</string>
-    <string name="tour_dates_body">Pinch your departure day, then your return. Flying one way? Switch at the top.</string>
-    <string name="tour_search_title">Ready to search</string>
-    <string name="tour_search_body_round">Pinch Search to see round-trip fares for these dates.</string>
-    <string name="tour_search_body_one_way">Pinch Search to see one-way fares for these dates.</string>
-    <string name="tour_search_body_browser">Pinch Search to open these flights on %1$s.</string>
-    <string name="tour_done_label">Tour complete</string>
-    <string name="tour_done_title">Here are your flights</string>
-    <string name="tour_done_title_loading">Finding your flights…</string>
-    <string name="tour_done_title_failed">Fares didn\'t load this time</string>
-    <string name="tour_done_body_failed">Open Google Flights from the results, or search again later.</string>
-    <string name="tour_done_tip_open">Pinch a flight to open it on Google Flights.</string>
-    <string name="tour_done_tip_save">Save one to plan the trip around it.</string>
-    <string name="tour_done_tip_trips">Your saved trips are under Trips, on the left.</string>
-    <string name="tour_done_title_browser">%1$s is open in your browser</string>
-    <string name="tour_done_tip_recents">Pinch From or To while it\'s empty to see your recent searches.</string>
-    <string name="tour_done_note">Replay the tour from Settings.</string>
+    <string name="tour_dates_body">Pinch your first day, then your last. Flying one way? Switch at the top.</string>
+    <string name="tour_search_title">All set!</string>
+    <string name="tour_search_body">Pinch Search to find flights to %1$s.</string>
+    <string name="tour_search_body_browser">Pinch Search to open flights to %1$s on %2$s.</string>
+    <string name="tour_done_title">Here are your flights!</string>
+    <string name="tour_done_body">Pinch the bookmark on one you like to save your trip. Then we\'ll plan your days.</string>
+    <string name="tour_done_title_loading">Looking for flights…</string>
+    <string name="tour_done_title_failed">The fares didn\'t come through this time.</string>
+    <string name="tour_done_body_failed">Pinch Search to try again, or open Google Flights from the results.</string>
+    <string name="tour_done_title_browser">Your flights to %1$s are open in your browser.</string>
+    <string name="tour_done_body_browser">When you\'re back, your search is in Recent searches: pinch From or To while it\'s empty.</string>
+    <string name="tour_saved_title">Your trip to %1$s is saved!</string>
+    <string name="tour_saved_body_chupi">Pinch Plan my trip and I\'ll lay out your days. Pinch me any time you want ideas.</string>
+    <string name="tour_saved_body">Pinch Plan my trip for a day-by-day plan of your trip.</string>
+    <!-- The trip title above the globe (D51). -->
+    <string name="globe_title">Plan your trip</string>
+    <string name="globe_title_to">Plan your trip to %1$s</string>
     <string name="settings_help">Help</string>
-    <string name="settings_replay_tour">Replay the tour</string>
-    <string name="settings_replay_tour_detail">Find a flight in four steps</string>
+    <string name="settings_replay_tour">Plan a trip with Chupi</string>
+    <string name="settings_replay_tour_detail">Pick a place, find a flight, plan your days</string>
 </resources>

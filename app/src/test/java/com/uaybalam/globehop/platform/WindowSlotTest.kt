@@ -28,6 +28,20 @@ class WindowSlotTest {
     }
 
     @Test
+    fun anOpenTheSystemDroppedCanBeAskedForAgain() {
+        // The headset, 2026-11-26: an open sent while the app was paused never showed, and every later open waited on it.
+        assertEquals(OPEN, slot.open("chupi"))
+        assertNull(slot.open("chupi"))
+        assertTrue(slot.abandonOpen())
+        assertFalse(slot.wanted)
+        assertEquals(OPEN, slot.open("chupi"))
+        assertEquals("chupi" to null, slot.shown())
+        // Only an open on its way can be dropped.
+        assertFalse(slot.abandonOpen())
+        assertTrue(slot.wanted)
+    }
+
+    @Test
     fun aCloseWhileOpeningWaitsForTheWindowToShow() {
         slot.open("chupi")
         assertNull(slot.close("off"))

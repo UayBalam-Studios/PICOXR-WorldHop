@@ -15,7 +15,7 @@ class GlobeLayoutTest {
     private val zoom = ZoomGeometry(geometry)
     private val layout = GlobeLayout(zoom)
 
-    private fun points(level: Int) = listOf("dock" to layout.dockTop(level), "column" to layout.columnRight(level))
+    private fun points(level: Int) = listOf("dock" to layout.dockTop(level), "column" to layout.columnRight(level), "title" to layout.titleBottom(level))
 
     @Test
     fun theAttachmentsAreNeverInsideTheGlobe() {
@@ -49,13 +49,28 @@ class GlobeLayoutTest {
 
     @Test
     fun atTheGlobeLevelTheyHugTheSilhouette() {
-        // The Globe level's 1.14 m globe is 37.9° across from 1.75 m; the dock's top and the column's edge sit 1.5° outside.
+        // The Globe level's 1.14 m globe is 37.9° across from 1.75 m; the dock's top sits 1.5° outside it, and the
+        // column's edge 3.5° (moved left, the human's feedback 2026-11-26).
         val silhouette = layout.silhouetteDeg(0)
         assertEquals(18.94, silhouette, 0.01)
         assertEquals(silhouette + GlobeLayoutConfig.MARGIN_DEG, GlobeLayout.offAxisDeg(layout.dockTop(0)), 1e-9)
-        assertEquals(silhouette + GlobeLayoutConfig.MARGIN_DEG, GlobeLayout.offAxisDeg(layout.columnRight(0)), 1e-9)
+        assertEquals(silhouette + GlobeLayoutConfig.COLUMN_MARGIN_DEG, GlobeLayout.offAxisDeg(layout.columnRight(0)), 1e-9)
         assertTrue(layout.dockTop(0).y < 0)
         assertTrue(layout.columnRight(0).x < 0)
+    }
+
+    @Test
+    fun theTitleSitsJustAboveTheGlobeThenStopsWhereTheGuidelinesDo() {
+        // D51: 3° over the Globe level's silhouette, at 21.9°, within PICO's 22.5°.
+        val title = layout.titleBottom(0)
+        assertTrue(title.y > 0)
+        assertEquals(0.0, title.x, 0.0)
+        assertEquals(layout.silhouetteDeg(0) + GlobeLayoutConfig.TITLE_MARGIN_DEG, GlobeLayout.offAxisDeg(title), 1e-9)
+        assertTrue(title.y > -layout.dockTop(0).y)
+        // From Region in the globe is taller than that: the title stops at MAX_UP_DEG, in front of its top edge.
+        for (level in 1..LevelSpecs.MAX_LEVEL) {
+            assertEquals("L$level", GlobeLayoutConfig.MAX_UP_DEG, GlobeLayout.offAxisDeg(layout.titleBottom(level)), 1e-9)
+        }
     }
 
     @Test

@@ -172,7 +172,6 @@ class CompanionDirectorTest {
         assertFalse(covered.state.chatting)
         assertTrue(CompanionDirector.reduce(s, CompanionEvent.Moved(9_000L, perchKept = true)).commands.isEmpty())
         assertEquals(Chat(false, CompanionDirector.CHAT_PERCH_GONE), CompanionDirector.reduce(s, CompanionEvent.PerchLost(9_000L)).commands.first())
-        assertTrue(Chat(false, CompanionDirector.CHAT_TOUR) in CompanionDirector.reduce(s, CompanionEvent.Quiet(true, 9_000L)).commands)
         assertTrue(Chat(false, CompanionDirector.CHAT_OFF) in CompanionDirector.reduce(s, CompanionEvent.Switch(false)).commands)
         assertTrue(Chat(false, CompanionDirector.CHAT_GONE) in CompanionDirector.reduce(s, CompanionEvent.Gone).commands)
     }
@@ -213,14 +212,56 @@ class CompanionDirectorTest {
     }
 
     @Test
-    fun aTourCardKeepsItHomeAndSilent() {
-        val quiet = run(atHome(), React(Reaction.FROM, 500L), CompanionEvent.Quiet(true, 600L))
-        assertTrue(quiet.state.quiet)
-        assertEquals(SpotKind.HOME, quiet.state.at)
-        val ignored = CompanionDirector.reduce(quiet.state, React(Reaction.TO, 700L))
-        assertTrue(ignored.commands.isEmpty())
-        val thinking = CompanionDirector.reduce(quiet.state, CompanionEvent.Thinking(true, 800L))
-        assertFalse(thinking.commands.any { it is SoundLoop && it.id != null })
+    fun theWalkThroughSendsItToItsPerchWhereTheBoxGuides() {
+        val start = CompanionDirector.reduce(atHome(), CompanionEvent.Guide(true, 600L, boxOffered = true))
+        assertTrue(start.state.guiding)
+        assertTrue(FlyTo(SpotKind.PERCH) in start.commands)
+        val landed = CompanionDirector.reduce(start.state, Arrived(1_400L))
+        assertTrue(Chat(true, CompanionDirector.CHAT_GUIDE, guide = true) in landed.commands)
+        assertTrue(landed.state.chatting)
+        // While it guides, a pinch is a chirp and the box stays; reactions are sounds on the perch.
+        val pinched = CompanionDirector.reduce(landed.state, CompanionEvent.Tapped(2_000L, perchOffered = true))
+        assertEquals(listOf(Sound(CompanionDirector.SOUND_GREETING)), pinched.commands)
+        assertTrue(pinched.state.chatting)
+        assertEquals(listOf(Sound(CompanionDirector.SOUND_HAPPY)), CompanionDirector.reduce(landed.state, React(Reaction.TO, 2_100L)).commands)
+        // It stays awake on its perch.
+        assertTrue(CompanionDirector.reduce(landed.state, Tick(1_400L + CompanionConfig.IDLE_NAP_MS, perchOffered = true)).commands.isEmpty())
+    }
+
+    @Test
+    fun theWalkThroughsDoneKeepsTheBoxAsTheChatAndSkipClosesIt() {
+        val guiding = run(atHome(), CompanionEvent.Guide(true, 600L, boxOffered = true), Arrived(1_400L)).state
+        val done = CompanionDirector.reduce(guiding, CompanionEvent.Guide(false, 9_000L, boxOffered = true, keepChat = true))
+        assertEquals(listOf(Chat(true, CompanionDirector.CHAT_GUIDE_DONE, guide = false)), done.commands)
+        assertTrue(done.state.chatting)
+        assertFalse(done.state.guiding)
+        val skipped = CompanionDirector.reduce(guiding, CompanionEvent.Guide(false, 9_000L, boxOffered = true))
+        assertEquals(listOf(Chat(false, CompanionDirector.CHAT_GUIDE_SKIP)), skipped.commands)
+        assertFalse(skipped.state.chatting)
+        assertEquals(SpotKind.PERCH, skipped.state.at)
+    }
+
+    @Test
+    fun withoutItsBoxOfferedItWaitsThenGoesWhenItCan() {
+        val waiting = CompanionDirector.reduce(atHome(), CompanionEvent.Guide(true, 600L, boxOffered = false))
+        assertTrue(waiting.state.guiding)
+        assertTrue(waiting.commands.isEmpty())
+        assertTrue(CompanionDirector.reduce(waiting.state, Tick(700L, perchOffered = true, boxOffered = false)).commands.isEmpty())
+        assertTrue(FlyTo(SpotKind.PERCH) in CompanionDirector.reduce(waiting.state, Tick(800L, perchOffered = true)).commands)
+        // Chatting already: the box turns to the walk-through where it is.
+        val chat = CompanionDirector.reduce(chatting(), CompanionEvent.Guide(true, 9_000L, boxOffered = false))
+        assertEquals(listOf(Chat(true, CompanionDirector.CHAT_GUIDE, guide = true)), chat.commands)
+        // Started before Chupi shows: it greets at home first, then the tick sends it to its perch.
+        val early = run(CompanionState(), CompanionEvent.Switch(true), CompanionEvent.Guide(true, 0L, boxOffered = true), CompanionEvent.Shown(10L), Arrived(900L)).state
+        assertTrue(early.guiding)
+        assertEquals(SpotKind.HOME, early.at)
+        assertTrue(FlyTo(SpotKind.PERCH) in CompanionDirector.reduce(early, Tick(1_000L, perchOffered = true)).commands)
+    }
+
+    @Test
+    fun itDoesntGoToRestWhileItGuides() {
+        val guiding = CompanionDirector.reduce(atHome(0L), CompanionEvent.Guide(true, 0L, boxOffered = false)).state
+        assertTrue(CompanionDirector.reduce(guiding, Tick(CompanionConfig.IDLE_PERCH_MS, perchOffered = false, boxOffered = false)).commands.isEmpty())
     }
 
     @Test
