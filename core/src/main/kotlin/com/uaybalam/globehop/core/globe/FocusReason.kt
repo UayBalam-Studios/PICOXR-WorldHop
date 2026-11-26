@@ -15,4 +15,7 @@ enum class FocusReason(val code: String) {
 
     /** A landmark's preview opened, or its "Fly into" changed (D43): the globe turns to that airport. */
     LANDMARK("landmark"),
+
+    /** A flick's coast came to rest (2026-11-26). */
+    COAST("coast"),
 }

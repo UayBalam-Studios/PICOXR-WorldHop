@@ -10,6 +10,9 @@ import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.GlobeGeometry
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.globe.AutoSpin
+import com.uaybalam.globehop.core.globe.Coast
+import com.uaybalam.globehop.core.globe.DotsVeil
+import com.uaybalam.globehop.core.globe.DragVelocity
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.GlobeEffect
 import com.uaybalam.globehop.core.globe.GlobeEvents
@@ -24,8 +27,10 @@ import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.math.Vec3
+import com.uaybalam.globehop.core.terrain.PolarBias
 import com.uaybalam.globehop.core.terrain.TerrainCode
 import com.uaybalam.globehop.core.config.OceanConfig
+import com.uaybalam.globehop.core.config.ReliefConfig
 import com.uaybalam.globehop.core.ocean.OceanClock
 import com.uaybalam.globehop.core.ocean.OceanLook
 import com.uaybalam.globehop.core.mesh.RouteArcBuilder
@@ -88,8 +93,12 @@ import kotlin.math.cos
  * rebuilt only when the trip, the ring or the label size changes. DBG `fade on|off` swaps in the unfaded fallback, and
  * `fade_band "<level> <inner> <outer>"` tunes a band live. It's the sink for the
  * globe's gestures (taps pick, drags turn the globe live at every level, two-hand scales zoom) and the session's
- * [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16), the growth, crossfades, the arc's growth and the
- * plane. An idle timer sends Tick while the volume is in the foreground.
+ * [FlightRunner]; FrameDriver runs fly-tos, the idle spin (FR-16), a flick's coast, the growth, crossfades, the arc's
+ * growth and the plane. An idle timer sends Tick while the volume is in the foreground. Since 2026-11-26 a drag let go
+ * with the hand still moving coasts on ([DragVelocity] measures the hand, the session's [Coast] turns the globe), and
+ * every level's dots and IATA labels fade out while the user turns the globe and back in once it rests ([DotsVeil]);
+ * nothing in the app mentions either, so people find them by playing (the human's request). DBG `fling <deg/s>` lets
+ * one go, and `dots_fade_ms "<out> <in>"` retimes the dots' fades.
  * DBG `tap`, `pick_list`, `cancel_list`, `drag`, `reset_view`, `zoom`, `zoom_here` and `scale` arrive here like UI
  * intents (TECH-03), and `basemap sharp|t0|placeholder` switches the globe's textures live (D48). Main thread.
  */
@@ -151,6 +160,11 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     private var dragX = 0.0
     private var dragY = 0.0
     private var scaleFactor = 1.0
+    private val dragVelocity = DragVelocity()
+
+    /** The dots' fade while the user turns the globe; [dotsFading] while it runs, so the ticker does. */
+    private val dotsVeil = DotsVeil()
+    private var dotsFading = false
 
     private var flight: OrientationAnimator? = null
     private var flightStartMs = 0L
@@ -217,6 +231,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 }
             }
             launch { session.view.map { it.spinning }.distinctUntilChanged().collect { updateTicker() } }
+            launch { session.view.map { it.coasting }.distinctUntilChanged().collect { updateTicker() } }
+            launch { session.view.map { it.turning }.distinctUntilChanged().collect(::veilDots) }
             launch { session.view.map { it.reduceMotion }.distinctUntilChanged().collect { syncOcean(REASON_REDUCE_MOTION) } }
             launch { idleTimer() }
             launch { prebuildMarkers() }
@@ -312,16 +328,24 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         settle()
         dragX = 0.0
         dragY = 0.0
-        session.dispatch(GlobeAction.DragStart(now()))
+        val nowMs = now()
+        dragVelocity.start(nowMs)
+        session.dispatch(GlobeAction.DragStart(nowMs))
     }
 
     override fun onDrag(dxPx: Float, dyPx: Float, dzPx: Float, dxM: Double, dyM: Double, dzM: Double) {
         dragX += dxM
         dragY += dyM
+        dragVelocity.add(now(), dragX)
         session.dispatch(GlobeAction.DragUpdate(dragX, dragY))
     }
 
-    override fun onDragEnd(cancelled: Boolean) = session.dispatch(GlobeAction.DragEnd(dragX, dragY, now()))
+    /** The globe rests where the drag left it, or coasts on when the hand let go still moving (a cancelled drag doesn't). */
+    override fun onDragEnd(cancelled: Boolean) {
+        val nowMs = now()
+        val speed = if (cancelled) 0.0 else dragVelocity.speedAt(nowMs, dragX)
+        session.dispatch(GlobeAction.DragEnd(dragX, dragY, nowMs, speed))
+    }
 
     override fun onScaleStart() {
         settle()
@@ -555,6 +579,19 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             GlobeMath.orientationInto(shown.focus.lat, AutoSpin.lonAt(shown.focus.lon, spinStartMs, nowMs), orientation)
             assembler.applyOrientation(orientation)
         }
+        val coast = shown.coast
+        if (coast != null && flight == null) {
+            GlobeMath.orientationInto(shown.focus.lat, coast.lonAt(shown.focus.lon, nowMs), orientation)
+            assembler.applyOrientation(orientation)
+            if (coast.done(nowMs)) session.dispatch(GlobeAction.CoastDone(nowMs))
+        }
+        if (dotsFading) {
+            applyDots(nowMs)
+            if (!dotsVeil.fading(nowMs)) {
+                dotsFading = false
+                updateTicker()
+            }
+        }
         frameProbeFrom?.let { from ->
             val lon = from.lon + GlobeConfig.SPIN_DEG_PER_S * (nowMs - frameProbeStartMs) / MS_PER_S
             assembler.applyFocus(LatLon(from.lat, GlobeMath.wrap180(lon)))
@@ -597,9 +634,30 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         updateTicker()
     }
 
+    /**
+     * The dots hide while the user turns the globe ([turning]: a drag or its coast) and show once it rests, fading over
+     * DOTS_FADE_OUT_MS and DOTS_FADE_IN_MS, at once with reduce motion: `dots_fade state=out|in` on each change.
+     */
+    private fun veilDots(turning: Boolean) {
+        val nowMs = now()
+        if (!dotsVeil.set(turning, nowMs, instant = session.view.value.reduceMotion)) return
+        GhLog.evt("dots_fade", "state" to if (turning) "out" else "in")
+        dotsFading = dotsVeil.fading(nowMs)
+        applyDots(nowMs)
+        updateTicker()
+    }
+
+    /** Every level's dots and IATA labels at the veil's opacity; the trip's pins, ring and labels keep theirs. */
+    private fun applyDots(nowMs: Long) {
+        val alpha = dotsVeil.alphaAt(nowMs).toFloat()
+        layers.forEach { it?.setOpacity(alpha) }
+    }
+
     private fun updateTicker() {
+        val shown = session.view.value
         val moving =
-            flight != null || frameProbeFrom != null || session.view.value.spinning || director.animating || routes.animating || oceanMoving
+            flight != null || frameProbeFrom != null || shown.spinning || shown.coasting || dotsFading || director.animating ||
+                routes.animating || oceanMoving
         val wanted = if (moving) ticker else null
         if (FrameDriver.ticker !== wanted) FrameDriver.ticker = wanted
     }
@@ -629,6 +687,13 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                     onDragStart()
                     onDrag(0f, 0f, 0f, dx, dy, 0.0)
                     onDragEnd(cancelled = false)
+                }
+            "fling" -> arg?.toDoubleOrNull()?.let(::debugFling)
+            "dots_fade_ms" ->
+                numbers(arg, 2)?.takeIf { (out, back) -> out >= 0 && back >= 0 }?.let { (out, back) ->
+                    dotsVeil.outMs = out.toLong()
+                    dotsVeil.inMs = back.toLong()
+                    GhLog.evt("debug_dots_fade_ms", "out" to dotsVeil.outMs, "in" to dotsVeil.inMs)
                 }
             "reset_view" -> onReset()
             "zoom" ->
@@ -664,6 +729,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                 app.surface.setRampProbe(on, lo, hi)
                 GhLog.evt("debug_ocean_ramp_probe", "state" to if (on) "on" else "off", "lo" to lo, "hi" to hi)
             }
+            "polar_bias" -> setPolarBias(arg)
             "relief_data_srgb" ->
                 when (arg) {
                     "0", "1" -> {
@@ -672,6 +738,22 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
                     }
                 }
         }
+    }
+
+    /**
+     * DBG `polar_bias "<from_deg> <max_mips>"|off|default` (2026-11-26): the surface's polar mip bias, live, for
+     * before/after looks at the North Pole (`debug_polar_bias from_deg max bias_89`).
+     */
+    private fun setPolarBias(arg: String?) {
+        val (fromDeg, maxMips) =
+            when (arg) {
+                "off" -> ReliefConfig.POLAR_BIAS_FROM_DEG to 0.0
+                "default" -> ReliefConfig.POLAR_BIAS_FROM_DEG to ReliefConfig.POLAR_BIAS_MAX
+                else -> numbers(arg, 2)?.let { (from, max) -> from to max } ?: return
+            }
+        if (fromDeg !in 0.0..POLAR_FROM_MAX_DEG || maxMips < 0.0) return
+        app.surface.setPolarBias(fromDeg, maxMips)
+        GhLog.evt("debug_polar_bias", "from_deg" to fromDeg, "max" to maxMips, "bias_89" to PolarBias.at(POLAR_PROBE_DEG, fromDeg, maxMips))
     }
 
     /** DBG `ocean on|off` (D47): the material's ocean branch on or off, the relief kept, for before/after captures. */
@@ -869,6 +951,18 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
     }
 
+    /**
+     * DBG `fling <deg/s>`: a drag let go at the hand speed that coasts at [degPerS] on the shown level's sphere (+ turns
+     * the focus east), under COAST_MIN_DEG_PER_S none, as a real flick would (`debug_fling deg_s`).
+     */
+    private fun debugFling(degPerS: Double) {
+        GhLog.evt("debug_fling", "deg_s" to degPerS)
+        settle()
+        val nowMs = now()
+        session.dispatch(GlobeAction.DragStart(nowMs))
+        session.dispatch(GlobeAction.DragEnd(0.0, 0.0, nowMs, Coast.handSpeedFor(degPerS, session.view.value.level, geometry)))
+    }
+
     private fun numbers(arg: String?, count: Int): List<Double>? =
         arg?.split(' ', ',')?.filter { it.isNotBlank() }?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == count }
 
@@ -894,5 +988,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         const val REASON_LIFT = "lift"
         const val MM_PER_M = 1000.0
         const val FADE_BAND_ARGS = 3
+        const val POLAR_FROM_MAX_DEG = 89.9
+        const val POLAR_PROBE_DEG = 89.0
     }
 }

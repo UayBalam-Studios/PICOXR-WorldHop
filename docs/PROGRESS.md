@@ -4141,3 +4141,54 @@ What covered the globe at the Globe level, and where it went:
 - [ ] **Settings → Help → Plan a trip with Chupi:** Chupi should land on its branch with the welcome in its box, set back over it now.
 - [ ] **Under the dock:** pinch the dates, type in From (the suggestions), and look at the hint: each should hang under the dock with the globe clear.
 - [ ] **Is under the dock comfortable?** It's about 20–35° down at the Globe level, past PICO's ±20° for core content.
+
+## D52. The North Pole's star, a flick that coasts, and dots that step aside (2026-11-26)
+
+The human's three requests:
+- "The globe has a visual artifact on the Arctic, right above Greenland … it looks like a star … It should be covered normally."
+- "Rotate the globe if they hold the pinch … move to one side, then release … like those old globe models … the velocity decreases over time." It should be discovered, so **nothing in the app mentions it**: no hint, tour card, Chupi line or Settings text. Only these developer docs and the code describe it.
+- "When the user pinches the globe and starts rotating it, the dots … fade out … once the user stops it, … fade in."
+
+#### The star at the North Pole
+- **Not in the data:** a top-down render of t0's imagery and terrain above 78°N (`docs/evidence/d52-globe-gestures/00_arctic_data.png`) shows clean dark ocean and water codes 29–94 all the way to the pole. The rows the notes called "the imagery's convergence on its first row" are fine.
+- **The cause is mip selection.** Near a pole the equirectangular u runs about 1 / cos φ faster across the screen than the ground does, and the 89° ring has only 6 segments. Within about 1° of the pole the sampler picked mips 8–10. The top texel row of mip 9 (32 × 16) spans 78.75°–90° and averages in the ice of Greenland, Ellesmere, Svalbard, Franz Josef Land and Severnaya Zemlya: one bright texel per landmass longitude, so bright rays around the pole. Those texels also fail GlobeSurface's dark-water gate (brightest channel over 0.012–0.03), so the ocean ramp's blue dropped out: a grey star. The relief's codes blend land in too. No mesh fixes it: any continuous mapping that's equirectangular at 85° has the singularity, and the pole triangles' gradient equals a smooth sphere's at 1° from the pole.
+- **The fix is in the shader:** GlobeSurface samples its imagery and relief with PICO's `ND_Texture2D_color4`, not MaterialX's `ND_image_color4`. It takes a per-pixel mip `bias` (its GLSL is `texture(sampler, uv, bias)`). The bias is clamp(log2(cos φ / cos 85°), −2.5, 0), from N.y: 0 below 85°, then finer toward the pole, at most 2.5 mips. That brings the pole's mip back to about 6, whose top rows are all ocean. Above 85° there's only the Arctic Ocean (and Antarctica's ice), so the extra aliasing along u has nothing to show.
+  - **No other change:** the generated GLSL in the editor's cache shows the same V flip as before (`FLIP_UV_ATTRIBUTE` flips once; `no_flip_v = true` keeps that), and the samplers keep repeat in u, clamp in v and trilinear filtering.
+  - **New inputs** `polar_bias_offset` (−log2 cos 85° ≈ 3.52026; the graph's default reads 3.520271) and `polar_bias_min` (−2.5). Kotlin sets them from ReliefConfig.POLAR_BIAS_FROM_DEG and POLAR_BIAS_MAX through `:core`'s PolarBias, which mirrors the graph (PolarBiasTest, which also checks the graph and the packed bundle). `ocean_branch.py` keeps the two inputs and regenerates the graph unchanged.
+  - **Packed on the Windows PC** with Spatial Editor 6.1.9, the SDK's own version: preview, commit, then `pico-cli editor pack`. The project file now says 6.1.9. The bundle is 171 KB, still `UNMANAGED_EDITOR_PACKAGE`.
+  - DBG `polar_bias off|default|"<from_deg> <max>"` (`debug_polar_bias from_deg max bias_89`) shows the star again for a before and after.
+
+#### A flick coasts, like a desk globe
+- `:core`'s **DragVelocity** reads the hand's x speed over the drag's last 100 ms (FLING_WINDOW_MS) as it lets go. A hand held still before letting go reads 0, whether or not the SDK sends events meanwhile.
+- **The release:** DragEnd carries that speed. Over COAST_MIN_DEG_PER_S (20°/s on the level's sphere, the same mapping the drag uses), the session starts a **Coast** (GlobeViewState.coast), capped at 270°/s. Only the longitude turns: a desk globe spins on its axis, and the latitude stays where the drag left it.
+- **The friction** is viscous plus constant, dω/dt = −ω/τ − a (τ 2 s, a 12°/s²), so it slows smoothly and stops at a finite time at zero speed, with no snap: 100°/s turns about 121° in 3.3 s, 240°/s about 365° in 4.8 s.
+- **Drawn like the idle spin:** the focus stays at the release point, `AutoSpin.focusAt` gives the drawn one, and FrameDriver turns the globe each frame. At its end FrameDriver sends CoastDone, and the globe rests there (`globe_focus reason=coast`). The idle timer starts over then.
+- **What stops it:** any pinch or drag on the globe stops it where it's drawn (grab it to stop it), and so do a zoom or level change, the background, a new route and Reduce motion. With Reduce motion on, no coast starts. A tap during a coast picks from where the globe is drawn. It works at every level.
+- GlobeReducerCoastTest, CoastTest, DragVelocityTest.
+
+#### The dots step aside while the globe turns
+- While the user turns the globe (`GlobeViewState.turning`: a drag, then its coast), every level's MarkerLayer (the airport dots and their IATA labels, one mesh) fades out over 700 ms and back in over 1.4 s once it rests (DOTS_FADE_OUT_MS, DOTS_FADE_IN_MS; first 180 and 400 ms, which the human found "too quick … it should be slower"). `:core`'s DotsVeil runs it, eased, reversing from wherever a fade got to (DotsVeilTest). With Reduce motion it's instant.
+- **What stays:** the trip's From and To pins, the ring, the trip labels and the route. Labels go with their dots, since a label floating without its dot read as broken. The idle spin and fly-tos don't hide anything: only the user's own turning does.
+- **How:** the layer's entity carries an OpacityControllerComponent changed in place (FADE_IN_PLACE), which multiplies MarkerFade's opacity (D42's probe).
+
+#### EVT and DBG
+- EVT: `globe_coast state=on deg_s ms`, `globe_coast state=off reason=done|interaction|level|route|setting`, `globe_focus reason=coast`, `dots_fade state=out|in`.
+- DBG: `fling <deg/s>` (`debug_fling`; + turns the focus east), `dots_fade_ms "<out> <in>"` (`debug_dots_fade_ms`, until the globe closes), `polar_bias …`; `dump_state` adds `coast`.
+
+#### Checks
+- **On the Windows PC:** `:core` 665 tests and app 49 tests pass (new: CoastTest, DragVelocityTest, DotsVeilTest, GlobeReducerCoastTest, PolarBiasTest), and so do lint and the debug build.
+- **On the headset** (installed 10:20, the human wearing it; `docs/evidence/d52-globe-gestures/20_headset_run.txt`):
+  - the new bundle loads (`surface_material_loaded … params=…polar_bias_offset…polar_bias_min…`, no `surface_param_failed`), with `globe_ready imagery=sharp relief=sharp`;
+  - the human flicked twice: `globe_coast state=on deg_s=-270.00 ms=5011` each time, at the cap, then grabbed it (`globe_coast state=off reason=interaction`);
+  - every drag and coast faded the dots out and back in (`dots_fade state=out|in`); a short drag with no flick faded them in again 226 ms later;
+  - after DBG `focus "70 -40"`, looking over Greenland at the pole, the human: **"This is good"**.
+- **Not captured:** `screencap --spatial --size 1920x1080` came back all black, so there's no picture of the pole. DBG `auto_rotate off` for the look was set back to on.
+- **Both flicks hit COAST_MAX_DEG_PER_S** (270°/s, a 2.7 m/s hand on the Globe level's 0.57 m sphere). Either the human throws hard, or the drag's hand speed reads high on the headset. If coasts feel too long or too alike, look at `DragVelocity`'s speeds first: a DBG log of them, or a lower cap.
+
+### Human checklist
+- [x] **The North Pole:** plain dark-blue ocean to the pole, with no star ("This is good", 10:22). DBG `polar_bias off` brings the old look back for comparison.
+- [x] **Flick it:** it coasts and stops when grabbed (10:21).
+- [x] **The dots:** they fade away while it turns and back once it stops (10:21). The human: "Make it last longer … it should be slower", so 700 ms out and 1.4 s in now.
+- [ ] **The slower fade:** does 700 ms out and 1.4 s in feel right? DBG `dots_fade_ms "<out> <in>"` tries other times live.
+- [ ] **Feel:** say if the coast is too long or too short, or the throw too touchy. Both flicks so far coasted at the 270°/s cap for 5 s (GlobeConfig COAST_*, FLING_WINDOW_MS).
+- [ ] **Let a coast run out:** flick gently and leave it. It should slow to a stop by itself (`globe_coast state=off reason=done`); nobody has seen one end on its own yet.

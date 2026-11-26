@@ -29,6 +29,8 @@ def Xform "Root"
         float inputs:slope_max = 0.3
         float inputs:ramp = 1
         float inputs:data_srgb = 1
+        float inputs:polar_bias_offset = 3.520271
+        float inputs:polar_bias_min = -2.5
         float inputs:ocean_mode = 0
         float3 inputs:view_dir = (0, 0, 1)
         float inputs:limb_cos_inner = 0.45
@@ -85,15 +87,82 @@ def Xform "Root"
             float2 outputs:out
         }
 
+        def Shader "PoleParts"
+        {
+            uniform token info:id = "ND_separate3_vector3"
+            float3 inputs:in.connect = </Root/GlobeSurface/N.outputs:out>
+            float outputs:outx
+            float outputs:outy
+            float outputs:outz
+        }
+
+        def Shader "PoleY2"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/GlobeSurface/PoleParts.outputs:outy>
+            float inputs:in2.connect = </Root/GlobeSurface/PoleParts.outputs:outy>
+            float outputs:out
+        }
+
+        def Shader "PoleCos2Raw"
+        {
+            uniform token info:id = "ND_oneminus_float"
+            float inputs:in.connect = </Root/GlobeSurface/PoleY2.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "PoleCos2"
+        {
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </Root/GlobeSurface/PoleCos2Raw.outputs:out>
+            float inputs:in2 = 1e-8
+            float outputs:out
+        }
+
+        def Shader "PoleLn"
+        {
+            uniform token info:id = "ND_ln_float"
+            float inputs:in.connect = </Root/GlobeSurface/PoleCos2.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "PoleLog2Cos"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/GlobeSurface/PoleLn.outputs:out>
+            float inputs:in2 = 0.7213475
+            float outputs:out
+        }
+
+        def Shader "PoleBiasRaw"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/GlobeSurface/PoleLog2Cos.outputs:out>
+            float inputs:in2.connect = </Root/GlobeSurface.inputs:polar_bias_offset>
+            float outputs:out
+        }
+
+        def Shader "PolarBias"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </Root/GlobeSurface/PoleBiasRaw.outputs:out>
+            float inputs:low.connect = </Root/GlobeSurface.inputs:polar_bias_min>
+            float inputs:high = 0
+            float outputs:out
+        }
+
         def Shader "Albedo"
         {
-            uniform token info:id = "ND_image_color4"
+            uniform token info:id = "ND_Texture2D_color4"
             asset inputs:file.connect = </Root/GlobeSurface.inputs:albedo>
-            color4f inputs:default = (0, 0, 0, 1)
             float2 inputs:texcoord.connect = </Root/GlobeSurface/UV.outputs:out>
-            string inputs:uaddressmode = "periodic"
-            string inputs:vaddressmode = "clamp"
-            string inputs:filtertype = "linear"
+            string inputs:u_wrap_mode = "repeat"
+            string inputs:v_wrap_mode = "clamp_to_edge"
+            string inputs:mag_filter = "linear"
+            string inputs:min_filter = "linear"
+            string inputs:mip_filter = "linear"
+            bool inputs:no_flip_v = 1
+            float inputs:bias.connect = </Root/GlobeSurface/PolarBias.outputs:out>
             color4f outputs:out
         }
 
@@ -106,13 +175,16 @@ def Xform "Root"
 
         def Shader "Terrain"
         {
-            uniform token info:id = "ND_image_color4"
+            uniform token info:id = "ND_Texture2D_color4"
             asset inputs:file.connect = </Root/GlobeSurface.inputs:terrain>
-            color4f inputs:default = (0.5, 0.5, 0.5, 1)
             float2 inputs:texcoord.connect = </Root/GlobeSurface/UV.outputs:out>
-            string inputs:uaddressmode = "periodic"
-            string inputs:vaddressmode = "clamp"
-            string inputs:filtertype = "linear"
+            string inputs:u_wrap_mode = "repeat"
+            string inputs:v_wrap_mode = "clamp_to_edge"
+            string inputs:mag_filter = "linear"
+            string inputs:min_filter = "linear"
+            string inputs:mip_filter = "linear"
+            bool inputs:no_flip_v = 1
+            float inputs:bias.connect = </Root/GlobeSurface/PolarBias.outputs:out>
             color4f outputs:out
         }
 

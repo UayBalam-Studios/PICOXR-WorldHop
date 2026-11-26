@@ -19,7 +19,8 @@ data class Transition(val level: Int, val focus: LatLon, val focusReason: FocusR
  * the spin started at [spinStartMs] (AutoSpin.focusAt gives the drawn one). [dragStart] is the focus when the
  * current drag began. [reduceMotion] and [autoRotate] mirror the Settings switches (FR-20). [route] is the trip's
  * From/To pair once both are set (FR-17); it shows at the Globe level only. [spinHeld] keeps the idle spin from starting
- * while a first-flight tour card shows (D44).
+ * while a first-flight tour card shows (D44). [coast] is a flick's coast (2026-11-26): like the spin, the focus stays
+ * where the drag let go and AutoSpin.focusAt gives the drawn one.
  */
 data class GlobeViewState(
     val level: Int = 0,
@@ -34,6 +35,7 @@ data class GlobeViewState(
     val spinStartMs: Long? = null,
     val route: Route? = null,
     val spinHeld: Boolean = false,
+    val coast: Coast? = null,
 ) {
     val animating: Boolean get() = flight != null
 
@@ -41,6 +43,11 @@ data class GlobeViewState(
     val transitioning: Boolean get() = transition != null
 
     val spinning: Boolean get() = spinStartMs != null
+
+    val coasting: Boolean get() = coast != null
+
+    /** The user turns the globe: a drag, or the coast it let go into. The airport dots hide meanwhile (2026-11-26). */
+    val turning: Boolean get() = dragStart != null || coast != null
 
     /** FR-17's route shows at every level on the growing globe (zoom-3d). */
     val routeShown: Boolean get() = route != null

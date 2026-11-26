@@ -1,17 +1,17 @@
 {
   "schemaVersion": "spatialcraft.editor-pack-provenance/v1",
   "managed": false,
-  "generatedAt": "2026-11-20T20:24:17.734Z",
+  "generatedAt": "2026-11-26T02:09:38.973Z",
   "bundle": {
-    "path": "/Users/sergionunez/myCodeStash/PicoXrProjects/PICOXR-WorldHop/app/src/main/assets/globe_materials.bundle",
+    "path": "D:\\UayBalamStudios\\Repos\\PICOXR-WorldHop\\app\\src\\main\\assets\\globe_materials.bundle",
     "digest": {
       "algorithm": "sha256",
-      "value": "d8a21e94b69e4e6f57cf3bdb9bdbac0a5581885fd3aa33fbd1b3f764a82e3eee"
+      "value": "e0e09be25862b81e42ba546b601f8be4d23b91dd74f30f6a641f36528adbaafa"
     },
-    "scenesPath": "tools/globe_materials/globe_materials.scenes.json",
+    "scenesPath": "tools\\globe_materials\\globe_materials.scenes.json",
     "scenesDigest": {
       "algorithm": "sha256",
-      "value": "c36a0e82c70f5c2c6a86291f8a20ba1070fec565ccfe20c13015d175b27908a5"
+      "value": "1abc8593a7c183cd8841fb014839b7aecdab888395938a86c6eccd6cfbddf898"
     },
     "entryScene": "Sources/Scenes/GlobeMaterials.usda",
     "sceneCount": 2

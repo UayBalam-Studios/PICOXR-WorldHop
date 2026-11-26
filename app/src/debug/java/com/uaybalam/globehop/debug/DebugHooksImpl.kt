@@ -378,6 +378,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "anim" to view.animating,
             "transitioning" to view.transitioning,
             "spin" to view.spinning,
+            "coast" to view.coasting,
             "route" to view.routeShown,
             "candidates" to (view.candidates?.airports?.size ?: 0),
             "toolbar_mode" to GlobeConfig.TOOLBAR_MODE,
@@ -587,7 +588,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "recents",
-                "tap", "pick_list", "cancel_list", "drag", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
+                "tap", "pick_list", "cancel_list", "drag", "fling", "dots_fade_ms", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
                 "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
                 "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
@@ -595,7 +596,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",
                 "plan_drag_end", "plan_add_open", "plan_add_close", "plan_again", "plan_edit_state",
                 "tour", "tour_record", "settings_replay_tour", "relief", "relief_shade", "relief_rise", "relief_light", "terrain_at",
-                "ocean", "ocean_preset", "ocean_param", "ocean_probe", "ocean_glint", "basemap", "relief_data_srgb", "ocean_ramp_probe",
+                "ocean", "ocean_preset", "ocean_param", "ocean_probe", "ocean_glint", "basemap", "relief_data_srgb", "ocean_ramp_probe", "polar_bias",
             )
 
         /** DBG `provider google|kayak|skyscanner` and `units km|mi` (§5.7, Phase 3). */

@@ -12,6 +12,7 @@ import com.uaybalam.globehop.core.config.ReliefConfig
 import com.uaybalam.globehop.core.ocean.OceanInput
 import com.uaybalam.globehop.core.ocean.OceanLook
 import com.uaybalam.globehop.core.terrain.OceanRamp
+import com.uaybalam.globehop.core.terrain.PolarBias
 import com.uaybalam.globehop.core.terrain.RampStop
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,10 @@ class SurfaceMaterial(
     private var failed = false
     private var light = Vector3(LIGHT_DEFAULT, LIGHT_DEFAULT, LIGHT_DEFAULT)
     private var view = Vector3(0f, 0f, 1f)
+
+    /** The polar mip bias (2026-11-26): from this latitude, at most this many mips finer (DBG `polar_bias`). */
+    private var polarFromDeg = ReliefConfig.POLAR_BIAS_FROM_DEG
+    private var polarMaxMips = ReliefConfig.POLAR_BIAS_MAX
     private val phases = FloatArray(ocean.look.trains.size) { ocean.look.trains[it].phase0.toFloat() }
     private var warpOffset = Vector3(0f, 0f, 0f)
 
@@ -135,7 +140,25 @@ class SurfaceMaterial(
         set(material, PARAM_GAIN) { it.setParameter(PARAM_GAIN, ReliefConfig.GAIN.toFloat()) }
         setRelief(material, relief)
         set(material, PARAM_LIGHT) { it.setParameter(PARAM_LIGHT, light) }
+        applyPolar(material)
         applyOcean(material)
+    }
+
+    /**
+     * The polar mip bias on every instance (DBG `polar_bias`, 2026-11-26): from [fromDeg] on, at most [maxMips] mips
+     * finer; 0 turns it off. Main thread.
+     */
+    fun setPolarBias(fromDeg: Double, maxMips: Double) {
+        polarFromDeg = fromDeg
+        polarMaxMips = maxMips
+        for (material in inUse) applyPolar(material)
+    }
+
+    private fun applyPolar(material: ShaderGraphMaterial) {
+        val offset = PolarBias.offset(polarFromDeg).toFloat()
+        val min = PolarBias.min(polarMaxMips).toFloat()
+        set(material, PARAM_POLAR_OFFSET) { it.setParameter(PARAM_POLAR_OFFSET, offset) }
+        set(material, PARAM_POLAR_MIN) { it.setParameter(PARAM_POLAR_MIN, min) }
     }
 
     /**
@@ -284,6 +307,8 @@ class SurfaceMaterial(
         const val PARAM_SLOPE_MAX = "slope_max"
         const val PARAM_RAMP = "ramp"
         const val PARAM_DATA_SRGB = "data_srgb"
+        const val PARAM_POLAR_OFFSET = "polar_bias_offset"
+        const val PARAM_POLAR_MIN = "polar_bias_min"
 
         /** The trains' phase inputs, named once (setWaves runs every frame). */
         private val PHASE_NAMES = Array(OceanConfig.TRAINS_PER_SET * 2) { OceanLook.wavePhase(it) }

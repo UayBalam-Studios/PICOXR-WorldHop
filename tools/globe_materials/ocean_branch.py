@@ -91,7 +91,8 @@ def main():
     keep = []
     for line in decls.splitlines(keepends=True):
         m = re.match(r"\s*(?:float3?|float) inputs:(\w+)", line)
-        if m and m.group(1) not in ("light_dir", "north_axis", "relief", "relief_gain", "slope_max", "ramp", "data_srgb"):
+        if m and m.group(1) not in ("light_dir", "north_axis", "relief", "relief_gain", "slope_max", "ramp", "data_srgb",
+                                    "polar_bias_offset", "polar_bias_min"):
             continue
         keep.append(line)
     head = "".join(keep) + nodes_sep + nodes

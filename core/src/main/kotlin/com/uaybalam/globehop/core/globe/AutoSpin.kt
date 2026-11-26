@@ -20,7 +20,8 @@ object AutoSpin {
             state.candidates == null &&
             state.flight == null &&
             state.transition == null &&
-            state.dragStart == null
+            state.dragStart == null &&
+            state.coast == null
 
     fun shouldStart(state: GlobeViewState, nowMs: Long): Boolean =
         eligible(state) && !state.spinning && nowMs - state.lastInteractionMs >= GlobeConfig.IDLE_BEFORE_SPIN_MS
@@ -36,8 +37,12 @@ object AutoSpin {
     fun lonAt(startLon: Double, startMs: Long, nowMs: Long): Double =
         GlobeMath.wrap180(startLon + GlobeConfig.SPIN_DEG_PER_S * (nowMs - startMs) / MS_PER_S)
 
-    /** The focus drawn at [nowMs]: while the spin runs, [GlobeViewState.focus] turned east since it started. */
+    /**
+     * The focus drawn at [nowMs]: while the spin runs, [GlobeViewState.focus] turned east since it started; while a
+     * flick coasts (2026-11-26), turned as far as the coast has taken it.
+     */
     fun focusAt(state: GlobeViewState, nowMs: Long): LatLon {
+        state.coast?.let { return LatLon(state.focus.lat, it.lonAt(state.focus.lon, nowMs)) }
         val startMs = state.spinStartMs ?: return state.focus
         return LatLon(state.focus.lat, lonAt(state.focus.lon, startMs, nowMs))
     }

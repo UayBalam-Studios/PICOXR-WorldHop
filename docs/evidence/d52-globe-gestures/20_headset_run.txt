@@ -1,0 +1,97 @@
+--------- beginning of main
+11-26 10:21:28.680 I/GlobeHop( 9615): EVT app_started
+11-26 10:21:28.721 I/GlobeHop( 9615): EVT debug_probe_results count=0
+11-26 10:21:28.721 I/GlobeHop( 9615): EVT debug_settings link_opener=real today=-
+11-26 10:21:28.722 I/GlobeHop( 9615): EVT fares_skipped reason=no_key
+11-26 10:21:28.763 I/GlobeHop( 9615): EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=57
+11-26 10:21:28.850 I/GlobeHop( 9615): EVT saved_trips_loaded count=0 ms=151
+11-26 10:21:28.851 I/GlobeHop( 9615): EVT tour_record value=skipped reason=stored
+11-26 10:21:29.046 I/GlobeHop( 9615): EVT globe_opened ms=63
+11-26 10:21:29.067 I/GlobeHop( 9615): EVT lifecycle container=globe state=foreground
+11-26 10:21:29.090 I/GlobeHop( 9615): EVT probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-26 10:21:29.120 I/GlobeHop( 9615): EVT launch_window_shown elapsed_ms=551
+11-26 10:21:29.125 I/GlobeHop( 9615): EVT trip_title city=-
+11-26 10:21:29.405 I/GlobeHop( 9615): EVT probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-26 10:21:29.513 I/GlobeHop( 9615): EVT probe_container id=column size=72x411 unit=dp w_m=0.07 h_m=0.43
+11-26 10:21:29.562 I/GlobeHop( 9615): EVT probe_container id=trip_title size=253x64 unit=dp w_m=0.26 h_m=0.07
+11-26 10:21:29.579 I/GlobeHop( 9615): EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=888
+11-26 10:21:29.604 I/GlobeHop( 9615): EVT sharp_texture_loaded name=imagery ms=710 bytes=79604888 thread=io attempts=1
+11-26 10:21:29.607 I/GlobeHop( 9615): EVT sharp_texture_loaded name=relief ms=712 bytes=44739624 thread=io attempts=1
+11-26 10:21:29.700 I/GlobeHop( 9615): EVT globe_focus lat=53.495 lon=-2.265 reason=default
+11-26 10:21:29.809 I/GlobeHop( 9615): EVT terrain_loaded ms=107 width=2048 height=1024
+11-26 10:21:29.851 I/GlobeHop( 9615): EVT shelf_window state=open reason=launch
+11-26 10:21:29.853 I/GlobeHop( 9615): EVT lifecycle container=shelf state=foreground
+11-26 10:21:29.925 I/GlobeHop( 9615): EVT probe_container id=shelf size=520x760 unit=dp w_m=0.42 h_m=0.61
+11-26 10:21:29.975 I/GlobeHop( 9615): EVT globe_volume_size w_m=1.42 h_m=1.42
+11-26 10:21:29.993 I/GlobeHop( 9615): EVT probe_container id=dock_panels size=447x40 unit=dp w_m=0.47 h_m=0.04
+11-26 10:21:30.022 I/GlobeHop( 9615): EVT fade_material_loaded ms=1300 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-26 10:21:30.026 I/GlobeHop( 9615): EVT hint kind=blocked_no_from
+11-26 10:21:30.206 I/GlobeHop( 9615): EVT globe_volume_size w_m=1.42 h_m=1.42
+11-26 10:21:30.217 I/GlobeHop( 9615): EVT hint kind=shelf_prompt
+11-26 10:21:30.322 I/GlobeHop( 9615): EVT globe_volume_size w_m=1.42 h_m=1.42
+11-26 10:21:30.325 I/GlobeHop( 9615): EVT surface_material_loaded ms=1473 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,warp_amount,polar_bias_offset,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,polar_bias_min,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,data_srgb,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,slope_max,ramp,relief,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-26 10:21:30.584 I/GlobeHop( 9615): EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-26 10:21:30.631 I/GlobeHop( 9615): EVT hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-26 10:21:30.632 I/GlobeHop( 9615): EVT lifecycle container=room state=foreground
+11-26 10:21:30.659 I/GlobeHop( 9615): EVT chupi_sounds_loaded sounds=26 files=70
+11-26 10:21:30.827 I/GlobeHop( 9615): EVT chupi_loaded ms=167 thread=io clips=18 missing=-
+11-26 10:21:30.897 I/GlobeHop( 9615): EVT probe_mesh_thread main_ms=11.05 mesh_ms=532.74 texture_ms=0.02 resources_thread=default off_main_error=-
+11-26 10:21:30.911 I/GlobeHop( 9615): EVT labels_planned level=0 count=0 dropped=0
+11-26 10:21:31.008 I/GlobeHop( 9615): EVT labels_planned level=0 count=0 dropped=0
+11-26 10:21:31.011 I/GlobeHop( 9615): EVT marker_layer_ready level=0 dots=1151 labels=0 tris=2302 ms=100 reason=first
+11-26 10:21:31.012 I/GlobeHop( 9615): EVT globe_ready level=0 ms=2029 tris=84826 textures=2 imagery=sharp relief=sharp
+11-26 10:21:31.012 I/GlobeHop( 9615): EVT ocean_motion state=on reason=ready
+11-26 10:21:31.033 I/GlobeHop( 9615): EVT labels_planned level=1 count=0 dropped=0
+11-26 10:21:31.524 I/GlobeHop( 9615): EVT chupi_state at=home pose=hover shown=true event=Shown
+11-26 10:21:31.525 I/GlobeHop( 9615): EVT chupi_head raw=-0.001,0.871,0.017 stage=-0.001,0.871,-0.239
+11-26 10:21:31.527 I/GlobeHop( 9615): EVT chupi_shown x=-1.30 y=2.79 z=-0.87
+11-26 10:21:31.529 I/GlobeHop( 9615): EVT chupi_clip name=hover once=false
+11-26 10:21:31.530 I/GlobeHop( 9615): EVT chupi_clip name=dart once=false
+11-26 10:21:31.531 I/GlobeHop( 9615): EVT chupi_fly to=home m=1.47 ms=1339 dart=true clear_deg=5.00
+11-26 10:21:31.553 I/GlobeHop( 9615): EVT chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-26 10:21:31.795 I/GlobeHop( 9615): EVT labels_planned level=1 count=283 dropped=868
+11-26 10:21:31.796 I/GlobeHop( 9615): EVT marker_layer_ready level=1 dots=3244 labels=283 tris=8186 ms=763 reason=prebuild
+11-26 10:21:31.797 I/GlobeHop( 9615): EVT labels_planned level=2 count=0 dropped=0
+11-26 10:21:32.225 I/GlobeHop( 9615): EVT dots_fade state=out
+11-26 10:21:32.451 I/GlobeHop( 9615): EVT dots_fade state=in
+11-26 10:21:32.451 I/GlobeHop( 9615): EVT globe_focus lat=70.000 lon=-12.836 reason=drag
+11-26 10:21:32.816 I/GlobeHop( 9615): EVT labels_planned level=2 count=511 dropped=2733
+11-26 10:21:32.817 I/GlobeHop( 9615): EVT marker_layer_ready level=2 dots=4133 labels=511 tris=11332 ms=1021 reason=prebuild
+11-26 10:21:32.827 I/GlobeHop( 9615): EVT labels_planned level=3 count=0 dropped=0
+11-26 10:21:32.882 I/GlobeHop( 9615): EVT chupi_clip name=hover once=false
+11-26 10:21:32.884 I/GlobeHop( 9615): EVT chupi_clip name=greet once=true
+11-26 10:21:32.891 I/GlobeHop( 9615): EVT chupi_sound id=greeting file=PH_chupi_greeting_2.wav loop=false
+11-26 10:21:32.911 I/GlobeHop( 9615): EVT chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-26 10:21:33.807 I/GlobeHop( 9615): EVT labels_planned level=3 count=661 dropped=3472
+11-26 10:21:33.807 I/GlobeHop( 9615): EVT marker_layer_ready level=3 dots=4133 labels=661 tris=12232 ms=980 reason=prebuild
+11-26 10:21:33.895 I/GlobeHop( 9615): EVT chupi_clip name=hover once=false
+11-26 10:21:35.339 I/GlobeHop( 9615): EVT dots_fade state=out
+11-26 10:21:36.520 I/GlobeHop( 9615): EVT globe_focus lat=70.000 lon=-91.517 reason=drag
+11-26 10:21:36.520 I/GlobeHop( 9615): EVT globe_coast state=on deg_s=-270.00 ms=5011
+11-26 10:21:40.063 I/GlobeHop( 9615): EVT globe_coast state=off reason=interaction
+11-26 10:21:41.785 I/GlobeHop( 9615): EVT dots_fade state=in
+11-26 10:21:41.786 I/GlobeHop( 9615): EVT globe_focus lat=14.378 lon=-108.509 reason=drag
+11-26 10:21:43.139 I/GlobeHop( 9615): EVT dots_fade state=out
+11-26 10:21:44.353 I/GlobeHop( 9615): EVT globe_focus lat=6.752 lon=-91.563 reason=drag
+11-26 10:21:44.353 I/GlobeHop( 9615): EVT globe_coast state=on deg_s=-270.00 ms=5011
+11-26 10:21:49.075 I/GlobeHop( 9615): EVT globe_coast state=off reason=interaction
+11-26 10:21:49.653 I/GlobeHop( 9615): EVT dots_fade state=in
+11-26 10:21:49.653 I/GlobeHop( 9615): EVT globe_focus lat=12.199 lon=-81.448 reason=drag
+11-26 10:21:50.485 I/GlobeHop( 9615): EVT dots_fade state=out
+11-26 10:21:51.020 I/GlobeHop( 9615): EVT dots_fade state=in
+11-26 10:21:51.020 I/GlobeHop( 9615): EVT globe_focus lat=26.765 lon=-95.086 reason=drag
+11-26 10:21:52.007 I/GlobeHop( 9615): EVT dots_fade state=out
+11-26 10:21:52.586 I/GlobeHop( 9615): EVT dots_fade state=in
+11-26 10:21:52.586 I/GlobeHop( 9615): EVT globe_focus lat=39.757 lon=-99.847 reason=drag
+11-26 10:22:00.588 I/GlobeHop( 9615): EVT spin state=on reason=idle
+11-26 10:22:06.400 I/GlobeHop( 9615): EVT lifecycle container=globe state=background
+11-26 10:22:06.402 I/GlobeHop( 9615): EVT spin state=off reason=interaction
+11-26 10:22:06.402 I/GlobeHop( 9615): EVT ocean_motion state=off reason=background
+11-26 10:22:06.410 I/GlobeHop( 9615): EVT lifecycle container=room state=background
+11-26 10:22:06.417 I/GlobeHop( 9615): EVT lifecycle container=shelf state=background
+11-26 10:22:21.287 I/GlobeHop( 9615): EVT debug_cmd cmd=auto_rotate arg=off
+11-26 10:22:21.288 I/GlobeHop( 9615): EVT settings_changed key=auto_rotate value=false
+11-26 10:22:21.595 I/GlobeHop( 9615): EVT debug_cmd cmd=focus arg="70 -40"
+11-26 10:22:21.596 I/GlobeHop( 9615): EVT globe_focus lat=70.000 lon=-40.000 reason=debug
+11-26 10:22:54.259 I/GlobeHop( 9615): EVT debug_cmd cmd=auto_rotate arg=on
+11-26 10:22:54.262 I/GlobeHop( 9615): EVT settings_changed key=auto_rotate value=true
