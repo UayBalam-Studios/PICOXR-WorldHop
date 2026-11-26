@@ -8,6 +8,7 @@ import com.uaybalam.globehop.core.globe.TourAlign
 import com.uaybalam.globehop.core.globe.TourAnchor
 import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.math.Vec3
+import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.max
 import kotlin.math.tan
@@ -47,12 +48,13 @@ class CompanionPlan(private val zoom: ZoomGeometry = ZoomGeometry(), private val
         val (left, right) =
             when (f.anchor.align) {
                 TourAlign.CENTER_LEFT, TourAlign.BOTTOM_LEFT -> p.x to p.x + f.widthM
-                TourAlign.CENTER_RIGHT -> p.x - f.widthM to p.x
+                TourAlign.TOP_CENTER -> p.x - f.widthM / 2.0 to p.x + f.widthM / 2.0
             }
         val (bottom, top) =
             when (f.anchor.align) {
                 TourAlign.BOTTOM_LEFT -> p.y to p.y + f.heightM
-                TourAlign.CENTER_LEFT, TourAlign.CENTER_RIGHT -> p.y - f.heightM / 2.0 to p.y + f.heightM / 2.0
+                TourAlign.CENTER_LEFT -> p.y - f.heightM / 2.0 to p.y + f.heightM / 2.0
+                TourAlign.TOP_CENTER -> p.y - f.heightM to p.y
             }
         return listOf(Vec3(right, top, p.z), Vec3(left, top, p.z), Vec3(left, bottom, p.z), Vec3(right, bottom, p.z))
     }
@@ -60,15 +62,18 @@ class CompanionPlan(private val zoom: ZoomGeometry = ZoomGeometry(), private val
     /** The column at every level: Chupi keeps clear of all of them, so a zoom never moves it. */
     fun columns(): List<List<Vec3>> = LevelSpecs.ALL.indices.map(::column)
 
+    /** The level whose volume is nearest [volumeM]: the globe's level, as its window is sized now. */
+    fun levelFor(volumeM: Double): Int = LevelSpecs.ALL.indices.minBy { abs(zoom.volumeM(it) - volumeM) }
+
     /**
-     * How far left of the globe's center the perch window's middle goes, at the globe's depth: seen from where PICO
-     * opens windows ([GlobeLayoutConfig.VIEW_DISTANCE_M] in front of it), Chupi's folded body on the twig clears the
-     * planned sphere and the column at the deepest level (RoomSpots' own perch check), then PERCH_CLEAR_DEG more.
-     * Seen from farther back, as you usually are, it clears them by more: the column is nearer you than the perch.
+     * How far left of the globe's center the perch window's middle goes, at the globe's depth, planned for [at]: seen
+     * from where PICO opens windows ([GlobeLayoutConfig.VIEW_DISTANCE_M] in front of it), Chupi's folded body on the twig
+     * clears that level's sphere and column (RoomSpots' own perch check), then PERCH_CLEAR_DEG more. Seen from farther
+     * back, as you usually are, it clears them by more: the column is nearer you than the perch.
      */
-    fun perchCenterXM(): Double {
+    fun perchCenterXM(at: Int = level): Double {
         val view = GlobeLayoutConfig.VIEW_DISTANCE_M
-        val g = RoomGeometry(Vec3(0.0, 0.0, view), Vec3.ZERO, radiusM(), nowPanels = listOf(Panel(column(level))))
+        val g = RoomGeometry(Vec3(0.0, 0.0, view), Vec3.ZERO, zoom.radiusM(at), nowPanels = listOf(Panel(column(at))))
         var lo = 0.0
         var hi = view * PERCH_SEARCH_TAN
         repeat(PERCH_SEARCH_STEPS) {
@@ -81,9 +86,14 @@ class CompanionPlan(private val zoom: ZoomGeometry = ZoomGeometry(), private val
 
     /**
      * The gap between the globe's volume, [volumeM] wide now, and the perch window that puts its middle at
-     * [perchCenterXM]: what `Placement.left(globe, offset)` takes, in meters.
+     * [perchCenterXM] for the level the globe shows now: what `Placement.left(globe, offset)` takes, in meters. Planned
+     * for the deepest level until 2026-11-26, the perch stood 39.8° off the globe's center beside the Globe level's
+     * globe, and Chupi, guiding from it through the walk-through, looked far away (the human: "Chupi now stand very far
+     * from the globe"); at the Globe level it's 31.8°. A zoom that grows the globe over it closes the window
+     * (CompanionSession), and it reopens beside the bigger globe.
      */
-    fun perchGapM(volumeM: Double): Double = max(0.0, perchCenterXM() - volumeM / 2.0 - CompanionConfig.PERCH_VOLUME_W_M / 2.0)
+    fun perchGapM(volumeM: Double): Double =
+        max(0.0, perchCenterXM(levelFor(volumeM)) - volumeM / 2.0 - CompanionConfig.PERCH_VOLUME_W_M / 2.0)
 
     private companion object {
         /** The search for the perch's spot runs out to 60° (tan 60°) in this many halvings. */

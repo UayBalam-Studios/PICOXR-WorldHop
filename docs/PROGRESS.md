@@ -4012,3 +4012,132 @@ D50's fifth phase, made simpler at the human's request: "The bird would have a s
   - is the box's size right? `CHAT_WIDTH` and `CHAT_LINES_MAX_HEIGHT` set it.
 - [ ] **While it's open,** pick a From in the dock. Chupi should stay on its perch and chirp, not fly off.
 - [ ] **Settings → Chupi:** the privacy footnote under the switches reads well.
+
+## V2 round 4: a trip planner at first sight, boards (2026-11-25)
+
+The client's feedback, passed on by the human (2026-11-25): World Hop still isn't understood as a travel planner. They asked for a first-time experience that makes the app's purpose crystal clear (simplifying it, if that helps); bigger landmark cards on the right, in two columns, with small icons of a city's other landmarks at each card's bottom right in place of the "+1" and "+2" badges; and a line above the Earth such as "Plan your trip".
+
+#### D51. Chupi walks you through planning one trip, under a "Plan your trip" title (2026-11-25; boards for the client's review)
+- **The human's choices:**
+  - **Chupi first:** "Ideally, Chupi should be the first thing the user sees when opening World Hop. The companion should walk the user through the first time onboarding." This replaces D44's tour cards and D50's "keeps home and quiet while a tour card shows";
+  - **the title follows the trip:** "Plan your trip" until there's a destination, then "Plan your trip to Seattle", always shown;
+  - **boards first:** draw them for the client to approve, then stop before building.
+- **The walk-through** (boards 34–38; the lines in `docs/prompts/companion_lines.md`, "First-launch walk-through"):
+  - **simpler than D44:** one welcome that says what the app is for, then one line at a time from Chupi, under a three-stage bar that matches the welcome: 1 Pick a place, 2 Find a flight, 3 Plan your days;
+  - **destination first:** it asks where you'd like to go before where you fly from, and the landmark shelf opens for it;
+  - **it ends on planning,** not on the fares: saving a fare opens the trip in Trips on Plan my trip, and Chupi points at it;
+  - **Chupi stays on its perch** left of the globe the whole time, so its box is C4's (the human's 2026-11-22 rule: the bubble only on the perch), and the right side stays free for the shelf, the results and Trips;
+  - **without Chupi** (switched off, the Stage refused, the model not loaded) the same lines show in a card beside the globe, where D44's cards sit.
+- **The title** is a dark pill above the globe with the plane icon, "Plan your trip" or "Plan your trip to {city}" (the city in Cobalt Light). It's not part of the walk-through: it stays.
+- **The shelf** (boards 35 and 39):
+  - **the header** reads "Pick a destination", over "56 landmarks in 22 cities · pinch one to see it in 3D";
+  - **two columns** of 234 dp cards in a window of 520 × 760 dp (480 × 720 today), so each card is about twice today's 140 dp one: a 136 dp picture, the name, the city, then a plane and the airport code ("✈ CDG +1");
+  - **the city's other landmarks** show as small round pictures at the card's bottom right, up to three, then "+N", where the "+2" badge was. They're pictures, not buttons (42 dp, under MIN_TARGET): the card opens its lead landmark, and More in {city} shows the others.
+
+#### Done
+- **Boards 34–39** (`docs/ui/`, pages `mockups/V2Onboard*` and `V2ShelfCards`), drawn by `tools/ui_boards/build_onboarding_boards.py` (standard library only; `--render` uses headless Edge on this PC) at 1920 × 1080, with the older boards' layout moved inside a layer so its markup carries over.
+- **Chupi on its branch** for the boards: `tools/ui_boards/render_perch.py` renders build_perch.py's view with a transparent background in Blender 5.2 (`mockups/assets/chupi_perch_front.png`). The shelf pictures are the app's thumbnails (`mockups/assets/lm_<Model>.png`).
+- **`docs/ui/README.md`:** the six rows and the round's notes. **`companion_lines.md`:** the walk-through's 14 lines and its rules.
+
+#### Open for the build (checked against the knowledge base then)
+- **How far left the perch is:** about 35° from your seat, past PICO's ±33.5° for core content (`spatial-design_pico-design-guidelines.md`). During the walk-through the perch could be planned for the Globe level, nearer, and move out if you zoom in.
+- **The title at closer levels:** an Augment of the globe like the dock, MARGIN_DEG above the silhouette and capped like MAX_DOWN_DEG, so past Area it crosses in front of the globe's top. Chupi's flights over the globe (`Flight.overTheTop`) must keep clear of it, as of the column.
+- **Chupi before the dock:** the room Stage must be allowed first; until Chupi lands, the dock and the column wait at 28%.
+- **The order:** `TourStep.of` follows `TripRules.check`, which reports NO_FROM first; the walk-through needs its own order.
+
+### Human checklist
+- [ ] **Show the client boards 34–39** (the review page), and bring back their answers.
+- [ ] **The walk-through's lines** in `companion_lines.md`, and the stage names (Pick a place, Find a flight, Plan your days).
+- [ ] **The shelf:** "Pick a destination" for its header, and the bigger window (520 × 760).
+- [ ] **At first launch,** should the dock and the column wait at 28% (as drawn) or stay hidden until you answer Chupi?
+- [x] **Then:** the go-ahead to build V2 round 4 (the human, 2026-11-25: "Can you now implement them on the app and make a build"), on `v2-round4-boards`, before the client's answers. The drawn choices stand until then: the dock and the column at 28%, "Pick a destination", 520 × 760.
+
+## V2 round 4: the build (2026-11-25)
+
+Boards 34–39 in the app, on branch `v2-round4-boards`. The shelf's cards were written by a subagent from the boards' generator; the rest here.
+
+#### Done
+- **The walk-through is destination first** (`:core`'s `TourCards`, `TourReducer`):
+  - `TourStep` is TO, FROM, DATES, SEARCH. `TourStep.of(check, hasTo)` asks for To whenever the trip has none, then follows the search's check, where the same airport twice now asks for From again;
+  - `TourStage` (PLACE, FLIGHT, DAYS) groups the steps for the welcome and the stage bar;
+  - **the trip saved:** a new phase SAVED and card `TourCard.Saved`. `TourAction.TripSaved` (from DONE only) logs `tour_saved source`; Finish ends DONE or SAVED; the results window going no longer ends a card that a Save replaced;
+  - `TourState.card` and `TourReducer.reduce` take `hasTo`.
+- **Chupi guides from its perch** (`:core`'s `CompanionDirector`): `CompanionState.quiet` became `guiding`, and `CompanionEvent.Quiet` became `Guide(on, nowMs, boxOffered, keepChat)`:
+  - starting, Chupi flies to its perch (or opens the box where it sits) and lands with `Chat(open, reason=guide, guide=true)`; without the box offered (no perch, Settings over it) it waits, and each Tick (`boxOffered`) tries again;
+  - while it guides, a pinch is a chirp, the box has no close button, reactions are sounds on the perch, and it doesn't go to rest;
+  - ending with Done, the box becomes the chat (`chupi_chat reason=guide_done`); with Skip it closes (`guide_skip`). Chupi greets and chirps as before; nothing is silenced any more.
+- **The box shows the card** (`ChupiChat`'s `ChatUi.guide`, `show(open, reason, guide)`; `ChatBubble`'s `GuideBox`; `PerchVolume`). `chupi_chat` adds `guide`.
+- **The card beside the globe** (`TourCardAugment`) shows only while Chupi can't: its switch is off, it hasn't landed within `TourConfig.CHUPI_WAIT_MS` (12 s), or it was there and left. Both use `ui/common/TourContent` (with `TourCopy`, `rememberTourCopy`, `cityName`): the welcome's three stages, the stage bar with Skip, and each line of `companion_lines.md`.
+- **The walk-through drives the app** (`TourSession`): where you'd like to go opens the shelf (`shelf_window reason=tour`); `SearchCoordinator.saved` (a Save added, or the trip already saved) leads to the last card and opens Trips on Plan my trip (`saved_trip_tab tab=plan`). `endedByDone` tells Chupi whether to keep its box.
+- **The dock under the cards** (`TourDock`): To ringed first, then From, the dates and Search; the welcome dims the dock and the column to 28% (`TOUR_WELCOME_DIM_ALPHA`).
+- **The title** (`ui/volumes/globe/TripTitle`): a non-focusable Augment of the globe at `:core`'s new `GlobeLayout.titleBottom(level)`, MARGIN_DEG above the silhouette and at most `GlobeLayoutConfig.MAX_UP_DEG` (21°), so 20.4° at the Globe level. "Plan your trip", then "Plan your trip to {city}" with the city in Cobalt Light (the shelf's city name, else the airport's). Logs `trip_title city`. On the headset it measured 253 × 64 dp, 0.26 × 0.07 m (`probe_container id=trip_title`).
+- **The shelf** (`ShelfWindow`, `UiConfig`'s SHELF block, `:core`'s `ShelfCard.others`): "Pick a destination", 520 × 760 dp, two columns of 262 dp cards (136 dp picture, name, city, then the plane, the code and "+N" airports), and up to three 42 dp round pictures of the city's other landmarks at the bottom right (the third "+N" past three), decorative; the card's click label names them. `moreLandmarks` and the top-right badge are gone.
+- **Strings:** the walk-through's lines, `globe_title` and `globe_title_to` (`trip_title` was the Trips window's), Settings → Help → "Plan a trip with Chupi". The old tour's chips, tips and step numbers are gone.
+- **DBG:** `dump_state` reports `chupi_guiding` and `chupi_chat=closed|open|guide`.
+
+#### Checks
+- `./gradlew testDebugUnitTest :core:test :app:assembleDebug` on the Windows PC: 48 app tests and 631 `:core` tests pass. New tests: the destination-first steps, the stages, the trip saved (TourReducerTest); guiding from the perch, Done and Skip, waiting for the box, no rest while guiding (CompanionDirectorTest); the title's place (GlobeLayoutTest); a card's others (LandmarkShelfTest); the dock under To first (TourDockTest).
+- `./gradlew :app:lintDebug`: 0 errors, 46 warnings. The one this round added, the old tour's now unused `ic_gh_keyboard`, was removed afterwards; the rest were there before (the template's colours, `tagline`, `sci_fi_box`).
+- **The design verifier** isn't in this Windows checkout (`.claude/skills/` is git-ignored), so it wasn't run; the new composables use only UiConfig sizes and GlobeHopColors or PicoTheme tokens.
+- **Installed on the headset** (PB321XPGL6110024G). It slept unworn, so the app only reached the foreground for a moment: the title showed (`trip_title city=-`, its probe above) and the shelf opened at launch. The walk-through itself isn't checked yet: a paused app gets no DBG commands.
+
+#### Not done
+- Chupi doesn't say "Okay! I'll be on my branch if you need me." after Skip, or the landmark preview's own line ("{landmark}! Pinch Set as destination…"): Skip closes the box, and the preview keeps the To step's line.
+- The same-airport line: the dock's warning hint shows instead.
+- Chupi's flights over the globe don't yet keep clear of the title (`Flight.overTheTop`).
+
+### Human checklist
+- [ ] **Wear the headset** and replay the walk-through: Settings → Help → Plan a trip with Chupi (or DBG `tour welcome`, or `tour_record pending` and a relaunch for a fresh install's).
+  - Chupi should land on its branch left of the globe and its box show the welcome, with the dock and the column at 28%. If Chupi takes more than 12 s, the card shows beside the globe instead: say if `CHUPI_WAIT_MS` should be longer.
+  - Let's plan a trip: the shelf opens and To is ringed. Pick a landmark, Set as destination: the title reads "Plan your trip to …" and Chupi asks where you fly from.
+  - From, dates, Search; then save a fare: Trips opens on Plan my trip and Chupi says the trip is saved. Done turns the box into the chat.
+  - Is the box readable at about 35° left? Is the title's size and place (20° up) right?
+- [ ] **The shelf:** are the cards big enough, and the small pictures of the other landmarks legible?
+- [ ] **This PC has no `.env`,** so Search opens the browser here: the walk-through ends on "Your flights to … are open in your browser". Build with the keys to see the fares and the saved-trip card.
+
+## V2 round 4: on the headset, and the human's first round of feedback (2026-11-26)
+
+The branch was already up to date with `origin/main` (484e491, its base). World Hop had been uninstalled from the headset at 06:32, so the 06:34 install was a real first install, and the walk-through started by itself (`tour_record value=pending reason=fresh`, `tour_shown card=welcome source=launch`).
+
+#### The human's run (06:59–07:01, from the event log)
+- The welcome showed as the card beside the globe: Chupi never reached its branch (below). Let's plan a trip opened the shelf at 520 × 760 (`shelf_window reason=tour`).
+- The Burj Khalifa's preview, then Set as destination: `airport_selected field=TO iata=DXB source=landmark`, `trip_title city=Dubai`, and the card moved to where you fly from.
+- From (TGZ, from the suggestions), the dates, Search: `search_started mode=browser` (no SerpApi key on this PC), `tour_done`, the browser card, then Done (`tour_closed card=done reason=done`) 67 s after Let's plan a trip.
+
+#### Found and fixed
+- **Chupi wasn't animated** (the human: "Chupi isn't animated when the first user experience launches"). The model loaded at 06:35:06 while the app was paused (the headset asleep, the room window gone to the background a second before): `chupi_loaded clips=0 missing=hover,dart,…`, then every clip `result=missing`. At 07:03, worn, it loaded with all 18. Now Chupi loads only with the globe in front, and a model that still comes without clips is dropped and loaded again (`chupi_reload reason=no_clips try`, at most CompanionConfig.CLIP_RELOAD_TRIES 2, CLIP_RELOAD_DELAY_MS after the globe is in front; `CompanionProp.hasClips`, `dropModel`). Relaunched asleep at 07:20, Chupi waited instead of loading.
+- **The perch window never opened:** its first request went out at 06:59:31 as the app woke, 6 s before its windows came back, and the system dropped it. `WindowSlot` stayed OPENING, so every later request was taken as already on its way and Chupi timed out each time (`chupi_perch result=lost reason=timeout`, four times). Now the perch isn't offered while the globe is in the background, and a timeout with no window drops the open (`WindowSlot.abandonOpen`, `ContainerController.dropPerchOpen`, `perch_window state=dropped`), so the next request asks again (WindowSlotTest).
+- **The human's layout requests:**
+  - the controls column further left: its edge `COLUMN_MARGIN_DEG` (3.5°) outside the silhouette, not MARGIN_DEG's 1.5°; Chupi's room plan follows it, as it reads GlobeLayout;
+  - the title higher: `TITLE_MARGIN_DEG` (3°) over the silhouette, at most `MAX_UP_DEG`, now 22.5° (PICO's limit), so 21.9° at the Globe level;
+  - the date panel lower: first 3 cm lower and 6 cm nearer you, then, since "it still looks too close to the globe" and "the planet should look free, and no UI should appear in front", it hangs under the dock instead: its top DOCK_PANEL_GAP below the dock's bottom, on the dock's plane (`AugmentContentAlignment.TopCenter` from the dock's top, offset by the dock's height). DockPanels recreates its Augment when the date panel comes or goes, since an Augment's alignment is set when it's created;
+  - Chupi's box back over Chupi: anchored at the perch window's middle in depth (`UiConfig.CHAT_ANCHOR_DEPTH` 0.5), not its front face.
+
+#### On the headset
+- **DBG commands need `--receiver-foreground`:** without it the system defers them while the app is in its room space (`dumpsys activity broadcasts`: "DEFERRED for manifest"), and they never arrive.
+- **The log wraps in seconds:** `SpatialPack: Entity ConvertPositionTo` fills it at error level many times a frame, so read the events from a stream (`adb logcat -v time -s GlobeHop:I > file`), not `logcat -d`.
+- **Unworn, the headset sleeps** (`mWakefulness=Asleep`, `mProximityPositive=false`) and pauses the app.
+
+#### Checks
+- The `:core` and app tests pass (GlobeLayoutTest: the column, the title; TourLayoutTest: the card no longer mirrors the column exactly; WindowSlotTest: a dropped open).
+- **Worn, 07:50:** Chupi's clips play (hover, greet, dart, perch_land, preen; none `missing`), and the perch window opened on its first request (`perch_window state=open reason=chupi`, then `chupi_perch state=landed … inside=true`).
+
+#### Off the globe (the human: "The planet should look free, and no UI should appear in front"; then "Yes, move them")
+What covered the globe at the Globe level, and where it went:
+- **Every panel by the dock hangs under it now** (`DockPanels`: one `TopCenter` Augment from the dock's top, offset by the dock's height and DOCK_PANEL_GAP): the date panel, the hint pill (it rose about 2 cm into the globe), the suggestions, the recent searches, "Which airport?" and the browser card. D41 had them above the dock.
+- **The walk-through's card beside the globe** (only without Chupi) no longer slides in over the globe's edge: it may reach out to `TOUR_EDGE_MAX_DEG` (42°, PICO's limit; the 480 dp welcome reaches 39.8°) and slides in only when even that can't hold it (zoomed in). The results' and the saved trip's cards hang under the dock (`TourPlacement.UNDER_DOCK`, `TourAlign.TOP_CENTER`, `TourLayout.underDock`; `OVER_GLOBE`, `TOUR_DONE_INSET_DEG` and `TOUR_DONE_UP_DEG` are gone). Only Search's card right of the dock keeps a pointer; the dates' pointed at a panel that's now under the dock.
+- **Chupi** waits beside that card a little higher (`HOME_RIGHT_TOUR_CLOCK_DEG` 24°, not 20°), since the card's far edge moved out 1.8° and Chupi's spot reached 42.2° right (RoomSpotsTest).
+- **Still over the edge, by design:** from Region in the globe is wider than PICO's comfortable limits, so the dock (30°), the column (30°) and the title (22.5°) cross in front of its edge (D41), and a card beside the globe can't fit within 42°.
+- **Not checked:** a fares hint (a warning) could share the space under the dock with the results' card; both hang there.
+
+#### Chupi's perch nearer the globe (the human: "Chupi now stand very far from the globe, this isn't what I intended")
+- **Why it looked far:** the perch window was planned for the deepest level's globe (Close-up, 0.93 m radius) so no zoom would cover it, which put it 39.8° off the globe's center beside the Globe level's 0.57 m globe. On the headset (08:16, `chupi_geometry`) the perch stood 1.72 m from the globe's center, about 26° left of the head with the globe 34° right. Nothing in D51 moved it (`perch_window_spot gap_m=0.53` before and after), but guiding from it through the whole walk-through made the empty band show.
+- **Now** the perch is planned for the level the globe shows when the window opens (`CompanionPlan.perchCenterXM(at)`, `levelFor(volumeM)`; `perchGapM` uses them): at the Globe level 31.8° off the center, about 8° (0.37 m) nearer, still clear of the column at 3.5°. A zoom that grows the globe over it closes the window as before (CompanionSession's `Moved(perchKept)` and `closePerchWhenClear`), and it reopens beside the bigger globe. Chupi's other spots in the room still plan round the deepest level.
+- RoomSpotsTest: the perch at each level clears that level's globe and column; the Globe level's is 31.8°, the deepest's 39.8°. Installed 00:31; not yet seen worn.
+- `:core` and app tests pass (TourLayoutTest's cards beside the globe, under the dock and within 42°; TourReducerTest's placements). Installed and relaunched on the headset.
+
+### Human checklist
+- [x] **Put the headset on:** Chupi loads and moves (07:50).
+- [ ] **Settings → Help → Plan a trip with Chupi:** Chupi should land on its branch with the welcome in its box, set back over it now.
+- [ ] **Under the dock:** pinch the dates, type in From (the suggestions), and look at the hint: each should hang under the dock with the globe clear.
+- [ ] **Is under the dock comfortable?** It's about 20–35° down at the Globe level, past PICO's ±20° for core content.

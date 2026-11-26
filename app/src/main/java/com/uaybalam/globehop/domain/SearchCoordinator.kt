@@ -68,6 +68,14 @@ class SearchCoordinator(
      */
     val started: SharedFlow<String> = _started
 
+    private val _saved = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /**
+     * The trip a fare's Save added, or the saved trip it already was, just before Trips opens on it: the walk-through's
+     * last card follows it (D51).
+     */
+    val saved: SharedFlow<String> = _saved
+
     fun check(): TripCheck = TripRules.check(trip.state.value, clock.today())
 
     fun search(context: Context) {
@@ -157,12 +165,14 @@ class SearchCoordinator(
                         "flights" to option.flightNumbers.joinToString(","),
                     )
                     tripsSession.select(saved.id, SOURCE_SAVE, isNew = true)
+                    _saved.tryEmit(saved.id)
                     showTrips(context, REASON_SAVE)
                 }
                 is SavedTrips.AddResult.Duplicate -> {
                     GhLog.evt("saved_trip_duplicate", "id" to result.existingId)
                     tripsSession.select(result.existingId, SOURCE_SAVED)
                     tripsSession.post(TripsMessage.AlreadySaved)
+                    _saved.tryEmit(result.existingId)
                     showTrips(context, REASON_SAVED)
                 }
                 SavedTrips.AddResult.Full -> {

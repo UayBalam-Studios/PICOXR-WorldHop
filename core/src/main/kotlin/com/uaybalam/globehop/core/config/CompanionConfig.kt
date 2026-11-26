@@ -55,9 +55,10 @@ object CompanionConfig {
     /**
      * Right of the globe while a tour card shows: lower, so Chupi waits beside the welcome's right edge rather than
      * over its text (the human's feedback, 2026-11-23: "move Chupi a bit to the right"). The card is a panel Chupi
-     * keeps clear of, so it's pushed out past the card's far edge.
+     * keeps clear of, so it's pushed out past the card's far edge. 24°, not 20°, since D51 keeps the welcome off the
+     * globe (its far edge at 39.8°, not 38°): at 20° Chupi waited 42.2° right, past PICO's 42°.
      */
-    const val HOME_RIGHT_TOUR_CLOCK_DEG = 20.0
+    const val HOME_RIGHT_TOUR_CLOCK_DEG = 24.0
     const val HOME_LEFT_CLOCK_DEG = 140.0
     const val HOME_TOP_CLOCK_DEG = 90.0
 
@@ -125,8 +126,9 @@ object CompanionConfig {
     const val PERCH_HIDE_DELAY_MS = 700L
 
     /**
-     * The perch window opens far enough left that Chupi on its twig clears the deepest level's globe and column by this
-     * much, seen from where PICO opens windows (CompanionPlan.perchCenterXM), so no zoom covers it.
+     * The perch window opens far enough left that Chupi on its twig clears the globe and column at the level shown by
+     * this much, seen from where PICO opens windows (CompanionPlan.perchCenterXM). Until 2026-11-26 it was planned for
+     * the deepest level, so no zoom covered it, and stood far from the Globe level's globe.
      */
     const val PERCH_CLEAR_DEG = 3.0
 
@@ -189,6 +191,13 @@ object CompanionConfig {
     /** After the model loads, Chupi waits this long at most for the head tracker before it appears. */
     const val HEAD_WAIT_MS = 3_000L
     const val HEAD_POLL_MS = 100L
+
+    /**
+     * A model that came without its clips (loaded while the app was paused, the headset asleep, at a first launch on
+     * 2026-11-26: Chupi never moved) is loaded again this many times at most, this long after the globe is in front.
+     */
+    const val CLIP_RELOAD_TRIES = 2
+    const val CLIP_RELOAD_DELAY_MS = 500L
 
     /** Whole-body spins for happy and excited (the clips never turn a bone past 120°). */
     const val SPIN_MS = 700L

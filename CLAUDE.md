@@ -861,6 +861,24 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - A skinned mesh's positions are in world space.
   - Set the scene's frame rate before importing a GLB, since the importer turns key times into frames at the rate it finds.
 
+**V2 round 4: a trip planner at first sight (D51, 2026-11-25; boards 34–39; the client's feedback: "the app is still not understood as a travel planner").**
+- **The human's choices:** Chupi is the first thing you see and walks you through planning one trip; "Plan your trip" above the globe follows the trip; boards first, then the build (the drawn defaults stand until the client answers: the dock and the column at 28% under the welcome, the shelf titled "Pick a destination", 520 × 760).
+- **The walk-through** is D44's tour reworked (`:core`'s `TourCards`, `TourReducer`; `domain/TourSession`; the lines in `docs/prompts/companion_lines.md`):
+  - three stages (`TourStage`: Pick a place, Find a flight, Plan your days); the steps are destination first (`TourStep.of(check, hasTo)`: no To asks for one, whatever else is missing);
+  - where you'd like to go opens the shelf; a fare saved from the results (`SearchCoordinator.saved`) shows the last card, `TourCard.Saved`, and opens Trips on Plan my trip;
+  - **in Chupi's box:** `CompanionState.guiding` (`CompanionEvent.Guide`) sends Chupi to its perch, and the box (`ChatUi.guide`, `ChatBubble`'s `GuideBox`) shows `ui/common/TourContent` with no close button. Done keeps the box as the chat; Skip closes it. A pinch while it guides is a chirp;
+  - **beside the globe** (`TourCardAugment`, the same content) only while Chupi can't show it: switched off, not landed within `TourConfig.CHUPI_WAIT_MS`, or it left its perch (Settings opens over it: the box is offered only without Settings, `boxOffered`).
+- **The title** (`ui/volumes/globe/TripTitle`): an Augment of the globe at `GlobeLayout.titleBottom(level)`, MARGIN_DEG over the silhouette and at most `MAX_UP_DEG` (21°); the city is the shelf's name, else the airport's (`ui/common/cityName`). Strings `globe_title`, `globe_title_to` (`trip_title` is the Trips window's).
+- **The shelf** (`ShelfWindow`): two columns of 262 dp cards, the plane and the code at the foot, and up to three round pictures of the city's other landmarks (`ShelfCard.others`), decorative.
+- **EVT:** `tour_shown card=welcome|to|from|dates|search|done|saved`, `tour_saved source`, `tour_closed card=saved`, `chupi_chat … reason=guide|guide_done|guide_skip guide`, `trip_title city`, `shelf_window … reason=tour`.
+- **DBG:** `tour welcome` shows the welcome without touching the record; `dump_state` adds `chupi_guiding` and `chupi_chat=guide`. A sleeping headset pauses the app, which then takes no DBG commands.
+- **The globe stays clear** (the human, 2026-11-26: "The planet should look free, and no UI should appear in front"). At the Globe level nothing draws over the silhouette:
+  - every panel by the dock (the date panel, the hint, the suggestions, the recents, "Which airport?", the browser card) hangs under the dock (`DockPanels`, `TopCenter` from the dock's top, offset by its height), not above it as in D41;
+  - the walk-through's card beside the globe reaches out to `TOUR_EDGE_MAX_DEG` (42°) instead of sliding in; the results' and the saved trip's cards hang under the dock (`TourPlacement.UNDER_DOCK`);
+  - the column's edge sits `COLUMN_MARGIN_DEG` (3.5°) out and the title `TITLE_MARGIN_DEG` (3°) up (at most `MAX_UP_DEG`, 22.5°);
+  - from Region in, the dock, the column and the title still cross the globe's edge by design (D41).
+- **Chupi on the headset (2026-11-26):** a model loaded while the app is paused (the headset asleep) has no clips, so Chupi loads with the globe in front and reloads a clipless model (`chupi_reload`, `CompanionProp.hasClips`); the perch isn't offered with the globe in the background, and a perch window that never showed is dropped (`WindowSlot.abandonOpen`, `perch_window state=dropped`) so the next open asks again. Its box anchors at the perch window's middle depth (`CHAT_ANCHOR_DEPTH`). On the headset, DBG needs `am broadcast --receiver-foreground`, and the events must be streamed (`logcat -s GlobeHop:I`): SpatialPack's `ConvertPositionTo` spam wraps the buffer in seconds.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37) and the tour's `tour` (D44, its own PrefsTourStore). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.

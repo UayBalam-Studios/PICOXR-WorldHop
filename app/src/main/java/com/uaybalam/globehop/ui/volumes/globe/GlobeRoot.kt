@@ -4,10 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import com.pico.spatial.ui.foundation.geometry.NormalizedPoint3D
@@ -17,10 +18,9 @@ import com.uaybalam.globehop.core.config.TourConfig
 import com.uaybalam.globehop.core.tour.TourCard
 import com.uaybalam.globehop.core.tour.TourStep
 import com.uaybalam.globehop.core.trip.Field
-import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.platform.LocalAppContainer
-import com.uaybalam.globehop.ui.common.nameRes
+import com.uaybalam.globehop.ui.common.rememberTourCopy
 import com.uaybalam.globehop.ui.windows.search.DockPanels
 import com.uaybalam.globehop.ui.windows.search.SearchDock
 import com.uaybalam.globehop.ui.windows.search.SearchViewModel
@@ -91,25 +91,39 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
         alpha = tourDock.columnAlpha,
     )
 
-    // The tour's card beside the globe, and step 3's date panel, which opens by itself once each time the step starts
-    // (board 20), after the route's fly-to.
-    val trip by app.tripRepository.state.collectAsStateWithLifecycle()
+    // "Plan your trip" above the globe, then "Plan your trip to Seattle" once there's a To (D51).
+    val copy = rememberTourCopy(app)
+    TripTitleAugment(anchor = layout.titleBottom(view.level).anchorIn(volumeM.toDouble()), city = copy.city)
+
+    // The walk-through's card (D44, D51): Chupi shows it in its box over its perch. It shows beside the globe only while
+    // Chupi can't: it's switched off, it hasn't landed within CHUPI_WAIT_MS, or it was there and left (Settings, say).
     val settings by app.settings.state.collectAsStateWithLifecycle()
-    val fares by app.fares.state.collectAsStateWithLifecycle()
-    tourCard?.let { card ->
+    val chat by app.chupiChat.ui.collectAsStateWithLifecycle()
+    val inBox = chat.open && chat.guide
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(tourCard != null, inBox) {
+        when {
+            tourCard == null -> waited = false
+            inBox -> waited = true
+            !waited -> {
+                delay(TourConfig.CHUPI_WAIT_MS)
+                waited = true
+            }
+        }
+    }
+    tourCard?.takeIf { !inBox && (!settings.chupi || waited) }?.let { card ->
         TourCardAugment(
             card = card,
             level = view.level,
             volumeM = volumeM.toDouble(),
-            tripType = trip.tripType,
-            faresOff = fares is FareState.Off,
-            provider = stringResource(settings.effectiveProvider().nameRes()),
+            copy = copy,
             onShowMe = app.tour::showMe,
             onSkip = app.tour::skip,
             onDone = app.tour::finish,
             onFootprint = app.companion::onTourCard,
         )
     }
+    // The dates' panel opens by itself once each time that step starts (board 20), after the route's fly-to.
     LaunchedEffect(tourCard) {
         if (tourCard == TourCard.Step(TourStep.DATES) && app.tour.takeDatesOffer()) {
             delay(TourConfig.DATES_DELAY_MS)

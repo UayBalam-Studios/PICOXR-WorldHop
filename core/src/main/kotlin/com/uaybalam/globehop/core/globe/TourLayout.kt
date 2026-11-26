@@ -10,7 +10,7 @@ import kotlin.math.tan
 enum class TourAlign {
     CENTER_LEFT,
     BOTTOM_LEFT,
-    CENTER_RIGHT,
+    TOP_CENTER,
 }
 
 /**
@@ -23,26 +23,27 @@ data class TourAnchor(val point: LayoutPoint, val align: TourAlign, val placemen
 data class TourSizes(val cardWidthM: Double, val dockWidthM: Double, val dockHeightM: Double)
 
 /**
- * Where the first-flight tour's cards sit (D44), on GlobeLayout's plane in front of the sphere, like the dock and the
- * column, seen from where PICO opens a window. Beside the globe a card mirrors the column: its left edge just right of
- * the silhouette, level with the center. Step 4's sits right of the dock, level with its bottom, so its pointer is on
- * Search. The last card sits over the globe's upper right, pointing at the results. No card's far edge goes past
- * [GlobeLayoutConfig.TOUR_MAX_DEG]: at the zoomed levels a card beside the globe slides in over its edge, as the column
- * does, and step 4's card goes beside the globe when it doesn't fit by the dock. Pure.
+ * Where the walk-through's cards sit when Chupi can't show them (D44, D51), on GlobeLayout's plane in front of the
+ * sphere, like the dock and the column, seen from where PICO opens a window. None covers the globe at the Globe level
+ * (the human, 2026-11-26: "The planet should look free"). Beside the globe a card's left edge sits just right of the
+ * silhouette, level with the center, and may reach out to [GlobeLayoutConfig.TOUR_EDGE_MAX_DEG]; zoomed in, where that
+ * doesn't fit, it slides in over the edge, as the column does. Search's sits right of the dock, level with its bottom,
+ * so its pointer is on Search (beside the globe when its far edge would pass [GlobeLayoutConfig.TOUR_MAX_DEG]). The
+ * results' and the saved trip's hang under the dock, since the results and Trips windows hold the right. Pure.
  */
 class TourLayout(private val layout: GlobeLayout = GlobeLayout()) {
     fun anchor(placement: TourPlacement, level: Int, sizes: TourSizes): TourAnchor =
         when (placement) {
             TourPlacement.BESIDE -> beside(level, sizes.cardWidthM)
             TourPlacement.BESIDE_DOCK -> besideDock(level, sizes)
-            TourPlacement.OVER_GLOBE -> overGlobe(level, sizes.cardWidthM)
+            TourPlacement.UNDER_DOCK -> underDock(level, sizes)
         }
 
-    /** Right of the globe, level with its center. */
+    /** Right of the globe, level with its center; in over its edge only when even TOUR_EDGE_MAX_DEG can't hold it. */
     fun beside(level: Int, widthM: Double): TourAnchor {
         val z = layout.frontZ(level)
         val near = across(z, layout.silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG)
-        val x = min(near, farthestLeft(z, widthM))
+        val x = min(near, across(z, GlobeLayoutConfig.TOUR_EDGE_MAX_DEG) - widthM)
         return TourAnchor(LayoutPoint(x, 0.0, z), TourAlign.CENTER_LEFT, TourPlacement.BESIDE)
     }
 
@@ -54,12 +55,11 @@ class TourLayout(private val layout: GlobeLayout = GlobeLayout()) {
         return TourAnchor(LayoutPoint(x, dock.y - sizes.dockHeightM, dock.z), TourAlign.BOTTOM_LEFT, TourPlacement.BESIDE_DOCK)
     }
 
-    /** In front of the globe's upper right: the card's right edge inside the silhouette, its pointer on that edge. */
-    fun overGlobe(level: Int, widthM: Double): TourAnchor {
-        val z = layout.frontZ(level)
-        val right = min(across(z, layout.silhouetteDeg(level) - GlobeLayoutConfig.TOUR_DONE_INSET_DEG), across(z, GlobeLayoutConfig.TOUR_MAX_DEG))
-        val y = across(z, GlobeLayoutConfig.TOUR_DONE_UP_DEG)
-        return TourAnchor(LayoutPoint(right, y, z), TourAlign.CENTER_RIGHT, TourPlacement.OVER_GLOBE)
+    /** Under the dock, centered, its top TOUR_DOCK_GAP_M below the dock's bottom. */
+    fun underDock(level: Int, sizes: TourSizes): TourAnchor {
+        val dock = layout.dockTop(level)
+        val y = dock.y - sizes.dockHeightM - GlobeLayoutConfig.TOUR_DOCK_GAP_M
+        return TourAnchor(LayoutPoint(0.0, y, dock.z), TourAlign.TOP_CENTER, TourPlacement.UNDER_DOCK)
     }
 
     /** The distance from straight ahead, on the plane at [z], of a point [deg] off to the side. */
@@ -74,7 +74,7 @@ class TourLayout(private val layout: GlobeLayout = GlobeLayout()) {
             val far =
                 when (anchor.align) {
                     TourAlign.CENTER_LEFT, TourAlign.BOTTOM_LEFT -> anchor.point.x + widthM
-                    TourAlign.CENTER_RIGHT -> anchor.point.x
+                    TourAlign.TOP_CENTER -> anchor.point.x + widthM / 2
                 }
             return Math.toDegrees(atan(far / (GlobeLayoutConfig.VIEW_DISTANCE_M - anchor.point.z)))
         }
@@ -84,7 +84,7 @@ class TourLayout(private val layout: GlobeLayout = GlobeLayout()) {
             val near =
                 when (anchor.align) {
                     TourAlign.CENTER_LEFT, TourAlign.BOTTOM_LEFT -> anchor.point.x
-                    TourAlign.CENTER_RIGHT -> anchor.point.x - widthM
+                    TourAlign.TOP_CENTER -> anchor.point.x - widthM / 2
                 }
             return Math.toDegrees(atan(near / (GlobeLayoutConfig.VIEW_DISTANCE_M - anchor.point.z)))
         }

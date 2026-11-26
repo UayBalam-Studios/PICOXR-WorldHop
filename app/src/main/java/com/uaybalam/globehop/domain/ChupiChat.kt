@@ -29,10 +29,12 @@ data class ChatLine(val id: Long, val from: Speaker, val text: String, val troub
 /**
  * What the chat box shows (C4). The greeting isn't a line: the box always starts with it. [available] is false
  * without a source (no keys), and the box then says so instead of showing the field. [waiting] while an answer is on
- * its way, [streaming] once its first words came.
+ * its way, [streaming] once its first words came. While [guide], the box shows the first-launch walk-through's card in
+ * place of the conversation (D51).
  */
 data class ChatUi(
     val open: Boolean = false,
+    val guide: Boolean = false,
     val available: Boolean = false,
     val lines: List<ChatLine> = emptyList(),
     val waiting: Boolean = false,
@@ -93,13 +95,17 @@ class ChupiChat(
         _focusRequests.tryEmit(Unit)
     }
 
-    /** Chupi opens or closes the box (its director's Chat command), with `chupi_chat`'s [reason]. */
-    fun show(open: Boolean, reason: String) {
+    /**
+     * Chupi opens or closes the box (its director's Chat command), with `chupi_chat`'s [reason]; open, it shows the
+     * walk-through while [guide] (D51), else the conversation.
+     */
+    fun show(open: Boolean, reason: String, guide: Boolean = false) {
         val s = _ui.value
-        if (s.open == open) return
-        if (open && job == null && ChatConversation.idle(history, clock.elapsedRealtimeMs())) startFresh(REASON_IDLE)
-        _ui.value = _ui.value.copy(open = open)
-        GhLog.evt("chupi_chat", "state" to if (open) "open" else "closed", "reason" to reason)
+        val showsGuide = open && guide
+        if (s.open == open && s.guide == showsGuide) return
+        if (open && !s.open && job == null && ChatConversation.idle(history, clock.elapsedRealtimeMs())) startFresh(REASON_IDLE)
+        _ui.value = _ui.value.copy(open = open, guide = showsGuide)
+        GhLog.evt("chupi_chat", "state" to if (open) "open" else "closed", "reason" to reason, "guide" to showsGuide)
     }
 
     /** The box closes from outside Chupi: its close button, Settings opening, the globe going. */

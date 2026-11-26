@@ -257,9 +257,11 @@ private fun PlacementContext.beside(spot: WindowSpot): Placement {
 }
 
 /**
- * Chupi's perch window's spot: left of the globe, far enough out that neither the deepest level's globe nor its
- * controls column ever covers Chupi there (CompanionPlan), so no zoom sends Chupi off it. The gap is from the globe's
- * volume as it is now ([volumeM] wide), in its fixed scale's dp (0.8 mm each). Logs `perch_window_spot gap_m volume_m`.
+ * Chupi's perch window's spot: left of the globe, just far enough out that the globe and its controls column at the
+ * level it shows now don't cover Chupi there (CompanionPlan; planned for the deepest level until 2026-11-26, it stood too
+ * far from the Globe level's globe). A zoom that grows the globe over it closes it, and it reopens beside the bigger
+ * globe. The gap is from the globe's volume as it is now ([volumeM] wide), in its fixed scale's dp (0.8 mm each). Logs
+ * `perch_window_spot gap_m volume_m`.
  */
 private fun PlacementContext.perchSpot(spot: WindowSpot, volumeM: Double): Placement {
     val globe = containers.firstOrNull { it.id == ContainerIds.GLOBE }

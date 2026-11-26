@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -82,21 +83,24 @@ import java.util.Locale
  * Chupi's chat box (D50 C4, boards 30 and 32 without the suggestion chips): an Augment of the perch window, above
  * it, so it stays clear of the controls column and faces you. It's focusable, so its field takes the system
  * keyboard, as the dock's does; Send (or the keyboard's enter key) sends and closes the keyboard so you can read the
- * reply. Glass off, the dark panel, drawn at DOCK_SCALE like the preview's Augments.
+ * reply. Glass off, the dark panel, drawn at DOCK_SCALE like the preview's Augments. While the first-launch
+ * walk-through runs (D51) it shows the walk-through's card ([guide]) in place of the conversation, with no close button.
  */
 @Composable
-fun ChatBubbleAugment(chat: ChupiChat) {
+fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit) {
     val ui by chat.ui.collectAsStateWithLifecycle()
     if (!ui.open) return
     Augment(
-        anchor = NormalizedPoint3D(HALF, 0f, 1f),
+        // At the perch window's middle in depth, over Chupi on its branch: at its front face (z 1) the box floated in front
+        // of Chupi (the human, 2026-11-26).
+        anchor = NormalizedPoint3D(HALF, 0f, UiConfig.CHAT_ANCHOR_DEPTH),
         alignment = AugmentContentAlignment.BottomCenter,
         offset = DpOffset3D(0.dp, -scaled(UiConfig.CHAT_GAP), 0.dp),
         cornerRadius = scaled(UiConfig.CHAT_CORNER),
         enableMaterialBackground = false,
         focusable = true,
     ) {
-        DockScaled { ChatBox(ui, chat) }
+        DockScaled { if (ui.guide) GuideBox(guide) else ChatBox(ui, chat) }
     }
 }
 
@@ -133,9 +137,25 @@ private fun ChatBox(ui: ChatUi, chat: ChupiChat) {
     }
 }
 
-/** "CHUPI" with the chirp mark (board 30), and the close button. */
+/** The walk-through in Chupi's box (D51, boards 34–38): "CHUPI" and the chirp mark over the card's content. */
 @Composable
-private fun Header(onClose: () -> Unit) {
+private fun GuideBox(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier =
+            Modifier.width(UiConfig.TOUR_WELCOME_WIDTH)
+                .darkPanel(UiConfig.CHAT_CORNER)
+                .probeContainerSize(CHAT_PROBE)
+                .padding(start = UiConfig.CHAT_PADDING_H, end = UiConfig.CHAT_PADDING_H, top = UiConfig.CHAT_PADDING_TOP, bottom = UiConfig.CHAT_PADDING_BOTTOM),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.TOUR_CARD_GAP),
+    ) {
+        Header(onClose = null)
+        content()
+    }
+}
+
+/** "CHUPI" with the chirp mark (board 30), and the close button (none while it guides). */
+@Composable
+private fun Header(onClose: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
         Text(
             text = stringResource(R.string.chupi_chat_title).uppercase(Locale.getDefault()),
@@ -144,7 +164,7 @@ private fun Header(onClose: () -> Unit) {
         )
         Icon(painter = painterResource(R.drawable.ic_gh_chirp), contentDescription = null, tint = GlobeHopColors.chatLabel, modifier = Modifier.size(UiConfig.SMALL_ICON))
         Box(modifier = Modifier.weight(1f))
-        ToolIcon(icon = R.drawable.ic_gh_clear, label = R.string.chupi_chat_close, enabled = true, onClick = onClose)
+        if (onClose != null) ToolIcon(icon = R.drawable.ic_gh_clear, label = R.string.chupi_chat_close, enabled = true, onClick = onClose)
     }
 }
 

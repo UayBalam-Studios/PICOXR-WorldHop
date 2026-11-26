@@ -3,12 +3,17 @@ package com.uaybalam.globehop.core.landmarks
 import com.uaybalam.globehop.core.airports.TextNorm
 
 /**
- * One card of the shelf's grid (board 21): [landmark] in [city]. A pinch opens it in the preview. Its line reads
- * "Seattle · SEA", or "Los Angeles · LAX +4" with [moreAirports]; its badge shows [moreLandmarks].
+ * One card of the shelf's grid (board 39): [landmark] in [city]. A pinch opens it in the preview. Its foot reads "SEA",
+ * or "LAX +4" with [moreAirports], beside small pictures of the city's [others].
  */
 data class ShelfCard(val city: ShelfCity, val landmark: Landmark) {
     val moreAirports: Int get() = city.airports.size - 1
-    val moreLandmarks: Int get() = city.landmarks.size - 1
+
+    /**
+     * The city's landmarks but this card's own, in the file's order. A search gives a card per matching landmark, so
+     * the card's own isn't always the city's lead.
+     */
+    val others: List<Landmark> = city.landmarks.filter { it.id != landmark.id }
 }
 
 /**

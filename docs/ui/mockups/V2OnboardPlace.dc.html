@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick a place</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.frame{position:relative;width:1920px;height:1080px;overflow:hidden;background:#1B1D22;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#F5F5F7}
+.abs{position:absolute}
+.layer{position:absolute;left:320px;top:60px;width:1600px;height:1000px}
+.mono{font-family:'DM Mono',ui-monospace,Menlo,monospace}
+.sec{color:rgba(235,235,245,0.72)}
+.glass{background:rgba(26,28,33,0.80);backdrop-filter:blur(40px) saturate(150%);-webkit-backdrop-filter:blur(40px) saturate(150%);border:1px solid rgba(255,255,255,0.14);box-shadow:0 30px 80px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.08)}
+.handle{position:absolute;width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,0.55)}
+/* the controls column */
+.column{position:absolute;width:72px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:36px}
+.b56{position:relative;width:56px;height:56px;flex:0 0 56px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:28px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08);color:#F5F5F7;box-sizing:border-box}
+.b56.on{border:2px solid #5A98F2;background:rgba(29,62,142,0.55)}
+.b56.off{border:0;background:rgba(255,255,255,0.04);color:rgba(235,235,245,0.30)}
+.badge{position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#FFFFFF;color:#094BAB;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center}
+.lvl{font:600 13px/18px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.80)}
+.divider{width:32px;height:1px;flex:0 0 1px;margin:4px 0;background:rgba(255,255,255,0.16)}
+/* the search dock */
+.dock{position:absolute;left:234px;top:792px;width:656px;height:96px;box-sizing:border-box;padding:12px;display:flex;align-items:center;gap:8px;border-radius:28px}
+.field{width:150px;height:72px;flex:0 0 150px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:20px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08)}
+.cap{display:flex;justify-content:space-between;font:500 12px/16px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.val{font:600 18px/24px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph{font:500 18px/24px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.55)}
+.swap{position:absolute;left:134px;top:16px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:20px;border:1px solid rgba(255,255,255,0.18);background:#2B2E35;color:#F5F5F7;box-shadow:0 4px 12px rgba(0,0,0,0.30)}
+.dates{width:180px;height:72px;flex:0 0 180px;box-sizing:border-box;padding:0 16px;display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:20px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08)}
+.go{width:128px;height:72px;flex:0 0 128px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:20px;font:600 17px/22px Inter,system-ui,sans-serif;background:rgba(255,255,255,0.08);color:rgba(235,235,245,0.40)}
+.go.ready{background:#094BAB;color:#FFFFFF}
+.halo{border:2px solid #5A98F2 !important;background:rgba(255,255,255,0.12) !important;box-shadow:0 0 0 6px rgba(90,152,242,0.22),0 0 28px rgba(90,152,242,0.40) !important}
+/* the trip title above the globe */
+.title{position:absolute;top:56px;left:882px;transform:translateX(-50%);height:64px;box-sizing:border-box;padding:0 30px 0 12px;display:flex;align-items:center;gap:14px;border-radius:32px;white-space:nowrap;font:600 26px/32px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.title .ico{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:21px;background:#094BAB;color:#FFFFFF}
+.title b{font-weight:700;color:#5A98F2}
+/* Chupi's bubble over its perch */
+.bubble{position:absolute;left:40px;width:396px;box-sizing:border-box;padding:20px 22px 20px;display:flex;flex-direction:column;gap:14px;border-radius:28px;background:rgba(30,32,38,0.95);border:1px solid rgba(255,255,255,0.16);box-shadow:0 30px 80px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08)}
+.bubble .tail{position:absolute;left:196px;bottom:-17px}
+.bhead{display:flex;align-items:center;gap:10px;min-height:24px}
+.who{font:700 13px/18px Inter,system-ui,sans-serif;letter-spacing:0.08em;text-transform:uppercase;color:#5A98F2}
+.chirp{display:flex;align-items:flex-end;gap:3px;height:16px}
+.chirp span{width:3px;border-radius:2px;background:#5A98F2}
+.skip{margin-left:auto;height:36px;padding:0 12px;display:flex;align-items:center;border-radius:18px;font:600 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.say{margin:0;font:700 23px/30px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.say2{margin:0;font:400 17px/25px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.88)}
+.next{margin:0;font:400 13px/18px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.62)}
+.journey{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.journey li{position:relative;display:flex;align-items:center;gap:14px;min-height:54px}
+.journey .ji{position:relative;z-index:1;width:46px;height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;border-radius:23px;background:rgba(29,62,142,0.70);color:#97BEF7;border:1px solid rgba(90,152,242,0.45)}
+.journey li+li:before{content:"";position:absolute;left:22px;top:-14px;width:2px;height:22px;background:rgba(90,152,242,0.45)}
+.journey b{display:block;font:600 17px/22px Inter,system-ui,sans-serif}
+.journey small{display:block;font:400 14px/19px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.70)}
+.row2{display:flex;gap:10px}
+.pill{height:52px;flex:1 1 0;box-sizing:border-box;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:26px;font:600 16px/20px Inter,system-ui,sans-serif;white-space:nowrap}
+.pill.quiet{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);color:#F5F5F7}
+.pill.main{background:#094BAB;color:#FFFFFF;box-shadow:0 0 0 4px rgba(90,152,242,0.45),0 10px 28px rgba(9,75,171,0.55)}
+.stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stages li{display:flex;flex-direction:column;gap:6px;font:600 12px/16px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.45);white-space:nowrap}
+.stages .bar{height:4px;border-radius:2px;background:rgba(255,255,255,0.16)}
+.stages .done{color:#97BEF7}.stages .done .bar{background:#5A98F2}
+.stages .now{color:#FFFFFF}.stages .now .bar{background:#FFFFFF}
+/* the landmark shelf: two columns */
+.shelf{width:520px;height:760px;box-sizing:border-box;padding:20px;display:flex;flex-direction:column;gap:14px;border-radius:32px;overflow:hidden}
+.shead{display:flex;align-items:center;gap:12px;padding-left:4px}
+.shead h2{margin:0;font:600 24px/30px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.shead p{margin:0;font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.chips{display:flex;gap:4px;padding:4px;border-radius:26px;background:rgba(255,255,255,0.06);align-self:flex-start}
+.chip{height:44px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;border-radius:22px;font:600 15px/20px Inter,system-ui,sans-serif}
+.chip.on{background:#FFFFFF;color:#094BAB}
+.grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:262px;gap:12px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.card{position:relative;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;border-radius:22px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.08)}
+.card.hover{background:rgba(29,62,142,0.45);border:2px solid #5A98F2;padding:11px}
+.card .pic{height:136px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,0.10),rgba(255,255,255,0.02) 70%)}
+.card .pic img{max-width:100%;max-height:100%}
+.card h3{margin:10px 0 0;font:600 18px/24px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .city{font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.card .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px}
+.card .fly{display:flex;align-items:center;gap:6px;font:500 15px/20px 'DM Mono',ui-monospace,Menlo,monospace;color:#F5F5F7}
+.card .fly svg{color:#97BEF7}
+.card .fly em{font:500 13px/18px Inter,system-ui,sans-serif;font-style:normal;color:rgba(235,235,245,0.62)}
+.others{display:flex;flex-direction:row-reverse}
+.others span{width:42px;height:42px;box-sizing:border-box;margin-left:-10px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:21px;background:#4A4F5B;border:2px solid #26282E}
+.card.hover .others span{border-color:#1F3260}
+.others img{width:60px;height:40px;object-fit:contain}
+</style>
+</helmet>
+<!-- V2 round 4, board 35. Drawn locally by tools/ui_boards/build_onboarding_boards.py, in the V2 boards' markup and tokens. Stage 1: the two-column shelf opens beside the globe; To is ringed. -->
+<div class="frame">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" class="abs" style="left:0;top:0;width:1920px;height:1080px;object-fit:cover">
+</sc-if>
+<div class="layer">
+<img src="assets/3348d81e954955f2de0cd87bd5830324.webp" alt="The globe, large and straight ahead, turned to the Americas, with gold airport dots" class="abs" style="left:174px;top:12px;width:776px;height:776px">
+<div role="toolbar" aria-label="Globe controls" class="column glass" style="left:130px;top:192px;opacity:1.0"><span class="b56" role="button" aria-label="Zoom in"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span><span class="lvl">Globe</span><span class="b56 off" aria-label="Zoom out"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></span><span class="b56" role="button" aria-label="Reset globe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg></span><span class="divider" aria-hidden="true"></span><span class="b56 on" role="button" aria-label="Landmarks" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9L12 4.5 20.5 9"></path><path d="M5.5 9.5v8"></path><path d="M10 9.5v8"></path><path d="M14 9.5v8"></path><path d="M18.5 9.5v8"></path><path d="M3.5 20h17"></path></svg></span><span class="b56" role="button" aria-label="Trips"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"></path></svg></span><span class="b56" role="button" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span></div><div role="search" aria-label="Flight search" class="dock glass" style="opacity:1.0"><div style="position:relative;flex:0 0 308px;display:flex;gap:8px"><div class="field" style="padding:0 22px 0 16px;opacity:0.45"><span class="cap">From</span><span class="ph">City or code</span></div><div class="field halo" style="padding:0 16px 0 24px;opacity:1.0"><span class="cap">To</span><span class="ph">City or code</span></div><span class="swap" style="opacity:0.45"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"></path><path d="M15 4l4 4-4 4"></path><path d="M20 16H5"></path><path d="M9 12l-4 4 4 4"></path></svg></span></div><div class="dates" style="opacity:0.45"><span class="cap">Round trip · 1 adult</span><span class="ph">Add dates</span></div><div class="go" style="opacity:0.45"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg> Search</div></div><div class="handle" aria-hidden="true" style="left:502px;top:908px;opacity:1.0"></div>
+</div>
+<div role="heading" aria-level="1" class="title glass"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg></span><span>Plan your trip</span></div><img src="assets/chupi_perch_front.png" alt="Chupi the hummingbird on its branch, in its perch window left of the globe" class="abs" style="left:60px;top:556px;width:380px;height:380px;filter:drop-shadow(0 18px 24px rgba(0,0,0,0.35))"><section aria-label="Chupi says" aria-live="polite" class="bubble" style="bottom:448px"><div class="bhead"><span class="who">Chupi</span><span aria-label="Chirping" class="chirp"><span style="height:7px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:6px"></span></span><span class="skip">Skip</span></div><ol class="stages" aria-label="Step 1 of 3"><li class="now"><span class="bar"></span>1 · Pick a place</li><li class=""><span class="bar"></span>2 · Find a flight</li><li class=""><span class="bar"></span>3 · Plan your days</li></ol><p class="say">Where would you like to go?</p><p class="say2">Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe.</p><svg class="tail" aria-hidden="true" width="28" height="18" viewBox="0 0 28 18"><path d="M0 0 L14 18 L28 0 Z" fill="rgba(30,32,38,0.95)"></path></svg></section><div class="abs" style="left:1262px;top:80px;width:520px;height:760px;transform:perspective(2400px) rotateY(-8deg);transform-origin:0% 50%"><section aria-label="Pick a destination" class="shelf glass"><div class="shead"><div style="flex:1 1 auto"><h2>Pick a destination</h2><p>56 landmarks in 22 cities · pinch one to see it in 3D</p></div><span class="b56" aria-label="Search landmarks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></span></div><div class="chips" role="radiogroup" aria-label="Region"><span class="chip on">All</span><span class="chip">Americas</span><span class="chip">Europe</span><span class="chip">Asia</span><span class="chip">Middle East</span></div><div class="grid"><div class="card hover" role="button" aria-label="See Space Needle in 3D. Seattle, fly into SEA."><div class="pic"><img src="assets/lm_SpaceNeedle.png" alt=""></div><h3>Space Needle</h3><span class="city">Seattle</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>SEA</span><span class="others" aria-hidden="true"></span></div></div><div class="card" role="button" aria-label="See Tijuana Arch in 3D. Tijuana, fly into TIJ."><div class="pic"><img src="assets/lm_TijuanaArch.png" alt=""></div><h3>Tijuana Arch</h3><span class="city">Tijuana</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>TIJ</span><span class="others" aria-hidden="true"></span></div></div><div class="card" role="button" aria-label="See Griffith Observatory in 3D. Los Angeles, fly into LAX. Also here: Walt Disney Concert Hall."><div class="pic"><img src="assets/lm_GriffithObservatory.png" alt=""></div><h3>Griffith Observatory</h3><span class="city">Los Angeles</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>LAX<em>+4</em></span><span class="others" aria-hidden="true"><span title="Walt Disney Concert Hall"><img src="assets/lm_WaltDisneyConcertHall.png" alt=""></span></span></div></div><div class="card" role="button" aria-label="See Eiffel Tower in 3D. Paris, fly into CDG. Also here: Arc de Triomphe, Notre Dame."><div class="pic"><img src="assets/lm_EiffelTower.png" alt=""></div><h3>Eiffel Tower</h3><span class="city">Paris</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>CDG<em>+1</em></span><span class="others" aria-hidden="true"><span title="Notre Dame"><img src="assets/lm_NotreDame.png" alt=""></span><span title="Arc de Triomphe"><img src="assets/lm_ArcDeTriomphe.png" alt=""></span></span></div></div><div class="card" role="button" aria-label="See Elizabeth Tower in 3D. London, fly into LHR. Also here: Tower Bridge, London Eye."><div class="pic"><img src="assets/lm_ElizabethTower.png" alt=""></div><h3>Elizabeth Tower</h3><span class="city">London</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>LHR</span><span class="others" aria-hidden="true"><span title="London Eye"><img src="assets/lm_LondonEye.png" alt=""></span><span title="Tower Bridge"><img src="assets/lm_TowerBridge.png" alt=""></span></span></div></div><div class="card" role="button" aria-label="See Burj Khalifa in 3D. Dubai, fly into DXB. Also here: Burj Al Arab, Museum of the Future."><div class="pic"><img src="assets/lm_BurjKhalifa.png" alt=""></div><h3>Burj Khalifa</h3><span class="city">Dubai</span><div class="foot"><span class="fly"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>DXB</span><span class="others" aria-hidden="true"><span title="Museum of the Future"><img src="assets/lm_MuseumOfTheFuture.png" alt=""></span><span title="Burj Al Arab"><img src="assets/lm_BurjAlArab.png" alt=""></span></span></div></div></div></section></div><div class="handle" aria-hidden="true" style="left:1458px;top:858px"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>

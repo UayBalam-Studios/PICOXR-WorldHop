@@ -13,10 +13,13 @@ object UiConfig {
     val FIELD_CORNER = 22.dp
     val ITEM_GAP = 8.dp
 
-    // The landmark shelf (D43, docs/ui/mockups/V2LmStart): a planar window right of the globe, a 3-column grid of city
-    // cards under its header and region filter. A card's picture is SHELF_THUMB_HEIGHT tall, its name two lines.
-    val SHELF_WIDTH = 480.dp
-    val SHELF_HEIGHT = 720.dp
+    // The landmark shelf, "Pick a destination" (D43; D51, docs/ui/39 and 35): a planar window right of the globe, a
+    // 2-column grid of city cards under its header and region filter. A card has its landmark's picture
+    // (SHELF_THUMB_HEIGHT), the name and the city, and a foot SHELF_FOOT_HEIGHT tall: the plane and the airport on the
+    // left, the city's other landmarks as overlapping circles on the right (at most SHELF_STACK_MAX, the last "+N" when
+    // there are more), each SHELF_STACK_SIZE across with a SHELF_STACK_RING ring that parts it from the one it covers.
+    val SHELF_WIDTH = 520.dp
+    val SHELF_HEIGHT = 760.dp
     val SHELF_PADDING = 20.dp
     val SHELF_GAP = 14.dp
     val SHELF_HEADER_GAP = 12.dp
@@ -25,18 +28,25 @@ object UiConfig {
     val SHELF_REGION_PADDING = 4.dp
     val SHELF_REGION_GAP = 4.dp
     val SHELF_REGION_CORNER = 26.dp
-    const val SHELF_COLUMNS = 3
-    val SHELF_GRID_GAP = 10.dp
-    val SHELF_CARD_HEIGHT = 164.dp
-    val SHELF_CARD_CORNER = 18.dp
-    val SHELF_CARD_PADDING = 8.dp
-    val SHELF_THUMB_HEIGHT = 88.dp
-    val SHELF_CARD_NAME_TOP = 6.dp
-    val SHELF_CARD_LINE_TOP = 2.dp
+    const val SHELF_COLUMNS = 2
+    val SHELF_GRID_GAP = 12.dp
+    val SHELF_CARD_HEIGHT = 262.dp
+    val SHELF_CARD_CORNER = 22.dp
+    val SHELF_CARD_PADDING = 12.dp
+    val SHELF_THUMB_HEIGHT = 136.dp
+    val SHELF_THUMB_CORNER = 14.dp
+    val SHELF_CARD_NAME_TOP = 10.dp
+    val SHELF_FOOT_HEIGHT = 42.dp
+    val SHELF_FOOT_GAP = 8.dp
+    val SHELF_FLY_GAP = 6.dp
+    val SHELF_PLANE_ICON = 16.dp
+    val SHELF_STACK_SIZE = 42.dp
+    val SHELF_STACK_OVERLAP = 10.dp
+    val SHELF_STACK_RING = 2.dp
+    const val SHELF_STACK_MAX = 3
     val SHELF_BADGE_HEIGHT = 20.dp
     val SHELF_BADGE_CORNER = 10.dp
     val SHELF_BADGE_PADDING = 7.dp
-    val SHELF_BADGE_INSET = 8.dp
     val SHELF_FADE = 56.dp
 
     // The landmark preview (D43, docs/ui/mockups/V2LmPreview, V2LmAirports): the volume's Augments, its pill on top
@@ -66,6 +76,9 @@ object UiConfig {
     val CHAT_WIDTH = 420.dp
     val CHAT_CORNER = 28.dp
     val CHAT_GAP = 12.dp
+
+    /** The box's depth on the perch window, normalized (1 is its front face): its middle, where Chupi sits (2026-11-26). */
+    const val CHAT_ANCHOR_DEPTH = 0.5f
     val CHAT_PADDING_H = 18.dp
     val CHAT_PADDING_TOP = 14.dp
     val CHAT_PADDING_BOTTOM = 16.dp
@@ -131,8 +144,9 @@ object UiConfig {
     val COLUMN_DIVIDER_WIDTH = 32.dp
     val COLUMN_BADGE_INSET = 4.dp
 
-    // The first-flight tour's cards (D44, docs/ui/mockups/V2Tour*): an Augment by the globe, drawn at DOCK_SCALE like the
-    // dock. The welcome is the widest; step 3's, step 4's and the last card carry a pointer.
+    // The walk-through's cards (D44, D51; docs/ui/mockups/V2Onboard*): in Chupi's box over its perch, or, without Chupi,
+    // an Augment by the globe drawn at DOCK_SCALE like the dock. The welcome is the widest; the dates', Search's and the
+    // results' cards by the globe carry a pointer.
     val TOUR_WELCOME_WIDTH = 480.dp
     val TOUR_STEP_WIDTH = 420.dp
     val TOUR_POINTED_WIDTH = 400.dp
@@ -144,33 +158,39 @@ object UiConfig {
     val TOUR_CARD_CORNER = 26.dp
     val TOUR_CARD_GAP = 12.dp
     val TOUR_ICON = 72.dp
-    val TOUR_STEP_CHIP_HEIGHT = 44.dp
-    val TOUR_STEP_CHIP_CORNER = 14.dp
-    val TOUR_STEP_CHIP_PADDING = 8.dp
-    val TOUR_STEP_BADGE = 22.dp
-    val TOUR_HINT_CHIP_HEIGHT = 36.dp
-    val TOUR_HINT_CHIP_PADDING_START = 10.dp
-    val TOUR_HINT_CHIP_PADDING_END = 14.dp
-    val TOUR_PROGRESS_HEIGHT = 4.dp
-    val TOUR_PROGRESS_GAP = 6.dp
-    val TOUR_TIP_BADGE = 32.dp
-    val TOUR_TIP_MIN_HEIGHT = 44.dp
-    val TOUR_TIP_GAP = 4.dp
+
+    /** The welcome's three stages (board 34): a round icon, the stage's name and a line under it. */
+    val TOUR_STAGE_ICON = 46.dp
+    val TOUR_STAGE_ROW = 54.dp
+    val TOUR_STAGE_ROW_GAP = 6.dp
+
+    /** The stage bar over each line (boards 35–38): three bars with their names under them. */
+    val TOUR_STAGE_BAR = 4.dp
+    val TOUR_STAGE_GAP = 8.dp
 
     /** The pointer: a triangle beside the card, its tip toward what the card is about. */
     val TOUR_POINTER_WIDTH = 12.dp
     val TOUR_POINTER_HEIGHT = 24.dp
 
-    /** Step 3's pointer sits this far down its card, level with the date panel's month (board 20). */
-    val TOUR_POINTER_TOP = 28.dp
-
     /** The highlighted dock control's halo (boards 26–28): this far around it, in place of the boards' outline and glow. */
     val TOUR_HALO = 6.dp
 
-    /** The dock controls a step isn't about (boards 26, 27, 20), at step 4 (board 28) and under the welcome (board 25). */
+    /**
+     * The dock controls a step isn't about (boards 35, 36), at Search (board 28) and under the welcome: the dock and the
+     * column wait at 28% while Chupi says hello (board 34).
+     */
     const val TOUR_DIM_ALPHA = 0.45f
     const val TOUR_SOFT_DIM_ALPHA = 0.6f
-    const val TOUR_WELCOME_DIM_ALPHA = 0.55f
+    const val TOUR_WELCOME_DIM_ALPHA = 0.28f
+
+    // The trip title above the globe (D51, boards 34–38): a dark pill, an Augment of the globe drawn at DOCK_SCALE, with
+    // the plane in a Jaguar Cobalt circle and "Plan your trip" or "Plan your trip to Seattle".
+    val TITLE_HEIGHT = 64.dp
+    val TITLE_PADDING_START = 12.dp
+    val TITLE_PADDING_END = 30.dp
+    val TITLE_GAP = 14.dp
+    val TITLE_ICON = 42.dp
+    val TITLE_GLYPH = 24.dp
 
     // The date panel (UI-04, FR-05, docs/ui/04): an Augment above the dock since D41
     val DATES_PANEL_WIDTH = 560.dp

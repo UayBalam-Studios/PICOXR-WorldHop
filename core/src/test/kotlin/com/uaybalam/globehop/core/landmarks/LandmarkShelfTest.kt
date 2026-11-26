@@ -33,15 +33,42 @@ class LandmarkShelfTest {
 
     private fun names(cards: List<ShelfCard>) = cards.map { it.landmark.name }
 
+    @JvmName("landmarkNames")
+    private fun names(landmarks: List<Landmark>) = landmarks.map { it.name }
+
     @Test
     fun aCardPerCityInTheShelfsOrder() {
         val cards = LandmarkShelf.cards(catalog, region = null, query = "")
         assertEquals(listOf("Space Needle", "Griffith Observatory", "Royal Palace of Madrid", "Burj Khalifa"), names(cards))
         val los = cards[1]
         assertEquals(4, los.moreAirports)
-        assertEquals(1, los.moreLandmarks)
+        assertEquals(listOf("Walt Disney Concert Hall"), names(los.others))
         assertEquals(0, cards[0].moreAirports)
-        assertEquals(0, cards[0].moreLandmarks)
+        assertEquals(emptyList<String>(), names(cards[0].others))
+    }
+
+    @Test
+    fun aCardsOthersAreTheRestOfItsCityInTheFilesOrder() {
+        val paris =
+            ShelfCity(
+                "paris",
+                "Paris",
+                "Paris, France",
+                ShelfRegion.EUROPE,
+                listOf(CityAirport("CDG", "Charles de Gaulle"), CityAirport("ORY", "Orly")),
+                listOf(landmark("eiffel-tower", "Eiffel Tower"), landmark("arc-de-triomphe", "Arc de Triomphe"), landmark("notre-dame", "Notre Dame")),
+            )
+        val withParis = ShelfCatalog(listOf(seattle, paris), emptyMap())
+        // The All grid: the lead's card shows the rest.
+        val lead = LandmarkShelf.cards(withParis, null, "").single { it.city == paris }
+        assertEquals(listOf("Arc de Triomphe", "Notre Dame"), names(lead.others))
+        // A search's card can be any landmark: the others skip it and keep the file's order.
+        assertEquals(listOf("Eiffel Tower", "Notre Dame"), names(LandmarkShelf.cards(withParis, null, "arc").single().others))
+        assertEquals(listOf("Eiffel Tower", "Arc de Triomphe"), names(LandmarkShelf.cards(withParis, null, "notre").single().others))
+        assertEquals(
+            listOf(listOf("Arc de Triomphe", "Notre Dame"), listOf("Eiffel Tower", "Notre Dame"), listOf("Eiffel Tower", "Arc de Triomphe")),
+            LandmarkShelf.cards(withParis, null, "paris").map { names(it.others) },
+        )
     }
 
     @Test
@@ -75,7 +102,7 @@ class LandmarkShelfTest {
         assertEquals(emptyList<String>(), names(LandmarkShelf.cards(catalog, null, "needle tokyo")))
         // A word inside a word doesn't match: "ard" isn't the start of a word in "Griffith Observatory".
         assertEquals(emptyList<String>(), names(LandmarkShelf.cards(catalog, null, "ard")))
-        // The card of a matched landmark keeps its city's counts.
-        assertEquals(1, LandmarkShelf.cards(catalog, null, "disney").single().moreLandmarks)
+        // The card of a matched landmark shows the rest of its city, its lead included.
+        assertEquals(listOf("Griffith Observatory"), names(LandmarkShelf.cards(catalog, null, "disney").single().others))
     }
 }

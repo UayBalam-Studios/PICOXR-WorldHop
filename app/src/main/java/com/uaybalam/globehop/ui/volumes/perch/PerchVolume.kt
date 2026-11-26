@@ -3,6 +3,7 @@ package com.uaybalam.globehop.ui.volumes.perch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -13,7 +14,10 @@ import com.pico.spatial.ui.foundation.gesture.detectSpatialPointerEvent
 import com.uaybalam.globehop.ecs.PerchProp
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.TourContent
+import com.uaybalam.globehop.ui.common.rememberTourCopy
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
@@ -56,8 +60,12 @@ fun PerchVolume(modifier: Modifier = Modifier) {
             },
         )
     }
-    // Chupi's chat box, above the window while it's open (C4).
-    ChatBubbleAugment(app.chupiChat)
+    // Chupi's chat box, above the window while it's open (C4); the first-launch walk-through's card while it guides (D51).
+    val card by app.tour.card.collectAsStateWithLifecycle()
+    val copy = rememberTourCopy(app)
+    ChatBubbleAugment(app.chupiChat) {
+        card?.let { TourContent(it, chupi = true, copy = copy, onShowMe = app.tour::showMe, onSkip = app.tour::skip, onDone = app.tour::finish) }
+    }
 }
 
 private const val VIEW_PERCH = "perch"

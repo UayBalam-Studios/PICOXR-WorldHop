@@ -52,10 +52,10 @@ enum class Look { USER, GLOBE }
 enum class Pose { HOVER, PERCHED, NAPPING }
 
 /**
- * What Chupi does when it lands: a one-shot, a sound, how long it stays before flying home, and whether its chat box
- * opens (a call to the perch, C4).
+ * What Chupi does when it lands: a one-shot, a sound, how long it stays before flying home, and whether its box opens
+ * (a call to the perch, C4), as the walk-through's [guide] (D51).
  */
-data class Arrival(val clip: Clip? = null, val sound: String? = null, val holdMs: Long? = null, val chat: Boolean = false)
+data class Arrival(val clip: Clip? = null, val sound: String? = null, val holdMs: Long? = null, val chat: Boolean = false, val guide: Boolean = false)
 
 data class CompanionState(
     /** The Settings switch. */
@@ -71,8 +71,11 @@ data class CompanionState(
     val look: Look = Look.USER,
     /** A fare search is running. */
     val thinking: Boolean = false,
-    /** A first-flight tour card shows: Chupi waits at home, silent. */
-    val quiet: Boolean = false,
+    /**
+     * The first-launch walk-through runs (D51): Chupi goes to its perch and its box shows the walk-through's lines.
+     * Until it's there (or when it can't be), the lines show in a card beside the globe.
+     */
+    val guiding: Boolean = false,
     val leaving: Boolean = false,
     val arrival: Arrival? = null,
     val returnAtMs: Long? = null,
@@ -107,7 +110,11 @@ sealed interface CompanionEvent {
 
     data class Thinking(val on: Boolean, val nowMs: Long) : CompanionEvent
 
-    data class Quiet(val on: Boolean, val nowMs: Long) : CompanionEvent
+    /**
+     * The walk-through starts ([on]) or ends. [boxOffered]: Chupi may go to its perch and open its box now. At its end,
+     * [keepChat] (its Done) turns the box into the chat; otherwise (Skip) the box closes.
+     */
+    data class Guide(val on: Boolean, val nowMs: Long, val boxOffered: Boolean, val keepChat: Boolean = false) : CompanionEvent
 
     /**
      * Chupi's spots moved (a window took or left the globe's right side, the globe changed level). A perched Chupi stays
@@ -118,7 +125,8 @@ sealed interface CompanionEvent {
     /** The perch window went (closed, the globe grew over it) or never showed: Chupi heads home instead. */
     data class PerchLost(val nowMs: Long) : CompanionEvent
 
-    data class Tick(val nowMs: Long, val perchOffered: Boolean) : CompanionEvent
+    /** [boxOffered]: the walk-through's box may open on the perch now (no Settings over it). */
+    data class Tick(val nowMs: Long, val perchOffered: Boolean, val boxOffered: Boolean = perchOffered) : CompanionEvent
 }
 
 sealed interface CompanionCommand {
@@ -139,8 +147,8 @@ sealed interface CompanionCommand {
 
     data class Face(val look: Look) : CompanionCommand
 
-    /** Open or close the chat box (C4); [reason] goes in `chupi_chat`. */
-    data class Chat(val open: Boolean, val reason: String) : CompanionCommand
+    /** Open or close the chat box (C4), showing the walk-through ([guide], D51) or the chat; [reason] goes in `chupi_chat`. */
+    data class Chat(val open: Boolean, val reason: String, val guide: Boolean = false) : CompanionCommand
 
     /** Hide the model; it left. */
     data object Vanish : CompanionCommand
@@ -151,8 +159,9 @@ data class Step(val state: CompanionState, val commands: List<CompanionCommand> 
 /**
  * Chupi's behaviour in the room (D50, C3): it flies in when it's on, greets, waits at home, points at the globe when
  * From or To changes, thinks while fares load, reacts to what comes back, perches and preens after a minute idle and
- * naps after five, keeps still and silent while a tour card shows, and flies off when it's switched off. A pinch calls
- * it to its perch, where its chat box opens (C4); while the box is open it stays there, awake, and reacts with a sound.
+ * naps after five, and flies off when it's switched off. A pinch calls it to its perch, where its chat box opens (C4);
+ * while the box is open it stays there, awake, and reacts with a sound. On a first launch it guides you (D51): it goes to
+ * its perch and its box shows the walk-through until its Done or Skip.
  * A reducer: the app runs the commands (flights, clips, sounds, the box) and reports back. Pure.
  */
 object CompanionDirector {
@@ -162,17 +171,17 @@ object CompanionDirector {
             is CompanionEvent.Shown -> shown(s, e.nowMs)
             CompanionEvent.Gone ->
                 Step(
-                    CompanionState(wanted = s.wanted, thinking = s.thinking, quiet = s.quiet),
+                    CompanionState(wanted = s.wanted, thinking = s.thinking, guiding = s.guiding),
                     if (s.chatting) listOf(CompanionCommand.Chat(false, CHAT_GONE)) else emptyList(),
                 )
             is CompanionEvent.Arrived -> arrived(s, e.nowMs)
             is CompanionEvent.Tapped -> tapped(s, e.nowMs, e.perchOffered)
             is CompanionEvent.React -> react(s, e.reaction, e.nowMs)
             is CompanionEvent.Thinking -> thinking(s, e.on)
-            is CompanionEvent.Quiet -> quiet(s, e.on)
+            is CompanionEvent.Guide -> guide(s, e)
             is CompanionEvent.Moved -> moved(s, e.perchKept)
             is CompanionEvent.PerchLost -> perchLost(s, e.nowMs)
-            is CompanionEvent.Tick -> tick(s, e.nowMs, e.perchOffered)
+            is CompanionEvent.Tick -> tick(s, e.nowMs, e.perchOffered, e.boxOffered)
             is CompanionEvent.ChatClosed -> chatClosed(s, e.nowMs)
             is CompanionEvent.ChatThinking -> chatThinking(s, e.on)
         }
@@ -189,7 +198,7 @@ object CompanionDirector {
         )
         val cmds = mutableListOf<CompanionCommand>(CompanionCommand.SoundLoop(null))
         if (s.chatting) cmds += CompanionCommand.Chat(false, CHAT_OFF)
-        if (!s.quiet) cmds += CompanionCommand.Sound(SOUND_GOODBYE)
+        cmds += CompanionCommand.Sound(SOUND_GOODBYE)
         if (s.pose != Pose.HOVER) cmds += CompanionCommand.Once(listOf(Clip.TAKE_OFF), Clip.HOVER)
         cmds += CompanionCommand.FlyTo(SpotKind.AWAY)
         return Step(next, cmds)
@@ -200,10 +209,10 @@ object CompanionDirector {
         val loop = if (s.thinking) Clip.THINK else Clip.HOVER
         val next = CompanionState(
             wanted = true, shown = true, at = SpotKind.HOME, flying = true, loop = loop, thinking = s.thinking,
-            quiet = s.quiet, arrival = if (s.quiet) null else Arrival(Clip.GREET, SOUND_GREETING), idleSinceMs = now,
+            guiding = s.guiding, arrival = Arrival(Clip.GREET, SOUND_GREETING), idleSinceMs = now,
         )
         val cmds = mutableListOf(CompanionCommand.Appear(SpotKind.AWAY), CompanionCommand.Loop(loop), CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.HOME))
-        if (s.thinking && !s.quiet) cmds += CompanionCommand.SoundLoop(SOUND_THINKING)
+        if (s.thinking) cmds += CompanionCommand.SoundLoop(SOUND_THINKING)
         return Step(next, cmds)
     }
 
@@ -214,10 +223,12 @@ object CompanionDirector {
             val next = s.copy(flying = false, pose = Pose.PERCHED, loop = Clip.PERCH_IDLE, arrival = null)
             val called = s.arrival
             if (called != null) {
-                // Called to the perch: it lands and greets, no preening, and its chat box opens (C4).
+                // Called to the perch: it lands and greets, no preening, and its box opens (C4), on the walk-through
+                // while that still runs (D51).
                 val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Once(listOf(Clip.PERCH_LAND), Clip.PERCH_IDLE), CompanionCommand.Face(Look.USER))
                 called.sound?.let { cmds += CompanionCommand.Sound(it) }
-                if (called.chat) cmds += CompanionCommand.Chat(true, CHAT_PINCH)
+                val guide = called.guide && s.guiding
+                if (called.chat) cmds += CompanionCommand.Chat(true, if (guide) CHAT_GUIDE else CHAT_PINCH, guide)
                 return Step(next.copy(idleSinceMs = now, chatting = called.chat), cmds)
             }
             return Step(next, listOf(
@@ -229,7 +240,7 @@ object CompanionDirector {
         val a = s.arrival
         val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Loop(s.loop), CompanionCommand.Face(s.look))
         if (a?.clip != null) cmds += CompanionCommand.Once(listOf(a.clip), s.loop)
-        if (a?.sound != null && !s.quiet) cmds += CompanionCommand.Sound(a.sound)
+        if (a?.sound != null) cmds += CompanionCommand.Sound(a.sound)
         // A re-flight after its spot moved (no arrival) keeps the hold it had: pointing still ends (seen on the headset, C3).
         // It keeps the idle clock too: on the headset every small re-flight restarted it, so Chupi never went to rest
         // (the human's feedback, 2026-11-23). What you do (a pick, a pinch, an answer) restarts it.
@@ -240,11 +251,9 @@ object CompanionDirector {
 
     private fun tapped(s: CompanionState, now: Long, perchOffered: Boolean): Step {
         if (!active(s)) return Step(s)
-        if (s.quiet) {
-            val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Sound(SOUND_GREETING))
-            if (s.pose == Pose.HOVER) cmds += CompanionCommand.Once(listOf(Clip.GREET), s.loop)
-            return Step(s.copy(idleSinceMs = now), cmds)
-        }
+        // Guiding, its box stays open: a pinch gets a chirp. Not there yet, a pinch sends it to its perch to guide.
+        if (s.guiding && s.chatting) return Step(s.copy(idleSinceMs = now), listOf(CompanionCommand.Sound(SOUND_GREETING)))
+        if (s.guiding && perchOffered) return toGuide(s, now, offered = true)
         // On its perch with the chat box open, a pinch closes the box; Chupi stays (C4).
         if (s.chatting) {
             val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Chat(false, CHAT_PERCH_TAP))
@@ -269,7 +278,7 @@ object CompanionDirector {
     }
 
     private fun react(s: CompanionState, r: Reaction, now: Long): Step {
-        if (!active(s) || s.quiet) return Step(s)
+        if (!active(s)) return Step(s)
         if (s.chatting) return reactWhileChatting(s, r, now)
         val woken = s.copy(pose = Pose.HOVER, idleSinceMs = now, returnAtMs = null)
         val wakeCmds = wake(s)
@@ -325,7 +334,7 @@ object CompanionDirector {
             val next = s.copy(thinking = true, loop = Clip.THINK, pose = Pose.HOVER)
             val cmds = wake(s).toMutableList()
             if (!s.flying) cmds += CompanionCommand.Loop(Clip.THINK)
-            if (!s.quiet) cmds += CompanionCommand.SoundLoop(SOUND_THINKING)
+            cmds += CompanionCommand.SoundLoop(SOUND_THINKING)
             return Step(next, cmds)
         }
         val loop = if (s.at == SpotKind.POINT && s.look == Look.GLOBE) Clip.POINT else Clip.HOVER
@@ -334,17 +343,46 @@ object CompanionDirector {
         return Step(s.copy(thinking = false, loop = loop), cmds)
     }
 
-    private fun quiet(s: CompanionState, on: Boolean): Step {
-        if (on == s.quiet) return Step(s)
-        if (!active(s)) return Step(s.copy(quiet = on))
-        if (!on) return Step(s.copy(quiet = false), if (s.thinking) listOf(CompanionCommand.SoundLoop(SOUND_THINKING)) else emptyList())
-        val loop = if (s.thinking) Clip.THINK else Clip.HOVER
+    /**
+     * The walk-through starts or ends (D51). Starting, Chupi heads for its perch and its box shows the walk-through;
+     * where the box isn't offered it waits, and [tick] tries again. Ending with Done, the box becomes the chat; with
+     * Skip it closes, and Chupi stays where it is.
+     */
+    private fun guide(s: CompanionState, e: CompanionEvent.Guide): Step {
+        if (e.on == s.guiding) return Step(s)
+        if (!e.on) {
+            val next = s.copy(guiding = false, idleSinceMs = e.nowMs)
+            if (!s.chatting) return Step(next)
+            if (e.keepChat) return Step(next, listOf(CompanionCommand.Chat(true, CHAT_GUIDE_DONE, guide = false)))
+            val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Chat(false, CHAT_GUIDE_SKIP))
+            if (s.chatThinking) cmds += CompanionCommand.SoundLoop(if (s.thinking) SOUND_THINKING else null)
+            return Step(next.copy(chatting = false, chatThinking = false), cmds)
+        }
+        val next = s.copy(guiding = true)
+        if (!active(s)) return Step(next)
+        return toGuide(next, e.nowMs, e.boxOffered)
+    }
+
+    /**
+     * Guiding: the box shows the walk-through on the perch. Chupi chatting there already switches the box over; perched,
+     * it opens it; heading there, it will on landing; elsewhere it flies there when [offered], else it waits.
+     */
+    private fun toGuide(s: CompanionState, now: Long, offered: Boolean): Step {
+        if (s.chatting) return Step(s.copy(idleSinceMs = now), listOf(CompanionCommand.Chat(true, CHAT_GUIDE, guide = true)))
+        if (s.at == SpotKind.PERCH && !s.flying && s.pose != Pose.HOVER) {
+            if (!offered) return Step(s)
+            val cmds = mutableListOf<CompanionCommand>(CompanionCommand.Sound(SOUND_GREETING), CompanionCommand.Face(Look.USER))
+            if (s.pose == Pose.NAPPING) cmds += CompanionCommand.Loop(Clip.PERCH_IDLE)
+            cmds += CompanionCommand.Chat(true, CHAT_GUIDE, guide = true)
+            return Step(s.copy(pose = Pose.PERCHED, loop = Clip.PERCH_IDLE, look = Look.USER, idleSinceMs = now, returnAtMs = null, chatting = true), cmds)
+        }
+        if (s.at == SpotKind.PERCH && s.flying) return Step(s.copy(arrival = Arrival(sound = SOUND_GREETING, chat = true, guide = true)))
+        if (!offered) return Step(s)
         val next = s.copy(
-            quiet = true, at = SpotKind.HOME, flying = true, pose = Pose.HOVER, loop = loop, look = Look.USER, arrival = null, returnAtMs = null,
-            chatting = false, chatThinking = false,
+            at = SpotKind.PERCH, flying = true, pose = Pose.HOVER, look = Look.USER, arrival = Arrival(sound = SOUND_GREETING, chat = true, guide = true),
+            returnAtMs = null, idleSinceMs = now,
         )
-        val chat = if (s.chatting) listOf(CompanionCommand.Chat(false, CHAT_TOUR)) else emptyList()
-        return Step(next, chat + wake(s) + listOf(CompanionCommand.SoundLoop(null), CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.HOME)))
+        return Step(next, wake(s) + listOf(CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.PERCH)))
     }
 
     private fun moved(s: CompanionState, perchKept: Boolean): Step {
@@ -372,8 +410,10 @@ object CompanionDirector {
         return Step(next, chat + wake(s) + listOf(CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.HOME)))
     }
 
-    private fun tick(s: CompanionState, now: Long, perchOffered: Boolean): Step {
+    private fun tick(s: CompanionState, now: Long, perchOffered: Boolean, boxOffered: Boolean): Step {
         if (!active(s) || s.flying) return Step(s)
+        // Guiding without its box (it just came, its perch went, Settings covered it): back to the perch when it can.
+        if (s.guiding && !s.chatting && boxOffered) return toGuide(s, now, offered = true)
         val back = s.returnAtMs
         if (back != null && now >= back) {
             val loop = if (s.thinking) Clip.THINK else Clip.HOVER
@@ -383,7 +423,7 @@ object CompanionDirector {
         // Chatting, it stays awake on its perch.
         if (s.chatting) return Step(s)
         val idle = now - s.idleSinceMs
-        if (s.pose == Pose.HOVER && s.at == SpotKind.HOME && !s.thinking && !s.quiet && perchOffered && idle >= CompanionConfig.IDLE_PERCH_MS) {
+        if (s.pose == Pose.HOVER && s.at == SpotKind.HOME && !s.thinking && !s.guiding && perchOffered && idle >= CompanionConfig.IDLE_PERCH_MS) {
             return Step(s.copy(at = SpotKind.PERCH, flying = true, look = Look.USER, arrival = null), listOf(CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.PERCH)))
         }
         if (s.pose == Pose.PERCHED && idle >= CompanionConfig.IDLE_NAP_MS) {
@@ -418,7 +458,7 @@ object CompanionDirector {
         if (on == s.chatThinking) return Step(s)
         // An answer that ends while the box is closed changes nothing.
         if (on && !s.chatting) return Step(s)
-        val loud = active(s) && !s.quiet
+        val loud = active(s)
         val next = s.copy(chatThinking = on)
         if (!loud) return Step(next)
         return Step(next, listOf(CompanionCommand.SoundLoop(if (on || s.thinking) SOUND_THINKING else null)))
@@ -429,7 +469,9 @@ object CompanionDirector {
     const val CHAT_PERCH_TAP = "perch_tap"
     const val CHAT_LEFT_PERCH = "left_perch"
     const val CHAT_PERCH_GONE = "perch_gone"
-    const val CHAT_TOUR = "tour"
+    const val CHAT_GUIDE = "guide"
+    const val CHAT_GUIDE_DONE = "guide_done"
+    const val CHAT_GUIDE_SKIP = "guide_skip"
     const val CHAT_OFF = "chupi_off"
     const val CHAT_GONE = "gone"
 

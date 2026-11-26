@@ -20,15 +20,21 @@ import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
- * What shows above the dock (D41), one at a time, in this order: the browser card (no app took a link), the date
- * panel, "Which airport?" ([candidates], from the globe), the airports matching what's typed, the recent searches
- * while a field is focused and empty, else the hint pill (a message, or the trip's status). It's one Augment on the
- * dock's plane, its bottom just above the dock's top ([anchor]), sized to what it holds: a SpatialPopup of the 96 dp
- * dock would be cut to about the dock's height. It isn't focusable, so a field keeps the keyboard while a list shows;
- * pinches still reach its rows.
+ * What shows by the dock (D41), one at a time, in this order: the browser card (no app took a link), the date panel,
+ * "Which airport?" ([candidates], from the globe), the airports matching what's typed, the recent searches while a
+ * field is focused and empty, else the hint pill (a message, or the trip's status). It's one Augment on the dock's
+ * plane, sized to what it holds: a SpatialPopup of the 96 dp dock would be cut to about the dock's height. Since D51 it
+ * hangs under the dock, its top just below the dock's bottom ([anchor] is the dock's top), so nothing covers the globe
+ * (the human, 2026-11-26: "The planet should look free, and no UI should appear in front"); D41 had it above the dock.
+ * It isn't focusable, so a field keeps the keyboard while a list shows; pinches still reach its rows.
  */
 @Composable
-fun DockPanels(viewModel: SearchViewModel, anchor: NormalizedPoint3D, candidates: (@Composable () -> Unit)?, touring: Boolean = false) {
+fun DockPanels(
+    viewModel: SearchViewModel,
+    anchor: NormalizedPoint3D,
+    candidates: (@Composable () -> Unit)?,
+    touring: Boolean = false,
+) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val trip by viewModel.trip.collectAsStateWithLifecycle()
@@ -100,8 +106,8 @@ fun DockPanels(viewModel: SearchViewModel, anchor: NormalizedPoint3D, candidates
     if (panel != null) {
         Augment(
             anchor = anchor,
-            alignment = AugmentContentAlignment.BottomCenter,
-            offset = DpOffset3D(0.dp, -scaled(UiConfig.DOCK_PANEL_GAP), 0.dp),
+            alignment = AugmentContentAlignment.TopCenter,
+            offset = DpOffset3D(0.dp, scaled(UiConfig.DOCK_HEIGHT + UiConfig.DOCK_PANEL_GAP), 0.dp),
             cornerRadius = scaled(panelCorner(failedUrl != null || datesOpen)),
             enableMaterialBackground = false,
             focusable = false,

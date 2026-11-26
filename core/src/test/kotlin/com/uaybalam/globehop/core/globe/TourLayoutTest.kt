@@ -32,7 +32,7 @@ class TourLayoutTest {
         for (level in 0..LevelSpecs.MAX_LEVEL) {
             for ((what, width, anchor) in anchors(level)) {
                 val far = TourLayout.farEdgeDeg(anchor, width)
-                assertTrue("L$level $what: $far", far <= GlobeLayoutConfig.TOUR_MAX_DEG + 1e-9)
+                assertTrue("L$level $what: $far", far <= GlobeLayoutConfig.TOUR_EDGE_MAX_DEG + 1e-9)
             }
         }
     }
@@ -55,29 +55,37 @@ class TourLayoutTest {
         val anchor = tour.beside(0, width)
         assertEquals(TourAlign.CENTER_LEFT, anchor.align)
         assertEquals(layout.silhouetteDeg(0) + GlobeLayoutConfig.MARGIN_DEG, TourLayout.nearEdgeDeg(anchor, width), 1e-9)
-        assertEquals(-layout.columnRight(0).x, anchor.point.x, 1e-12)
+        // Since 2026-11-26 the column sits further out (COLUMN_MARGIN_DEG), so the card is a little nearer the globe than
+        // its mirror image.
+        assertTrue(anchor.point.x < -layout.columnRight(0).x)
         assertEquals(0.0, anchor.point.y, 0.0)
         // A 420 dp step card reaches about 37.8° out.
         assertEquals(37.8, TourLayout.farEdgeDeg(anchor, width), 0.1)
     }
 
     @Test
-    fun atGlobeTheWiderWelcomeSlidesInOverTheGlobesEdge() {
-        // The 480 dp welcome would reach 39.8°; it stops at 38°, about 1.2° in over the silhouette.
+    fun atGlobeTheWiderWelcomeStaysOffTheGlobe() {
+        // D51 (the human, 2026-11-26: "The planet should look free"): the 480 dp welcome reaches 39.8° rather than
+        // sliding in over the silhouette, as it did under D44's 38°.
         val width = widths.getValue("welcome")
         val anchor = tour.beside(0, width)
-        assertEquals(GlobeLayoutConfig.TOUR_MAX_DEG, TourLayout.farEdgeDeg(anchor, width), 1e-9)
-        assertEquals(17.7, TourLayout.nearEdgeDeg(anchor, width), 0.1)
-        assertTrue(TourLayout.nearEdgeDeg(anchor, width) < layout.silhouetteDeg(0))
+        assertEquals(layout.silhouetteDeg(0) + GlobeLayoutConfig.MARGIN_DEG, TourLayout.nearEdgeDeg(anchor, width), 1e-9)
+        assertEquals(39.8, TourLayout.farEdgeDeg(anchor, width), 0.1)
     }
 
     @Test
-    fun zoomedInACardBesideSlidesOverTheGlobesEdge() {
-        val width = widths.getValue("step")
-        for (level in 1..LevelSpecs.MAX_LEVEL) {
-            val anchor = tour.beside(level, width)
-            assertEquals("L$level", GlobeLayoutConfig.TOUR_MAX_DEG, TourLayout.farEdgeDeg(anchor, width), 1e-9)
-            assertTrue("L$level", TourLayout.nearEdgeDeg(anchor, width) < layout.silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG)
+    fun besideTheGlobeACardSlidesInOnlyWhenTheHardLimitCantHoldIt() {
+        for (level in 0..LevelSpecs.MAX_LEVEL) {
+            for ((name, width) in widths) {
+                val anchor = tour.beside(level, width)
+                val clear = layout.silhouetteDeg(level) + GlobeLayoutConfig.MARGIN_DEG
+                val near = TourLayout.nearEdgeDeg(anchor, width)
+                val far = TourLayout.farEdgeDeg(anchor, width)
+                // Either it sits just off the globe, or it reaches the hard limit and slides in from there.
+                val off = abs(near - clear) < 1e-9
+                val atLimit = abs(far - GlobeLayoutConfig.TOUR_EDGE_MAX_DEG) < 1e-9 && near < clear
+                assertTrue("L$level $name: near $near far $far", off || atLimit)
+            }
         }
     }
 
@@ -98,17 +106,17 @@ class TourLayoutTest {
     }
 
     @Test
-    fun theLastCardSitsOverTheGlobesUpperRight() {
+    fun theResultsAndSavedCardsHangUnderTheDock() {
+        // D51: under the dock, centered, not over the globe's upper right as D44's last card was.
         val width = widths.getValue("search")
         for (level in 0..LevelSpecs.MAX_LEVEL) {
-            val anchor = tour.overGlobe(level, width)
-            assertEquals(TourAlign.CENTER_RIGHT, anchor.align)
-            assertEquals("L$level", layout.silhouetteDeg(level) - GlobeLayoutConfig.TOUR_DONE_INSET_DEG, TourLayout.farEdgeDeg(anchor, width), 1e-9)
-            assertTrue("L$level", anchor.point.y > 0)
+            val anchor = tour.underDock(level, sizes(width))
+            assertEquals(TourPlacement.UNDER_DOCK, anchor.placement)
+            assertEquals(TourAlign.TOP_CENTER, anchor.align)
+            assertEquals(0.0, anchor.point.x, 0.0)
+            assertEquals("L$level", layout.dockTop(level).y - dock.second - GlobeLayoutConfig.TOUR_DOCK_GAP_M, anchor.point.y, 1e-12)
+            assertEquals("L$level", -TourLayout.nearEdgeDeg(anchor, width), TourLayout.farEdgeDeg(anchor, width), 1e-9)
         }
-        // At Globe it spans from just left of center to inside the right edge, as board 29 draws it.
-        val atGlobe = tour.overGlobe(0, width)
-        assertEquals(-4.6, TourLayout.nearEdgeDeg(atGlobe, width), 0.1)
     }
 
     private companion object {

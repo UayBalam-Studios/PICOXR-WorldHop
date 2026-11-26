@@ -4,12 +4,13 @@ import com.uaybalam.globehop.core.log.Evt
 import com.uaybalam.globehop.core.log.evt
 import com.uaybalam.globehop.core.trip.TripCheck
 
-/** Where a tour is: not running, on the welcome, in the four steps, or on the last card. */
+/** Where a tour is: not running, on the welcome, in the steps, on what came of the search, or on the trip saved. */
 enum class TourPhase {
     OFF,
     WELCOME,
     STEPS,
     DONE,
+    SAVED,
 }
 
 /**
@@ -25,13 +26,17 @@ data class TourState(
     val startedAtMs: Long? = null,
     val result: TourResult = TourResult.LOADING,
 ) {
-    /** The card on show for a trip whose search checks as [check]; null while the tour isn't running. */
-    fun card(check: TripCheck): TourCard? =
+    /**
+     * The card on show for a trip whose search checks as [check] and which has a To ([hasTo]); null while the tour
+     * isn't running.
+     */
+    fun card(check: TripCheck, hasTo: Boolean): TourCard? =
         when (phase) {
             TourPhase.OFF -> null
             TourPhase.WELCOME -> TourCard.Welcome
-            TourPhase.STEPS -> TourCard.Step(TourStep.of(check))
+            TourPhase.STEPS -> TourCard.Step(TourStep.of(check, hasTo))
             TourPhase.DONE -> TourCard.Done(result)
+            TourPhase.SAVED -> TourCard.Saved
         }
 }
 
@@ -57,10 +62,13 @@ sealed interface TourAction {
     /** The fares behind the last card changed. */
     data class Fares(val result: TourResult) : TourAction
 
-    /** The results window went (a Save, a changed trip, the user). */
+    /** The results window went (a changed trip, the user) without a fare saved. */
     data object ResultsClosed : TourAction
 
-    /** The last card's Done. */
+    /** A fare was saved, or picked out of the saved trips again, from what came of the search (D51). */
+    data object TripSaved : TourAction
+
+    /** Done, on what came of the search or on the trip saved. */
     data object Finish : TourAction
 
     data object GlobeGone : TourAction
@@ -70,13 +78,14 @@ sealed interface TourAction {
 data class TourUpdate(val state: TourState, val events: List<Evt>)
 
 /**
- * The tour's rules (D44, pure). The welcome leads to the steps; a search started in the steps leads to the last card,
- * which writes DONE at once (closing the app there doesn't bring the welcome back); Skip writes SKIPPED while the
- * record is PENDING. A replay leaves the record alone until the last card. The session logs `tour_shown` itself, on
- * every change of [TourState.card].
+ * The tour's rules (D44, D51; pure). The welcome leads to the steps; a search started in the steps leads to what came of
+ * it, which writes DONE at once (closing the app there doesn't bring the welcome back); a fare saved from there leads
+ * to the last card, the trip saved. Skip writes SKIPPED while the record is PENDING. A replay leaves the record alone
+ * until the search. The session logs `tour_shown` itself, on every change of [TourState.card]. [check] and [hasTo]
+ * describe the trip.
  */
 object TourReducer {
-    fun reduce(state: TourState, action: TourAction, check: TripCheck): TourUpdate =
+    fun reduce(state: TourState, action: TourAction, check: TripCheck, hasTo: Boolean): TourUpdate =
         when (action) {
             is TourAction.Record ->
                 TourUpdate(
@@ -101,7 +110,7 @@ object TourReducer {
                         ),
                     )
                 }
-            TourAction.Skip -> skip(state, check)
+            TourAction.Skip -> skip(state, check, hasTo)
             is TourAction.SearchStarted -> searchStarted(state, action)
             is TourAction.Fares ->
                 if (state.phase == TourPhase.DONE && state.result != TourResult.BROWSER) {
@@ -109,14 +118,20 @@ object TourReducer {
                 } else {
                     TourUpdate(state, emptyList())
                 }
-            TourAction.ResultsClosed -> close(state, check, TourPhase.DONE, REASON_RESULTS_CLOSED)
-            TourAction.Finish -> close(state, check, TourPhase.DONE, REASON_DONE)
-            TourAction.GlobeGone -> close(state, check, null, REASON_GLOBE)
+            TourAction.ResultsClosed -> close(state, check, hasTo, setOf(TourPhase.DONE), REASON_RESULTS_CLOSED)
+            TourAction.TripSaved ->
+                if (state.phase == TourPhase.DONE) {
+                    TourUpdate(state.copy(phase = TourPhase.SAVED), listOf(evt("tour_saved", "source" to state.source.code)))
+                } else {
+                    TourUpdate(state, emptyList())
+                }
+            TourAction.Finish -> close(state, check, hasTo, setOf(TourPhase.DONE, TourPhase.SAVED), REASON_DONE)
+            TourAction.GlobeGone -> close(state, check, hasTo, null, REASON_GLOBE)
         }
 
-    private fun skip(state: TourState, check: TripCheck): TourUpdate {
+    private fun skip(state: TourState, check: TripCheck, hasTo: Boolean): TourUpdate {
         if (state.phase != TourPhase.WELCOME && state.phase != TourPhase.STEPS) return TourUpdate(state, emptyList())
-        val card = state.card(check) ?: return TourUpdate(state, emptyList())
+        val card = state.card(check, hasTo) ?: return TourUpdate(state, emptyList())
         val events = mutableListOf(evt("tour_skipped", "card" to card.code, "source" to state.source.code))
         var record = state.record
         if (record == TourRecord.PENDING) {
@@ -137,10 +152,10 @@ object TourReducer {
         return TourUpdate(state.copy(record = TourRecord.DONE, phase = TourPhase.DONE, result = result), events)
     }
 
-    /** The card goes for [reason], when the tour is in [only] (any running phase when null). */
-    private fun close(state: TourState, check: TripCheck, only: TourPhase?, reason: String): TourUpdate {
-        val card = state.card(check)
-        if (card == null || (only != null && state.phase != only)) return TourUpdate(state, emptyList())
+    /** The card goes for [reason], when the tour is in one of [only] (any running phase when null). */
+    private fun close(state: TourState, check: TripCheck, hasTo: Boolean, only: Set<TourPhase>?, reason: String): TourUpdate {
+        val card = state.card(check, hasTo)
+        if (card == null || (only != null && state.phase !in only)) return TourUpdate(state, emptyList())
         return TourUpdate(state.copy(phase = TourPhase.OFF), listOf(evt("tour_closed", "card" to card.code, "reason" to reason)))
     }
 
