@@ -137,7 +137,7 @@
         }
       ],
       "entityCount": 4,
-      "guid": "5557e7b9-d02c-4b8e-81f7-a00487e03dbf",
+      "guid": "3c1d946f-e7b2-4c74-9882-bdc02efbb2b3",
       "hierarchy": [
         {
           "active": true,
@@ -271,7 +271,7 @@
       },
       "entities": [],
       "entityCount": 0,
-      "guid": "068b2d36-78d9-466a-b04c-30e4e0bdfda7",
+      "guid": "22851001-84d2-4daa-b2e3-245372ccc798",
       "hierarchy": [],
       "id": "scene:hi",
       "name": "Hi",

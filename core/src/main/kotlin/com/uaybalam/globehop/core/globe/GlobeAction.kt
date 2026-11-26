@@ -32,8 +32,14 @@ sealed interface GlobeAction {
     /** The drag's cumulative translation since it started, in volume meters (+x right, +y up). L0 only. */
     data class DragUpdate(val dx: Double, val dy: Double) : GlobeAction
 
-    /** The drag ended: L0 rests where it turned; a cap recenters (FR-11). */
-    data class DragEnd(val dx: Double, val dy: Double, val nowMs: Long) : GlobeAction
+    /**
+     * The drag ended where it turned the globe (FR-11). [speedX] is the hand's speed along x as it let go (volume meters a
+     * second, DragVelocity): fast enough, the globe coasts on (2026-11-26).
+     */
+    data class DragEnd(val dx: Double, val dy: Double, val nowMs: Long, val speedX: Double = 0.0) : GlobeAction
+
+    /** FrameDriver drew a coast to its end: the globe rests there. */
+    data class CoastDone(val nowMs: Long) : GlobeAction
 
     /** Choosing an airport by text, or another fly-to (FR-11): animates at L0, recenters a cap. */
     data class FlyTo(val target: LatLon, val reason: FocusReason, val nowMs: Long) : GlobeAction

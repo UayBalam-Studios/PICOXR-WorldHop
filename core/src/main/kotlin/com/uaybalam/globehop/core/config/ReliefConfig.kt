@@ -66,6 +66,18 @@ object ReliefConfig {
     const val SLOPE_MAX_SHARP = 0.3
 
     /**
+     * The polar mip bias (2026-11-26, `:core`'s PolarBias): near a pole the equirectangular textures' u runs about
+     * 1 / cos φ faster across the screen than the ground does, so the GPU sampled mips 8–10 there, whose top rows
+     * average in the ice of Greenland, Ellesmere, Svalbard and Franz Josef Land: a star of grey rays at the North Pole,
+     * too bright for the dark-water gate, so without the ocean's blue. GlobeSurface samples the imagery and the relief
+     * with a mip bias of log2(cos φ / cos POLAR_BIAS_FROM_DEG) from POLAR_BIAS_FROM_DEG on, at most POLAR_BIAS_MAX mips
+     * finer (0 elsewhere). Above 85° the textures hold only the Arctic Ocean's water (and Antarctica's ice), so the
+     * finer mips' extra aliasing along u has nothing to show.
+     */
+    const val POLAR_BIAS_FROM_DEG = 85.0
+    const val POLAR_BIAS_MAX = 2.5
+
+    /**
      * True: the terrain and ramp textures are sampled as sRGB. `TextureResource.create(Bitmap)` takes no
      * TextureCreateOption, and the option's colour space defaults to SRGB (knowledge base
      * `spatial-sdk_resource-management_texture.md`), so the GlobeSurface material re-encodes the terrain's data channels

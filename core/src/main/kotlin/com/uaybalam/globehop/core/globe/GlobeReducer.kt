@@ -14,7 +14,9 @@ import com.uaybalam.globehop.core.trip.SelectSource
  * the focus moves (the whole globe is equally sharp; until then a cap refreshed its detail patch there). Zooms start a
  * transition (a [GlobeEffect.Rebuild]): the level and focus become the target at once, and until the app sends
  * TransitionDone, taps, zooms, scales and drags are ignored (busy). Every user interaction stops the idle spin where
- * it's drawn and restarts the idle timer. A From/To pair is a route, shown at every level.
+ * it's drawn and restarts the idle timer. A drag let go with the hand still moving coasts on ([Coast], 2026-11-26)
+ * until friction stops it (CoastDone) or an interaction or level change stops it where it's drawn; reduce motion lets
+ * none start. A From/To pair is a route, shown at every level.
  * [picker] is null until the airports load, and taps then find nothing. The picking field lives in the TripDraft: a
  * selection goes out as an effect, and TripRepository fills the active field.
  */
@@ -39,7 +41,9 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                     val start = state.dragStart
                     if (start == null || state.transitioning) state else state.copy(focus = dragged(start, state.level, action.dx, action.dy))
                 }
-                is GlobeAction.DragEnd -> dragEnd(interact(state, action.nowMs, effects), action.dx, action.dy, effects)
+                is GlobeAction.DragEnd ->
+                    dragEnd(interact(state, action.nowMs, effects), action.dx, action.dy, action.speedX, action.nowMs, effects)
+                is GlobeAction.CoastDone -> coastDone(state, action.nowMs, effects)
                 is GlobeAction.FlyTo -> fly(interact(state, action.nowMs, effects), action.target, action.reason, effects)
                 is GlobeAction.Reset -> reset(interact(state, action.nowMs, effects), action.target, effects)
                 GlobeAction.AnimationDone -> {
@@ -53,14 +57,15 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
                 }
                 is GlobeAction.TransitionDone -> transitionDone(state, action, effects)
                 is GlobeAction.Settle -> state.copy(focus = clamp(action.focus, state.level), flight = null)
-                is GlobeAction.Pause -> stopSpin(state, action.nowMs, SpinReason.INTERACTION, effects).copy(dragStart = null)
-                is GlobeAction.SetFocus -> setFocus(spinOff(state, SpinReason.INTERACTION, effects), action.focus, action.reason, effects)
+                is GlobeAction.Pause -> holdStill(state, action.nowMs, SpinReason.INTERACTION, effects).copy(dragStart = null)
+                is GlobeAction.SetFocus ->
+                    setFocus(coastOff(spinOff(state, SpinReason.INTERACTION, effects), SpinReason.INTERACTION, effects), action.focus, action.reason, effects)
                 is GlobeAction.SetLevel -> {
                     val level = action.level.coerceIn(0, LevelSpecs.MAX_LEVEL)
                     if (level == state.level) {
                         state
                     } else {
-                        val still = stopSpin(state, action.nowMs, SpinReason.LEVEL, effects)
+                        val still = holdStill(state, action.nowMs, SpinReason.LEVEL, effects)
                         changeLevel(still, level, still.focus, action.reason, effects)
                     }
                 }
@@ -101,7 +106,7 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
             return state.copy(route = null)
         }
         if (route.sameAirports(current)) return state
-        val still = stopSpin(state, action.nowMs, SpinReason.ROUTE, effects).copy(route = route, lastInteractionMs = action.nowMs)
+        val still = holdStill(state, action.nowMs, SpinReason.ROUTE, effects).copy(route = route, lastInteractionMs = action.nowMs)
         if (still.level > 0) {
             val zoomedOut = changeLevel(still, 0, route.flyTarget, LevelReason.ROUTE, effects, FocusReason.ROUTE)
             effects += GlobeEffect.Emit(GlobeEvents.routeShown(route))
@@ -179,15 +184,37 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
             else -> state
         }
 
-    /** The drag ends where it turned the globe, at every level (zoom-3d). Busy while a transition runs. */
-    private fun dragEnd(state: GlobeViewState, dx: Double, dy: Double, effects: MutableList<GlobeEffect>): GlobeViewState {
+    /**
+     * The drag ends where it turned the globe, at every level (zoom-3d), and coasts on when the hand let go fast enough
+     * ([speedX], m/s along x; Coast.fromRelease), unless reduce motion is on (2026-11-26). Busy while a transition runs.
+     */
+    private fun dragEnd(
+        state: GlobeViewState,
+        dx: Double,
+        dy: Double,
+        speedX: Double,
+        nowMs: Long,
+        effects: MutableList<GlobeEffect>,
+    ): GlobeViewState {
         val start = state.dragStart ?: state.focus
         val ended = state.copy(dragStart = null)
         if (state.transitioning) return ended
         val focus = dragged(start, state.level, dx, dy)
         effects += stopFlight(state)
         effects += GlobeEffect.Emit(GlobeEvents.focus(focus, FocusReason.DRAG))
-        return ended.copy(focus = focus, flight = null)
+        val coast = if (state.reduceMotion || state.dragStart == null) null else Coast.fromRelease(speedX, state.level, geometry, nowMs)
+        coast?.let { effects += GlobeEffect.Emit(GlobeEvents.coastOn(it)) }
+        return ended.copy(focus = focus, flight = null, coast = coast)
+    }
+
+    /** FrameDriver drew the coast to its end: the globe rests there, and the idle timer starts over. Early ones change nothing. */
+    private fun coastDone(state: GlobeViewState, nowMs: Long, effects: MutableList<GlobeEffect>): GlobeViewState {
+        val coast = state.coast ?: return state
+        if (!coast.done(nowMs)) return state
+        val focus = clamp(LatLon(state.focus.lat, coast.lonAt(state.focus.lon, coast.endMs)), state.level)
+        effects += GlobeEffect.Emit(GlobeEvents.coastOff(COAST_DONE))
+        effects += GlobeEffect.Emit(GlobeEvents.focus(focus, FocusReason.COAST))
+        return state.copy(focus = focus, coast = null, lastInteractionMs = nowMs)
     }
 
     /**
@@ -239,7 +266,7 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
             } else {
                 state
             }
-        val still = if (action.on) stopSpin(landed, action.nowMs, SpinReason.SETTING, effects) else landed
+        val still = if (action.on) holdStill(landed, action.nowMs, SpinReason.SETTING, effects) else landed
         return still.copy(reduceMotion = action.on)
     }
 
@@ -310,9 +337,26 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
         return clamp(turned, level)
     }
 
-    /** A user interaction at [nowMs]: the spin stops where it's drawn, and the idle timer restarts (FR-11, FR-16). */
+    /**
+     * A user interaction at [nowMs]: the spin or a coast stops where it's drawn (grabbing a coasting globe stops it), and
+     * the idle timer restarts (FR-11, FR-16).
+     */
     private fun interact(state: GlobeViewState, nowMs: Long, effects: MutableList<GlobeEffect>): GlobeViewState =
-        stopSpin(state, nowMs, SpinReason.INTERACTION, effects).copy(lastInteractionMs = nowMs)
+        holdStill(state, nowMs, SpinReason.INTERACTION, effects).copy(lastInteractionMs = nowMs)
+
+    /** The spin and a coast stop, and the globe rests where it's drawn at [nowMs]. */
+    private fun holdStill(state: GlobeViewState, nowMs: Long, reason: SpinReason, effects: MutableList<GlobeEffect>): GlobeViewState {
+        val coast = state.coast ?: return stopSpin(state, nowMs, reason, effects)
+        val drawn = clamp(LatLon(state.focus.lat, coast.lonAt(state.focus.lon, nowMs)), state.level)
+        return coastOff(stopSpin(state, nowMs, reason, effects).copy(focus = drawn), reason, effects)
+    }
+
+    /** A coast stops at the focus the caller set (or replaces). */
+    private fun coastOff(state: GlobeViewState, reason: SpinReason, effects: MutableList<GlobeEffect>): GlobeViewState {
+        if (state.coast == null) return state
+        effects += GlobeEffect.Emit(GlobeEvents.coastOff(reason.code))
+        return state.copy(coast = null)
+    }
 
     /** The spin stops and the globe rests where it's drawn at [nowMs]. */
     private fun stopSpin(state: GlobeViewState, nowMs: Long, reason: SpinReason, effects: MutableList<GlobeEffect>): GlobeViewState =
@@ -334,5 +378,6 @@ class GlobeReducer(private val picker: GlobePicker?, private val geometry: Globe
 
     private companion object {
         const val HIDDEN_CLEARED = "cleared"
+        const val COAST_DONE = "done"
     }
 }

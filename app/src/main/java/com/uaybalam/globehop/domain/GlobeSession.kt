@@ -204,6 +204,7 @@ class GlobeSession(
                     this !is GlobeAction.Settle &&
                     this !is GlobeAction.DragUpdate &&
                     this !is GlobeAction.Tick &&
+                    this !is GlobeAction.CoastDone &&
                     this !is GlobeAction.TransitionDone &&
                     this !is GlobeAction.SetAutoRotate &&
                     this !is GlobeAction.HoldSpin

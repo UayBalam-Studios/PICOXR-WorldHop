@@ -3,7 +3,7 @@
     customLayerData = {
         string Copyright = "Copyright 2022 - 2024 PICO. All rights reserved."
         string RuntimeVersion = "Runtime V6.1.0.0.rls.25"
-        string Version = "Spatial Editor V6.1.7"
+        string Version = "Spatial Editor V6.1.9"
     }
     defaultPrim = "Root"
     metersPerUnit = 1
@@ -154,7 +154,7 @@ def Xform "Root"
                 bool depthWrite = 1
                 string materialType = "SHADER_GRAPH"
                 float opacityThreshold = 0
-                string shaderGraphGuid = "c79309e5-328d-4c17-b10c-b37a1473cbf5"
+                string shaderGraphGuid = "b031cf67-1bb2-4fe3-b34b-3a75b2029cd9"
             }
         )
         {
@@ -170,6 +170,8 @@ def Xform "Root"
             float3 inputs:north_axis = (0, 1, 0)
             float inputs:ocean_mode = 0
             asset inputs:ocean_ramp = @@
+            float inputs:polar_bias_min = -2.5
+            float inputs:polar_bias_offset = 3.520271
             float inputs:ramp = 1
             float inputs:relief = 20
             float inputs:relief_gain = 1
@@ -225,15 +227,82 @@ def Xform "Root"
                 float2 outputs:out
             }
 
+            def Shader "PoleParts"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/N.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "PoleY2"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleParts.outputs:outy>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleParts.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "PoleCos2Raw"
+            {
+                uniform token info:id = "ND_oneminus_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleY2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "PoleCos2"
+            {
+                uniform token info:id = "ND_max_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleCos2Raw.outputs:out>
+                float inputs:in2 = 1e-8
+                float outputs:out
+            }
+
+            def Shader "PoleLn"
+            {
+                uniform token info:id = "ND_ln_float"
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleCos2.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "PoleLog2Cos"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleLn.outputs:out>
+                float inputs:in2 = 0.7213475
+                float outputs:out
+            }
+
+            def Shader "PoleBiasRaw"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleLog2Cos.outputs:out>
+                float inputs:in2.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:polar_bias_offset>
+                float outputs:out
+            }
+
+            def Shader "PolarBias"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 0
+                float inputs:in.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PoleBiasRaw.outputs:out>
+                float inputs:low.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:polar_bias_min>
+                float outputs:out
+            }
+
             def Shader "Albedo"
             {
-                uniform token info:id = "ND_image_color4"
-                color4f inputs:default = (0, 0, 0, 1)
+                uniform token info:id = "ND_Texture2D_color4"
+                float inputs:bias.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PolarBias.outputs:out>
                 asset inputs:file.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:albedo>
-                string inputs:filtertype = "linear"
+                string inputs:mag_filter = "linear"
+                string inputs:min_filter = "linear"
+                string inputs:mip_filter = "linear"
+                bool inputs:no_flip_v = 1
                 float2 inputs:texcoord.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UV.outputs:out>
-                string inputs:uaddressmode = "periodic"
-                string inputs:vaddressmode = "clamp"
+                string inputs:u_wrap_mode = "repeat"
+                string inputs:v_wrap_mode = "clamp_to_edge"
                 color4f outputs:out
             }
 
@@ -246,13 +315,16 @@ def Xform "Root"
 
             def Shader "Terrain"
             {
-                uniform token info:id = "ND_image_color4"
-                color4f inputs:default = (0.5, 0.5, 0.5, 1)
+                uniform token info:id = "ND_Texture2D_color4"
+                float inputs:bias.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/PolarBias.outputs:out>
                 asset inputs:file.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial.inputs:terrain>
-                string inputs:filtertype = "linear"
+                string inputs:mag_filter = "linear"
+                string inputs:min_filter = "linear"
+                string inputs:mip_filter = "linear"
+                bool inputs:no_flip_v = 1
                 float2 inputs:texcoord.connect = </Root/GlobeSurfaceCarrier/DefaultMaterial/UV.outputs:out>
-                string inputs:uaddressmode = "periodic"
-                string inputs:vaddressmode = "clamp"
+                string inputs:u_wrap_mode = "repeat"
+                string inputs:v_wrap_mode = "clamp_to_edge"
                 color4f outputs:out
             }
 

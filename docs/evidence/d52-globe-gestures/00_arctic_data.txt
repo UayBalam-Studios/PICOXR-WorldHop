@@ -1,0 +1,17 @@
+D52: is the North Pole's star in the data? (2026-11-26, the Windows PC)
+
+00_arctic_data.png: 78-90 N, top-down (lon 0 at the top, 180 at the bottom), from t0's imagery (basemap/t0/west.jpg,
+east.jpg) and terrain (basemap/terrain/t0.png). Left: the imagery. Right: what GlobeSurface's gates make of each texel:
+blue = water code (< 128) with dark albedo (brightest channel under sRGB 28, about linear 0.012): gets the ocean ramp;
+mauve/red = water but bright (no ramp); green = land code. 01_arctic_data_wide.png: the same from 55 N.
+
+Rows at the pole (t0 imagery, 4096 x 2048; terrain 2048 x 1024):
+img row   0 lat 89.98 mean 7 10 25  max-channel min 20 max 141   (the max is the 1-px seam column at +-180)
+img row  16 lat 89.27 mean 2 5 20
+img row  60 lat 87.34 mean 2 5 20
+terrain row   0 lat 89.91 codes 35..35, land 0
+terrain row   8 lat 88.51 codes 33..80, land 0
+terrain row  34 lat 83.94 codes 35..111, land 0
+terrain row  45 lat 82.00 codes 37..197, land 337/2048 (northern Greenland, Ellesmere)
+
+So the data is clean dark ocean to the pole; the star comes from sampling (mip selection), not from the textures.

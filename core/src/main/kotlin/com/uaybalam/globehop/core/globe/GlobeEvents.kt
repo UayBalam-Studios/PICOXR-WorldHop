@@ -40,4 +40,10 @@ object GlobeEvents {
 
     /** `spin state=on|off reason` (FR-16). */
     fun spin(on: Boolean, reason: SpinReason): Evt = evt("spin", "state" to if (on) "on" else "off", "reason" to reason.code)
+
+    /** `globe_coast state=on deg_s ms`: a flick let go into a coast of [Coast.durationMs] (2026-11-26). */
+    fun coastOn(coast: Coast): Evt = evt("globe_coast", "state" to "on", "deg_s" to coast.degPerS, "ms" to coast.durationMs)
+
+    /** `globe_coast state=off reason`: it came to rest (`done`), or something stopped it where it was drawn. */
+    fun coastOff(reason: String): Evt = evt("globe_coast", "state" to "off", "reason" to reason)
 }

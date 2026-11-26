@@ -92,6 +92,29 @@ object GlobeConfig {
 
     const val IDLE_BEFORE_SPIN_MS = 8000L
     const val SPIN_DEG_PER_S = 4.0
+
+    /**
+     * A flick's coast (2026-11-26, the human's request; undocumented in the app on purpose, to be discovered): a drag
+     * let go while the hand still moves keeps the globe turning about its axis, like a desk globe, and friction stops
+     * it. The hand's speed over the drag's last FLING_WINDOW_MS sets the turn rate (on the level's sphere, as the drag
+     * turns it); under COAST_MIN_DEG_PER_S the globe rests where it was let go, and COAST_MAX_DEG_PER_S caps a wild
+     * throw. The friction is viscous (COAST_TAU_S) plus a constant drag (COAST_DECEL_DEG_PER_S2), so the coast slows
+     * smoothly and stops at a finite time, at zero speed: 100°/s turns about 120° in 3.3 s.
+     */
+    const val FLING_WINDOW_MS = 100L
+    const val COAST_MIN_DEG_PER_S = 20.0
+    const val COAST_MAX_DEG_PER_S = 270.0
+    const val COAST_TAU_S = 2.0
+    const val COAST_DECEL_DEG_PER_S2 = 12.0
+
+    /**
+     * The airport dots and their IATA labels fade out while the user turns the globe (a drag, then its coast) and back
+     * in once it rests (2026-11-26, the human's request); the trip's pins, ring and route stay. Each is the time for a
+     * whole fade; a partial one takes its share. With reduce motion they hide and show at once. The human found the
+     * first 180 / 400 ms "too quick … it should be slower" on the headset; DBG `dots_fade_ms "<out> <in>"` retimes them live.
+     */
+    const val DOTS_FADE_OUT_MS = 700L
+    const val DOTS_FADE_IN_MS = 1400L
     const val SCALE_ZOOM_IN = 1.30
     const val SCALE_ZOOM_OUT = 0.77
 

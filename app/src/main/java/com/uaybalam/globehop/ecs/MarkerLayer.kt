@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelComponent
+import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.ecs.resource.Material
 import com.pico.spatial.core.ecs.resource.MeshResource
 import com.uaybalam.globehop.R
@@ -33,11 +34,15 @@ data class LayerInputs(val from: String?, val to: String?, val ring: RingMarker?
  * labels keep clear of the trip's labels, pins and ring, planned here as LabelAssembler plans them. Every marker stands
  * on the terrain globe (D45, D46: `:core`'s TerrainLift, a label and its dot share one height), lifted when the layer is
  * built, since the globe's relief doesn't move with the detail patch; a new rise or terrain ([MarkerLift]) builds it
- * again. `labels_planned level count dropped` and `marker_layer_ready level dots labels tris ms reason`. Main thread.
+ * again. `labels_planned level count dropped` and `marker_layer_ready level dots labels tris ms reason`. The layer's
+ * OpacityControllerComponent, changed in place ([setOpacity], FADE_IN_PLACE), fades it while the user turns the globe
+ * (2026-11-26); it multiplies the fade material's opacity (D42's probe). Main thread.
  */
 class MarkerLayer(private val context: Context, val level: Int, private val geometry: GlobeGeometry) {
     private var entity: Entity? = null
     private var mesh: MeshResource? = null
+    private var opacity = 1f
+    private var veil: OpacityControllerComponent? = null
     private val updates = Mutex()
 
     /** The lift the shown mesh was made for. */
@@ -97,7 +102,12 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
         when {
             // The SDK takes no empty meshes: an empty layer is hidden instead.
             next == null -> current?.enabled = false
-            current == null -> entity = Entity().apply { components.set(ModelComponent(next, material)) }.also { parent.addChild(it) }
+            current == null ->
+                entity =
+                    Entity().apply {
+                        components.set(ModelComponent(next, material))
+                        veil = OpacityControllerComponent(opacity).also(components::set)
+                    }.also { parent.addChild(it) }
             else -> {
                 current.components[ModelComponent::class.java]?.mesh = next
                 current.enabled = true
@@ -105,6 +115,13 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
         }
         mesh?.let { old -> if (old !== next) runCatching { old.close() } }
         mesh = next
+    }
+
+    /** The whole layer's opacity, 0 to 1 (the dots' veil), changed in place; a layer built later starts at it. */
+    fun setOpacity(alpha: Float) {
+        if (alpha == opacity) return
+        opacity = alpha
+        veil?.opacity = alpha
     }
 
     /** Swaps the layer's material: the fade, or the unfaded fallback (DBG `fade off`). Both are global, so neither closes. */
@@ -115,6 +132,7 @@ class MarkerLayer(private val context: Context, val level: Int, private val geom
     fun dispose() {
         entity?.destroy()
         entity = null
+        veil = null
         mesh?.let { runCatching { it.close() } }
         mesh = null
         shownLift = MarkerLift.NONE
