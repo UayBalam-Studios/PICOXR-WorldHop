@@ -3,6 +3,7 @@ package com.uaybalam.globehop.ui.volumes.perch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,6 +33,9 @@ fun PerchVolume(modifier: Modifier = Modifier) {
     val app = LocalAppContainer.current
     val context = LocalContext.current
     val perch = remember { PerchProp() }
+    // Chupi and its branch toward you, inside a window that MainApp makes deeper by as much (2026-11-27).
+    val forwardM by app.perchForwardM.collectAsStateWithLifecycle()
+    LaunchedEffect(perch, forwardM) { perch.setForward(forwardM) }
     ContainerLifecycle(
         container = ContainerIds.PERCH,
         onShown = app.containers::onPerchShown,
@@ -63,7 +67,7 @@ fun PerchVolume(modifier: Modifier = Modifier) {
     // Chupi's chat box, above the window while it's open (C4); the first-launch walk-through's card while it guides (D51).
     val card by app.tour.card.collectAsStateWithLifecycle()
     val copy = rememberTourCopy(app)
-    ChatBubbleAugment(app.chupiChat) {
+    ChatBubbleAugment(app.chupiChat, anchorDepth = PerchProp.chatAnchorDepth(forwardM)) {
         card?.let { TourContent(it, chupi = true, copy = copy, onShowMe = app.tour::showMe, onSkip = app.tour::skip, onDone = app.tour::finish) }
     }
 }

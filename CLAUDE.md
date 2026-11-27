@@ -950,6 +950,19 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **EVT:** `chupi_ask_refused reason` adds the gate's codes (`used_up`, `paused`, `not_open`, `bad_headset`); `chupi_answer model` is the stream's model.
 - **DBG:** `chupi_chat_source real` is the gate's source (none without `CHUPI_GATE_URL`); `chupi_capture` is gone.
 
+**Nearer windows (D55 step 0, 2026-11-27; the human: "move Chupi a little closer to the player … move closer to the player the menus at the right … in their local Z axis").**
+- **`Placement` can't open a window nearer:** it takes only an anchor, a side or orientation, and a gap (`left|right|top|bottom(anchor, offset: Dp)`, `placement(anchor, orientation, offset)`). It lines a window up with its anchor only and doesn't keep windows apart: a perch mirrored to the right overlapped the fares window.
+- **Chupi:** the perch window is deeper by `CompanionConfig.PERCH_FORWARD_M` (0.30 m) on each side of its center (`PerchProp.volumeDepthM`), and `PerchProp.setForward` moves its root (the branch, Chupi's copy, the feet) that far toward you. Chupi's box anchors at `PerchProp.chatAnchorDepth`. Its window's center had stood 1.69 m away, as far as the globe's.
+- **The shelf, the results and Trips** draw `UiConfig.RIGHT_WINDOW_FORWARD_M` (0.15 m) nearer through SpatialUI's `Modifier.offset(z)` (`com.pico.spatial.ui.foundation.layout.offset`; `zOffset { px }` is the dynamic form), in dp from the window's own `LocalPhysicalLengthConverter`. The landmark preview and Settings don't move.
+- **The connection on PICO OS 6.2** (`debug/probes/NetworkProbe`, DBG `probe_network on|off|state|wifi_settings|panel`; ACCESS_NETWORK_STATE in the debug manifest until D55's build):
+  - the default-network callback reports at once;
+  - Wi-Fi off: `onLost` after about 1 s;
+  - Wi-Fi on: `onAvailable` after about 3 s, first without VALIDATED, which comes 0.8 s later;
+  - a sleeping headset blocked the app's network for 4 s (`onBlockedStatusChanged`).
+- **Wi-Fi settings:** `Settings.ACTION_WIFI_SETTINGS` opens a usable Wi-Fi list from the app.
+- **EVT:** `window_forward id m dp`, `perch_window_spot side gap_m volume_m`, `probe_network event net internet validated captive transport ms gap_ms`.
+- **DBG:** `window_forward <m>` and `perch_forward <m>` (0–0.8, live); `perch_spot right` mirrors the perch's left spot.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37) and the tour's `tour` (D44, its own PrefsTourStore). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -1168,6 +1181,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). Its dependencies aren't installed yet; `pico-cli perf doctor install --all` installs them (ask the human first).
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
 - Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
+  - **When the headset holds the broadcasts** ("DEFERRED URGENT for manifest" in `dumpsys activity broadcasts`, even with `--receiver-foreground`; 2026-11-27, D55), send the same command as a provider call: `adb shell content call --uri content://com.uaybalam.globehop.debug --method <cmd> [--arg '<value>']` (`debug/DebugCommandProvider`, `debug_cmd … via=provider`).
 - **Real typing.** DBG `type` sets the query without the keyboard. To type with key events:
   - Since D41 the fields are in the globe's dock, so there's no need to close the globe: DBG `field_focus from|to` focuses a field, as a pinch would. `mCurrentFocus` names the launch Activity's window even then, and the system keyboard's container (`com.bytedance.pico.inputmethod`) opens in front of you.
   - `pico-cli shell "input text <letters>"` types into it; `input keyevent KEYCODE_ENTER` is the keyboard's search action.

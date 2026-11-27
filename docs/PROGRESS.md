@@ -22,6 +22,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi, the hummingbird companion (branch `chupi-companion`) | Merged into `main` by the human (PR #17, 2026-11-23). C0–C2 done on the headset (2026-11-21). C3 (2026-11-22–23): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, tuned over six rounds on the headset (D50) |
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
+| V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection, and Chupi 0.30 m and the right windows 0.15 m nearer you (the human's change). Boards next |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4363,3 +4364,196 @@ The human, after D53's build on the headset: "There is a wall preventing the use
   - turn Wi-Fi off: the offline line.
 - [ ] **Plan my trip:** decide whether it moves behind the gate too, with its own daily limit, so no Claude key ships in the APK.
 - [ ] **The earlier headset build** (the stopped D54 test run) may have left a fixed app date: DBG `today off`, or Clear data.
+
+## V2 round 5: offline, the results on the left, a clearer welcome, the plan (2026-11-27)
+
+The client's feedback, passed on by the human (2026-11-27):
+1. "Add a No Internet page, since the user needs to know that they should connect first. Please update all of the interfaces that might require this and also add a popup that reinforces this."
+2. "The flight booking planning UI should be on the left side and not cover the globe. This makes the app confusing to use and might hinder user experience."
+3. "The first onboarding experience isn't clear enough what is the point of the app. As well, there should be elements that reinforce the idea to the user so that they know this is a trip planner rather than anything else."
+
+#### What was there (`main` at ed4c525)
+- **Offline:** nothing watches the connection. There's no `ConnectivityManager`, and the manifest has only INTERNET. Each part says so only after its own request fails:
+  - the fares window: "Couldn't reach the fares service. Check the connection.";
+  - Plan my trip: `plan_failed_offline`;
+  - Chupi's box: `chupi_quota_offline` and `chupi_trouble_offline`;
+  - Things to do: `places_failed`;
+  - Refresh price: `price_check_failed`.
+
+  No board draws an offline state.
+- **The booking UI:** the fares window opens right of the globe (`Placement.right(globe)`, turned about 44° toward you), sharing the right with the shelf, the preview and Trips (RightSpots). The left has the controls column, Chupi's perch (31.8° off the globe's center) and Settings above it.
+- **Onboarding:** D51 built these:
+  - the walk-through: Chupi's "Hi, I'm Chupi! Let's plan your next trip together.", the three stages, destination first, ending on Plan my trip;
+  - the "Plan your trip" title;
+  - the shelf's "Pick a destination".
+
+  What's still open from D51:
+  - the client hasn't reviewed boards 34–39;
+  - nobody has seen the walk-through worn with Chupi on its branch. The first headset run showed the card beside the globe instead; that's fixed, but not rechecked;
+  - a build without `.env` ends the walk-through in the browser.
+
+#### D55. A No Internet page and popup, the results left of the globe, Chupi's perch on the right, and a welcome that says what World Hop is (2026-11-27; boards first)
+- **The human's choices (2026-11-27):**
+  - **The results move left,** not the dock ("The results, not the dock. The popup that appears after selecting where to go and when"). The fares window opens left of the globe, and the dock stays under it. *Reversed the same day: the results stay on the right (step 0, below).*
+  - **Chupi moves to the right for good,** above the shelf or Trips. The left belongs to the results and Settings. *Reversed the same day: the perch stays on the left (step 0, below).*
+  - **Watch the connection.** Add `ACCESS_NETWORK_STATE` (a normal permission, granted at install with no prompt; the human's OK for this round).
+    - A popup shows at launch and the moment the headset goes offline.
+    - Each part that needs the internet shows a No Internet page.
+    - The globe, the landmarks (the shelf, the preview, the room) and the saved trips keep working.
+  - **A clearer welcome:** one line saying what World Hop is, before Chupi's greeting. Not chosen: a progress bar that stays, trip-planner wording elsewhere, a launch splash.
+  - **Boards first,** as in D51: draw them for the human and the client, then stop before building.
+- **What needs the internet.** Each part gets the page or the popup, and what's already loaded or cached stays:
+
+| Part | Online for | Offline |
+| --- | --- | --- |
+| Search (the dock) | The fares (SerpApi), or the browser without a key | The popup instead of a search, with no request spent; the hint pill says it |
+| The results window (left) | The fares, the airline logos, each row's Google Flights link | Opened offline: the page. Went offline while open: the rows stay, a strip says the links need the internet, and a row's pinch shows the popup |
+| Trips, Overview | About (Wikivoyage), the city photo, Refresh price, Book | A cached About shows, else the page in About's card; Refresh price and Book show the popup |
+| Trips, Things to do | The places (SerpApi Maps), their photos, the Maps links | Cached places show (photos not on disk as placeholders), else the page |
+| Trips, Plan my trip | The places, PromptLayer, Claude | A saved plan shows and stays editable (moves, removals and typed stops are local); a new plan or Plan again shows the page |
+| Add a stop | Things to do's places | Typed stops still work; the places list shows the page unless cached |
+| Chupi's box | The gate (the count and the answers) | The page in the field's place, replacing `chupi_quota_offline`'s line, with Try again |
+| The shelf, the preview, Settings, the globe | Nothing | Unchanged |
+
+- **The connection** (new):
+  - **`:core`'s `connection/`:**
+    - `Connection` is ONLINE, OFFLINE or UNKNOWN. `ConnectionRule` says ONLINE only with a validated internet network (`NET_CAPABILITY_INTERNET` and `NET_CAPABILITY_VALIDATED`).
+    - OFFLINE comes only after `OFFLINE_DEBOUNCE_MS` without such a network, so a Wi-Fi hand-over doesn't flash the popup.
+    - A request that fails `offline` is a hint to ask the system again, never proof.
+    - Pure, with tests, and `config/ConnectionConfig`.
+  - **The watcher:** `platform/NetworkWatcher`, over `ConnectivityManager.registerDefaultNetworkCallback`, starts in `AppContainer.start()`. It feeds `domain/ConnectionSession`, an app-scoped `StateFlow<Connection>`, which the fares, destination, itinerary and Chupi parts read before they ask.
+  - **Android's API, not PICO's:** step 0 checks how PICO OS 6.2 reports Wi-Fi going off and on, and a network without internet.
+- **The popup** is the app's own dark card in the dock's panels (`DockPanels`, under the dock, like the results' tour card).
+  - **Not an `AlertDialog`:** a Dialog Alert centres on its window and dims it (knowledge base `spatial-design_foundation_component_presentation_dialog-alert.md`). On the globe it would cover the planet, which D51 ruled out.
+  - **Its content:** a Wi-Fi-off icon, "You're offline", "World Hop needs the internet to find flights, plan your days and chat with Chupi. You can still spin the globe and look at landmarks.", OK, and Wi-Fi settings if the system's Wi-Fi settings resolve (step 0).
+  - **When it shows:** at launch while offline, when the connection drops, and on each online action pinched while offline. OK hides it until the next drop.
+  - **Back online:** a brand snack, "You're back online." (`showBrand`). It follows PICO's Snack rules: it takes no focus, lasts 4 s and shows one at a time.
+- **The page** is one composable, `ui/common/NoInternetPage`:
+  - the icon, "No internet connection", and a line for its part ("Connect to the internet to see fares for this trip.", …);
+  - Try again, which asks the system again, then retries the part;
+  - the dark panel's tokens, with no new colours;
+  - a new icon, `ic_gh_offline`, looked for in PICO's function icons first (`spatial-design_foundation_icon_function-icons.md`).
+- **The results on the left:**
+  - **A slot shared with Settings:** the fares window leaves RightSpots for a left slot (`platform/RightSpots` generalised to a side's spots, `SideSpots`). An open closes the other with the opener's reason, as on the right. The boards' default: when Settings closes, results that are still Ready come back.
+  - **No more cross-closing:** with the results and Trips on different sides, opening Trips no longer closes the results, and Search no longer closes Trips. A Save still opens Trips on the right. The boards' default: the results stay open.
+  - **The spot** is `Placement.left(globe)`. DBG `fares_spot` keeps working, defaulting to `left`.
+  - **Chupi's room plan:** the results now hold the left (`RoomSpots`' left_busy), not the right.
+- **Chupi's perch on the right:**
+  - **The window** opens right of the globe: `perchSpot`, mirrored to `Placement.right(globe, gap)` with `CompanionPlan.perchGapM`. Step 0 decides between two ways: the right windows (the shelf, the preview, Trips) open under it, or it opens above them. `Placement.top(anchor)` already works for Settings over the perch.
+  - **Its box** opens beside Chupi, on the side away from the globe, not above it. That keeps it within PICO's 22.5° up (`spatial-design_pico-design-guidelines.md`) and off the globe.
+  - **Chupi's home** in the room follows: right of the globe, with the left held by the results and Settings (`RoomSpots`, `CompanionPlan` and their tests).
+  - **Settings** no longer opens above the perch (`settingsSpot`): it's back on the left, sharing it with the results.
+  - **Chupi's lines** that say where things are ("on the right") get checked against the new sides (`companion_lines.md`).
+- **The welcome's line** shows in Chupi's box and in the card beside the globe, over "Hi, I'm Chupi! Let's plan your next trip together." (or "Let's plan your next trip."). The boards show three drafts:
+  1. "World Hop is your trip planner: pick a place, find your flights, then get a day-by-day plan."
+  2. "Plan a whole trip here: where to go, how to fly there, and what to do each day."
+  3. "World Hop plans trips: the destination, the flights, and every day once you land."
+- **EVT (planned):**
+  - `connection state=online|offline|unknown transport validated reason=start|change|request|retry|debug`;
+  - `offline_popup state=shown|hidden reason=launch|dropped|action|ok|online action=search|fare|book|refresh|place|plan|chupi`;
+  - `offline_page part=results|about|things|plan|add_stop|chupi`;
+  - `fares_window … reason=settings`, `settings_closed … reason=fares` for the shared left, and `perch_window_spot side`.
+- **DBG (planned):**
+  - `connection offline|online|real` fakes the watcher (not persisted);
+  - `offline_popup show|hide`;
+  - `fares_spot` defaults to `left` and `perch_spot` to `right`.
+
+#### Steps
+0. **Probes on the headset** (`debug/probes/`):
+   - the default-network callback with Wi-Fi off, on, and on a network without internet: the events, their timing, VALIDATED;
+   - whether `Settings.ACTION_WIFI_SETTINGS` resolves (`cmd package resolve-activity`);
+   - the perch at `Placement.right(globe, gap)` with the shelf and Trips opened after it, then at `Placement.top(shelf)`: where each lands (`onCreateSolveTransform`) and whether they overlap;
+   - the fares window at `Placement.left(globe)`, beside the column and Settings.
+1. **Boards 41–44,** from `tools/ui_boards/build_onboarding_boards.py` (pages `mockups/V2Offline*`, `V2Sides` and `V2Welcome`):
+   - 41: the popup under the dock at launch, and the dock's hint offline;
+   - 42: the page in the results, About, Things to do, Plan my trip and Chupi's box, and the back-online snack;
+   - 43: the new sides: the results on the left, Settings sharing it, and Chupi perched on the right over the shelf, then over Trips, with its box beside it;
+   - 44: the welcome with the line, in Chupi's box on the right and in the card without Chupi.
+
+   Then `docs/ui/README.md`'s rows, and a round 5 review page for the client.
+2. **Stop** for the human's and the client's answers.
+3. **The build,** in this order, each part with its tests:
+   1. the connection (`:core`, the watcher, the session);
+   2. the page and the popup in every part;
+   3. the results on the left and the shared left;
+   4. the perch on the right and Chupi's room plan;
+   5. the welcome's line.
+4. **Checks:**
+   - the `:core` and app tests, lint, the debug build, and the design verifier where the checkout has it;
+   - on the headset: Wi-Fi off at launch, mid-search, in each Trips tab and in Chupi's box; Wi-Fi back on; the walk-through from a fresh install with the new sides.
+
+#### Open for the boards
+- **The perch over the right windows** depends on step 0. A window's placement is set when it opens. If `Placement.top(rightWindow)` is the only way, the perch has to close and reopen when the shelf gives way to Trips, with Chupi flying off and back. Trips (1440 × 860 dp) is much wider and taller than the shelf (520 × 760).
+- **Before any right window:** the walk-through's welcome comes before the shelf opens, so the perch needs a spot of its own on the right.
+- **After a Save:** the results stay open on the left, or close as they have since D30.
+- **Settings and the results:** they share the left, or Settings moves (above the column?).
+- **Copy:** the popup's and the pages' lines, and which welcome line.
+- **Unchanged and known:** at closer levels the globe's volume grows past windows placed beside it, as on the right today.
+
+### Human checklist
+- [ ] **The welcome line:** pick one of the three drafts, or write your own.
+- [ ] **Ask the client which build they tried,** and show them boards 34–39 too. A build without the keys ends the walk-through in the browser, and Chupi didn't reach its branch on the first headset run, so their "isn't clear enough" may be about that build.
+- [ ] **The go-ahead** for step 0 (the headset probes) and the boards.
+
+## V2 round 5: step 0 on the headset, and the human's changes (2026-11-27)
+
+#### The human's changes, during step 0
+- **Chupi's perch stays on the left:** "Chupi's perch should be on the left side like before. Please fix this, it was good as it was before moving it to the right". This reverses D55's "Chupi moves to the right". Only the probe's DBG `perch_spot right` had moved it.
+- **The fare results stay on the right,** sharing that side with the shelf and Trips as before (asked once the perch stayed left). This reverses D55's "the results move left". Dropped with it:
+  - the left slot shared with Settings (SideSpots);
+  - the perch over the right windows;
+  - board 43.
+- **Nearer, along each window's own z:** "Can you move Chupi a little closer to the player? I got the feedback that there was a lot of empty space to the left of the player. As well, please move closer to the player the menus at the right. By closer, I mean moving them in their local Z axis". Built and seen on the headset: "Both look right".
+
+#### Done
+- **Chupi 0.30 m nearer** (`CompanionConfig.PERCH_FORWARD_M`):
+  - **Why:** the perch window's center stood about 1.69 m from your head, as far as the globe's (1.70 m), while the shelf's stood 1.05 m away (the poses below).
+  - **The window can't open nearer:** `Placement` takes only an anchor, a side and a gap (knowledge base `com.pico.spatial.ui.foundation.dsl`: `left|right|top|bottom(anchor, offset: Dp)` and `placement(anchor, orientation, offset)`).
+  - **So the volume is deeper,** by the offset on each side of its center (`PerchProp.volumeDepthM`: 0.38 + 2 × 0.30 = 0.98 m). `PerchProp.setForward` moves its root, with the branch and Chupi's copy, 0.30 m toward you.
+  - **What stays:** the front clearance is 0.38 m's, as before. The room's Chupi follows through `toRoom`, which converts from that root. The width is unchanged, so `CompanionPlan.perchGapM` and the spot beside the globe are too.
+  - **Chupi's box** moves with it: its anchor depth is `PerchProp.chatAnchorDepth`, 0.5 + 0.30 / 0.98 ≈ 0.81 of the way to the front.
+- **The shelf, the results and Trips 0.15 m nearer** (`UiConfig.RIGHT_WINDOW_FORWARD_M`):
+  - each window's root gets SpatialUI's `Modifier.offset(z)` (`com.pico.spatial.ui.foundation.layout.offset`; the knowledge base's spatial-floating page; `javap`: `offset-3ABfNKs(Modifier, float)`);
+  - the distance is in dp from the window's `LocalPhysicalLengthConverter` (0.15 m = 187.5 dp in the shelf);
+  - it logs `window_forward id m dp`.
+- **DBG:** `window_forward <m>` and `perch_forward <m>` (0 to 0.8, live; `debug_window_forward`, `debug_perch_forward`).
+- **Not moved:** the landmark preview (a volume in the shelf's place, still at the old distance) and Settings (on the left).
+
+#### Step 0: the probes (the headset; Wi-Fi off and on over USB)
+- **DBG broadcasts were all held this time.** `dumpsys activity broadcasts` showed each one as "DEFERRED URGENT for manifest … DebugCommandReceiver" (reason `mBroadcastConsumerDeferApply`), even with `--receiver-foreground`. The app was in front, with Chupi's room open.
+  - Debug builds now also take DBG commands as a content-provider call, which is a direct binder call: `adb shell content call --uri content://com.uaybalam.globehop.debug --method <cmd> [--arg '<value>']` (`debug/DebugCommandProvider`, which logs `debug_cmd … via=provider`).
+  - It worked on the first try.
+- **The connection** (`debug/probes/NetworkProbe`, DBG `probe_network on|off|state|wifi_settings|panel`). ACCESS_NETWORK_STATE is in the debug manifest for now, granted at install.
+  - **Registering** the default-network callback calls `available`, `capabilities` (internet, validated, wifi) and `blocked_false` at once (3 ms).
+  - **Wi-Fi off:** `lost` about 1 s later, with no `losing` first; the active network is then none.
+  - **Wi-Fi on:** `available` about 3 s later, first with `internet=true validated=false`, then `validated=true` 0.8 s after. So ONLINE needs VALIDATED, or the app would report "online" before the internet works.
+  - **Blocked:** 0.5 s after validating, `blocked_true` for 4.3 s, then `blocked_false`, while the headset was asleep and the app paused. The watcher should count a blocked network as not online.
+  - **The human turning Wi-Fi off** in the settings page: `lost` as they did it.
+  - **Not tried:** a network without internet (a captive portal, or a hotspot without data).
+- **Wi-Fi settings:**
+  - `Settings.ACTION_WIFI_SETTINGS` resolves to `com.android.settings/.Settings$WifiSettingsActivity`, and `ACTION_WIRELESS_SETTINGS` and `Settings.Panel.ACTION_INTERNET_CONNECTIVITY` resolve too (`cmd package resolve-activity`).
+  - Opened from the app (`probe_network wifi_settings`), it showed the Wi-Fi list and worked: the human turned Wi-Fi off there. So the popup can offer Wi-Fi settings.
+- **Window poses** (`WorldSpaceNative`'s `onCreateSolveTransform`; distances from the world's origin, about where your head was at launch):
+  - the globe: 1.70 m;
+  - right of it (`Placement.right`, turned 27–44° toward you): the shelf at 1.05 m and the fares window at 1.03–1.18 m;
+  - Chupi's perch: 1.69 m, on the left (gap 388 dp).
+- **The system doesn't keep windows apart.** With the perch mirrored to the right (DBG `perch_spot right`, the same gap), it opened at 49.8° and 1.46 m while the fares window sat at 47.5° and 1.18 m, so they overlapped. `Placement` lines a window up with its anchor only. That's moot now that the perch stays left.
+
+#### Checks
+- **The build:** the `:core` and app unit tests pass; lint has 0 errors (47 warnings); the debug and release builds succeed.
+- **On the headset:** the build with both offsets, and the human's "Both look right".
+- **Not installed:** the final build (the same, less a probe spot nobody tried), because the headset had disconnected.
+
+#### D55: what's left
+- **Step 1, the boards:**
+  - 41: the popup under the dock;
+  - 42: the No Internet page in the results, About, Things to do, Plan my trip and Chupi's box, and the back-online snack;
+  - 44: the welcome's line.
+
+  Board 43 (the new sides) is dropped.
+- **The build:** the connection watcher (ONLINE needs a validated, unblocked default network), the popup with Wi-Fi settings, the pages and the welcome's line. ACCESS_NETWORK_STATE moves to the main manifest then.
+
+### Human checklist
+- [ ] **The welcome line:** pick one of D55's three drafts, or write your own.
+- [ ] **The landmark preview:** should it come nearer too, like the shelf it replaces?
+- [ ] **The go-ahead** for the boards (step 1).

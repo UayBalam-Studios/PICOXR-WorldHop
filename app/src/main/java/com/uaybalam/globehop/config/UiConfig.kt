@@ -77,8 +77,21 @@ object UiConfig {
     val CHAT_CORNER = 28.dp
     val CHAT_GAP = 12.dp
 
-    /** The box's depth on the perch window, normalized (1 is its front face): its middle, where Chupi sits (2026-11-26). */
+    /**
+     * The box's depth on the perch window, normalized (1 is its front face): its middle, where Chupi sat (2026-11-26).
+     * Since Chupi sits CompanionConfig.PERCH_FORWARD_M in front of the middle (2026-11-27), PerchProp.chatAnchorDepth
+     * moves it forward by as much.
+     */
     const val CHAT_ANCHOR_DEPTH = 0.5f
+
+    /**
+     * How far the windows right of the globe (the shelf, the fare results and Trips) draw in front of where the system
+     * places them, toward you along each window's own z (the human, 2026-11-27: "move closer to the player the menus at the
+     * right … in their local Z axis"). Their content moves forward with SpatialUI's `Modifier.offset(z)`, since
+     * Placement takes only a side and a gap. On the headset the shelf's center stood about 1.05 m from you. DBG
+     * `window_forward` changes it live.
+     */
+    const val RIGHT_WINDOW_FORWARD_M = 0.15f
     val CHAT_PADDING_H = 18.dp
     val CHAT_PADDING_TOP = 14.dp
     val CHAT_PADDING_BOTTOM = 16.dp
