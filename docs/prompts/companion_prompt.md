@@ -4,11 +4,23 @@ Chupi answers with Claude. Its system prompt lives in PromptLayer's Prompt Regis
 
 **C4 is a simple chat** (the human's choices, 2026-11-23): you type a question in Chupi's chat box and it replies. The prompt only helps you work out what kind of trip to plan. There's no first-time experience, and C1's tools and structured replies wait for later (bottom of this page).
 
+## Since D53: 3 questions in any 24 hours, through World Hop's gate (2026-11-26)
+The human: "ensure that the user cannot do multiple calls to Chupi and spend all of the credits in our accounts … a maximum daily usage of 3 actions with the companion … not even if the user changes the local date … only with Internet connection … no workarounds whatsoever." Then: "Just for the actual limitation without any API call", the server holds the keys, only Chupi's questions count (not Plan my trip), and the window is any 24 hours.
+
+- **The requirement** (docs/PROGRESS.md, D53, CHUPI-Q-01 to 08): each headset asks Chupi at most 3 questions in any 24 hours. Only World Hop's gate counts them (`server/chupi-gate/`), on its own clock. Nothing works without the internet. The AI keys for Chupi live only on the gate.
+- **D53 made no AI call:** the app had no route from Chupi to Claude or PromptLayer, and the gate refused every question.
+- **Since D54 (2026-11-27) the gate answers.** It does what the sections below describe "the app" doing:
+  - it fetches this template with its own PromptLayer key (`PROMPT_NAME`, `PROMPT_LABEL`, kept 10 minutes);
+  - it applies ChatTemplates' rules (`server/chupi-gate/src/chat.js`, `prepare`) and builds ChatRequest's body (`chatBody`, checked byte for byte against `contract/claude_body.json`);
+  - it counts the question first (`reserveAll`), then streams Claude's answer back to the box.
+
+  The app sends only the conversation (`contract/ask_request.json`). The gate refuses anything ChatConversation wouldn't build. `.env`'s `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` are gone: the template's name and label are the gate's settings. Read "the app" below as "the gate".
+
 ## Where the app looks
 - **The template:** `globehop-companion`, at the release label `prod`. `.env` can name others: `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` (empty means these defaults).
 - **The fetch:** as Plan my trip's, `POST https://api.promptlayer.com/prompt-templates/globehop-companion` with `{"label":"prod","provider":"anthropic"}`. It sends nothing about you, and is kept 10 minutes (`TEMPLATE_TTL_MS`).
 - **The template exists:** version 1, created on 2026-11-23 through PromptLayer's publish API (`POST https://api.promptlayer.com/rest/prompt-templates`) with the prompt below and model `claude-sonnet-5-5`, then released at `prod`. Edit it in PromptLayer and move `prod` to change Chupi's words without a build. Keep this page, `template_globehop_companion.json` and `template_live_companion.json` in step.
-- **The keys:** `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, the ones Plan my trip uses. Without both, Chupi still flies, reacts and chirps, but its box says "I can't chat in this version, but I'll keep you company." and has no field.
+- **The keys:** until D53, `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, the ones Plan my trip uses, compiled into the APK. Since D54 Chupi's are the gate's secrets of the same names. The app's two keys serve Plan my trip only, which still calls Claude directly (out of D53's and D54's scope).
 
 ## What the template must be
 Each breach fails that question with the reason `prompt` ("My thoughts got tangled…"), and logcat's `chupi_failed … detail` names the rule (`ChatTemplates`):
@@ -79,7 +91,9 @@ It follows the conversation on the canvas's "Chupi — first-time experience" ro
 `core/src/test/resources/promptlayer/template_globehop_companion.json` holds it in PromptLayer's answer's shape, and ChatTemplatesTest checks it. Change both together.
 
 ## Privacy and cost
-- **Sent to Anthropic, only when you ask Chupi something:** what you type, and today's date. Nothing goes on its own, and PromptLayer only hands the template over (Settings' footnote under Chupi, and `about_privacy`).
+- **Since D54:** when Chupi's box opens, World Hop's gate is asked for this headset's count, with HeadsetId: a SHA-256 of a World Hop salt and the ANDROID_ID, never the raw value. When you ask, what you type and today's date go through the gate to Claude, with the same ID.
+- **The most it can cost:** 3 questions per headset in any 24 hours, 12 per network address and `GLOBAL_LIMIT` (300) for everyone together. At the live run's 0.16 cents a question, the global cap is about 50 cents a day. Also set a spend limit on the gate's Claude Console workspace.
+- **Until D53, sent to Anthropic only when you asked Chupi something:** what you type, and today's date. Nothing goes on its own, and PromptLayer only hands the template over (Settings' footnote under Chupi, and `about_privacy`).
 - **Cost:** on Sonnet 5.5 ($2 / $10 per million tokens, cached input $0.10, Anthropic's prices of 2026-11-23), the live run's five questions cost about 0.8 cents in all. The 603-token prompt was written to the cache once and read by every later question; billed input grew from 30 to 364 tokens with the conversation, and replies were 29–167 tokens. `chupi_answer … tokens_in tokens_out cache_read` measures it.
 
 ## Later (C5): tools and structured replies (C1's draft)

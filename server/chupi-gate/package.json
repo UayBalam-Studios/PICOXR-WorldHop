@@ -1,0 +1,13 @@
+{
+  "name": "worldhop-chupi-gate",
+  "private": true,
+  "description": "World Hop's gate for Chupi: counts each headset's questions on its own clock (D53).",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

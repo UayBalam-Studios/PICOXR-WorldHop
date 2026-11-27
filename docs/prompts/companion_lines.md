@@ -100,8 +100,21 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
 | Claude failed or timed out | "My thoughts got tangled. Could you ask me again?" |
 | Claude declined | "I can't help with that one, but I'd love to help you find a trip." |
 | The answer ran too long | "That got long! Could you ask a smaller question?" |
-| Chat is off (no keys in this build) | "I can't chat in this version, but I'll keep you company." (the box shows it in place of the field) |
+| Chat is off (no keys in this build) | Until D53: "I can't chat in this version, but I'll keep you company." Since D53 the daily questions' lines below replace it |
 | A search failed after Chupi ran it (later, C5) | "The fares didn't come through. Want me to try again?" |
+
+## Daily questions (D53, board 40; no sound)
+Chupi answers 3 questions in any 24 hours, counted by World Hop's gate. While a question can be asked, "2 of 3 questions left" sits over the field with a dot per question. Otherwise the field gives way to the dots and one of these lines (`chupi_quota_*`):
+
+| When | The box says |
+| --- | --- |
+| The build has no gate (`CHUPI_GATE_URL`), or the gate has no AI keys | "Questions to Chupi open soon: 3 every 24 hours." |
+| A first visit, the gate deployed (D54) | "3 of 3 questions left" over the field: no wall |
+| The count is being checked | "Checking your questions…" |
+| All 3 used | "That's your 3 questions for now. The next one frees up in 5 h 13 min." (counted down while the box is open) |
+| No internet, or the gate didn't answer in time | "Chupi needs the internet to chat. Check your connection, then try again." with Try again |
+| The gate answered with an error | "Chupi couldn't check your questions. Try again in a moment." with Try again |
+| Every headset together reached the gate's cap | "Chupi is resting for a while. Try again later." |
 
 ## Tips (later, C6; sound: attention)
 - **When:** at most one every TIP_MIN_GAP_MS (10 minutes), each at most once a day, never during the first-flight tour, and never while a bubble is open.
@@ -138,8 +151,8 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
   - **Chupi:** "A hummingbird who helps you explore". On by default.
   - **Chupi's sounds:** "Chirps and wing sounds". On by default.
   - **Chupi's tips** (later, C6): "A short tip now and then". On by default.
-- **The footnote under them** (C4, `chupi_privacy`): "When you ask Chupi something, what you type and today's date go to Anthropic's Claude to answer. Nothing is sent until you ask." Only the date goes with your questions (the human's choice, 2026-11-23); C1's draft sent a summary of your trip, fares and saved trips.
-- **About → privacy** (`about_privacy`) adds: "What you ask Chupi goes to Claude with today's date, and Chupi's prompt comes from PromptLayer too."
+- **The footnote under them** (`chupi_privacy`, D54): "Chupi answers up to 3 questions every 24 hours, and only online. When you ask Chupi something, what you type and today's date go through World Hop's own server to Anthropic's Claude, with an ID made for this headset that keeps your count and is used for nothing else. Nothing is sent until you open Chupi's box or ask." Only the date will go with your questions (the human's choice, 2026-11-23); C1's draft sent a summary of your trip, fares and saved trips. C4's footnote was "When you ask Chupi something, what you type and today's date go to Anthropic's Claude to answer. Nothing is sent until you ask."
+- **About → privacy** (`about_privacy`, D54) adds: "What you ask Chupi goes through World Hop's own server to Claude with today's date, and Chupi's prompt comes from PromptLayer too; the server keeps Chupi to 3 questions every 24 hours with an ID made for this headset and used for nothing else." C4's sentence was "What you ask Chupi goes to Claude with today's date, and Chupi's prompt comes from PromptLayer too."
 
 ## Chupi's sounds
 Every sound plays from Chupi's position in the room, each expression with 3–6 variants so it never repeats exactly. They're synthesized placeholders (`PH_`) until recorded ones replace them.

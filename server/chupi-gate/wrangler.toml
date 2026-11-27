@@ -1,0 +1,28 @@
+# World Hop's gate for Chupi (D53, D54). Deploy with `npx wrangler deploy` from this folder (README.md).
+name = "worldhop-chupi-gate"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+# Every rolling window (a headset's, an address's, everyone's) is one QuotaWindow object.
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "QuotaWindow"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaWindow"]
+
+# The limits (the human's choices, 2026-11-26) and the prompt. Secrets are never here; set each with
+# `npx wrangler secret put <NAME>`:
+#   HEADSET_ID_SECRET    at least 32 random characters; without it the gate refuses everything
+#   ANTHROPIC_API_KEY    Claude, for Chupi's answers; without it (or the next) the gate takes no question
+#   PROMPTLAYER_API_KEY  the `globehop-companion` prompt
+[vars]
+HEADSET_LIMIT = "3"     # questions per headset in any window
+WINDOW_HOURS = "24"     # the rolling window
+ADDRESS_LIMIT = "12"    # questions from one network address in any window
+GLOBAL_LIMIT = "300"    # questions from every headset together in any window
+PROMPT_NAME = "globehop-companion"
+PROMPT_LABEL = "prod"
+PAUSE_ASKS = "false"    # "true" stops every question at once; Chupi's box then says it's resting

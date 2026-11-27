@@ -1,0 +1,83 @@
+11-26 11:17:29.448 EVT app_started
+11-26 11:17:30.167 EVT launch_window_shown elapsed_ms=905
+11-26 11:17:34.393 EVT globe_ready level=0 ms=4404 tris=84826 textures=2 imagery=sharp relief=sharp
+11-26 11:18:05.515 EVT debug_cmd cmd=dump_state arg=""
+11-26 11:18:05.518 EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM level=0 lat=53.495 lon=-2.265 anim=false transitioning=false spin=false coast=false route=false candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=0 today=2026-11-26 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=sharp relief_source=sharp ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_shown=false chupi_at=away chupi_pose=hover chupi_loop=hover chupi_guiding=false chupi_in_perch=false chupi_chat=closed chupi_chat_source=off chupi_turns=0 chupi_answering=false chupi_gate=none chupi_quota=opens_soon chupi_quota_left=-1 chupi_can_ask=false perch_window=closed landmarks_shown=- shelf=open shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=- plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-
+11-26 11:18:07.227 EVT debug_cmd cmd=chupi_ask arg="Help me pick a trip"
+11-26 11:18:07.227 EVT chupi_ask_refused reason=no_source gate=none
+11-26 11:18:07.227 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:18:21.288 EVT debug_cmd cmd=chupi_gate arg=fake
+11-26 11:18:21.289 EVT debug_chupi_gate action=fake gate=fake
+11-26 11:18:22.987 EVT debug_cmd cmd=chupi_chat_source arg=fake
+11-26 11:18:22.987 EVT chupi_conversation reason=debug
+11-26 11:18:22.987 EVT debug_chupi_chat action=fake source=fake
+11-26 11:18:24.696 EVT debug_cmd cmd=chupi_quota_check arg=""
+11-26 11:18:24.951 EVT chupi_quota result=ok open=true limit=3 used=0 left=3 wait_ms=-1 paused=false source=fake reason=debug ms=252
+11-26 11:18:26.850 EVT debug_cmd cmd=chupi_ask arg="Help me pick a trip"
+11-26 11:18:26.852 EVT chupi_conversation reason=first
+11-26 11:18:26.859 EVT chupi_asked turn=1 chars=19
+11-26 11:18:26.859 EVT debug_chupi cmd=chupi_ask result=sent
+11-26 11:18:27.932 EVT chupi_answer turn=1 model=fake ms=1072 first_ms=603 chars=48 sentences=2 tokens_in=-1 tokens_out=-1 cache_read=-1
+11-26 11:18:28.184 EVT chupi_quota result=ok open=true limit=3 used=1 left=2 wait_ms=86398677 paused=false source=fake reason=answer ms=252
+11-26 11:18:36.032 EVT debug_cmd cmd=chupi_ask arg="From Tijuana"
+11-26 11:18:36.034 EVT chupi_asked turn=2 chars=12
+11-26 11:18:36.034 EVT debug_chupi cmd=chupi_ask result=sent
+11-26 11:18:37.572 EVT chupi_answer turn=2 model=fake ms=1538 first_ms=602 chars=106 sentences=2 tokens_in=-1 tokens_out=-1 cache_read=-1
+11-26 11:18:37.825 EVT chupi_quota result=ok open=true limit=3 used=2 left=1 wait_ms=86389037 paused=false source=fake reason=answer ms=252
+11-26 11:18:45.217 EVT debug_cmd cmd=chupi_ask arg="Cities and food"
+11-26 11:18:45.218 EVT chupi_asked turn=3 chars=15
+11-26 11:18:45.219 EVT debug_chupi cmd=chupi_ask result=sent
+11-26 11:18:46.563 EVT chupi_answer turn=3 model=fake ms=1344 first_ms=602 chars=76 sentences=3 tokens_in=-1 tokens_out=-1 cache_read=-1
+11-26 11:18:46.816 EVT chupi_quota result=ok open=true limit=3 used=3 left=0 wait_ms=86380045 paused=false source=fake reason=answer ms=251
+11-26 11:18:54.378 EVT debug_cmd cmd=chupi_ask arg="One more please"
+11-26 11:18:54.379 EVT chupi_ask_refused reason=used_up gate=fake
+11-26 11:18:54.379 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:03.606 EVT debug_cmd cmd=chupi_ask arg="And another"
+11-26 11:19:03.607 EVT chupi_ask_refused reason=used_up gate=fake
+11-26 11:19:03.608 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:05.744 EVT debug_cmd cmd=dump_state arg=""
+11-26 11:19:05.746 EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM level=0 lat=53.495 lon=-2.265 anim=false transitioning=false spin=false coast=false route=false candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=0 today=2026-11-26 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=sharp relief_source=sharp ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_shown=false chupi_at=away chupi_pose=hover chupi_loop=hover chupi_guiding=false chupi_in_perch=false chupi_chat=closed chupi_chat_source=fake chupi_turns=3 chupi_answering=false chupi_gate=fake chupi_quota=used_up chupi_quota_left=0 chupi_can_ask=false perch_window=closed landmarks_shown=- shelf=open shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=- plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-
+11-26 11:19:23.267 EVT debug_cmd cmd=today arg=2027-12-01
+11-26 11:19:24.955 EVT debug_cmd cmd=chupi_quota_check arg=""
+11-26 11:19:25.208 EVT chupi_quota result=ok open=true limit=3 used=3 left=0 wait_ms=86341653 paused=false source=fake reason=debug ms=252
+11-26 11:19:27.129 EVT debug_cmd cmd=chupi_ask arg="Is it tomorrow yet"
+11-26 11:19:27.130 EVT chupi_ask_refused reason=used_up gate=fake
+11-26 11:19:27.130 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:29.287 EVT debug_cmd cmd=chupi_gate_used arg=0
+11-26 11:19:29.287 EVT debug_chupi_gate action=used value=0 wait_min=-1
+11-26 11:19:29.539 EVT chupi_quota result=ok open=true limit=3 used=0 left=3 wait_ms=-1 paused=false source=fake reason=debug ms=251
+11-26 11:19:31.511 EVT debug_cmd cmd=chupi_gate_fail arg=offline
+11-26 11:19:31.512 EVT debug_chupi_gate action=fail value=offline
+11-26 11:19:31.765 EVT chupi_quota result=failed trouble=offline detail=debug source=fake reason=debug ms=252
+11-26 11:19:33.702 EVT debug_cmd cmd=chupi_ask arg="Offline question"
+11-26 11:19:33.703 EVT chupi_ask_refused reason=offline gate=fake
+11-26 11:19:33.703 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:35.931 EVT debug_cmd cmd=chupi_gate_fail arg=parse
+11-26 11:19:35.932 EVT debug_chupi_gate action=fail value=parse
+11-26 11:19:36.183 EVT chupi_quota result=failed trouble=parse detail=debug source=fake reason=debug ms=251
+11-26 11:19:38.109 EVT debug_cmd cmd=chupi_gate_fail arg=none
+11-26 11:19:38.110 EVT debug_chupi_gate action=fail value=none
+11-26 11:19:38.361 EVT chupi_quota result=ok open=true limit=3 used=0 left=3 wait_ms=-1 paused=false source=fake reason=debug ms=251
+11-26 11:19:40.319 EVT debug_cmd cmd=chupi_gate_paused arg=on
+11-26 11:19:40.320 EVT debug_chupi_gate action=paused value=true
+11-26 11:19:40.573 EVT chupi_quota result=ok open=true limit=3 used=0 left=3 wait_ms=-1 paused=true source=fake reason=debug ms=252
+11-26 11:19:42.530 EVT debug_cmd cmd=chupi_ask arg="Paused question"
+11-26 11:19:42.531 EVT chupi_ask_refused reason=paused gate=fake
+11-26 11:19:42.531 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:44.747 EVT debug_cmd cmd=chupi_gate_paused arg=off
+11-26 11:19:44.748 EVT debug_chupi_gate action=paused value=false
+11-26 11:19:45.001 EVT chupi_quota result=ok open=true limit=3 used=0 left=3 wait_ms=-1 paused=false source=fake reason=debug ms=252
+11-26 11:19:46.940 EVT debug_cmd cmd=chupi_gate_used arg="3 313"
+11-26 11:19:46.941 EVT debug_chupi_gate action=used value=3 wait_min=313
+11-26 11:19:47.192 EVT chupi_quota result=ok open=true limit=3 used=3 left=0 wait_ms=18779747 paused=false source=fake reason=debug ms=250
+11-26 11:19:49.101 EVT debug_cmd cmd=chupi_gate arg=real
+11-26 11:19:49.101 EVT debug_chupi_gate action=real gate=none
+11-26 11:19:51.320 EVT debug_cmd cmd=chupi_ask arg="Real gate"
+11-26 11:19:51.321 EVT chupi_ask_refused reason=opens_soon gate=none
+11-26 11:19:51.321 EVT debug_chupi cmd=chupi_ask result=refused
+11-26 11:19:53.468 EVT debug_cmd cmd=chupi_chat_source arg=off
+11-26 11:19:53.468 EVT chupi_conversation reason=debug
+11-26 11:19:53.468 EVT debug_chupi_chat action=off source=off
+11-26 11:19:55.146 EVT debug_cmd cmd=today arg=off
+11-26 11:19:56.843 EVT debug_cmd cmd=dump_state arg=""
+11-26 11:19:56.846 EVT state from=- to=- active=FROM trip=ROUND_TRIP pax=1 dep=- ret=- status=NO_FROM level=0 lat=53.495 lon=-2.265 anim=false transitioning=false spin=false coast=false route=false candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=0 today=2026-11-26 frame_probe=false hover=false blend=false probe_fade=false fade=true relief=on imagery=sharp relief_source=sharp ocean=on ocean_preset=today fares=off fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_shown=false chupi_at=away chupi_pose=hover chupi_loop=hover chupi_guiding=false chupi_in_perch=false chupi_chat=closed chupi_chat_source=off chupi_turns=0 chupi_answering=false chupi_gate=none chupi_quota=opens_soon chupi_quota_left=-1 chupi_can_ask=false perch_window=closed landmarks_shown=- shelf=open shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=- plan=off plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=skipped tour_card=-

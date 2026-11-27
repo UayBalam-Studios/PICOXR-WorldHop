@@ -21,6 +21,7 @@ import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
+import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
 import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.links.FlightProvider
@@ -29,6 +30,7 @@ import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.data.companion.ChatSource
+import com.uaybalam.globehop.data.companion.ChupiGate
 import com.uaybalam.globehop.data.destination.DestinationSource
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.fares.FareSource
@@ -42,6 +44,7 @@ import com.uaybalam.globehop.debug.probes.FromFieldPopup
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
+import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.PlanState
@@ -81,6 +84,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private var realDestination: DestinationSource? = null
     private val fakePlanner = FakeItinerarySource()
     private val fakeChat = FakeChupiChat()
+
+    /** D53: the gate without the network; the fake chat counts a question on it as it takes one, as the gate will. */
+    /** D53: the gate without the network; as a QuestionCounter it counts each question ChupiChat takes, as the gate will. */
+    private val fakeGate by lazy { FakeChupiGate(container.clock) }
     private lateinit var realPhotos: PhotoLoader
     private lateinit var assetPhotos: PhotoLoader
     private lateinit var container: AppContainer
@@ -220,11 +227,38 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                     fakeChat.failNext = it
                     GhLog.evt("debug_chupi_chat", "action" to "fail", "reason" to it.code)
                 } ?: ignored(command)
-            "chupi_capture" ->
-                onOff(arg)?.let { on ->
-                    container.chupiCapture = if (on) FilePlanCapture(java.io.File(app.cacheDir, CHUPI_CAPTURE_DIR), container.clock) else null
-                    GhLog.evt("debug_chupi_chat", "action" to "capture", "value" to arg)
+            "chupi_gate" -> setGate(arg) ?: ignored(command)
+            "chupi_gate_used" ->
+                arg?.trim()?.split(' ')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }?.let { parts ->
+                    val n = parts[0].toIntOrNull() ?: return@let null
+                    val waitMin = parts.getOrNull(1)?.let { it.toLongOrNull() ?: return@let null }
+                    fakeGate.setUsed(n, waitMin)
+                    GhLog.evt("debug_chupi_gate", "action" to "used", "value" to n, "wait_min" to (waitMin ?: -1L))
+                    c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
                 } ?: ignored(command)
+            "chupi_gate_open" ->
+                onOff(arg)?.let { on ->
+                    fakeGate.open = on
+                    GhLog.evt("debug_chupi_gate", "action" to "open", "value" to on)
+                    c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
+                } ?: ignored(command)
+            "chupi_gate_paused" ->
+                onOff(arg)?.let { on ->
+                    fakeGate.paused = on
+                    GhLog.evt("debug_chupi_gate", "action" to "paused", "value" to on)
+                    c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
+                } ?: ignored(command)
+            "chupi_gate_fail" -> {
+                val trouble = QuotaTrouble.entries.firstOrNull { it.code == arg }
+                if (trouble == null && arg != NONE) {
+                    ignored(command)
+                } else {
+                    fakeGate.fail = trouble
+                    GhLog.evt("debug_chupi_gate", "action" to "fail", "value" to arg)
+                    c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
+                }
+            }
+            "chupi_quota_check" -> c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
             in CompanionSession.COMMANDS -> Unit
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
@@ -424,6 +458,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "chupi_chat_source" to (c.chupiChat.source?.name ?: OFF),
             "chupi_turns" to c.chupiChat.turns,
             "chupi_answering" to c.chupiChat.ui.value.waiting,
+            "chupi_gate" to (c.chupiChat.gate?.name ?: ChupiChat.NO_GATE),
+            "chupi_quota" to c.chupiChat.ui.value.quota.line.code,
+            "chupi_quota_left" to (c.chupiChat.ui.value.quota.left ?: -1),
+            "chupi_can_ask" to c.chupiChat.ui.value.canAsk,
             "perch_window" to if (c.containers.perchOpen.value) "open" else "closed",
             "landmarks_shown" to (c.landmarkDirector.shown.value?.iata ?: "-"),
             "shelf" to if (c.containers.shelfOpen.value) "open" else "closed",
@@ -456,9 +494,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         }
 
     /**
-     * DBG `chupi_chat_source fake|fake slow|real|off` (D50 C4): FakeChupiChat, quick or slow to its first word, Claude
-     * over the network again (when the build has both keys), or none. Not persisted; each choice starts a new
-     * conversation.
+     * DBG `chupi_chat_source fake|fake slow|real|off` (D50 C4): FakeChupiChat, quick or slow to its first word, the
+     * answers through World Hop's gate again (when the build has its URL, D54), or none. Not persisted; each choice
+     * starts a new conversation. Any source answers only while the gate's count leaves a question free (D53).
      */
     private fun setChatSource(arg: String?): Unit? {
         val c = container
@@ -472,6 +510,24 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             }
         c.chupiChat.use(source)
         GhLog.evt("debug_chupi_chat", "action" to arg, "source" to (source?.name ?: OFF))
+        return Unit
+    }
+
+    /**
+     * DBG `chupi_gate fake|real|off` (D53): FakeChupiGate (no network; it takes questions, unlike this stage's gate),
+     * the build's gate again (none without CHUPI_GATE_URL), or none. Not persisted; the count is asked for again.
+     */
+    private fun setGate(arg: String?): Unit? {
+        val c = container
+        val gate: ChupiGate? =
+            when (arg) {
+                FAKE -> fakeGate
+                REAL -> c.chupiGate()
+                OFF -> null
+                else -> return null
+            }
+        c.chupiChat.useGate(gate)
+        GhLog.evt("debug_chupi_gate", "action" to arg, "gate" to (gate?.name ?: ChupiChat.NO_GATE))
         return Unit
     }
 
@@ -574,7 +630,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
         /** DBG `plan_capture on`: `cacheDir/plan_capture/` (FilePlanCapture). */
         const val PLAN_CAPTURE_DIR = "plan_capture"
-        const val CHUPI_CAPTURE_DIR = "chupi_capture"
+
+        /** DBG `chupi_gate_fail none`: checks answer again. */
+        const val NONE = "none"
 
         /**
          * §5.7's rows that SearchViewModel, GlobeViewModel, SettingsViewModel and FaresViewModel handle as UI intents,

@@ -94,6 +94,13 @@ object UiConfig {
     val CHAT_DOT = 8.dp
     val CHAT_DOT_LIFT = 4.dp
     const val CHAT_DOT_MS = 900
+
+    // Chupi's daily questions in the box (D53, board 40): a dot per question over the line, in the field's place while
+    // no question can be asked; Try again under it after a failed check.
+    val QUOTA_DOT = 10.dp
+    val QUOTA_DOT_GAP = 6.dp
+    val QUOTA_PADDING_V = 12.dp
+    val QUOTA_GAP = 10.dp
     val PREVIEW_MORE_CORNER = 16.dp
     val PREVIEW_MORE_PADDING_START = 6.dp
     val PREVIEW_MORE_PADDING_END = 10.dp

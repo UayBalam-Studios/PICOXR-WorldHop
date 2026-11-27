@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +52,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
@@ -65,6 +68,9 @@ import com.pico.spatial.ui.foundation.window.AugmentContentAlignment
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.companion.chat.ChatTrouble
+import com.uaybalam.globehop.core.companion.quota.QuotaLine
+import com.uaybalam.globehop.core.companion.quota.QuotaView
+import com.uaybalam.globehop.core.companion.quota.WaitParts
 import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.domain.ChatLine
 import com.uaybalam.globehop.domain.ChatUi
@@ -85,6 +91,8 @@ import java.util.Locale
  * keyboard, as the dock's does; Send (or the keyboard's enter key) sends and closes the keyboard so you can read the
  * reply. Glass off, the dark panel, drawn at DOCK_SCALE like the preview's Augments. While the first-launch
  * walk-through runs (D51) it shows the walk-through's card ([guide]) in place of the conversation, with no close button.
+ * The field shows only while World Hop's gate leaves a question free (D53, board 40); otherwise its place shows the
+ * daily questions' dots and why none can be asked.
  */
 @Composable
 fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit) {
@@ -129,11 +137,102 @@ private fun ChatBox(ui: ChatUi, chat: ChupiChat) {
     ) {
         Header(onClose = { chat.close(ChupiChat.CLOSE_BUTTON) })
         Lines(ui)
-        if (ui.available) {
+        // The field shows only while the gate's fresh answer leaves a question free (D53); otherwise its place says why.
+        if (ui.canAsk) {
+            QuotaCount(ui.quota)
             Field(text = text, onText = { text = it.take(ChupiChatConfig.MAX_QUESTION_CHARS) }, canSend = text.isNotBlank() && !ui.waiting, onSend = send, focus = field)
         } else {
-            Text(text = stringResource(R.string.chupi_chat_off), style = PicoTheme.typography.bodyMedium, color = GlobeHopColors.onPanelSecondary)
+            QuotaNotice(ui.quota, onRetry = chat::retryQuota)
         }
+    }
+}
+
+/** "2 of 3 questions left" with its dots, over the field (D53, board 40). */
+@Composable
+private fun QuotaCount(quota: QuotaView) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = UiConfig.CHAT_FIELD_PADDING_START),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UiConfig.QUOTA_GAP),
+    ) {
+        QuotaDots(quota)
+        Text(text = quotaLine(quota), style = PicoTheme.typography.bodySmall, color = GlobeHopColors.onPanelSecondary)
+    }
+}
+
+/**
+ * In the field's place while no question can be asked (D53, board 40): the dots and why (questions open soon, used up
+ * with the wait, offline, the gate's trouble, a pause), with Try again after a failed check. Spoken as it changes.
+ */
+@Composable
+private fun QuotaNotice(quota: QuotaView, onRetry: () -> Unit) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(UiConfig.CHAT_FIELD_CORNER))
+                .background(GlobeHopColors.panelFill)
+                .padding(horizontal = UiConfig.CHAT_FIELD_PADDING_START, vertical = UiConfig.QUOTA_PADDING_V),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.QUOTA_GAP),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.QUOTA_GAP)) {
+            QuotaDots(quota)
+            Text(
+                text = quotaLine(quota),
+                style = PicoTheme.typography.bodyMedium,
+                color = GlobeHopColors.onPanel,
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (quota.canRetry) {
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.align(Alignment.End),
+                size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
+                shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
+                colors = ButtonDefaults.buttonColors(containerColor = GlobeHopColors.action, contentColor = PicoTheme.colorScheme.labelPrimaryLight),
+            ) {
+                Text(text = stringResource(R.string.chupi_quota_retry))
+            }
+        }
+    }
+}
+
+/** A dot per question: the free ones Cobalt Light, the used ones dim; all dim before the gate has answered. */
+@Composable
+private fun QuotaDots(quota: QuotaView) {
+    val free = quota.left ?: 0
+    Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.QUOTA_DOT_GAP), verticalAlignment = Alignment.CenterVertically) {
+        repeat(quota.limit) { i ->
+            Box(
+                modifier =
+                    Modifier.size(UiConfig.QUOTA_DOT)
+                        .clip(CircleShape)
+                        .background(if (i < free) GlobeHopColors.quotaFree else GlobeHopColors.quotaUsed),
+            )
+        }
+    }
+}
+
+@Composable
+private fun quotaLine(q: QuotaView): String =
+    when (q.line) {
+        QuotaLine.OPENS_SOON -> pluralStringResource(R.plurals.chupi_quota_opens_soon, q.limit, q.limit)
+        QuotaLine.CHECKING -> stringResource(R.string.chupi_quota_checking)
+        QuotaLine.OFFLINE -> stringResource(R.string.chupi_quota_offline)
+        QuotaLine.TROUBLE -> stringResource(R.string.chupi_quota_trouble)
+        QuotaLine.LEFT -> pluralStringResource(R.plurals.chupi_quota_left, q.limit, q.left ?: 0, q.limit)
+        QuotaLine.USED_UP -> pluralStringResource(R.plurals.chupi_quota_used_up, q.limit, q.limit, waitText(q.waitMs ?: 0L))
+        QuotaLine.PAUSED -> stringResource(R.string.chupi_quota_paused)
+    }
+
+/** "5 h 13 min", "5 h" or "13 min", rounded up to the minute. */
+@Composable
+private fun waitText(ms: Long): String {
+    val w = WaitParts.of(ms)
+    return when {
+        w.hours > 0 && w.minutes > 0 -> stringResource(R.string.chupi_quota_wait_hours_minutes, w.hours, w.minutes)
+        w.hours > 0 -> stringResource(R.string.chupi_quota_wait_hours, w.hours)
+        else -> stringResource(R.string.chupi_quota_wait_minutes, w.minutes)
     }
 }
 

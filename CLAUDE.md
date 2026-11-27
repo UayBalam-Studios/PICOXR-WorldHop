@@ -38,7 +38,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
 | Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
 | Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
-| Chupi's chat (D50 C4, 2026-11-23) | The Claude Messages API with the system prompt from PromptLayer's `globehop-companion` (label `prod`), streamed, Sonnet 5.5 by default (Haiku 5.5 allowed; thinking off), and no SDK: D38's `ClaudePlanner` and `PlannerHttp` and `:core`'s kotlinx-serialization-json. The keys Plan my trip uses; `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template. Without both keys the box says it can't chat |
+| Chupi's chat (D50 C4, 2026-11-23) | The Claude Messages API with the system prompt from PromptLayer's `globehop-companion` (label `prod`), streamed, Sonnet 5.5 by default (Haiku 5.5 allowed; thinking off), and no SDK: D38's `ClaudePlanner` and `PlannerHttp` and `:core`'s kotlinx-serialization-json. The keys Plan my trip uses; `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template. Without both keys the box says it can't chat. **Since D54 the gate makes this request** with its own keys (`server/chupi-gate/src/chat.js`, checked against `contract/claude_body.json`), and the app makes none for Chupi |
+| Chupi's daily limit and answers (D53, 2026-11-26; D54, 2026-11-27) | World Hop's gate, `server/chupi-gate/`: a Cloudflare Worker (JavaScript, no dependencies) with one SQLite-backed Durable Object class, tested with Node 20+'s built-in runner (`npm test`; Node 24.21 on the Windows PC). It counts the questions and, since D54, asks Claude with its own `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` (Worker secrets). It's deployed by the human with `npx wrangler deploy` and their Cloudflare account; Wrangler isn't a repo dependency. The app reaches it at `.env`'s `CHUPI_GATE_URL` (https only; empty means Chupi can't chat) with the JDK's `HttpURLConnection`, D38's `PlannerHttp` and `ClaudeStream`, and `:core`'s kotlinx-serialization-json. No new app dependency or permission |
 | Marker fade (D42, 2026-11-17) | The Shader Graph material MarkerFade in the prebuilt `app/src/main/assets/globe_materials.bundle` (`globe_markers.bundle` until D45; 168 KB with GlobeSurface and its oceans, D47; 171 KB with D52's polar mip bias), authored with Spatial Editor 6.1.7's MCP material tools and packed by `pico-cli editor pack` from `tools/globe_materials/`. No Gradle plugin and no new dependency; the app's build doesn't need Spatial Editor |
 | Relief (D45, 2026-11-19) | NASA's plain Blue Marble (`world.200412`, no painted relief) and the GEBCO elevation (0–6400 m) and depth (0–8000 m) images NASA made for it, turned by `tools/build_basemap.py` into 8-bit square-root terrain codes (`basemap/terrain/t0.png`, 0.8 MB, since D48 dropped its t1 tiles). The Shader Graph material GlobeSurface in the same bundle. Since D46 the whole globe is a 1° terrain mesh (`:core`'s TerrainGlobeBuilder, 82,530 triangles). No new dependency: `:core` decodes the PNGs itself (`terrain/GrayPng`, java.util.zip) |
 | Living oceans (D47, 2026-11-20) | GlobeSurface's water branch in the same bundle: the Water Lab's "Today", eight wind-driven wave trains that shade the water and break up a soft glint, switched by `ocean_mode`; `tools/globe_materials/ocean_branch.py` writes it. The motion comes from `:core`'s OceanClock, not the graph's Time node. No new dependency, data or image |
@@ -815,7 +816,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - **Talking:** perched, Chupi keeps perch_idle (C2's talk, think and listen clips beat the wings); the burble plays until the first words, and each finished sentence chirps a talk phrase (`:core`'s `TalkPhrases`), queued back to back by `CompanionAudio.longestMs`.
   - **`domain/ChupiChat`** (app-scoped): the transcript (`ChatUi` StateFlow), the requests on the app's scope (closing the box doesn't stop one), the reply as it streams, an oops for a failure, the resets.
   - **`:core`'s `companion/chat/`:** `ChatTemplates` (one system message, no variables, Anthropic chat; Sonnet or Haiku 5.5, else Sonnet; effort low–high, else low; 256–2,048 max tokens, else 1,024), `ChatRequest` (the prompt as one cached block, thinking `between_tools` on Sonnet 5.5 and `disabled` on Haiku 5.5, the effort; no tools, structured output or fallbacks), `ChatConversation` (append-only; the date as a mid-conversation system message after the first question and on a new day; a failed question dropped with it; fresh after 30 answered questions or 30 idle minutes), `ChatTrouble` and `TalkPhrases`; `config/ChupiChatConfig`. `ClaudeStream` adds `textSoFar` and the cached input tokens.
-  - **The network** (`data/companion/ClaudeChatSource` over D38's `PromptLayerSource`, which now takes its EVT name, and `ClaudePlanner`, which now has `stream(body, onText)`; one retry for an overload before any text); `AppContainer.companionChat()` is null without both keys.
+  - **The network** (until D53): `data/companion/ClaudeChatSource` over D38's `PromptLayerSource`, which now takes its EVT name, and `ClaudePlanner`, which now has `stream(body, onText)`; one retry for an overload before any text. `AppContainer.companionChat()` was null without both keys. **D53 removed both:** the app has no route from Chupi to Claude, and since D54 the gate does this job (`GateChatSource`).
   - **The live run** (2026-11-23, the emulator, the human's OK):
     - **The template:** `globehop-companion` version 1 at `prod` was created through PromptLayer's publish API (`POST https://api.promptlayer.com/rest/prompt-templates`). PromptLayer serves its model as `claude-sonnet-4-6` (published as `claude-sonnet-5-5`, no warning), so `chupi_model_substituted` logs and Sonnet 5.5 answers.
     - **Five questions:** each an `end_turn` text block (thinking off), first words in 0.45–0.96 s. The 603-token prompt is written to the cache on a conversation's first request and read on every later one (`cache_read=603`). About 0.16 cents a question.
@@ -854,7 +855,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `chupi_conversation reason=first|turns|idle|off|debug` and `keyboard_closed reason=chat_send`.
 - **DBG (debug builds):**
   - C3: `chupi on|off`, `chupi_sounds on|off`, `chupi_tap`, `chupi_react <from|to|destination|route|fares|fares_low|fares_failed|saved|preview>`, `chupi_fly <home|point|near|perch|away>`, `chupi_clip <clip> [once]`, `chupi_sound <id>`, `chupi_halo <0..1>`, `chupi_idle [nap]` (as if idle long enough to perch, or to nap), `chupi_perch` (to its perch now; `open`/`close` the window by itself), `chupi_geometry` (`chupi_geometry head globe radius radius_now left_busy room_scale globe_deg perch in_perch perch_yaw_deg right_busy card at clear_deg`) and `perch_spot left|right|above|below|default` (read when the perch window next opens). `dump_state` adds `room_stage room_wanted chupi chupi_sounds chupi_shown chupi_at chupi_pose chupi_loop chupi_quiet chupi_in_perch perch_window`.
-  - C4: `chupi_chat open|close` (with Chupi in the room, a call; without it, the box by itself), `chupi_ask "<text>"`, `chupi_chat_reset`, `chupi_field_focus` (the field takes the keys, for `input text`), `chupi_chat_source fake|fake slow|real|off` (`debug/FakeChupiChat`, the canvas's conversation as canned replies; not persisted), `chupi_chat_fail <reason>` and `chupi_capture on|off` (bodies only, in `cacheDir/chupi_capture/`). `dump_state` adds `chupi_chat chupi_chat_source chupi_turns chupi_answering`. Captures: DBG `volume 0.25` with `perch_spot right` puts the perch and its box beside the small globe, in the emulator's view.
+  - C4: `chupi_chat open|close` (with Chupi in the room, a call; without it, the box by itself), `chupi_ask "<text>"`, `chupi_chat_reset`, `chupi_field_focus` (the field takes the keys, for `input text`), `chupi_chat_source fake|fake slow|off` (`debug/FakeChupiChat`, the canvas's conversation as canned replies; not persisted; `real` and `chupi_capture` went with D53) and `chupi_chat_fail <reason>`. `dump_state` adds `chupi_chat chupi_chat_source chupi_turns chupi_answering`. Captures: DBG `volume 0.25` with `perch_spot right` puts the perch and its box beside the small globe, in the emulator's view.
   - C0's probes: `probe_chupi open|close|load [chupi]|clips|play <clip> [fade_s] [once]|stop|at "x y z"|joint <deg>|joint off|convert|front|bubble|chirp|head|sound <id> [n]|sound all|sound stop` (`debug/probes/ChupiProbe.kt`). `load chupi` loads C2's `chupi.glb` (bare `load`, C0's probe model), and `sound` plays the bank from Chupi. C0's speech probe went with the voice decision.
 - **Blender, for the model's build:**
   - The glTF importer may turn the armature's parent (it turned `node_0` −90° about z), so write poses in world axes through the armature's world matrix.
@@ -894,6 +895,60 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **The dots:** while `GlobeViewState.turning` (a drag or its coast), every level's MarkerLayer (the dots and their IATA labels) fades out over DOTS_FADE_OUT_MS (700 ms) and back in over DOTS_FADE_IN_MS (1.4 s; the human found 180/400 ms too quick) once it rests (`:core`'s DotsVeil; instant with Reduce motion). It's an OpacityControllerComponent on the layer's entity, changed in place. The trip's pins, ring, labels and route stay. The idle spin and fly-tos don't hide the dots.
 - **EVT:** `globe_coast state=on deg_s ms`, `globe_coast state=off reason=done|interaction|level|route|setting`, `globe_focus reason=coast` and `dots_fade state=out|in`.
 - **DBG:** `fling <deg/s>` (`debug_fling deg_s`; + turns the focus east), `dots_fade_ms "<out> <in>"` (`debug_dots_fade_ms out in`) and `polar_bias off|default|"<from_deg> <max>"` (`debug_polar_bias from_deg max bias_89`); `dump_state` adds `coast`.
+
+**Chupi's daily questions (D53, 2026-11-26; board 40; the human's request: "ensure that the user cannot do multiple calls to Chupi and spend all of the credits … a maximum daily usage of 3 actions … not even if the user changes the local date … only with Internet … no workarounds whatsoever").**
+- **The human's choices** (the plan's four questions, 2026-11-26):
+  - "Just for the actual limitation without any API call": no question reaches an AI in this stage;
+  - the server holds the keys;
+  - only Chupi's questions count (Plan my trip doesn't);
+  - the window is any 24 hours, not a calendar day.
+- **The requirement** is CHUPI-Q-01 to 08 in docs/PROGRESS.md (D53). The PRD stays unchanged, as every decision since D1 has left it.
+- **Why a server:** anything on the headset can be beaten. A key compiled into the APK can be pulled out and used directly; a counter in the app's files resets with Clear data or a reinstall; the headset's clock is the user's. So only World Hop's gate counts, on its own clock, and it will hold Chupi's AI keys. The app keeps no count of its own.
+- **The gate** (`server/chupi-gate/`, its README has the contract, the settings and the deploy):
+  - **Counting:** a rolling window of counted times per headset (`h:` + an HMAC of the app's HeadsetId with `HEADSET_ID_SECRET`), per network address and for everyone together, each a `QuotaWindow` Durable Object that runs one request at a time.
+  - **Atomic:** `reserveAll` counts a question in all three windows or none, so no window ever passes its limit; 20 simultaneous questions let exactly 3 through.
+  - **The limits:** HEADSET_LIMIT 3, WINDOW_HOURS 24, ADDRESS_LIMIT 12, GLOBAL_LIMIT 300.
+  - **Fails closed:** a missing secret, a setting out of bounds or a storage error refuses.
+  - **`ASK_OPEN`**, a constant: false in D53, so `POST /v1/chupi/ask` refused every question before counting anything. D54 opened it, with Claude between `reserveAll` and `releaseAll` (below).
+  - **The contract** is `server/chupi-gate/contract/*.json`, version 1. The gate's tests and `:core`'s QuotaCodecTest (system property `gateContract`) read the same files.
+- **`:core`'s `companion/quota/`:**
+  - `QuotaAnswer` and `QuotaCodec`: the contract's rules, so an answer that breaks one is trouble, never trusted;
+  - `GateError`; `QuotaState` (gate, answer, when it came on elapsed realtime, trouble, checking; `needsCheck`); `QuotaView` and `QuotaLine` (opens_soon, checking, offline, trouble, left, used_up, paused; `canAsk`, `canRetry`); `WaitParts`;
+  - `HeadsetId` (SHA-256 of `worldhop-chupi:v1:` and the ANDROID_ID: Clear data and a reinstall keep it; a factory reset changes it); `GateUrl` (https only);
+  - `config/ChupiQuotaConfig`.
+- **The app:**
+  - `data/companion/ChupiGate` (`NetworkChupiGate`: `GET /v1/chupi/quota` with `X-WorldHop-Headset`, no redirects; `GateReply`); `AppContainer.chupiGate()` is null without `CHUPI_GATE_URL`; `ClaudeChatSource`, `companionChat()` and the `PROMPTLAYER_COMPANION_*` BuildConfig fields are gone.
+  - **`ChupiChat`** checks the count when the box opens, every TICK_MS while it's open once the answer is stale (FRESH_MS, or the wait it gave is over), after each answer, and on Try again. `send` refuses (`chupi_ask_refused`) unless there's a source and `QuotaView.canAsk`: an open gate's fresh answer with a question free. In this stage no build has a source but a debug build's fake.
+  - **The box** (`ChatBubble`): the field shows only while a question can be asked, with "2 of 3 questions left" and its dots over it (`QuotaCount`). Otherwise its place shows the dots and why (`QuotaNotice`), with Try again after a failed check. The tokens are `GlobeHopColors.quotaFree`/`quotaUsed` and UiConfig's `QUOTA_*`; the strings `chupi_quota_*`.
+  - `chupi_privacy` and `about_privacy` say what the gate sees.
+- **Not covered:** without accounts (PICO's account APIs are Unity-only; the Spatial SDK has none), someone who writes their own client can make up headset IDs. ADDRESS_LIMIT and GLOBAL_LIMIT bound that, and the gate's Claude Console workspace should get a spend limit. **Plan my trip still calls Claude from the app with the key in the APK** (D38): out of D53's scope, and the remaining way to spend the account's credits.
+- **EVT:**
+  - `chupi_quota result=ok open limit used left wait_ms paused source=network|fake reason=open|tick|answer|retry|debug ms`;
+  - `chupi_quota result=failed trouble=offline|timeout|http|parse|no_id detail source reason ms`;
+  - `chupi_ask_refused reason=no_source|opens_soon|checking|offline|trouble|used_up|paused gate`.
+- **DBG:**
+  - `chupi_gate fake|real|off` (`debug/FakeChupiGate`: no network; it takes questions, unlike this stage's gate, and the fake chat counts on it as it takes one);
+  - `chupi_gate_used "<n> [<wait_min>]"`, `chupi_gate_open on|off`, `chupi_gate_paused on|off`, `chupi_gate_fail offline|timeout|http|parse|no_id|none` and `chupi_quota_check`;
+  - `dump_state` adds `chupi_gate chupi_quota chupi_quota_left chupi_can_ask`.
+  - With `chupi_gate fake` and `chupi_chat_source fake`, three `chupi_ask`s go through and the fourth is refused (`used_up`), with no request.
+
+**Chupi answers through the gate (D54, 2026-11-27; the human: "get rid of this [wall] when it is the first time the player is accessing the app", then "implement the failsafes that we discussed … make sure that the user can't abuse this system").** CHUPI-Q-05 and 08 to 11 in docs/PROGRESS.md (D54).
+- **Tried and replaced the same day:** answers from the app again, counted on the headset by Anthropic's `Date` header (`LocalChupiGate`). It removed the wall, but a key in the APK and a count in the app's data can both be got around.
+- **The gate's ask** (`server/chupi-gate/src/chat.js` and `index.js`; `ASK_OPEN = true`):
+  - **The checks first:** the ID; no AI keys → `403 not_open`; `PAUSE_ASKS` → `503 paused`; over 64 KB → `413`; a conversation the app doesn't build → `400 bad_conversation` (`checkConversation`: the roles in order, the date line the only system message, questions ≤ 400, earlier answers ≤ 8,000, ≤ 31 questions).
+  - **Then the count** (`reserveAll`): `429 used_up` for the headset, `503 paused` for the address or everyone.
+  - **Then the AI:** `globehop-companion` from PromptLayer (kept 10 min, ChatTemplates' rules ported: `parseTemplate`, `prepare`, `render`), and Claude with ChatRequest's body (`chatBody`) and ClaudeMessages' headers. One retry after 2 s for an overload. PromptLayer's or Claude's failure before answering gives the question back (`502 prompt`, `502 claude` with `status` and `type`).
+  - **Claude's stream** goes back as it comes (`x-chupi-model`, `x-chupi-substituted-from`, `x-chupi-prompt-version`).
+  - **Settings:** `PROMPT_NAME`, `PROMPT_LABEL`, `PAUSE_ASKS` (it can only close); secrets `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, and the quota says `"open":false` without both.
+- **The contract** adds `ask_request.json`, `promptlayer_companion.json`, `claude_body.json` and three refusals. `:core`'s GateAskTest checks that `claude_body.json` is what ChatTemplates and ChatRequest build, so the gate and the app can't drift.
+- **The app:**
+  - `GateChatSource`: `POST <gate>/v1/chupi/ask` with `GateAsk.body(history)`, streamed through PlannerHttp and ClaudeStream.
+  - The gate's used up, paused, not open and bad ID come back as `ChatAnswer.Refused`: the question leaves the box and the count, checked again, says why. The prompt's and Claude's failures are `Failed` with Plan my trip's reasons.
+  - `AppContainer.companionChat()` and `chupiGate()` both come from `CHUPI_GATE_URL`, and are null without it. The app holds no key for Chupi.
+  - `QuestionCounter` stays for `debug/FakeChupiGate`, which counts with `:core`'s `QuotaWindowRule`, the gate's rule in Kotlin.
+- **Plan my trip** still calls Claude from the app with both keys in the APK (D38). It's the remaining way to spend the Claude account's credits.
+- **EVT:** `chupi_ask_refused reason` adds the gate's codes (`used_up`, `paused`, `not_open`, `bad_headset`); `chupi_answer model` is the stream's model.
+- **DBG:** `chupi_chat_source real` is the gate's source (none without `CHUPI_GATE_URL`); `chupi_capture` is gone.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -1034,7 +1089,7 @@ Log tag: GlobeHop
   - captionbar `0`
   - materialbackground `0` (D34)
 - **Template sample asset:** `app/src/main/assets/box.usdz` (unused).
-- **Modules:** `:app` (Android) and `:core` (pure Kotlin JVM through `org.jetbrains.kotlin.jvm` at the pinned Kotlin version, with JUnit from the version catalog).
+- **Modules:** `:app` (Android) and `:core` (pure Kotlin JVM through `org.jetbrains.kotlin.jvm` at the pinned Kotlin version, with JUnit from the version catalog). `server/chupi-gate/` (D53) isn't a Gradle module: it's the gate's Worker, with its own `npm test`.
 
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
@@ -1077,6 +1132,13 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Chupi's sounds (D50, C2): `python3 -I tools/companion_audio/build_chirps.py` (standard library, about 7 s) rewrites `app/src/main/assets/audio/chupi/` and self-tests it.
   - `--audition build/chupi_audition.wav` adds one file of every sound in order, for listening.
   - `--self-test` alone checks the committed files.
+- Chupi's gate (D53, D54): `npm test` in `server/chupi-gate/` (Node 20+, no install) runs its tests against `contract/`. Deploying is the human's, with their Cloudflare account, from that folder (its README):
+  - `npx wrangler login`;
+  - `npx wrangler secret put` for each of `HEADSET_ID_SECRET`, `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`;
+  - `npx wrangler deploy`.
+
+  Then `.env`'s `CHUPI_GATE_URL` and a rebuild.
+- UI boards 34–40 (D51, D53): `python -I tools/ui_boards/build_onboarding_boards.py --render [--only V2ChupiLimit]` (headless Edge on Windows).
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.
   - `--self-test` runs its tests and checks the committed manifest: the rules, the models, scales within 1% and the editor's format.
@@ -1157,7 +1219,8 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
     - `www.gstatic.com/flights/airline_logos/` (D28);
     - `<lang>.wikivoyage.org` (D31);
     - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31);
-    - `api.promptlayer.com` and `api.anthropic.com` (D38; Chupi's chat too, D50 C4).
+    - `api.promptlayer.com` and `api.anthropic.com` (D38, Plan my trip only; Chupi's chat used them from D50 C4 until D53);
+    - World Hop's gate for Chupi, the host of `.env`'s `CHUPI_GATE_URL` (D53, D54; `data/companion/ChupiGate` and `GateChatSource`): the count and Chupi's questions, with HeadsetId. Never a Claude or PromptLayer request for Chupi from the app: Chupi's AI keys live on the gate.
 
     Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic, PromptLayer) goes in source, a log, an EVT or a URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; D38's keys travel only in headers, and `PlannerHttp` logs no headers or bodies).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
