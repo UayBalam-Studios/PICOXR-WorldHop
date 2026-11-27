@@ -6,7 +6,10 @@ package com.uaybalam.globehop.core.config
  * Sonnet 5.5 by default, and only today's date sent with the questions.
  */
 object ChupiChatConfig {
-    /** The PromptLayer template when `.env` names none (PROMPTLAYER_COMPANION_NAME, PROMPTLAYER_COMPANION_LABEL). */
+    /**
+     * Chupi's PromptLayer template and label. Since D53 the app never fetches it: the gate (server/chupi-gate) will, with
+     * its own key, when questions open; these and the rules below are the contract it follows.
+     */
     const val DEFAULT_PROMPT_NAME = "globehop-companion"
     const val DEFAULT_PROMPT_LABEL = "prod"
 

@@ -1,0 +1,4 @@
+# Wrangler's local state and any install; the gate itself has no dependencies.
+.wrangler/
+node_modules/
+.dev.vars

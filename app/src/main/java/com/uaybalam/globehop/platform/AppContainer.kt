@@ -1,11 +1,14 @@
 package com.uaybalam.globehop.platform
 
+import android.annotation.SuppressLint
 import android.app.Application
+import android.provider.Settings
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.uaybalam.globehop.BuildConfig
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
-import com.uaybalam.globehop.core.config.ChupiChatConfig
+import com.uaybalam.globehop.core.companion.quota.GateUrl
+import com.uaybalam.globehop.core.companion.quota.HeadsetId
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
@@ -15,7 +18,9 @@ import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
 import com.uaybalam.globehop.data.companion.ChatSource
-import com.uaybalam.globehop.data.companion.ClaudeChatSource
+import com.uaybalam.globehop.data.companion.ChupiGate
+import com.uaybalam.globehop.data.companion.GateChatSource
+import com.uaybalam.globehop.data.companion.NetworkChupiGate
 import com.uaybalam.globehop.data.destination.NetworkDestinationSource
 import com.uaybalam.globehop.data.destination.PhotoCache
 import com.uaybalam.globehop.data.destination.PhotoLoader
@@ -177,27 +182,33 @@ class AppContainer(val app: Application) {
         return NetworkItinerarySource(prompts, ClaudePlanner(claudeKey) { planCapture })
     }
 
-    /** Debug builds (DBG `chupi_capture`): where Chupi's chat copies PromptLayer's and Claude's answers. */
-    @Volatile var chupiCapture: PlanCapture? = null
+    /**
+     * This headset's ID for Chupi's gate (D53): HeadsetId of the ANDROID_ID, which Clear data and a reinstall keep, read
+     * once on the gate's IO thread. The raw value never leaves the headset.
+     */
+    @Volatile private var cachedHeadsetId: String? = null
+
+    @SuppressLint("HardwareIds") // Fraud prevention: one headset's 3 questions a day, which a reinstall mustn't reset.
+    private fun headsetId(): String? =
+        cachedHeadsetId ?: HeadsetId.of(Settings.Secure.getString(app.contentResolver, Settings.Secure.ANDROID_ID))?.also { cachedHeadsetId = it }
+
+    /** World Hop's gate for Chupi (D53, D54, server/chupi-gate): `.env`'s CHUPI_GATE_URL, https only; null without. */
+    private val gateBase: String? = GateUrl.parse(BuildConfig.CHUPI_GATE_URL)
+
+    private val gateUserAgent: String = String.format(Locale.ROOT, DestinationConfig.USER_AGENT_FORMAT, BuildConfig.VERSION_NAME)
 
     /**
-     * Chupi's answers over the network (D50, C4): its prompt from PromptLayer (`globehop-companion`), Claude answering,
-     * with the keys Plan my trip uses. Null without both; DBG `chupi_chat_source real` asks for a new one.
+     * Chupi's answers (D54): through World Hop's gate, which counts each question and asks Claude with its own keys and
+     * the prompt from PromptLayer. The app holds no key for Chupi. Null without the gate, and Chupi can't chat; DBG
+     * `chupi_chat_source real` asks for a new one.
      */
-    fun companionChat(): ChatSource? {
-        val claudeKey = BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotEmpty() } ?: return null
-        val promptKey = BuildConfig.PROMPTLAYER_API_KEY.takeIf { it.isNotEmpty() } ?: return null
-        val prompts =
-            PromptLayerSource(
-                apiKey = promptKey,
-                name = BuildConfig.PROMPTLAYER_COMPANION_NAME.ifEmpty { ChupiChatConfig.DEFAULT_PROMPT_NAME },
-                label = BuildConfig.PROMPTLAYER_COMPANION_LABEL.ifEmpty { ChupiChatConfig.DEFAULT_PROMPT_LABEL },
-                clock = clock,
-                capture = { chupiCapture },
-                event = "chupi_prompt_loaded",
-            )
-        return ClaudeChatSource(prompts, ClaudePlanner(claudeKey) { chupiCapture })
-    }
+    fun companionChat(): ChatSource? = gateBase?.let { GateChatSource(it, gateUserAgent, ::headsetId) }
+
+    /**
+     * What counts Chupi's questions (D53): World Hop's gate, 3 in any 24 hours per headset on its own clock. Null without
+     * it, and the box says questions open soon.
+     */
+    fun chupiGate(): ChupiGate? = gateBase?.let { NetworkChupiGate(it, gateUserAgent, ::headsetId) }
 
     /** The destination's photos (FR-45): About's banner and the place cards. Debug builds swap in the bundled fakes. */
     var photos: PhotoLoader = PhotoCache(cacheDir = { app.cacheDir }, clock = clock, scope = mainScope)
@@ -276,10 +287,11 @@ class AppContainer(val app: Application) {
     val companionAudio = CompanionAudio(app.assets)
 
     /**
-     * Chupi's chat (D50, C4): the conversation in its box over the perch window, Claude answering with the prompt in
-     * PromptLayer. Without both keys the box says it can't chat. Debug builds swap in a fake (DBG `chupi_chat_source`).
+     * Chupi's chat (D50 C4; its daily questions, D53, D54): the box over the perch window, Claude answering with the
+     * prompt in PromptLayer, 3 questions in any 24 hours by [chupiGate]'s count. Debug builds swap in fakes that make no
+     * request (DBG `chupi_chat_source`, `chupi_gate`).
      */
-    val chupiChat = ChupiChat(source = companionChat(), clock = clock, scope = mainScope)
+    val chupiChat = ChupiChat(source = companionChat(), gate = chupiGate(), clock = clock, scope = mainScope)
 
     /** Chupi, the hummingbird companion (D50, C3; its chat, C4): in the room Stage while Settings' switch is on. */
     val companion =

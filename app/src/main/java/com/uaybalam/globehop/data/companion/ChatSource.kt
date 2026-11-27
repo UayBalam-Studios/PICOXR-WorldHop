@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.data.companion
 
 import com.uaybalam.globehop.core.companion.chat.ChatHistory
+import com.uaybalam.globehop.core.companion.quota.GateError
 import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.itinerary.PlanStage
 
@@ -15,10 +16,20 @@ sealed interface ChatAnswer {
         val cacheReadTokens: Int? = null,
     ) : ChatAnswer
 
-    data class Failed(val failure: PlanFailure, val stage: PlanStage, val detail: String?) : ChatAnswer
+    /**
+     * No answer. [reachedClaude] when Claude took the request anyway (an HTTP 200 stream, or text before the failure), so
+     * the question stays counted (D54); otherwise it's given back.
+     */
+    data class Failed(val failure: PlanFailure, val stage: PlanStage, val detail: String?, val reachedClaude: Boolean = false) : ChatAnswer
+
+    /**
+     * World Hop's gate didn't take the question (D54): used up, paused, not open, or no ID for this headset. Nothing
+     * was spent or counted; the box shows why once the count is checked again.
+     */
+    data class Refused(val error: GateError) : ChatAnswer
 }
 
-/** Where Chupi's answers come from (C4): Claude over the network, or a debug build's fake. */
+/** Where Chupi's answers come from: World Hop's gate (D54; Claude directly in C4), or a debug build's fake. */
 interface ChatSource {
     /** `network` or `fake`, for `dump_state`. */
     val name: String

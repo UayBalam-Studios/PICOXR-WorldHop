@@ -50,4 +50,8 @@ tasks.test {
     val materialBundle = rootProject.file("app/src/main/assets/globe_materials.bundle")
     inputs.file(materialBundle)
     systemProperty("materialBundle", materialBundle.absolutePath)
+    // QuotaCodecTest reads the gate's contract, the same files its own tests check its answers against (D53).
+    val gateContract = rootProject.file("server/chupi-gate/contract")
+    inputs.dir(gateContract)
+    systemProperty("gateContract", gateContract.absolutePath)
 }

@@ -37,9 +37,9 @@ android {
         buildConfigField("String", "PROMPTLAYER_API_KEY", javaString(envValue("PROMPTLAYER_API_KEY")))
         buildConfigField("String", "PROMPTLAYER_PROMPT_NAME", javaString(envValue("PROMPTLAYER_PROMPT_NAME")))
         buildConfigField("String", "PROMPTLAYER_PROMPT_LABEL", javaString(envValue("PROMPTLAYER_PROMPT_LABEL")))
-        // Chupi's chat (D50, C4): the same two keys, its own template; empty name and label mean ChupiChatConfig's.
-        buildConfigField("String", "PROMPTLAYER_COMPANION_NAME", javaString(envValue("PROMPTLAYER_COMPANION_NAME")))
-        buildConfigField("String", "PROMPTLAYER_COMPANION_LABEL", javaString(envValue("PROMPTLAYER_COMPANION_LABEL")))
+        // Chupi (D53, D54): World Hop's gate (server/chupi-gate), which counts each headset's 3 questions a day and asks
+        // Claude with its own keys. Not a key: the app holds none for Chupi. Empty (or not https) means Chupi can't chat.
+        buildConfigField("String", "CHUPI_GATE_URL", javaString(envValue("CHUPI_GATE_URL")))
     }
 
     buildTypes {

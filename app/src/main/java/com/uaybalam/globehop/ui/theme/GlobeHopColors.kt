@@ -143,6 +143,10 @@ object GlobeHopColors {
     /** Your question in the chat box, a pill on the right (board 32). */
     val chatYou = panelFillStrong
 
+    /** Chupi's daily questions (board 40, D53): a free one's dot, and a used one's. */
+    val quotaFree = cobaltLight
+    val quotaUsed = panelFillStrong
+
     /** The circles behind the last card's tip icons (board 29). */
     val tourIconFill = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
 

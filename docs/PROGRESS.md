@@ -20,6 +20,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Living oceans (branch `sergio/feature/livingwater`) | Built on the emulator (2026-11-20): the Water Lab's "Today" look, the human's pick: eight wave trains moving with the trade winds and the westerlies, shading the water and breaking up a soft sun glint, on water only and still with Reduce motion (D47). The headset checks the waves' smoothness, the glint and the frame rate |
 | One sharp globe (branch `sergio/feature/sharp-globe`) | Built on the emulator (2026-11-20): the whole globe at full detail at every level, one 16384 × 8192 imagery and one 8192 × 4096 relief texture in ASTC, with no detail patch, so nothing changes as the globe turns; the waves stay on while it turns (D48). The app's memory went down; the APK went up 93 MB. The headset checks the sharpness, the colours and the frame rate |
 | Chupi, the hummingbird companion (branch `chupi-companion`) | Merged into `main` by the human (PR #17, 2026-11-23). C0–C2 done on the headset (2026-11-21). C3 (2026-11-22–23): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, tuned over six rounds on the headset (D50) |
+| Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
@@ -4192,3 +4193,173 @@ The human's three requests:
 - [ ] **The slower fade:** does 700 ms out and 1.4 s in feel right? DBG `dots_fade_ms "<out> <in>"` tries other times live.
 - [ ] **Feel:** say if the coast is too long or too short, or the throw too touchy. Both flicks so far coasted at the 270°/s cap for 5 s (GlobeConfig COAST_*, FLING_WINDOW_MS).
 - [ ] **Let a coast run out:** flick gently and leave it. It should slow to a stop by itself (`globe_coast state=off reason=done`); nobody has seen one end on its own yet.
+
+## D53. Chupi's daily questions (2026-11-26)
+
+The human's request: "ensure that the user cannot do multiple calls to Chupi and spend all of the credits in our accounts. Each user should have a maximum daily usage of 3 actions with the companion, and this should also have the generated interface elements … Chupi cannot go over that limit ever. Not even if the user changes the local date. This should only work with Internet connection … This cannot have any workarounds whatsoever … For now, don't allow the user to send request. This will come in a later stage." Also: update the documents and the review artifact.
+
+#### D53: the human's choices (2026-11-26)
+The plan asked four questions:
+- **This stage:** "Just for the actual limitation without any API call." The limit is real, and no question reaches an AI.
+- **Where it's enforced:** a server holds the keys. A limit kept on the headset can't be airtight: a key compiled into the APK can be pulled out and used directly, a counter in the app's files resets with Clear data or a reinstall, and the headset's clock is the user's to change.
+- **What counts:** only Chupi's questions. Plan my trip doesn't count, and gets its own limit when it moves behind the same protection.
+- **The reset:** any 24 hours (a rolling window), not midnight in one time zone, where 6 could land around midnight.
+
+#### The requirement (CHUPI-Q)
+- **CHUPI-Q-01:** each headset asks Chupi at most 3 questions in any 24 hours.
+- **CHUPI-Q-02:** only World Hop's gate counts them, on its own clock. No date, time, time zone or clock on the headset changes the count, and the app keeps no count of its own.
+- **CHUPI-Q-03:** the count belongs to the headset, not the app's data: Clear data and a reinstall keep it (HeadsetId from the ANDROID_ID; only a factory reset changes it).
+- **CHUPI-Q-04:** nothing works without the internet. Without the gate's fresh word (at most FRESH_MS old) that a question is free, the app offers no field and sends nothing.
+- **CHUPI-Q-05:** the AI keys for Chupi live only on the gate. The app has no route from Chupi to Claude or PromptLayer.
+- **CHUPI-Q-06:** the gate counts a question before the AI is asked, atomically, and gives it back only when the AI never took the request. It also caps one network address (12) and everyone together (300) in the same window, and it refuses whenever it's in doubt.
+- **CHUPI-Q-07:** Chupi's box always shows the count and why no question can be asked: questions open soon, checking, all used with the time until the next one, offline, trouble, or paused (board 40).
+- **CHUPI-Q-08 (this stage):** no question reaches an AI. The gate's `ASK_OPEN` is a constant false, and the app has no answer source but a debug build's fake. Questions open in a later stage, as a code change.
+
+The PRD stays as saved on 2026-10-25, as every decision since D1 has left it. The requirement lives here and in CLAUDE.md.
+
+#### Done
+- **The gate** (`server/chupi-gate/`, with a README): a Cloudflare Worker with one SQLite-backed Durable Object class, `QuotaWindow`. Plain JavaScript, no dependencies, Node's own test runner.
+  - **Its endpoints:** `GET /v1/chupi/quota` (contract version 1: open, limit, window_ms, used, left, now, next_free_at, paused) and `POST /v1/chupi/ask`. In this stage the ask refuses every question before counting: `403 not_open`, or `429 used_up` with when the next frees up, or `503 paused`.
+  - **The windows:** a rolling one per headset (named by an HMAC of HeadsetId with `HEADSET_ID_SECRET`, so its storage names no headset), per network address, and for everyone together. `reserveAll` counts in all three or none; `releaseAll` gives back.
+  - **Fails closed:** a missing secret, a setting out of bounds or a storage error answers `500`.
+  - **The contract** is `contract/*.json`: four quota answers and four refusals. The gate's tests check its answers against them, and `:core`'s QuotaCodecTest reads the same files.
+- **`:core`'s `companion/quota/`:**
+  - QuotaAnswer and QuotaCodec (the contract's rules; an answer that breaks one is trouble, never trusted) and GateError;
+  - QuotaState and QuotaView (the box's line, dots, countdown, `canAsk`, `canRetry`), QuotaTrouble, QuotaLine and WaitParts;
+  - HeadsetId and GateUrl (https only), and `config/ChupiQuotaConfig`.
+  - The countdown runs on elapsed realtime from the gate's answer, so a date change can't shorten it.
+- **The app:**
+  - **The gate client:** `data/companion/ChupiGate` (`NetworkChupiGate`, `GateReply`), reached at `.env`'s new `CHUPI_GATE_URL` (BuildConfig). Empty means no gate, and the box says questions open soon.
+  - **The direct route is gone:** `ClaudeChatSource`, `AppContainer.companionChat()`, `chupiCapture` and the `PROMPTLAYER_COMPANION_NAME`/`LABEL` fields. Plan my trip's own Claude and PromptLayer requests are unchanged.
+  - **ChupiChat** asks the gate:
+    - when the box opens;
+    - every TICK_MS while it's open, once the answer is stale;
+    - after each answer;
+    - on Try again.
+
+    `send` refuses (`chupi_ask_refused`) without a source or without `QuotaView.canAsk`.
+  - **The box** (`ChatBubble`): the field shows only while a question can be asked, with "2 of 3 questions left" and its dots over it. Otherwise the dots and the line take its place, with Try again after a failed check. New tokens `quotaFree`/`quotaUsed` and `QUOTA_*`; strings `chupi_quota_*` (three plurals). The waits use no-break spaces so "5 h 13 min" never wraps.
+  - **Privacy:** `chupi_privacy` and `about_privacy` say what the gate sees. `chupi_chat_off` is gone.
+- **Debug builds:**
+  - `debug/FakeChupiGate`, with no network, counts as the gate does on a clock of its own. It takes questions, unlike this stage's gate, and the fake chat counts on it as it takes one.
+  - DBG `chupi_gate fake|real|off`, `chupi_gate_used "<n> [<wait_min>]"`, `chupi_gate_open on|off`, `chupi_gate_paused on|off`, `chupi_gate_fail <trouble>|none` and `chupi_quota_check`. `chupi_chat_source` lost `real`, and `chupi_capture` is gone. `dump_state` adds `chupi_gate chupi_quota chupi_quota_left chupi_can_ask`.
+- **Board 40** (`docs/ui/40_v2_chupi_limit.png`, page `mockups/V2ChupiLimit`) from `tools/ui_boards/build_onboarding_boards.py`, which gained `--only`: the box in four states and the four rules. It's also on the round 4 review page (https://claude.ai/artifact/5UpMLyPHcZFrq3owoq9JeD, version 2), with a sixth question for the client.
+- **The docs:** CLAUDE.md (the stack row, a D53 section, the network rule, Commands), `companion_prompt.md` (the gate takes over the contract), `companion_lines.md` (the box's lines, the footnotes), `docs/ui/README.md` (board 40 and its notes), `.env.example`.
+
+#### Not covered, and what's left
+- **Plan my trip still calls Claude from the app,** with `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` compiled into the APK (D38). Anyone who pulls the key out of an APK can spend the account's credits, whatever Chupi's limit does. Moving Plan my trip behind the gate, and taking the keys out of the app, closes that.
+- **No accounts:** the Spatial SDK has no PICO account API (the knowledge base documents accounts and entitlements for Unity only), so a headset is the closest thing to a user. Someone who writes their own client can make up headset IDs. The address and global caps bound that; a spend limit on the gate's Claude Console workspace is the provider's own ceiling.
+- **The gate isn't deployed.** It needs the human's Cloudflare account. Until then builds have no `CHUPI_GATE_URL`, and the box shows "Questions to Chupi open soon" with dim dots.
+- **Opening questions** (a later stage): the gate's ask with Claude between `reserveAll` and `releaseAll`, the keys as gate secrets, and a gate answer source in the app.
+
+#### Checks
+- **Gradle on the Windows PC:** `:app:assembleDebug testDebugUnitTest :core:test :app:lintDebug` pass. `:core` has 688 tests (21 new: QuotaCodecTest, QuotaViewTest, HeadsetIdTest) and the app 49. Lint has 0 errors and 45 warnings; none is in a changed file but the old unused `tagline`.
+- **The gate:** `npm test` passes all 23 tests on Node 24.21 (`00_gate_tests.txt`). They cover:
+  - every contract answer;
+  - 20 simultaneous questions letting exactly 3 through;
+  - a question freeing up exactly 24 hours later on the gate's clock;
+  - a request's `Date` header changing nothing;
+  - made-up headset IDs stopped by the address cap;
+  - stored names without the headset's ID;
+  - a refusal for a missing or bad ID, a missing secret, a bad setting and a broken window.
+- **The design-style verifier** isn't installed on this PC (no `.claude/skills/`). By hand: the new composables use only GlobeHopColors and UiConfig tokens.
+- **On the headset** (installed 11:17, the headset asleep; DBG with `--receiver-foreground`; `01_headset_dbg.txt`): no crash.
+  - **This build:** `dump_state` showed `chupi_gate=none chupi_quota=opens_soon chupi_can_ask=false`, and `chupi_ask` was refused (`reason=no_source`).
+  - **With the fake gate and the fake chat:** three questions were answered, the count going 3 → 2 → 1 → 0 after each answer, and the fourth and fifth were refused (`used_up`).
+  - **DBG `today 2027-12-01`** (the app's date a year ahead): still `used_up`, the wait unchanged.
+  - **Offline:** refused (`offline`). **Gate trouble** (`parse`) was a failed check. **The everyone cap:** refused (`paused`).
+  - **A 313-minute wait** read `wait_ms=18779747`, about 5 h 13 min.
+  - **`chupi_gate real`,** which this build doesn't have, refused even with the fake chat (`opens_soon`).
+  - DBG `today off` and `chupi_chat_source off` put the app back as it was.
+- **Not checked:** the box's look on the headset, since the headset was asleep and spatial screenshots come back black (D52); a deployed gate; anything with a real AI (by design: no API call in this stage).
+
+#### Evidence (`docs/evidence/d53-chupi-limit/`)
+- `00_gate_tests.txt`: the gate's 23 tests.
+- `01_headset_dbg.txt`: the headset run above.
+- Board 40: `docs/ui/40_v2_chupi_limit.png`.
+
+### Human checklist
+- [ ] **Wear the headset and pinch Chupi:** the box should show three dim dots and "Questions to Chupi open soon: 3 every 24 hours.", with no field. With DBG `chupi_gate fake` it should read "3 of 3 questions left" over the field. After `chupi_gate_used "3 313"` it should read "That's your 3 questions for now. The next one frees up in 5 h 13 min." After `chupi_gate_fail offline` it should show the offline line and Try again.
+- [ ] **Deploy the gate** with your Cloudflare account (`server/chupi-gate/README.md`: `npx wrangler login`, `npx wrangler secret put HEADSET_ID_SECRET`, `npx wrangler deploy`). Then put its URL in `.env` as `CHUPI_GATE_URL` and rebuild: the box shows this headset's live count (3 Cobalt dots).
+- [ ] **Set a monthly spend limit** on the Claude Console workspace whose key the gate will hold.
+- [ ] **Plan my trip still has its key in the APK:** decide when it moves behind the gate. Until then, that key can spend the account's credits whatever Chupi's limit does.
+- [ ] **Board 40 and its lines** (`companion_lines.md`, "Daily questions"), and the sixth question on the round 4 review page for the client.
+
+## D54. Chupi answers from the first visit, through the gate (2026-11-27)
+
+The human, after D53's build on the headset: "There is a wall preventing the user from accessing the questions right away, can you get rid of this when it is the first time the player is accessing the app?" The wall was D53's "Questions to Chupi open soon" in place of the field. Then: "make sure to implement the failsafes that we discussed … update the PR with the AI connection and make sure that the user can't abuse this system … make a comment at the end what is missing from our side."
+
+#### D54: the human's choices (2026-11-27)
+- **Real answers from the first visit:** "Real answers from the app" was the first pick.
+  - The first build did that with the app calling Claude directly again, counting on the headset with Anthropic's `Date` header as the clock (`LocalChupiGate`).
+  - It was installed on the headset, but a key in the APK and a count in the app's data can both be got around.
+- **Then the failsafes:** the human asked for the ones D53 planned, so the same day the AI connection moved into the gate and the direct path came out again.
+
+#### The requirement, as it stands (CHUPI-Q, amended)
+- **CHUPI-Q-05:** the AI keys for Chupi live only on the gate, and the gate asks Claude itself. The app sends only the conversation; the gate picks the prompt, the model, the effort and the length.
+- **CHUPI-Q-08 (replaced):** a first visit can ask at once, wherever the gate is deployed with both AI keys. Without the gate (no `CHUPI_GATE_URL`) or without its keys, no question can be asked, and the box says questions open soon.
+- **CHUPI-Q-09 (new):** the gate takes only the conversation the app builds (`checkConversation`), so it can't be used as a general-purpose AI:
+  - questions of at most 400 characters, earlier answers of at most 8,000, at most 31 questions and 64 KB;
+  - the roles in the app's order;
+  - the only system message allowed is the date line.
+- **CHUPI-Q-10 (new):** a question Claude never took is given back: PromptLayer down, Claude unreachable, or Claude refusing before it answers, with one retry for an overload. A stream that breaks after it started stays counted.
+- **CHUPI-Q-11 (new):** `PAUSE_ASKS = "true"` on the gate stops every question at once; it can only close the gate.
+- CHUPI-Q-01 to 04, 06 and 07 stand.
+
+#### Done
+- **The gate's AI connection** (`server/chupi-gate/src/chat.js`, `index.js`). `POST /v1/chupi/ask` works in this order:
+  1. the ID, then the state: `403 not_open` without both AI keys, `503 paused` with PAUSE_ASKS;
+  2. the body: `413 too_large`, `400 bad_conversation` with the rule broken;
+  3. the count (`reserveAll`): `429 used_up` for the headset, `503 paused` for the address or everyone;
+  4. `globehop-companion` from PromptLayer with the gate's key, kept 10 minutes, held to ChatTemplates' rules (`502 prompt`);
+  5. Claude with ChatRequest's body and the gate's key, retried once after 2 s for an overload (`502 claude` with Claude's status and error type);
+  6. Claude's stream back to the app as it comes, with `x-chupi-model`.
+
+  `ASK_OPEN` is now `true`. New settings: `PROMPT_NAME`, `PROMPT_LABEL`, `PAUSE_ASKS`; new secrets `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`.
+- **The contract** adds:
+  - `ask_request.json`, the app's ask;
+  - `promptlayer_companion.json`, the live template;
+  - `claude_body.json`, the request the gate builds;
+  - `error_prompt.json`, `error_claude.json` and `error_bad_conversation.json`.
+
+  `quota_fresh.json` now says `"open":true`. `:core`'s GateAskTest checks that `claude_body.json` is exactly what ChatRequest built in C4, so the gate's request is the app's own.
+- **The app:**
+  - `data/companion/GateChatSource` streams the answer through PlannerHttp and ClaudeStream, as C4 did.
+  - The gate's refusals come back as `ChatAnswer.Refused`: the question leaves the box, and the count, checked again, says why.
+  - `:core`'s `GateAsk` builds the body, and `GateError` has the new codes.
+  - `AppContainer`: with `CHUPI_GATE_URL`, the gate counts and answers; without it, Chupi can't chat.
+  - Gone: `ClaudeChatSource`, `LocalChupiGate`, `PrefsChupiQuestionStore`, `PROMPTLAYER_COMPANION_NAME`/`LABEL`, DBG `chupi_capture` and `chupi_questions_clear`. The app holds no key for Chupi; `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` serve Plan my trip only.
+  - `QuotaWindowRule` (the gate's rule in Kotlin) now runs `debug/FakeChupiGate`.
+  - The privacy texts say the questions go through World Hop's server.
+- **Board 40 and the review page** (version 4): the first visit with "3 of 3 questions left" over the field, and the server's rules.
+
+#### Not covered
+- **Plan my trip** still calls Claude from the app with both keys in the APK (D38). It's the only way left to spend the Claude account's credits without going through the gate.
+- **No accounts** (unchanged from D53): made-up headset IDs are bounded by the address cap (12), the everyone cap (300) and the Claude Console spend limit.
+
+#### Checks
+- **The gate:** `npm test` passes 41 tests: D53's, plus the ask:
+  - the request equal to `claude_body.json`, and the gate's keys sent;
+  - a body that asks for another model, prompt or length changing nothing;
+  - the fourth question refused with no call;
+  - an injected system message refused before counting;
+  - 64 KB;
+  - PromptLayer down, Claude overloaded twice (given back), overloaded once then answering (counted once), and Claude unreachable, 401 and 429 (given back, no retry);
+  - one template fetch for several questions;
+  - no keys, or PAUSE_ASKS;
+  - 20 asks at once giving exactly 3 Claude calls;
+  - made-up IDs from one address stopped after 4.
+- **Gradle** (Windows PC): `:core` has 698 tests (GateAskTest new; the headset count's tests went with it), the app 49.
+- **Not run:** the headset (not installed this round); a deployed gate; a live question.
+
+### Human checklist
+- [ ] **Deploy the gate** (`server/chupi-gate/README.md`): `npx wrangler login`; `npx wrangler secret put` for `HEADSET_ID_SECRET`, `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`; then `npx wrangler deploy`.
+- [ ] **Put its URL in `.env`** as `CHUPI_GATE_URL` and rebuild. Until then Chupi can't chat in any build.
+- [ ] **Set a monthly spend limit** on the Claude Console workspace whose key the gate holds. Ideally use a separate key from Plan my trip's.
+- [ ] **On the headset, once it's deployed,** pinch Chupi:
+  - "3 of 3 questions left" over the field on a first visit;
+  - ask three questions, and the fourth is refused with the countdown;
+  - change the headset's date: still refused;
+  - turn Wi-Fi off: the offline line.
+- [ ] **Plan my trip:** decide whether it moves behind the gate too, with its own daily limit, so no Claude key ships in the APK.
+- [ ] **The earlier headset build** (the stopped D54 test run) may have left a fixed app date: DBG `today off`, or Clear data.

@@ -1,10 +1,12 @@
-"""Draws V2 round 4's boards 34-39 (Chupi's first-launch walk-through, the trip title, the two-column shelf).
+"""Draws V2 round 4's boards 34-39 (Chupi's first-launch walk-through, the trip title, the two-column shelf) and
+board 40 (Chupi's daily questions, D53).
 
-Standard library only. It writes docs/ui/mockups/V2Onboard*.dc.html and V2ShelfCards.dc.html in the V2 boards'
-markup and tokens, copies the landmark pictures they show into docs/ui/mockups/assets/, and with --render draws each
-page to docs/ui/<nn>_*.png with headless Edge (Windows) or Chrome. Run it from the repo root:
+Standard library only. It writes docs/ui/mockups/V2Onboard*.dc.html, V2ShelfCards.dc.html and V2ChupiLimit.dc.html in
+the V2 boards' markup and tokens, copies the landmark pictures they show into docs/ui/mockups/assets/, and with --render
+draws each page (or only those named with --only) to docs/ui/<nn>_*.png with headless Edge (Windows) or Chrome. Run it
+from the repo root:
 
-    python -I tools/ui_boards/build_onboarding_boards.py [--render] [--browser <path>]
+    python -I tools/ui_boards/build_onboarding_boards.py [--render] [--only V2ChupiLimit] [--browser <path>]
 
 The older boards' layout (the globe, the column, the dock, the windows on the right) is kept at its 1600 x 1000
 coordinates inside a layer moved 320 px right and 60 px down, so the 1920 x 1080 boards have room for Chupi's perch on
@@ -544,6 +546,92 @@ def shelf_cards():
     return html_page.replace("</style>", SHELF_CARDS_CSS + "</style>", 1)
 
 
+CHUPI_LIMIT_CSS = """
+.kicker{font:700 13px/18px Inter,system-ui,sans-serif;letter-spacing:0.08em;text-transform:uppercase;color:#5A98F2}
+.htitle{margin:0;font:700 40px/48px Inter,system-ui,sans-serif;letter-spacing:-0.015em}
+.hsub{margin:0;font:400 19px/28px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.80);max-width:1180px}
+.state{position:absolute;top:236px;width:396px;display:flex;flex-direction:column;gap:14px}
+.state h3{margin:0;font:600 19px/26px Inter,system-ui,sans-serif}
+.state .when{margin:-8px 0 0;font:400 15px/21px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.66)}
+.qbox{box-sizing:border-box;padding:16px 20px 18px;display:flex;flex-direction:column;gap:12px;border-radius:28px;background:rgba(30,32,38,0.95);border:1px solid rgba(255,255,255,0.16);box-shadow:0 30px 80px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08)}
+.qhead{display:flex;align-items:center;gap:10px;min-height:44px}
+.qx{margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;background:rgba(255,255,255,0.10);color:#F5F5F7}
+.qline{margin:0;font:400 18px/26px Inter,system-ui,sans-serif}
+.qyou{align-self:flex-end;max-width:300px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,0.16);font:400 16px/22px Inter,system-ui,sans-serif}
+.qcount{display:flex;align-items:center;gap:10px;padding-left:18px;font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.qdots{display:flex;gap:6px;flex:0 0 auto}
+.qdots i{width:10px;height:10px;border-radius:5px;background:rgba(255,255,255,0.16)}
+.qdots i.free{background:#5A98F2}
+.qfield{height:64px;box-sizing:border-box;padding:0 6px 0 18px;display:flex;align-items:center;gap:8px;border-radius:28px;background:rgba(255,255,255,0.08);font:400 16px/22px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.qfield .hint{flex:1 1 auto}
+.qsend{width:56px;height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:center;border-radius:28px;background:#094BAB;color:#FFFFFF}
+.qnotice{box-sizing:border-box;padding:12px 18px;display:flex;flex-direction:column;gap:10px;border-radius:28px;background:rgba(255,255,255,0.08)}
+.qnotice .row{display:flex;align-items:center;gap:10px}
+.qnotice p{margin:0;font:400 16px/22px Inter,system-ui,sans-serif;color:#F5F5F7}
+.qretry{align-self:flex-end;height:56px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;border-radius:28px;background:#094BAB;color:#FFFFFF;font:600 16px/20px Inter,system-ui,sans-serif}
+.rules{position:absolute;left:96px;top:800px;width:1728px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.rule{box-sizing:border-box;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08)}
+.rule b{display:block;margin-bottom:4px;font:600 17px/23px Inter,system-ui,sans-serif}
+.rule span{font:400 15px/21px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.76)}
+"""
+
+
+def qdots(free, total=3):
+    return '<span class="qdots" aria-hidden="true">%s</span>' % "".join('<i class="free"></i>' if i < free else "<i></i>" for i in range(total))
+
+
+def qbox(body):
+    head = '<div class="qhead"><span class="who">Chupi</span>%s<span class="qx" aria-label="Close">%s</span></div>' % (CHIRP, icon("close", 20))
+    return '<section class="qbox" aria-label="Chupi\'s box">%s%s</section>' % (head, body)
+
+
+def qnotice(free, text, retry=False):
+    return '<div class="qnotice" aria-live="polite"><div class="row">%s<p>%s</p></div>%s</div>' % (
+        qdots(free), text, '<span class="qretry">Try again</span>' if retry else "")
+
+
+def chupi_limit():
+    """Board 40 (D53): Chupi's box with its daily questions, in the four states the gate's count gives it."""
+    greeting = '<p class="qline">Hi, I\'m Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</p>'
+    exchange = '<span class="qyou">Help me pick a trip</span><p class="qline">Happy to help! Where will you be flying from?</p>'
+    field = '<div class="qfield"><span class="hint">Ask Chupi…</span><span class="qsend" aria-label="Send">%s</span></div>' % icon("send", 22)
+    states = [
+        ("First visit", "No wall: the field is there from the start, with all 3 questions free.",
+         greeting + '<div class="qcount">%s3 of 3 questions left</div>' % qdots(3) + field),
+        ("After one question", "The count sits over the field, and the dots show what's left.",
+         greeting + exchange + '<div class="qcount">%s2 of 3 questions left</div>' % qdots(2) + field),
+        ("All 3 used", "The field gives way to when the next one frees up, counted on the server's clock.",
+         exchange + qnotice(0, "That's your 3 questions for now. The next one frees up in 5&nbsp;h&nbsp;13&nbsp;min.")),
+        ("Offline", "No internet, no questions: without the server's word nothing can be asked. Chupi still flies and chirps.",
+         greeting + qnotice(0, "Chupi needs the internet to chat. Check your connection, then try again.", retry=True)),
+    ]
+    cols = "".join(
+        '<div class="state" style="left:%dpx"><h3>%s</h3><p class="when">%s</p>%s</div>' % (96 + i * 444, html.escape(t), html.escape(w), qbox(b))
+        for i, (t, w, b) in enumerate(states)
+    )
+    rules = (
+        '<div class="rules">'
+        + '<div class="rule"><b>Counted by World Hop\'s server</b><span>3 in any 24 hours per headset, on the server\'s own clock. Changing the headset\'s date, time or time zone does nothing.</span></div>'
+        + '<div class="rule"><b>Kept through a reinstall</b><span>The count belongs to the headset, not the app\'s data: Clear data or reinstalling doesn\'t give more.</span></div>'
+        + '<div class="rule"><b>The AI keys stay on the server</b><span>The app sends only the conversation. The server picks the prompt, the model and the length, and asks the AI itself.</span></div>'
+        + '<div class="rule"><b>A cap for everyone</b><span>The server also caps one network\'s questions and everyone\'s together, so made-up headsets can\'t drain the account.</span></div>'
+        + "</div>"
+    )
+    top = (
+        '<div class="abs" style="left:0;top:0;width:1920px;height:1080px;background:rgba(14,15,18,0.62)"></div>'
+        + '<div class="abs" style="left:96px;top:64px;display:flex;flex-direction:column;gap:10px">'
+        + '<span class="kicker">Chupi · daily questions</span>'
+        + '<h1 class="htitle">3 questions to Chupi every 24 hours</h1>'
+        + '<p class="hsub">From the first visit you can ask right away. Chupi\'s box shows how many you have left, and why when you can\'t ask. Only World Hop\'s server counts them and holds the AI keys.</p>'
+        + "</div>"
+        + cols
+        + rules
+    )
+    html_page = page("V2ChupiLimit", 40, "Chupi's daily questions (D53, D54): the box's four states and the rules behind them.", "", top, "Chupi's daily questions")
+    html_page = html_page.replace('<img src="%s" alt="The globe' % GLOBE, '<img hidden src="%s" alt="The globe' % GLOBE)
+    return html_page.replace("</style>", CHUPI_LIMIT_CSS + "</style>", 1)
+
+
 BOARDS = [
     ("V2OnboardWelcome", "34_v2_onboard_welcome.png", welcome),
     ("V2OnboardPlace", "35_v2_onboard_place.png", place),
@@ -551,6 +639,7 @@ BOARDS = [
     ("V2OnboardSave", "37_v2_onboard_save.png", save),
     ("V2OnboardPlan", "38_v2_onboard_plan.png", plan),
     ("V2ShelfCards", "39_v2_shelf_cards.png", shelf_cards),
+    ("V2ChupiLimit", "40_v2_chupi_limit.png", chupi_limit),
 ]
 
 
@@ -602,8 +691,10 @@ def main():
         print("wrote", name)
     if "--render" in argv:
         browser = find_browser(argv[argv.index("--browser") + 1] if "--browser" in argv else None)
+        only = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
         for name, png, _ in BOARDS:
-            print("rendered", render(browser, name, png))
+            if only is None or name in only:
+                print("rendered", render(browser, name, png))
 
 
 if __name__ == "__main__":

@@ -45,6 +45,7 @@ The PNGs render each board at its canvas size. Read the ones a phase touches bef
 | `37_v2_onboard_save.png` | Onboarding 3 · Save your trip | TIJ → SEA drawn with its distance; the results window (Tijuana → Seattle, four made-up fares) with the first fare's bookmark ringed; Chupi: "Here are your flights!", "Pinch the bookmark on one you like to save your trip. Then we'll plan your days." | D51 | V2 round 4 |
 | `38_v2_onboard_plan.png` | Onboarding 4 · Plan your days | The saved trip in Trips (one saved, "New"), on Plan my trip's ask card with Plan my trip glowing; the stage bar done; Chupi: "Your trip to Seattle is saved!", "Pinch Plan my trip and I'll lay out your days. Pinch me any time you want ideas.", Done; Trips pressed with "1" | D51 | V2 round 4 |
 | `39_v2_shelf_cards.png` | The landmark shelf, two columns | The new shelf (520 × 760: "Pick a destination", the region chips, two columns of 234 dp cards) beside the Eiffel Tower's card at 1.9× with what each part is for: the bigger picture, the name and city, "✈ CDG +1", and small round pictures of the Arc de Triomphe and Notre Dame where "+2" was; today's 140 dp card for comparison | D51 | V2 round 4 |
+| `40_v2_chupi_limit.png` | Chupi · Daily questions | Chupi's box in four states, from World Hop's gate: a first visit ("3 of 3 questions left" with three Cobalt dots over Ask Chupi… and Send, no wall); after one question ("2 of 3 questions left"); all 3 used (the field gives way to "That's your 3 questions for now. The next one frees up in 5 h 13 min."); offline (dim dots, "Chupi needs the internet to chat…" and Try again). Under them, the four rules: counted by World Hop's server, kept through a reinstall, the AI keys stay on the server, a cap for everyone | D53, D54 | Chupi's daily limit |
 
 The mockups set the layout, the states and the copy. Where they differ, the PRD's numbers and PicoTheme win (D-27; §4 UI: "Spatial UI components and PicoTheme tokens; no custom palette except the globe colors in UI-11").
 
@@ -174,6 +175,12 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **Not drawn:** Chupi flying in before the welcome, the dates and Search moments of stage 2, the failure lines, and the welcome as a card beside the globe when Chupi can't appear (they're in the lines file).
   - **Since the headset (2026-11-26), the app differs from every earlier board:** nothing draws over the globe at the Globe level (the human: "The planet should look free"). The dock's panels (the date panel of board 20, the hint pill of boards 19 and 21, the suggestions and the recents) hang under the dock, not above it; the column sits 3.5° off the globe and the title 3° above it; the tour's results card (board 29) hangs under the dock instead of over the globe. PROGRESS's V2 round 4 headset section has the numbers.
 
+- **Chupi's daily questions (D53, 2026-11-26; the human's request: "a maximum daily usage of 3 actions with the companion … the generated interface elements").** Board 40 was drawn here, by the round 4 generator.
+  - **One box, four states:** the board shows the box (C4's, boards 30 and 32) side by side in each state. In the app it's the one box above Chupi's perch window, and only one state shows at a time.
+  - **"First visit" assumes the gate is deployed with its AI keys** (D54, 2026-11-27: the human asked for no wall at first access). A build without `CHUPI_GATE_URL` shows "Questions to Chupi open soon: 3 every 24 hours." with all three dots dim and no field, D53's first panel.
+  - **The rules** are the gate's: it counts and it asks the AI with its own keys. A one-day version with the count on the headset ("timed by Anthropic's clock") was drawn and published as the review page's version 3, then replaced.
+  - **The wait** counts down by the minute while the box is open, on the headset's elapsed time from the gate's answer, never its clock.
+
 ## `mockups/`
 - **`*.dc.html`.** The canvas's 11 search pages, and 5 of its "Trip planner" pages. The only change from the canvas is that image URLs `/_blob/<id>` now point at `assets/<id>.<ext>`, so the pages open straight from disk (Chrome or the browser pane).
   - **Trip planner pages,** imported on 2026-10-28 from canvas version 1793226009-1226:
@@ -188,6 +195,7 @@ Each one is settled in the phase that builds it. Until the human decides otherwi
   - **V2 landmark pages,** imported on 2026-11-17 from canvas version 1794927051-c1e2: `V2LmStart`, `V2LmPreview`, `V2LmAirports` and `V2LmDestination`, rendered as boards 21–24. Their 15 images (the globe views and the landmarks' pictures) are in `assets/`. The page's other boards (Flight results, the rest of the tour) are later rounds and aren't imported.
   - **V2 tour pages,** imported on 2026-11-18 from canvas version 1795069203-7e59: `V2TourWelcome`, `V2TourFrom`, `V2TourTo`, `V2TourSearch` and `V2TourDone`, rendered as boards 25–29 (`V2TourDates`, board 20, hadn't changed). Their three images were already in `assets/`. The page's "V2 · Flight results" board is still a later round.
   - **V2 round 4 pages** (boards 34–39) are generated, not imported: edit `tools/ui_boards/build_onboarding_boards.py` and run it again rather than editing the pages.
+  - **`V2ChupiLimit`** (board 40, D53) comes from the same generator: `python -I tools/ui_boards/build_onboarding_boards.py --render --only V2ChupiLimit` draws it alone. Without `--only`, it draws 34–39 again too. The generator writes LF pages, which this PC's `core.autocrlf` shows as changed, so check out the untouched ones again.
 - **`canvas.json`.** The canvas index: board titles, sizes and order.
 - **`assets/`.**
   - `905ffa83…jpg` is the room photo behind every board (a mockup backdrop only).

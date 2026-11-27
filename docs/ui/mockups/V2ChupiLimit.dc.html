@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chupi&#x27;s daily questions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.frame{position:relative;width:1920px;height:1080px;overflow:hidden;background:#1B1D22;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#F5F5F7}
+.abs{position:absolute}
+.layer{position:absolute;left:320px;top:60px;width:1600px;height:1000px}
+.mono{font-family:'DM Mono',ui-monospace,Menlo,monospace}
+.sec{color:rgba(235,235,245,0.72)}
+.glass{background:rgba(26,28,33,0.80);backdrop-filter:blur(40px) saturate(150%);-webkit-backdrop-filter:blur(40px) saturate(150%);border:1px solid rgba(255,255,255,0.14);box-shadow:0 30px 80px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.08)}
+.handle{position:absolute;width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,0.55)}
+/* the controls column */
+.column{position:absolute;width:72px;box-sizing:border-box;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:36px}
+.b56{position:relative;width:56px;height:56px;flex:0 0 56px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:28px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08);color:#F5F5F7;box-sizing:border-box}
+.b56.on{border:2px solid #5A98F2;background:rgba(29,62,142,0.55)}
+.b56.off{border:0;background:rgba(255,255,255,0.04);color:rgba(235,235,245,0.30)}
+.badge{position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#FFFFFF;color:#094BAB;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center}
+.lvl{font:600 13px/18px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.80)}
+.divider{width:32px;height:1px;flex:0 0 1px;margin:4px 0;background:rgba(255,255,255,0.16)}
+/* the search dock */
+.dock{position:absolute;left:234px;top:792px;width:656px;height:96px;box-sizing:border-box;padding:12px;display:flex;align-items:center;gap:8px;border-radius:28px}
+.field{width:150px;height:72px;flex:0 0 150px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:20px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08)}
+.cap{display:flex;justify-content:space-between;font:500 12px/16px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.val{font:600 18px/24px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph{font:500 18px/24px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.55)}
+.swap{position:absolute;left:134px;top:16px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:20px;border:1px solid rgba(255,255,255,0.18);background:#2B2E35;color:#F5F5F7;box-shadow:0 4px 12px rgba(0,0,0,0.30)}
+.dates{width:180px;height:72px;flex:0 0 180px;box-sizing:border-box;padding:0 16px;display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:20px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.08)}
+.go{width:128px;height:72px;flex:0 0 128px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:20px;font:600 17px/22px Inter,system-ui,sans-serif;background:rgba(255,255,255,0.08);color:rgba(235,235,245,0.40)}
+.go.ready{background:#094BAB;color:#FFFFFF}
+.halo{border:2px solid #5A98F2 !important;background:rgba(255,255,255,0.12) !important;box-shadow:0 0 0 6px rgba(90,152,242,0.22),0 0 28px rgba(90,152,242,0.40) !important}
+/* the trip title above the globe */
+.title{position:absolute;top:56px;left:882px;transform:translateX(-50%);height:64px;box-sizing:border-box;padding:0 30px 0 12px;display:flex;align-items:center;gap:14px;border-radius:32px;white-space:nowrap;font:600 26px/32px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.title .ico{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:21px;background:#094BAB;color:#FFFFFF}
+.title b{font-weight:700;color:#5A98F2}
+/* Chupi's bubble over its perch */
+.bubble{position:absolute;left:40px;width:396px;box-sizing:border-box;padding:20px 22px 20px;display:flex;flex-direction:column;gap:14px;border-radius:28px;background:rgba(30,32,38,0.95);border:1px solid rgba(255,255,255,0.16);box-shadow:0 30px 80px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08)}
+.bubble .tail{position:absolute;left:196px;bottom:-17px}
+.bhead{display:flex;align-items:center;gap:10px;min-height:24px}
+.who{font:700 13px/18px Inter,system-ui,sans-serif;letter-spacing:0.08em;text-transform:uppercase;color:#5A98F2}
+.chirp{display:flex;align-items:flex-end;gap:3px;height:16px}
+.chirp span{width:3px;border-radius:2px;background:#5A98F2}
+.skip{margin-left:auto;height:36px;padding:0 12px;display:flex;align-items:center;border-radius:18px;font:600 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.say{margin:0;font:700 23px/30px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.say2{margin:0;font:400 17px/25px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.88)}
+.next{margin:0;font:400 13px/18px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.62)}
+.journey{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.journey li{position:relative;display:flex;align-items:center;gap:14px;min-height:54px}
+.journey .ji{position:relative;z-index:1;width:46px;height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;border-radius:23px;background:rgba(29,62,142,0.70);color:#97BEF7;border:1px solid rgba(90,152,242,0.45)}
+.journey li+li:before{content:"";position:absolute;left:22px;top:-14px;width:2px;height:22px;background:rgba(90,152,242,0.45)}
+.journey b{display:block;font:600 17px/22px Inter,system-ui,sans-serif}
+.journey small{display:block;font:400 14px/19px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.70)}
+.row2{display:flex;gap:10px}
+.pill{height:52px;flex:1 1 0;box-sizing:border-box;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:26px;font:600 16px/20px Inter,system-ui,sans-serif;white-space:nowrap}
+.pill.quiet{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);color:#F5F5F7}
+.pill.main{background:#094BAB;color:#FFFFFF;box-shadow:0 0 0 4px rgba(90,152,242,0.45),0 10px 28px rgba(9,75,171,0.55)}
+.stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stages li{display:flex;flex-direction:column;gap:6px;font:600 12px/16px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.45);white-space:nowrap}
+.stages .bar{height:4px;border-radius:2px;background:rgba(255,255,255,0.16)}
+.stages .done{color:#97BEF7}.stages .done .bar{background:#5A98F2}
+.stages .now{color:#FFFFFF}.stages .now .bar{background:#FFFFFF}
+/* the landmark shelf: two columns */
+.shelf{width:520px;height:760px;box-sizing:border-box;padding:20px;display:flex;flex-direction:column;gap:14px;border-radius:32px;overflow:hidden}
+.shead{display:flex;align-items:center;gap:12px;padding-left:4px}
+.shead h2{margin:0;font:600 24px/30px Inter,system-ui,sans-serif;letter-spacing:-0.01em}
+.shead p{margin:0;font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.chips{display:flex;gap:4px;padding:4px;border-radius:26px;background:rgba(255,255,255,0.06);align-self:flex-start}
+.chip{height:44px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;border-radius:22px;font:600 15px/20px Inter,system-ui,sans-serif}
+.chip.on{background:#FFFFFF;color:#094BAB}
+.grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:262px;gap:12px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.card{position:relative;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;border-radius:22px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.08)}
+.card.hover{background:rgba(29,62,142,0.45);border:2px solid #5A98F2;padding:11px}
+.card .pic{height:136px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,0.10),rgba(255,255,255,0.02) 70%)}
+.card .pic img{max-width:100%;max-height:100%}
+.card h3{margin:10px 0 0;font:600 18px/24px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .city{font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.card .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px}
+.card .fly{display:flex;align-items:center;gap:6px;font:500 15px/20px 'DM Mono',ui-monospace,Menlo,monospace;color:#F5F5F7}
+.card .fly svg{color:#97BEF7}
+.card .fly em{font:500 13px/18px Inter,system-ui,sans-serif;font-style:normal;color:rgba(235,235,245,0.62)}
+.others{display:flex;flex-direction:row-reverse}
+.others span{width:42px;height:42px;box-sizing:border-box;margin-left:-10px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:21px;background:#4A4F5B;border:2px solid #26282E}
+.card.hover .others span{border-color:#1F3260}
+.others img{width:60px;height:40px;object-fit:contain}
+
+.kicker{font:700 13px/18px Inter,system-ui,sans-serif;letter-spacing:0.08em;text-transform:uppercase;color:#5A98F2}
+.htitle{margin:0;font:700 40px/48px Inter,system-ui,sans-serif;letter-spacing:-0.015em}
+.hsub{margin:0;font:400 19px/28px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.80);max-width:1180px}
+.state{position:absolute;top:236px;width:396px;display:flex;flex-direction:column;gap:14px}
+.state h3{margin:0;font:600 19px/26px Inter,system-ui,sans-serif}
+.state .when{margin:-8px 0 0;font:400 15px/21px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.66)}
+.qbox{box-sizing:border-box;padding:16px 20px 18px;display:flex;flex-direction:column;gap:12px;border-radius:28px;background:rgba(30,32,38,0.95);border:1px solid rgba(255,255,255,0.16);box-shadow:0 30px 80px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08)}
+.qhead{display:flex;align-items:center;gap:10px;min-height:44px}
+.qx{margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;background:rgba(255,255,255,0.10);color:#F5F5F7}
+.qline{margin:0;font:400 18px/26px Inter,system-ui,sans-serif}
+.qyou{align-self:flex-end;max-width:300px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,0.16);font:400 16px/22px Inter,system-ui,sans-serif}
+.qcount{display:flex;align-items:center;gap:10px;padding-left:18px;font:400 14px/20px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.qdots{display:flex;gap:6px;flex:0 0 auto}
+.qdots i{width:10px;height:10px;border-radius:5px;background:rgba(255,255,255,0.16)}
+.qdots i.free{background:#5A98F2}
+.qfield{height:64px;box-sizing:border-box;padding:0 6px 0 18px;display:flex;align-items:center;gap:8px;border-radius:28px;background:rgba(255,255,255,0.08);font:400 16px/22px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.72)}
+.qfield .hint{flex:1 1 auto}
+.qsend{width:56px;height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:center;border-radius:28px;background:#094BAB;color:#FFFFFF}
+.qnotice{box-sizing:border-box;padding:12px 18px;display:flex;flex-direction:column;gap:10px;border-radius:28px;background:rgba(255,255,255,0.08)}
+.qnotice .row{display:flex;align-items:center;gap:10px}
+.qnotice p{margin:0;font:400 16px/22px Inter,system-ui,sans-serif;color:#F5F5F7}
+.qretry{align-self:flex-end;height:56px;box-sizing:border-box;padding:0 24px;display:flex;align-items:center;border-radius:28px;background:#094BAB;color:#FFFFFF;font:600 16px/20px Inter,system-ui,sans-serif}
+.rules{position:absolute;left:96px;top:800px;width:1728px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.rule{box-sizing:border-box;padding:18px 20px;border-radius:22px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08)}
+.rule b{display:block;margin-bottom:4px;font:600 17px/23px Inter,system-ui,sans-serif}
+.rule span{font:400 15px/21px Inter,system-ui,sans-serif;color:rgba(235,235,245,0.76)}
+</style>
+</helmet>
+<!-- V2 round 4, board 40. Drawn locally by tools/ui_boards/build_onboarding_boards.py, in the V2 boards' markup and tokens. Chupi's daily questions (D53, D54): the box's four states and the rules behind them. -->
+<div class="frame">
+<sc-if value="{{room}}" hint-placeholder-val="{{ true }}">
+<img src="assets/905ffa8354ee948cb40683e1ad10a3b5.jpg" alt="" class="abs" style="left:0;top:0;width:1920px;height:1080px;object-fit:cover">
+</sc-if>
+<div class="layer">
+<img hidden src="assets/3348d81e954955f2de0cd87bd5830324.webp" alt="The globe, large and straight ahead, turned to the Americas, with gold airport dots" class="abs" style="left:174px;top:12px;width:776px;height:776px">
+
+</div>
+<div class="abs" style="left:0;top:0;width:1920px;height:1080px;background:rgba(14,15,18,0.62)"></div><div class="abs" style="left:96px;top:64px;display:flex;flex-direction:column;gap:10px"><span class="kicker">Chupi · daily questions</span><h1 class="htitle">3 questions to Chupi every 24 hours</h1><p class="hsub">From the first visit you can ask right away. Chupi's box shows how many you have left, and why when you can't ask. Only World Hop's server counts them and holds the AI keys.</p></div><div class="state" style="left:96px"><h3>First visit</h3><p class="when">No wall: the field is there from the start, with all 3 questions free.</p><section class="qbox" aria-label="Chupi's box"><div class="qhead"><span class="who">Chupi</span><span aria-label="Chirping" class="chirp"><span style="height:7px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:6px"></span></span><span class="qx" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></span></div><p class="qline">Hi, I'm Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</p><div class="qcount"><span class="qdots" aria-hidden="true"><i class="free"></i><i class="free"></i><i class="free"></i></span>3 of 3 questions left</div><div class="qfield"><span class="hint">Ask Chupi…</span><span class="qsend" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></span></div></section></div><div class="state" style="left:540px"><h3>After one question</h3><p class="when">The count sits over the field, and the dots show what&#x27;s left.</p><section class="qbox" aria-label="Chupi's box"><div class="qhead"><span class="who">Chupi</span><span aria-label="Chirping" class="chirp"><span style="height:7px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:6px"></span></span><span class="qx" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></span></div><p class="qline">Hi, I'm Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</p><span class="qyou">Help me pick a trip</span><p class="qline">Happy to help! Where will you be flying from?</p><div class="qcount"><span class="qdots" aria-hidden="true"><i class="free"></i><i class="free"></i><i></i></span>2 of 3 questions left</div><div class="qfield"><span class="hint">Ask Chupi…</span><span class="qsend" aria-label="Send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></span></div></section></div><div class="state" style="left:984px"><h3>All 3 used</h3><p class="when">The field gives way to when the next one frees up, counted on the server&#x27;s clock.</p><section class="qbox" aria-label="Chupi's box"><div class="qhead"><span class="who">Chupi</span><span aria-label="Chirping" class="chirp"><span style="height:7px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:6px"></span></span><span class="qx" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></span></div><span class="qyou">Help me pick a trip</span><p class="qline">Happy to help! Where will you be flying from?</p><div class="qnotice" aria-live="polite"><div class="row"><span class="qdots" aria-hidden="true"><i></i><i></i><i></i></span><p>That's your 3 questions for now. The next one frees up in 5&nbsp;h&nbsp;13&nbsp;min.</p></div></div></section></div><div class="state" style="left:1428px"><h3>Offline</h3><p class="when">No internet, no questions: without the server&#x27;s word nothing can be asked. Chupi still flies and chirps.</p><section class="qbox" aria-label="Chupi's box"><div class="qhead"><span class="who">Chupi</span><span aria-label="Chirping" class="chirp"><span style="height:7px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:6px"></span></span><span class="qx" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></span></div><p class="qline">Hi, I'm Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</p><div class="qnotice" aria-live="polite"><div class="row"><span class="qdots" aria-hidden="true"><i></i><i></i><i></i></span><p>Chupi needs the internet to chat. Check your connection, then try again.</p></div><span class="qretry">Try again</span></div></section></div><div class="rules"><div class="rule"><b>Counted by World Hop's server</b><span>3 in any 24 hours per headset, on the server's own clock. Changing the headset's date, time or time zone does nothing.</span></div><div class="rule"><b>Kept through a reinstall</b><span>The count belongs to the headset, not the app's data: Clear data or reinstalling doesn't give more.</span></div><div class="rule"><b>The AI keys stay on the server</b><span>The app sends only the conversation. The server picks the prompt, the model and the length, and asks the AI itself.</span></div><div class="rule"><b>A cap for everyone</b><span>The server also caps one network's questions and everyone's together, so made-up headsets can't drain the account.</span></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"room":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { room: this.props.room ?? true };
+  }
+}
+</script>
+</body>
+</html>
