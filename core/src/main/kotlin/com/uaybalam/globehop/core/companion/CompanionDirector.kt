@@ -84,6 +84,11 @@ data class CompanionState(
     val chatting: Boolean = false,
     /** Its chat waits for Claude's first words: the thinking burble plays. */
     val chatThinking: Boolean = false,
+    /**
+     * The player closed its volume (the human, 2026-11-29): it's gone, and nothing brings it back but Talk to Chupi (or its
+     * switch, or the next launch).
+     */
+    val dismissed: Boolean = false,
 )
 
 sealed interface CompanionEvent {
@@ -124,6 +129,15 @@ sealed interface CompanionEvent {
 
     /** The perch window went (closed, the globe grew over it) or never showed: Chupi heads home instead. */
     data class PerchLost(val nowMs: Long) : CompanionEvent
+
+    /**
+     * The player closed Chupi's volume: it goes with it ([withWindow]: it sat there), or flies off from where it is in the
+     * room.
+     */
+    data class Dismissed(val nowMs: Long, val withWindow: Boolean) : CompanionEvent
+
+    /** Talk to Chupi: a dismissed Chupi may come again. */
+    data object Recalled : CompanionEvent
 
     /** [boxOffered]: the walk-through's box may open on the perch now (no Settings over it). */
     data class Tick(val nowMs: Long, val perchOffered: Boolean, val boxOffered: Boolean = perchOffered) : CompanionEvent
@@ -171,7 +185,7 @@ object CompanionDirector {
             is CompanionEvent.Shown -> shown(s, e.nowMs)
             CompanionEvent.Gone ->
                 Step(
-                    CompanionState(wanted = s.wanted, thinking = s.thinking, guiding = s.guiding),
+                    CompanionState(wanted = s.wanted, thinking = s.thinking, guiding = s.guiding, dismissed = s.dismissed),
                     if (s.chatting) listOf(CompanionCommand.Chat(false, CHAT_GONE)) else emptyList(),
                 )
             is CompanionEvent.Arrived -> arrived(s, e.nowMs)
@@ -181,6 +195,8 @@ object CompanionDirector {
             is CompanionEvent.Guide -> guide(s, e)
             is CompanionEvent.Moved -> moved(s, e.perchKept)
             is CompanionEvent.PerchLost -> perchLost(s, e.nowMs)
+            is CompanionEvent.Dismissed -> dismissed(s, e.withWindow)
+            CompanionEvent.Recalled -> Step(s.copy(dismissed = false))
             is CompanionEvent.Tick -> tick(s, e.nowMs, e.perchOffered, e.boxOffered)
             is CompanionEvent.ChatClosed -> chatClosed(s, e.nowMs)
             is CompanionEvent.ChatThinking -> chatThinking(s, e.on)
@@ -191,9 +207,9 @@ object CompanionDirector {
     private fun switch(s: CompanionState, on: Boolean): Step {
         if (on == s.wanted) return Step(s)
         if (on) return Step(s.copy(wanted = true))
-        if (!active(s)) return Step(s.copy(wanted = false))
+        if (!active(s)) return Step(s.copy(wanted = false, dismissed = false))
         val next = s.copy(
-            wanted = false, leaving = true, at = SpotKind.AWAY, flying = true, arrival = null, returnAtMs = null, thinking = false,
+            wanted = false, dismissed = false, leaving = true, at = SpotKind.AWAY, flying = true, arrival = null, returnAtMs = null, thinking = false,
             pose = Pose.HOVER, loop = Clip.HOVER, chatting = false, chatThinking = false,
         )
         val cmds = mutableListOf<CompanionCommand>(CompanionCommand.SoundLoop(null))
@@ -205,7 +221,7 @@ object CompanionDirector {
     }
 
     private fun shown(s: CompanionState, now: Long): Step {
-        if (!s.wanted) return Step(s.copy(shown = false), listOf(CompanionCommand.Vanish))
+        if (!s.wanted || s.dismissed) return Step(s.copy(shown = false), listOf(CompanionCommand.Vanish))
         val loop = if (s.thinking) Clip.THINK else Clip.HOVER
         val next = CompanionState(
             wanted = true, shown = true, at = SpotKind.HOME, flying = true, loop = loop, thinking = s.thinking,
@@ -408,6 +424,31 @@ object CompanionDirector {
         )
         val chat = if (s.chatting) listOf(CompanionCommand.Chat(false, CHAT_PERCH_GONE)) else emptyList()
         return Step(next, chat + wake(s) + listOf(CompanionCommand.Face(Look.USER), CompanionCommand.FlyTo(SpotKind.HOME)))
+    }
+
+    /**
+     * The player closed its volume: it goes with it, silently, or flies off with a goodbye when it was elsewhere. It keeps
+     * what it was guiding or thinking about for when it's called back; nothing else brings it back.
+     */
+    private fun dismissed(s: CompanionState, withWindow: Boolean): Step {
+        if (!s.wanted || s.dismissed) return Step(s)
+        if (!active(s)) return Step(s.copy(dismissed = true))
+        val cmds = mutableListOf<CompanionCommand>()
+        if (s.chatting) cmds += CompanionCommand.Chat(false, CHAT_PERCH_GONE)
+        cmds += CompanionCommand.SoundLoop(null)
+        if (withWindow) {
+            cmds += CompanionCommand.Vanish
+            return Step(CompanionState(wanted = true, thinking = s.thinking, guiding = s.guiding, dismissed = true), cmds)
+        }
+        cmds += CompanionCommand.Sound(SOUND_GOODBYE)
+        cmds += CompanionCommand.FlyTo(SpotKind.AWAY)
+        return Step(
+            s.copy(
+                dismissed = true, leaving = true, at = SpotKind.AWAY, flying = true, arrival = null, returnAtMs = null, pose = Pose.HOVER, loop = Clip.HOVER,
+                chatting = false, chatThinking = false,
+            ),
+            cmds,
+        )
     }
 
     private fun tick(s: CompanionState, now: Long, perchOffered: Boolean, boxOffered: Boolean): Step {

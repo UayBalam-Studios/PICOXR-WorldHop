@@ -36,7 +36,8 @@ fun PerchVolume(modifier: Modifier = Modifier) {
         container = ContainerIds.PERCH,
         onShown = app.containers::onPerchShown,
         onGone = {
-            app.companion.detachPerch(perch)
+            // Gone with the globe in front and no close of ours on its way: the player closed it, from its window bar.
+            app.companion.detachPerch(perch, byPlayer = !app.containers.perchCloseAsked() && app.globeForeground.value)
             perch.destroy()
             app.containers.onPerchGone()
         },

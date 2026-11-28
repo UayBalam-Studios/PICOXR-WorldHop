@@ -56,6 +56,7 @@ import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.probeContainerSize
@@ -63,6 +64,7 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.theme.fadingEdges
+import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
 import com.uaybalam.globehop.ui.windows.trips.Notice
 import com.uaybalam.globehop.ui.windows.trips.Photo
 
@@ -85,6 +87,7 @@ fun ShelfWindow(modifier: Modifier = Modifier) {
     val searching by session.searching.collectAsStateWithLifecycle()
     val grid = rememberLazyGridState(start.index, start.offset)
     ContainerLifecycle(container = ContainerIds.SHELF, onShown = app.containers::onShelfShown, onGone = app.containers::onShelfGone)
+    DatesOverWindow(RightSpot.SHELF)
     LaunchedEffect(grid) {
         snapshotFlow { grid.firstVisibleItemIndex to grid.firstVisibleItemScrollOffset }.collect { (index, offset) ->
             session.scrollIndex = index

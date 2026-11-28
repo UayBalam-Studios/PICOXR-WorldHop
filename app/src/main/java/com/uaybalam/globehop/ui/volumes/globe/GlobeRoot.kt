@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import com.pico.spatial.ui.foundation.geometry.NormalizedPoint3D
+import com.uaybalam.globehop.core.companion.Presence
 import com.uaybalam.globehop.core.globe.GlobeLayout
 import com.uaybalam.globehop.core.globe.LayoutPoint
 import com.uaybalam.globehop.core.config.TourConfig
@@ -21,6 +22,7 @@ import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.domain.TourSession
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.rememberTourCopy
+import com.uaybalam.globehop.ui.windows.search.DatesBesideGlobe
 import com.uaybalam.globehop.ui.windows.search.DockPanels
 import com.uaybalam.globehop.ui.windows.search.SearchDock
 import com.uaybalam.globehop.ui.windows.search.SearchViewModel
@@ -96,9 +98,12 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
     TripTitleAugment(anchor = layout.titleBottom(view.level).anchorIn(volumeM.toDouble()), city = copy.city)
 
     // The walk-through's card (D44, D51): Chupi shows it in its box over its perch. It shows beside the globe only while
-    // Chupi can't: it's switched off, it hasn't landed within CHUPI_WAIT_MS, or it was there and left (Settings, say).
+    // Chupi can't: it's switched off or sent off (its volume closed), it hasn't landed within CHUPI_WAIT_MS, or it was
+    // there and left (Settings, say).
     val settings by app.settings.state.collectAsStateWithLifecycle()
     val chat by app.chupiChat.ui.collectAsStateWithLifecycle()
+    val presence by app.companion.presence.collectAsStateWithLifecycle()
+    val sentOff = presence.presence == Presence.DISMISSED
     val inBox = chat.open && chat.guide
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(tourCard != null, inBox) {
@@ -111,7 +116,7 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
             }
         }
     }
-    tourCard?.takeIf { !inBox && (!settings.chupi || waited) }?.let { card ->
+    tourCard?.takeIf { !inBox && (!settings.chupi || sentOff || waited) }?.let { card ->
         TourCardAugment(
             card = card,
             level = view.level,
@@ -123,6 +128,8 @@ fun GlobeRoot(modifier: Modifier = Modifier) {
             onFootprint = app.companion::onTourCard,
         )
     }
+    // The date panel: over the window on the right (each of those windows shows it), or here with none there.
+    DatesBesideGlobe(level = view.level, volumeM = volumeM.toDouble())
     // The dates' panel opens by itself once each time that step starts (board 20), after the route's fly-to.
     LaunchedEffect(tourCard) {
         if (tourCard == TourCard.Step(TourStep.DATES) && app.tour.takeDatesOffer()) {

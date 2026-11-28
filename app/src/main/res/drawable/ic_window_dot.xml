@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The dot on the window bar under every window but the globe (the human, 2026-11-29: the World Hop icon goes only under the
+  planet, whose button closes the app). PICO's bar draws the icon of a window's own Activity; this is SpatialStubActivity's,
+  which hosts all the others (AndroidManifest.xml). Drawn as the system's own dot: a white circle at 56% filling the slot.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillAlpha="0.56"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24 0a24 24 0 1 1 0 48a24 24 0 1 1 0 -48" />
+</vector>

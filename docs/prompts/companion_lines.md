@@ -5,10 +5,10 @@ Chupi's own words, the ones the app writes rather than Claude: greetings, sugges
 **What C4 uses** (the simple chat, 2026-11-23): how you reach Chupi, its one greeting, the thinking state, the failure lines, the reactions, the sounds and the Settings strings below. The suggestions, the confirmations and the tips are C1's drafts for later phases (C5, C6), and the first-time experience isn't in this phase.
 
 ## How you reach Chupi
-- **Calling it:** pinch Chupi. It flies to its perch, a small window left of the globe holding a branch, lands, chirps a greeting and opens its chat box above the window. The hummingbird button in the controls column (`Talk to Chupi`) is for later.
+- **Calling it:** pinch Chupi. It flies to its perch, a small window left of the globe holding a branch, lands, chirps a greeting and opens its chat box above the window. Or pinch the hummingbird button in the controls column (`Talk to Chupi`, since 2026-11-28), which does the same, and brings Chupi back when it's missing (2026-11-29). It waits while the walk-through runs, unless Chupi is missing.
 - **On the perch,** a pinch on Chupi closes the box, and another opens it again with a greeting. The box's close button closes it too.
 - **The box shows only while Chupi rests on its perch** (the human's choice, 2026-11-22), so anything that sends Chupi elsewhere closes it:
-  - the perch window closing;
+  - the perch window closing (closed by you, it takes Chupi with it: only Talk to Chupi brings Chupi back, since 2026-11-29);
   - a globe grown over the perch;
   - Settings opening (it opens above the perch);
   - Chupi turned off.
@@ -45,7 +45,7 @@ Chupi replaces D44's tour cards: it's the first thing you see, and it walks you 
 | 1 · No To yet | "Where would you like to go?" / "Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe." The shelf opens; To is ringed. | Skip | curious |
 | 1 · A landmark's preview opens | "{landmark}! Pinch Set as destination to make {city} your trip." | Skip | happy |
 | 2 · To set, no From | "{city}, great pick!" / "Where are you flying from? Pinch your home airport on the globe, or type it in From." / "Next: your dates, then Search." From is ringed. | Skip | happy |
-| 2 · From set, no dates | "When are you going?" / "Pinch your first day, then your last. Flying one way? Switch at the top." The date panel opens. | Skip | curious |
+| 2 · From set, no dates | "When are you going?" / "Pinch your first day, then your last. Flying one way? Switch at the top." The date panel opens on the right, over the landmark window (since 2026-11-29). | Skip | curious |
 | 2 · From and To are the same | "That's the same airport twice. Pick a different one for From." | Skip | oops |
 | 2 · Ready | "All set!" / "Pinch Search to find flights to {city}." Search is ringed. | Skip | attention |
 | 2 · Searching | "Looking for flights…" | none | thinking (loop) |
@@ -54,6 +54,8 @@ Chupi replaces D44's tour cards: it's the first thing you see, and it walks you 
 | 3 · No fares in this build (the browser opened) | "Your flights to {city} are open in your browser." / "Pinch me any time you want ideas for your trip." | Done | curious |
 | 3 · A fare saved | "Your trip to {city} is saved!" / "Pinch Plan my trip and I'll lay out your days. Pinch me any time you want ideas." Trips opens on Plan my trip. | Done | excited |
 | Skip, at any stage | "Okay! I'll be on my branch if you need me." | none | curious |
+| The last card, under its line (2026-11-29, for the client's review) | "Can't see Chupi later? Pinch Talk to Chupi, on the left." with the button's icon (`tour_talk_note`) | as above | none |
+| Chupi goes missing, at any stage or after it | Beside Talk to Chupi, not from Chupi: "Oops, seems like Chupi went for a walk! Press Talk to Chupi to summon it back." (`chupi_tip_*`) | Talk to Chupi | none |
 
 - **Done or Skip** ends it (D44's record: done or skipped), and the box becomes the chat (C4's greeting and "Ask Chupi…").
 - **While it runs,** Chupi stays on its perch: its reactions are sounds and perched hops only, and no tip shows.

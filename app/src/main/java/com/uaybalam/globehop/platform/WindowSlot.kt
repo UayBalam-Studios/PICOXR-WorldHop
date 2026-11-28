@@ -28,6 +28,9 @@ class WindowSlot {
                 Phase.CLOSING -> reopenReason != null
             }
 
+    /** We asked it to close, or will once it shows; a window going without that was closed by the player (or the system). */
+    val closeAsked: Boolean get() = phase == Phase.CLOSING || closeOnShown
+
     /** Opens it with [reason]; one still closing opens once it's gone, one opening or open stays. */
     fun open(reason: String): Command? =
         when (phase) {

@@ -108,7 +108,14 @@ sealed interface TourCard {
 
     data class Step(val step: TourStep) : TourCard {
         override val code get() = step.code
-        override val placement get() = if (step == TourStep.SEARCH) TourPlacement.BESIDE_DOCK else TourPlacement.BESIDE
+        /** The dates' hangs under the dock: the calendar has the globe's right (2026-11-29). */
+        override val placement
+            get() =
+                when (step) {
+                    TourStep.SEARCH -> TourPlacement.BESIDE_DOCK
+                    TourStep.DATES -> TourPlacement.UNDER_DOCK
+                    TourStep.TO, TourStep.FROM -> TourPlacement.BESIDE
+                }
         override val stage: TourStage? get() = step.stage
     }
 

@@ -1,0 +1,323 @@
+# The headset, worn, 2026-11-29 (PB321XPGL6110024G). pid 21773: the first build; pid 23797: with the persistent sounds.
+11-29 03:21:59.755 [21773] chupi_reaction reaction=from result=away
+11-29 03:21:59.755 [21773] chupi_reaction reaction=to result=away
+11-29 03:21:59.879 [21773] tour_record value=skipped reason=stored
+11-29 03:22:00.074 [21773] lifecycle container=globe state=foreground
+11-29 03:22:00.527 [21773] probe_container id=column size=72x473 unit=dp w_m=0.07 h_m=0.49
+11-29 03:22:00.907 [21773] lifecycle container=shelf state=foreground
+11-29 03:22:01.088 [21773] chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-29 03:22:01.596 [21773] room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 03:22:01.643 [21773] lifecycle container=room state=foreground
+11-29 03:22:01.670 [21773] chupi_sounds_loaded sounds=26 files=70
+11-29 03:22:01.839 [21773] chupi_loaded ms=168 thread=io clips=18 missing=-
+11-29 03:22:02.459 [21773] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:22:02.462 [21773] chupi_shown x=-1.31 y=2.70 z=-0.81
+11-29 03:22:02.466 [21773] chupi_fly to=home m=1.47 ms=1338 dart=true clear_deg=5.00
+11-29 03:22:02.510 [21773] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:22:03.091 [21773] chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.33
+11-29 03:22:03.821 [21773] chupi_sound id=greeting file=PH_chupi_greeting_1.wav loop=false
+11-29 03:22:03.841 [21773] chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 03:22:35.721 [21773] lifecycle container=globe state=background
+11-29 03:22:35.730 [21773] lifecycle container=shelf state=background
+11-29 03:22:35.801 [21773] lifecycle container=room state=background
+11-29 03:22:36.226 [21773] chupi_presence state=waiting was=on_scene absence=- gone_ms=- believed=home in_perch=false drawn_m=0.34
+11-29 03:22:42.217 [21773] debug_cmd cmd=chupi_lose arg=hide via=provider
+11-29 03:22:42.218 [21773] debug_chupi cmd=chupi_lose arg=hide
+11-29 03:22:45.400 [21773] lifecycle container=shelf state=foreground
+11-29 03:22:45.402 [21773] lifecycle container=globe state=foreground
+11-29 03:22:46.257 [21773] chupi_presence state=coming was=waiting absence=hidden gone_ms=0 believed=home in_perch=false drawn_m=0.00
+11-29 03:22:46.262 [21773] chupi_fly to=home m=0.59 ms=550 dart=true clear_deg=5.00
+11-29 03:23:06.375 [21773] chupi_presence state=missing was=coming absence=hidden gone_ms=20117 believed=home in_perch=false drawn_m=0.00
+11-29 03:23:06.440 [21773] probe_container id=chupi_tip size=240x115 unit=dp w_m=0.25 h_m=0.12
+11-29 03:23:06.459 [21773] chupi_tip side=left
+11-29 03:23:11.514 [21773] chupi_summon source=button result=recover settings_closed=false at=home absence=hidden
+11-29 03:23:11.514 [21773] chupi_state at=away pose=hover shown=false event=Gone
+11-29 03:23:11.515 [21773] chupi_presence state=coming was=missing absence=- gone_ms=0 believed=away in_perch=false drawn_m=0.00
+11-29 03:23:11.516 [21773] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:23:11.517 [21773] chupi_shown x=-1.33 y=2.27 z=-1.57
+11-29 03:23:11.520 [21773] chupi_fly to=home m=1.58 ms=1434 dart=true clear_deg=5.00
+11-29 03:23:11.539 [21773] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:23:11.540 [21773] chupi_summon result=call when=shown
+11-29 03:23:11.540 [21773] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:23:11.545 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:23:11.622 [21773] perch_window state=open reason=chupi
+11-29 03:23:11.622 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:23:12.015 [21773] chupi_loaded ms=233 thread=io clips=18 missing=-
+11-29 03:23:12.017 [21773] chupi_fly to=perch m=1.82 ms=1656 dart=true clear_deg=6.72
+11-29 03:23:12.391 [21773] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.31
+11-29 03:23:13.681 [21773] chupi_perch state=in feet=-0.000,-0.037,-0.000
+11-29 03:23:13.681 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:23:13.695 [21773] chupi_sound id=greeting file=PH_chupi_greeting_4.wav loop=false
+11-29 03:23:13.696 [21773] chupi_chat state=open reason=pinch guide=false
+11-29 03:23:14.184 [21773] chupi_perch state=landed body=-0.000,0.005,-0.000 min=-0.149,-0.139,-0.112 max=0.149,0.150,0.114 inside=true
+11-29 03:23:24.080 [21773] debug_cmd cmd=chupi_lose arg=room via=provider
+11-29 03:23:24.095 [21773] debug_chupi cmd=chupi_lose arg=room
+11-29 03:23:24.122 [21773] chupi_state at=away pose=hover shown=false event=Gone
+11-29 03:23:24.122 [21773] chupi_chat state=closed reason=gone guide=false
+11-29 03:23:24.147 [21773] chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 03:23:24.171 [21773] chupi_room result=closed_by_system
+11-29 03:23:24.171 [21773] room_stage state=closed reason=debug wanted=chupi
+11-29 03:23:24.182 [21773] lifecycle container=chupi_perch state=background
+11-29 03:23:24.219 [21773] perch_window state=closed reason=room
+11-29 03:23:29.498 [21773] chupi_presence state=missing was=on_scene absence=no_room gone_ms=5002 believed=away in_perch=false drawn_m=-
+11-29 03:23:29.555 [21773] probe_container id=chupi_tip size=240x115 unit=dp w_m=0.25 h_m=0.12
+11-29 03:23:29.574 [21773] chupi_tip side=left
+11-29 03:24:33.817 [21773] chupi_summon source=button result=recover settings_closed=false at=away absence=no_room
+11-29 03:24:33.817 [21773] chupi_presence state=coming was=missing absence=- gone_ms=0 believed=away in_perch=false drawn_m=-
+11-29 03:24:35.345 [21773] room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 03:24:35.378 [21773] lifecycle container=room state=foreground
+11-29 03:24:35.569 [21773] chupi_loaded ms=191 thread=io clips=18 missing=-
+11-29 03:24:36.191 [21773] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:24:36.193 [21773] chupi_shown x=-1.19 y=2.68 z=-1.02
+11-29 03:24:36.196 [21773] chupi_fly to=home m=1.46 ms=1329 dart=true clear_deg=5.00
+11-29 03:24:36.196 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:36.196 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:36.196 [21773] chupi_summon result=call when=shown
+11-29 03:24:36.196 [21773] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:24:36.204 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:24:36.224 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:36.254 [21773] perch_window state=open reason=chupi
+11-29 03:24:36.254 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:24:36.503 [21773] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.29
+11-29 03:24:36.504 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:36.694 [21773] chupi_loaded ms=246 thread=io clips=18 missing=-
+11-29 03:24:36.696 [21773] chupi_fly to=perch m=1.47 ms=1339 dart=true clear_deg=8.50
+11-29 03:24:36.696 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:37.516 [21773] chupi_sound id=wing_dart result=error
+11-29 03:24:38.036 [21773] chupi_perch state=in feet=-0.000,-0.036,0.000
+11-29 03:24:38.036 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:24:38.047 [21773] chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-29 03:24:38.047 [21773] chupi_chat state=open reason=pinch guide=false
+11-29 03:24:38.547 [21773] chupi_perch state=landed body=-0.000,0.006,0.000 min=-0.147,-0.141,-0.098 max=0.147,0.152,0.096 inside=true
+11-29 03:24:44.617 [21773] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 03:24:44.618 [21773] chupi_chat state=closed reason=perch_tap guide=false
+11-29 03:24:46.082 [21773] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 03:24:46.084 [21773] chupi_sound id=greeting result=error
+11-29 03:24:46.084 [21773] chupi_chat state=open reason=perch_tap guide=false
+11-29 03:24:47.716 [21773] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 03:24:47.717 [21773] chupi_chat state=closed reason=perch_tap guide=false
+11-29 03:24:49.349 [21773] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 03:24:49.361 [21773] chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-29 03:24:49.361 [21773] chupi_chat state=open reason=perch_tap guide=false
+11-29 03:25:12.167 [21773] lifecycle container=chupi_perch state=background
+11-29 03:25:12.194 [21773] chupi_perch state=out
+11-29 03:25:12.194 [21773] chupi_perch result=lost reason=window_gone
+11-29 03:25:12.205 [21773] perch_window state=closed reason=user
+11-29 03:25:12.231 [21773] chupi_state at=home pose=hover shown=true event=PerchLost
+11-29 03:25:12.231 [21773] chupi_chat state=closed reason=perch_gone guide=false
+11-29 03:25:12.239 [21773] chupi_fly to=home m=1.80 ms=1632 dart=true clear_deg=5.00
+11-29 03:25:12.239 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:12.239 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:12.860 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:13.195 [21773] chupi_summon source=button result=call settings_closed=false at=home absence=-
+11-29 03:25:13.195 [21773] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:25:13.201 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:25:13.229 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:13.264 [21773] perch_window state=open reason=chupi
+11-29 03:25:13.264 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:25:13.805 [21773] chupi_loaded ms=303 thread=io clips=18 missing=-
+11-29 03:25:13.808 [21773] chupi_fly to=perch m=0.70 ms=634 dart=true clear_deg=8.49
+11-29 03:25:13.809 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:13.872 [21773] chupi_sound id=wing_dart result=error
+11-29 03:25:14.447 [21773] chupi_perch state=in feet=0.000,-0.037,-0.000
+11-29 03:25:14.447 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:25:14.449 [21773] chupi_sound id=greeting result=error
+11-29 03:25:14.449 [21773] chupi_chat state=open reason=pinch guide=false
+11-29 03:25:14.958 [21773] chupi_perch state=landed body=0.000,0.005,-0.000 min=-0.147,-0.141,-0.097 max=0.147,0.152,0.095 inside=true
+11-29 03:25:45.364 [21773] debug_cmd cmd=tour arg=welcome via=provider
+11-29 03:25:45.372 [21773] tour_shown card=welcome result=- source=debug
+11-29 03:25:45.373 [21773] chupi_chat state=open reason=guide guide=true
+11-29 03:25:45.714 [21773] lifecycle container=shelf state=background
+11-29 03:25:54.635 [21773] debug_cmd cmd=chupi_summon arg=- via=provider
+11-29 03:25:54.636 [21773] chupi_summon source=debug result=refused reason=walkthrough
+11-29 03:25:54.994 [21773] tour_shown card=search result=- source=debug
+11-29 03:25:54.995 [21773] tour_started source=debug cleared=false recent=false
+11-29 03:25:57.841 [21773] debug_cmd cmd=chupi_lose arg=hide via=provider
+11-29 03:25:57.850 [21773] debug_chupi cmd=chupi_lose arg=hide
+11-29 03:26:01.210 [21773] debug_cmd cmd=chupi_summon arg=- via=provider
+11-29 03:26:01.216 [21773] chupi_summon source=debug result=refused reason=walkthrough
+11-29 03:26:03.372 [21773] chupi_presence state=missing was=on_scene absence=hidden gone_ms=5055 believed=perch in_perch=true drawn_m=0.00
+11-29 03:26:03.437 [21773] probe_container id=chupi_tip size=240x115 unit=dp w_m=0.25 h_m=0.12
+11-29 03:26:03.450 [21773] chupi_tip side=left
+11-29 03:26:35.152 [21773] chupi_summon source=button result=recover settings_closed=false at=perch absence=hidden
+11-29 03:26:35.152 [21773] chupi_state at=away pose=hover shown=false event=Gone
+11-29 03:26:35.152 [21773] chupi_chat state=closed reason=gone guide=false
+11-29 03:26:35.153 [21773] chupi_sound id=wing_hover result=error
+11-29 03:26:35.156 [21773] chupi_presence state=coming was=missing absence=- gone_ms=0 believed=away in_perch=false drawn_m=0.00
+11-29 03:26:35.157 [21773] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:26:35.158 [21773] chupi_shown x=1.41 y=2.68 z=-0.35
+11-29 03:26:35.159 [21773] chupi_sound id=wing_hover result=error
+11-29 03:26:35.161 [21773] chupi_fly to=home m=1.66 ms=1505 dart=true clear_deg=5.00
+11-29 03:26:35.161 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:35.161 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:35.161 [21773] chupi_summon result=call when=shown
+11-29 03:26:35.161 [21773] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:26:35.162 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:35.284 [21773] probe_container id=tour size=400x163 unit=dp w_m=0.42 h_m=0.17
+11-29 03:26:35.320 [21773] chupi_card state=shown align=bottom_left w_m=0.43 h_m=0.17
+11-29 03:26:35.320 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:35.502 [21773] lifecycle container=chupi_perch state=background
+11-29 03:26:35.519 [21773] perch_window state=closed reason=recover
+11-29 03:26:35.524 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:26:35.572 [21773] perch_window state=open reason=chupi
+11-29 03:26:35.572 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:26:35.728 [21773] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.29
+11-29 03:26:35.729 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:36.140 [21773] chupi_loaded ms=313 thread=io clips=18 missing=-
+11-29 03:26:36.144 [21773] chupi_fly to=perch m=2.33 ms=2118 dart=true clear_deg=8.41
+11-29 03:26:36.144 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:36.741 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:37.755 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:38.285 [21773] chupi_perch state=in feet=-0.000,-0.037,-0.000
+11-29 03:26:38.285 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:26:38.299 [21773] chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-29 03:26:38.300 [21773] chupi_chat state=open reason=guide guide=true
+11-29 03:26:38.324 [21773] chupi_card state=gone align=- w_m=0.00 h_m=0.00
+11-29 03:26:38.796 [21773] chupi_perch state=landed body=-0.000,0.005,-0.000 min=-0.147,-0.141,-0.107 max=0.147,0.152,0.095 inside=true
+11-29 03:26:47.992 [21773] chupi_sound id=thinking file=PH_chupi_thinking_1.wav loop=true
+11-29 03:26:48.027 [21773] tour_done mode=fares ms=53032
+11-29 03:26:48.027 [21773] tour_record value=done reason=done
+11-29 03:26:48.027 [21773] tour_shown card=done result=loading source=debug
+11-29 03:26:48.057 [21773] chupi_reaction reaction=fares_failed result=perched
+11-29 03:26:48.066 [21773] chupi_sound id=oops file=PH_chupi_oops_1.wav loop=false
+11-29 03:26:48.072 [21773] tour_shown card=done result=failed source=debug
+11-29 03:26:48.119 [21773] lifecycle container=fares state=foreground
+11-29 03:26:56.189 [21773] lifecycle container=chupi_perch state=background
+11-29 03:26:56.212 [21773] chupi_perch state=out
+11-29 03:26:56.212 [21773] chupi_perch result=lost reason=window_gone
+11-29 03:26:56.224 [21773] perch_window state=closed reason=user
+11-29 03:26:56.241 [21773] chupi_state at=home pose=hover shown=true event=PerchLost
+11-29 03:26:56.241 [21773] chupi_chat state=closed reason=perch_gone guide=false
+11-29 03:26:56.244 [21773] chupi_fly to=home m=1.80 ms=1632 dart=true clear_deg=5.00
+11-29 03:26:56.244 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:56.244 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:56.310 [21773] probe_container id=tour size=400x251 unit=dp w_m=0.42 h_m=0.26
+11-29 03:26:56.342 [21773] chupi_card state=shown align=top_center w_m=0.42 h_m=0.26
+11-29 03:26:56.342 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:56.836 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:57.837 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:57.880 [21773] chupi_sound id=wing_hover result=error
+11-29 03:26:58.847 [21773] chupi_state at=perch pose=hover shown=true event=Tick
+11-29 03:26:58.853 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:26:58.873 [21773] chupi_sound id=wing_hover result=error
+11-29 03:26:58.900 [21773] perch_window state=open reason=chupi
+11-29 03:26:58.900 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:26:59.337 [21773] chupi_loaded ms=245 thread=io clips=18 missing=-
+11-29 03:26:59.339 [21773] chupi_fly to=perch m=0.67 ms=607 dart=true clear_deg=8.44
+11-29 03:26:59.339 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:59.885 [21773] chupi_sound id=wing_dart result=error
+11-29 03:26:59.947 [21773] chupi_perch state=in feet=-0.000,-0.037,0.000
+11-29 03:26:59.948 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:26:59.959 [21773] chupi_sound id=greeting file=PH_chupi_greeting_2.wav loop=false
+11-29 03:26:59.959 [21773] chupi_chat state=open reason=guide guide=true
+11-29 03:26:59.975 [21773] chupi_card state=gone align=- w_m=0.00 h_m=0.00
+11-29 03:27:00.459 [21773] chupi_perch state=landed body=-0.000,0.005,0.000 min=-0.147,-0.141,-0.096 max=0.147,0.152,0.094 inside=true
+11-29 03:27:01.995 [21773] lifecycle container=chupi_perch state=background
+11-29 03:27:02.016 [21773] chupi_perch state=out
+11-29 03:27:02.016 [21773] chupi_perch result=lost reason=window_gone
+11-29 03:27:02.024 [21773] perch_window state=closed reason=user
+11-29 03:27:02.041 [21773] chupi_state at=home pose=hover shown=true event=PerchLost
+11-29 03:27:02.042 [21773] chupi_chat state=closed reason=perch_gone guide=false
+11-29 03:27:02.045 [21773] chupi_fly to=home m=1.80 ms=1632 dart=true clear_deg=5.00
+11-29 03:27:02.045 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:02.045 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:02.098 [21773] probe_container id=tour size=400x251 unit=dp w_m=0.42 h_m=0.26
+11-29 03:27:02.127 [21773] chupi_card state=shown align=top_center w_m=0.42 h_m=0.26
+11-29 03:27:02.127 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:02.914 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:03.680 [21773] chupi_sound id=wing_hover result=error
+11-29 03:27:03.916 [21773] chupi_state at=perch pose=hover shown=true event=Tick
+11-29 03:27:03.922 [21773] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:27:03.944 [21773] chupi_sound id=wing_hover result=error
+11-29 03:27:03.971 [21773] perch_window state=open reason=chupi
+11-29 03:27:03.971 [21773] lifecycle container=chupi_perch state=foreground
+11-29 03:27:04.438 [21773] chupi_loaded ms=268 thread=io clips=18 missing=-
+11-29 03:27:04.441 [21773] chupi_fly to=perch m=0.67 ms=609 dart=true clear_deg=8.57
+11-29 03:27:04.441 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:04.951 [21773] chupi_sound id=wing_dart result=error
+11-29 03:27:05.058 [21773] chupi_perch state=in feet=0.000,-0.037,-0.000
+11-29 03:27:05.058 [21773] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:27:05.060 [21773] chupi_sound id=greeting result=error
+11-29 03:27:05.060 [21773] chupi_chat state=open reason=guide guide=true
+11-29 03:27:05.078 [21773] chupi_card state=gone align=- w_m=0.00 h_m=0.00
+11-29 03:27:05.569 [21773] chupi_perch state=landed body=0.000,0.005,-0.000 min=-0.147,-0.141,-0.097 max=0.147,0.152,0.094 inside=true
+11-29 03:27:08.565 [23797] tour_record value=done reason=stored
+11-29 03:27:08.567 [23797] chupi_reaction reaction=from result=away
+11-29 03:27:08.567 [23797] chupi_reaction reaction=to result=away
+11-29 03:27:08.783 [23797] lifecycle container=globe state=foreground
+11-29 03:27:09.234 [23797] probe_container id=column size=72x473 unit=dp w_m=0.07 h_m=0.49
+11-29 03:27:09.615 [23797] lifecycle container=shelf state=foreground
+11-29 03:27:09.772 [23797] chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-29 03:27:10.307 [23797] room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 03:27:10.340 [23797] lifecycle container=room state=foreground
+11-29 03:27:10.368 [23797] chupi_sounds_loaded sounds=26 files=70
+11-29 03:27:10.539 [23797] chupi_loaded ms=171 thread=io clips=18 missing=-
+11-29 03:27:10.898 [23797] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:27:10.901 [23797] chupi_shown x=-1.17 y=2.68 z=-1.06
+11-29 03:27:10.905 [23797] chupi_fly to=home m=1.46 ms=1329 dart=true clear_deg=5.00
+11-29 03:27:10.936 [23797] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:27:11.775 [23797] chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.30
+11-29 03:27:12.258 [23797] chupi_sound id=greeting file=PH_chupi_greeting_1.wav loop=false
+11-29 03:27:12.281 [23797] chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 03:27:30.004 [23797] debug_cmd cmd=chupi_lose arg=room via=provider
+11-29 03:27:30.015 [23797] debug_chupi cmd=chupi_lose arg=room
+11-29 03:27:30.524 [23797] lifecycle container=room state=background
+11-29 03:27:30.538 [23797] chupi_state at=away pose=hover shown=false event=Gone
+11-29 03:27:30.552 [23797] chupi_room result=closed_by_system
+11-29 03:27:30.552 [23797] room_stage state=closed reason=debug wanted=chupi
+11-29 03:27:35.824 [23797] chupi_presence state=missing was=on_scene absence=no_room gone_ms=5001 believed=away in_perch=false drawn_m=-
+11-29 03:27:35.878 [23797] probe_container id=chupi_tip size=240x115 unit=dp w_m=0.25 h_m=0.12
+11-29 03:27:35.897 [23797] chupi_tip side=left
+11-29 03:27:37.248 [23797] chupi_summon source=button result=recover settings_closed=false at=away absence=no_room
+11-29 03:27:37.249 [23797] chupi_presence state=coming was=missing absence=- gone_ms=0 believed=away in_perch=false drawn_m=-
+11-29 03:27:38.786 [23797] room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 03:27:38.820 [23797] lifecycle container=room state=foreground
+11-29 03:27:39.048 [23797] chupi_loaded ms=228 thread=io clips=18 missing=-
+11-29 03:27:39.583 [23797] chupi_summon source=button result=pending settings_closed=false at=away absence=hidden
+11-29 03:27:39.658 [23797] chupi_state at=home pose=hover shown=true event=Shown
+11-29 03:27:39.660 [23797] chupi_shown x=-0.92 y=2.70 z=-1.36
+11-29 03:27:39.661 [23797] chupi_fly to=home m=1.48 ms=1345 dart=true clear_deg=5.00
+11-29 03:27:39.678 [23797] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:27:39.678 [23797] chupi_summon result=call when=shown
+11-29 03:27:39.679 [23797] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:27:39.684 [23797] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:27:39.739 [23797] perch_window state=open reason=chupi
+11-29 03:27:39.739 [23797] lifecycle container=chupi_perch state=foreground
+11-29 03:27:39.847 [23797] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.27
+11-29 03:27:40.183 [23797] chupi_loaded ms=244 thread=io clips=18 missing=-
+11-29 03:27:40.185 [23797] chupi_fly to=perch m=1.45 ms=1321 dart=true clear_deg=8.20
+11-29 03:27:41.514 [23797] chupi_perch state=in feet=0.000,-0.036,0.000
+11-29 03:27:41.515 [23797] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:27:41.531 [23797] chupi_sound id=greeting file=PH_chupi_greeting_4.wav loop=false
+11-29 03:27:41.531 [23797] chupi_chat state=open reason=pinch guide=false
+11-29 03:27:42.025 [23797] chupi_perch state=landed body=0.000,0.006,0.000 min=-0.147,-0.141,-0.096 max=0.147,0.152,0.094 inside=true
+11-29 03:27:44.161 [23797] lifecycle container=chupi_perch state=background
+11-29 03:27:44.181 [23797] chupi_perch state=out
+11-29 03:27:44.181 [23797] chupi_perch result=lost reason=window_gone
+11-29 03:27:44.189 [23797] perch_window state=closed reason=user
+11-29 03:27:44.206 [23797] chupi_state at=home pose=hover shown=true event=PerchLost
+11-29 03:27:44.206 [23797] chupi_chat state=closed reason=perch_gone guide=false
+11-29 03:27:44.209 [23797] chupi_fly to=home m=1.80 ms=1637 dart=true clear_deg=5.00
+11-29 03:27:44.240 [23797] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:27:45.879 [23797] chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 03:28:30.115 [23797] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 03:28:30.121 [23797] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 03:28:30.241 [23797] perch_window state=open reason=chupi
+11-29 03:28:30.242 [23797] lifecycle container=chupi_perch state=foreground
+11-29 03:28:30.663 [23797] chupi_loaded ms=235 thread=io clips=18 missing=-
+11-29 03:28:30.665 [23797] chupi_fly to=perch m=0.69 ms=626 dart=true clear_deg=7.91
+11-29 03:28:30.688 [23797] chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 03:28:30.722 [23797] chupi_fly to=perch m=0.68 ms=619 dart=true clear_deg=7.91
+11-29 03:28:31.021 [23797] chupi_fly to=perch m=0.43 ms=550 dart=true clear_deg=7.91
+11-29 03:28:31.594 [23797] chupi_perch state=in feet=-0.000,-0.037,-0.000
+11-29 03:28:31.594 [23797] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 03:28:31.602 [23797] chupi_sound id=greeting file=PH_chupi_greeting_2.wav loop=false
+11-29 03:28:31.603 [23797] chupi_chat state=open reason=pinch guide=false
+11-29 03:28:31.986 [23797] chupi_chat state=closed reason=perch_tap guide=false
+11-29 03:28:32.123 [23797] chupi_perch state=landed body=-0.000,0.005,-0.000 min=-0.147,-0.141,-0.108 max=0.147,0.152,0.096 inside=true
+11-29 03:28:32.597 [23797] chupi_sound id=greeting file=PH_chupi_greeting_4.wav loop=false
+11-29 03:28:32.598 [23797] chupi_chat state=open reason=perch_tap guide=false
+11-29 03:28:33.082 [23797] chupi_chat state=closed reason=perch_tap guide=false
+11-29 03:28:33.493 [23797] chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-29 03:28:33.494 [23797] chupi_chat state=open reason=perch_tap guide=false
+11-29 03:28:33.849 [23797] chupi_chat state=closed reason=perch_tap guide=false

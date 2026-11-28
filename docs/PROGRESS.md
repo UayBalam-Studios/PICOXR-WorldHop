@@ -22,7 +22,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi, the hummingbird companion (branch `chupi-companion`) | Merged into `main` by the human (PR #17, 2026-11-23). C0–C2 done on the headset (2026-11-21). C3 (2026-11-22–23): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, tuned over six rounds on the headset (D50) |
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
-| V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Boards next |
+| V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Talk to Chupi joined the controls column (2026-11-28); the app now tracks whether Chupi is on the scene, and that button brings a missing Chupi back (2026-11-29). Boards next |
 | Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Planned (2026-11-28, D56): Chupi works with no internet and no AI, through a questionnaire that suggests where to go. Step 1 done: the canvas's Chupi row is redrawn as 8 boards. The build waits for the human's review of the boards |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
@@ -4610,6 +4610,143 @@ The client's feedback, passed on by the human (2026-11-27):
 - [x] **A short trip on the headset** (SYZ → DXB): the route label clear of the From and To labels ("Clear now").
 - [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
 
+## V2 round 5: Talk to Chupi in the controls column (2026-11-28)
+
+The human, pointing at the design canvas's Chupi page: "Can you add a button to summon Chupi again like it shows in this artifact? Also, add it to the left side tool bar and make sure the current size is expanded to add this new button."
+
+#### What the boards show
+- Talk to Chupi, a hummingbird icon, in the controls column after the divider and above Landmarks, pressed while Chupi's box is open (the canvas's `V2ChupiFtue*` boards; `docs/ui/30_v2_chupi_hello.png`, whose README row says the same).
+- Until now nothing built it: the only way to call Chupi back was to pinch the bird, and once Settings' switch was off it stayed away.
+
+#### Done
+- **The button** (`GlobeControls`): a `ToolToggle` with `ic_gh_chupi` (transcribed from the boards' SVG) and `chupi_button`, "Talk to Chupi". It's pressed while the box shows (`ChupiChat.ui.open`) and waits while the date panel is open, as the other buttons do.
+- **What it does** (`CompanionSession.summon`, through `SearchViewModel.onChupi`). It makes the same call as a pinch on Chupi (`CompanionEvent.Tapped`), so the director needed no change:
+  - Chupi in the room: it flies to its perch and its box opens there. With the box open, it closes. While the walk-through shows in the box, it chirps, as a pinch does.
+  - Chupi switched off: Settings' switch turns on, and Chupi is called once it has flown in.
+  - Not in the room yet (the Stage opening, the model loading, the room closed by the system): the room is asked for again, and Chupi is called once it's there, within `CompanionConfig.SUMMON_WAIT_MS` (30 s).
+  - Settings opens above the perch, where the box sits, so it closes first.
+- **Fixed on the way:** a Chupi switched on again while it was flying off never came back (`maybeShow` saw it still shown). It now comes back once it has gone (`vanish`).
+- **The column's size.** It wraps its buttons, so it grew by the button and a gap: about 480 dp tall (0.50 m at DOCK_SCALE), from about 418 dp (0.44 m). Its width and the buttons' 56 dp are unchanged.
+  - **Chupi's room plan:** the column still fits in its 0.6 m footprint (`COLUMN_FOOTPRINT_HEIGHT_M`), now 5 cm clear above and below instead of 8.
+  - **Tried and kept:** at 0.66 m, RoomSpotsTest's perch came out at 31.4°, not 31.8°. A taller box gets sparser samples in `RoomSpots.outline`, so the perch moved nearer the globe, not away. The footprint stays 0.6, and the perch stays where the human approved it.
+- **EVT:** `chupi_summon source=button|debug result=call|close|chirp|switch_on|pending settings_closed at`, then `chupi_summon result=call when=shown` when a pending call goes.
+- **DBG:** `chupi_summon`, the button's path.
+- **CLAUDE.md** has the section.
+
+#### Checks
+- **The build:** the `:core` and app unit tests pass (130 result files, 749 tests, 0 failures), lint has 0 errors (46 warnings, none in the new code), and the debug build succeeds.
+- **The design verifier** isn't on this PC (no `.claude/skills/spatial-ui-design-style`), so it didn't run. The new code uses only `ToolToggle`, the existing tokens and a new string, with no color or size literals.
+- **On the headset:** installed (PB321XPGL6110024G, 2026-11-29 02:34). Not run yet: the headset was asleep and not being worn.
+
+### Human checklist
+- [ ] **On the headset:** Talk to Chupi with the box closed, with it open, and with Chupi switched off in Settings; the column's height beside the globe.
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## V2 round 5: is Chupi on the scene, and Talk to Chupi in the walk-through (2026-11-29)
+
+The human: "Can you make sure this new button is covered in the first time user experience? As well, there was a bug that made Chupi disappeared. Please make sure to keep track of when Chupi is and isn't on the scene, and if it doesn't detect, this button should automatically be usable. If the user is on the first time user experience, then it would be unusable. It only ever becomes usable if there is another bug that forces Chupi to disappear. If the latter is ever the case, please just add a tooltip that lets the user know something like 'Ooops, seems like Chupi went for a walk. Press X button to summon it back'."
+
+#### The disappearance
+- **Not reproduced.** The headset's log buffer held nothing from the app, so the human's own case is unknown.
+- **Found by reading the code,** the ways Chupi can be gone while the app's state says it's here, or with nothing left to bring it back:
+  1. the system closes the room while the globe stays in front: the app waits for the globe to come back to the front, which never happens;
+  2. the room went as the globe came back, in that order reversed: the same wait;
+  3. a new room attached before the old one said it went: the new one's Chupi was taken as already shown (**fixed**);
+  4. Chupi wanted again while our own close of the room was on its way: nothing asked for it again (**fixed**);
+  5. the model failed to load: never tried again;
+  6. no geometry as it appeared, so it stayed hidden with the director sure it was there.
+- 1, 2, 5 and 6 are left to the button. In 1 you may have closed the room yourself, so the app doesn't open it again by itself.
+
+#### Done
+- **Keeping track** (`:core`'s `Presence`, `PresenceTracker`; `CompanionSession.presence`): once a second, from what's drawn rather than from the director's state. States off, waiting, coming, on_scene and missing; a first arrival gets 20 s and a Chupi that was here 5 s before it counts as missing. Every change logs `chupi_presence`, with why, so the next disappearance leaves its cause in the log.
+- **The button** (`ChupiButton`): unusable while the walk-through runs, a replay and the moments before the welcome included; usable whenever Chupi is missing, even with the date panel open. Outside the walk-through, with Chupi here, it works as before.
+- **The note** (`ChupiTip`): while Chupi is missing, beside the column with its pointer on the button, which is ringed: "Oops, seems like Chupi went for a walk! Press Talk to Chupi to summon it back." It keeps off the globe at the Globe level and Region.
+- **Bringing it back** (`recover`): everything that could have stranded Chupi starts over, the room included.
+- **Covered in the walk-through:** the last card says "Can't see Chupi later? Pinch Talk to Chupi, on the left." with the button's icon. A draft line for the client's review; boards 37 and 38 aren't redrawn.
+- **DBG:** `chupi_lose hide|room` strands Chupi on purpose, to try all this.
+- **CLAUDE.md** and `docs/prompts/companion_lines.md` have it.
+
+#### Checks
+- **The build:** the `:core` and app unit tests pass (131 result files, 760 tests, 0 failures; 11 new: PresenceTest and GlobeLayoutTest's note), lint has 0 errors (46 warnings, none in the new code), and the debug build succeeds.
+- **The design verifier** isn't on this PC, so it didn't run.
+- **On the headset, worn** (2026-11-29, 03:21–03:28; docs/evidence/chupi-presence/01_headset_events.txt). Chupi was stranded with DBG, and the human pressed the button each time:
+
+| Case | Missing after | Back on its branch, box open, after the press |
+| --- | --- | --- |
+| Hidden (the headset had just come back from a pause, so a first arrival's time) | 20.1 s | 2.2 s |
+| The room closed as the system closes it | 5.0 s | 4.2 s |
+| The room closed, again, with the sounds fixed | 5.0 s | 4.3 s |
+| Hidden on its perch, in the walk-through | 5.1 s | 3.1 s, the walk-through back in the box |
+
+  - **In the walk-through,** the call was refused while Chupi was there and through the 5 s grace (DBG `chupi_summon`, the button's rule), and worked once Chupi was missing.
+  - **No false alarm** in the session: `chupi_presence` went `waiting`, `on_scene`, and `missing` only after a DBG `chupi_lose`.
+  - **The SDK measures Chupi in the room** (`drawn_m` 0.27–0.34), and the column is 473 dp, 0.49 m.
+- **Found and fixed on the headset: Chupi's sounds died with its room.** After the room closed and opened again, the sounds it had already played failed (`chupi_sound … result=error`): a resource is released with the entity that used it unless it's persistent (knowledge base, resource management overview, its own example being audio). `CompanionAudio` now calls `toGlobal()` on each. After the fix, 0 errors, the same files included.
+- **The perch window closed four times with `reason=user`** (03:25:12, 03:26:56, 03:27:02, 03:27:44). Chupi flew home each time, and in the walk-through it came back to a new perch by itself. If nobody closed it, the system did, and that's the next thing to look at.
+- **The human's data:** the walk-through was shown with DBG `tour welcome` and the human ran it to the results, so the stored `tour` record went from skipped to done. The search failed offline, so no fare search was spent.
+
+### Human checklist
+- [x] **Worn, after the walk-through:** hidden and with the room closed, the note showed and Talk to Chupi brought Chupi back.
+- [x] **Worn, in the walk-through:** refused while Chupi was there; after `chupi_lose hide` it worked, and the walk-through was back in Chupi's box.
+- [x] **The perch window:** the human closed it those times, from its window bar (the system's log: `operation: CLOSE, reason: FROM_BUTTON`). What Chupi does then changed the same day (below).
+- [ ] **How it looks:** the locked button in the walk-through, the ring, the note's place and text size.
+- [ ] **No false alarm** in a longer session: zooming, every window, resting on the perch, taking the headset off and on.
+- [ ] **The wording** of the note and of the last card's line.
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## V2 round 5: the window bars' dot, no stretched text, and a Chupi the player sent off (2026-11-29)
+
+The human, after the headset session:
+1. "Chupi icon has the World Hop icon on the bottom button to close the volume. Can you make it to only be a white dot like the others. As well the same thing goes for the 'pick a destination' one. The icon should only go on the one below the planet, which would actually close the app altogether."
+2. "When the player starts the first player onboarding, there is a slight resize issue that is visible for quite a small window of time before the next menu appears. The text appears stretched."
+3. "Chupi is forced to reappear when the third stage of the onboarding takes place … It should always force the player to tap on the button if that happens."
+4. "Chupi is forced to reappear sometimes … if the player closes the volume, Chupi shouldn't reappear automatically but they should be forced to [press] the button. In this instance, the tooltip shouldn't appear since it was the player who made that happen."
+
+#### Done
+- **The window bars (1).** The SDK has no setting for the bar's icon, so the rule was read from the headset's window-bar service: it draws the icon of the window's Activity, the app's where the Activity has none, and a dot while it knows no Activity. Every window but the globe is the SDK's `SpatialStubActivity`, which the app's manifest now gives a dot of its own (`ic_window_dot`, drawn as the system's). That covers every window but the globe's, the preview, Settings, the results and Trips included.
+- **The stretched text (2).** Chupi's box was one window whose height went from 1021 to 482 px as the walk-through started, and the system scaled the old picture into the new size for a few frames. The window now keeps one size, clear but for the box at its foot; a growing answer doesn't resize it either. The card beside the globe is a new window for each card.
+- **Sent off by the player (3, 4).** In the third stage Chupi came back because the walk-through fetched it a second or two after its volume closed, at any stage. Now closing its volume sends Chupi off:
+  - sitting in it, Chupi goes with it, silently; elsewhere in the room it flies off with a goodbye;
+  - nothing brings it back but Talk to Chupi, Settings' switch off and on, or opening the app again;
+  - the button can be used, in the walk-through too, with no note and no ring; the walk-through goes on in the card beside the globe meanwhile.
+- **Chosen here, for the human to change:** Settings' "Plan a trip with Chupi" doesn't bring a sent-off Chupi back by itself ("always force the player to tap on the button"); closing the empty branch window while Chupi is elsewhere counts as sending it off too.
+- **EVT:** `chupi_dismissed with_window guiding`, `chupi_presence state=dismissed`, `chupi_summon result=return`. **DBG:** `chupi_lose close`.
+
+#### Checks
+- **The build:** 768 unit tests pass (131 result files, 0 failures; 8 new: CompanionDirectorTest 5, PresenceTest 2, WindowSlotTest 1), lint has 0 errors (46 warnings, none in the new code), the debug build succeeds, and its merged manifest gives SpatialStubActivity the dot.
+- **On the headset, worn by the human** (2026-11-29, 03:51–04:05; docs/evidence/chupi-presence/02_headset_sent_off.txt), with a fresh install's first launch of their own (the stored data had been cleared):
+  - **Sent off, after the walk-through:** Chupi's volume closed three times from its bar; each time Chupi went with it (`chupi_dismissed with_window=true`) and no note showed. Two presses brought it back (`result=return`), on its branch with its box open 1.8 s later; the third time it stayed away for the 31 s until the app was closed.
+  - **Not seen:** sending it off inside the walk-through (its tests cover it).
+  - **The bars and the stretched text:** the human, asked afterwards: "Both look right".
+
+### Human checklist
+- [x] **The bars:** a white dot under Chupi's volume, the shelf, Settings, the results and Trips; World Hop's icon under the planet only.
+- [x] **The walk-through's start:** "Let's plan a trip", and every card after it, with no stretched text.
+- [x] **Close Chupi's volume** after the walk-through: Chupi stays away, no note shows, and Talk to Chupi brings it back.
+- [ ] **Close Chupi's volume** in each stage of the walk-through: the same.
+- [ ] **The clear part of Chupi's box** (above it, up to 0.58 m): nothing behind it there needs a pinch.
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## V2 round 5: the calendar on the right (2026-11-29)
+
+The human, on the headset: "When choosing a date, the calendar view should appear on the right. Overlaying on top of the landscape window" (the landmark window: the shelf or the preview), then "Apply these changes without having to open the App".
+
+#### Done
+- **The date panel** no longer hangs under the dock. It opens over the window on the globe's right, 16 dp in front of it (PICO's guidance for an Augment before its window), as an Augment of that window, so it moves with it: the landmark shelf, the landmark preview (what the human's run had open), the results, and Trips (at its left, since it's far wider).
+- **With no window on the right** it opens there anyway, beside the globe.
+- **The dates step's card**, when Chupi can't show it, hangs under the dock, where the calendar was.
+- **How:** `domain/DatesSession` holds the panel's state for the whole app; `DatesOverlay`, `DatesSpot`. The picker starts over from the trip's dates if the window under it changes while it's open.
+
+#### Checks
+- **The build:** 771 unit tests pass (132 result files, 0 failures; 3 new: DatesSpotTest), lint has 0 errors (46 warnings, none in the new code), and the debug build succeeds. The design verifier isn't on this PC.
+- **On the headset:** installed (2026-11-29 04:12) and not opened, as asked. Not seen yet.
+
+### Human checklist
+- [ ] **The calendar** over the preview and over the shelf: in front of the window, readable, and every control pinchable; then over the results and Trips, and with no window on the right.
+- [x] **From the last round:** the bars' dots and no stretched text as the walk-through starts ("Both look right").
+- [ ] **From the last round:** closing Chupi's volume inside the walk-through.
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
 ## D56. Chupi offline: a multiple-choice trip finder (2026-11-28; boards first)
 
 The human (2026-11-28): "We need a Convex auth gate to enable requests to be send to chupy … But before we to have chupy be available fully offline and without the need of AI capabilities. And ask basic questions to infer where you should go. It wouldn't be free chat, but instead be a multi option questionnare. First least change the mockups so have a visual on how this would look like."
@@ -4652,7 +4789,7 @@ The human (2026-11-28): "We need a Convex auth gate to enable requests to be sen
   - the stage bar;
   - a bold question, the chips, then Back and Next.
 - **Gone:** every text field and Send button, and every reply that needs an AI ("What about fall?", "Is it crowded then?").
-- **Unchanged:** the globe, the dock, the controls column and the shelf, as the row drew them before D51. So there's no "Plan your trip" title, and the column still has its Talk to Chupi button.
+- **Unchanged:** the globe, the dock, the controls column and the shelf, as the row drew them before D51. So there's no "Plan your trip" title. The column's Talk to Chupi button is in the app now too (2026-11-28, above).
 - **Not in the repo yet:**
   - the boards go into `docs/ui` (pages and PNGs) with the build;
   - Chupi's lines on the boards are drafts for `docs/prompts/companion_lines.md`.
@@ -4662,6 +4799,7 @@ The human (2026-11-28): "We need a Convex auth gate to enable requests to be sen
 - **D55's offline popup** ("…and chat with Chupi") needs new words.
 - **D55's welcome line** goes over Chupi's greeting, before step 1's card.
 - **D53/D54's gate:** the app stops asking it until the Convex gate is decided.
+- **Talk to Chupi** (the column's button, 2026-11-28) calls Chupi as a pinch does, so it starts the questionnaire too. Its locked state in the walk-through and its note for a missing Chupi stay as they are.
 
 #### Next
 - **Step 2, the build** (its own plan once the human approves the boards):

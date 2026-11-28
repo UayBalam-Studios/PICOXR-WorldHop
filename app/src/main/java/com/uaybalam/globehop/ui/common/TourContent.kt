@@ -139,6 +139,7 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
                     TourBody(stringResource(R.string.tour_done_body_browser))
                 }
             }
+            if (card.result == TourResult.BROWSER) TalkNote()
             // Done ends it without a fare saved; it's the way on only when the browser opened.
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TourButton(label = stringResource(R.string.done), primary = card.result == TourResult.BROWSER, onClick = onDone)
@@ -148,6 +149,7 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
             StageBar(current = null, onSkip = null)
             TourTitle(stringResource(R.string.tour_saved_title, city))
             TourBody(stringResource(if (chupi) R.string.tour_saved_body_chupi else R.string.tour_saved_body))
+            TalkNote()
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TourButton(label = stringResource(R.string.done), primary = true, onClick = onDone)
             }
@@ -258,6 +260,23 @@ private fun TourBody(text: String) {
 @Composable
 private fun TourNote(text: String) {
     Text(text = text, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
+}
+
+/**
+ * The last card's word on the column's Talk to Chupi (2026-11-29), with its icon: it can be used once the walk-through
+ * ends.
+ */
+@Composable
+private fun TalkNote() {
+    Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            painter = painterResource(R.drawable.ic_gh_chupi),
+            contentDescription = null,
+            modifier = Modifier.size(UiConfig.DOCK_HINT_ICON),
+            tint = GlobeHopColors.activeField,
+        )
+        TourNote(stringResource(R.string.tour_talk_note, stringResource(R.string.chupi_button)))
+    }
 }
 
 /** Let's plan a trip and Done in Jaguar Cobalt; Not now and the quiet Done in the panel's fill. Round, MIN_TARGET tall. */

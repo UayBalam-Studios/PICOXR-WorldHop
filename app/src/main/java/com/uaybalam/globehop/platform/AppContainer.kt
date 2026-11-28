@@ -48,6 +48,7 @@ import com.uaybalam.globehop.data.store.PrefsTourStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
+import com.uaybalam.globehop.domain.DatesSession
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
 import com.uaybalam.globehop.domain.GlobeSession
@@ -93,6 +94,9 @@ class AppContainer(val app: Application) {
     val settings = SettingsRepository(PrefsSettingsStore(app), mainScope)
     val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
     val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
+
+    /** The date panel (UI-04), shown over the window on the globe's right. */
+    val dates = DatesSession(tripRepository)
 
     val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
     val containers = ContainerController(app, activities, globeSession, clock)
@@ -307,6 +311,7 @@ class AppContainer(val app: Application) {
             previewShown = shelf.preview.map { it?.landmarkId },
             tourShowing = tour.card.map { it != null },
             tourDone = { tour.endedByDone },
+            walkthrough = tour.running,
             debugCommands = debugCommands,
             audio = companionAudio,
             chat = chupiChat,
