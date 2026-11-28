@@ -950,18 +950,24 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **EVT:** `chupi_ask_refused reason` adds the gate's codes (`used_up`, `paused`, `not_open`, `bad_headset`); `chupi_answer model` is the stream's model.
 - **DBG:** `chupi_chat_source real` is the gate's source (none without `CHUPI_GATE_URL`); `chupi_capture` is gone.
 
-**Nearer windows (D55 step 0, 2026-11-27; the human: "move Chupi a little closer to the player … move closer to the player the menus at the right … in their local Z axis").**
-- **`Placement` can't open a window nearer:** it takes only an anchor, a side or orientation, and a gap (`left|right|top|bottom(anchor, offset: Dp)`, `placement(anchor, orientation, offset)`). It lines a window up with its anchor only and doesn't keep windows apart: a perch mirrored to the right overlapped the fares window.
-- **Chupi:** the perch window is deeper by `CompanionConfig.PERCH_FORWARD_M` (0.30 m) on each side of its center (`PerchProp.volumeDepthM`), and `PerchProp.setForward` moves its root (the branch, Chupi's copy, the feet) that far toward you. Chupi's box anchors at `PerchProp.chatAnchorDepth`. Its window's center had stood 1.69 m away, as far as the globe's.
-- **The shelf, the results and Trips** draw `UiConfig.RIGHT_WINDOW_FORWARD_M` (0.15 m) nearer through SpatialUI's `Modifier.offset(z)` (`com.pico.spatial.ui.foundation.layout.offset`; `zOffset { px }` is the dynamic form), in dp from the window's own `LocalPhysicalLengthConverter`. The landmark preview and Settings don't move.
+**Window depth, Chupi's ring and the trip labels (D55 step 0, 2026-11-27; the human: "move Chupi a little closer to the player … move closer to the player the menus at the right … in their local Z axis", then "the low white dot button is rendered behind the menu").** Tried, measured on the headset and undone the same day; what's built is the trip labels' fix.
+- **No app can place or move a window nearer.** `Placement` takes only an anchor, Top/Bottom/Left/Right (`Placement.Orientation`) and a gap, and the system's own call (`com.pico.spatial.core.container.PlacementConfiguration`: anchor id, orientation, offset) has nothing more. `WindowContainerParamsUpdater` sets only the caption bar's type, the resize restriction, the base panel and the glass. No API moves an open window or its caption bar.
+- **A volume opens with its front face where Placement puts it.** The perch at 0.38 m and at 0.98 m deep opened 0.31 m apart along its own z, its center moving back. So a deeper volume with its content moved forward leaves the content where it was, and only grows the base panel (the white footprint under a volume when you look at its bottom; `VolumeBasePanelType.None` hides it).
+- **`Modifier.offset(z)`** (`com.pico.spatial.ui.foundation.layout.offset`; `zOffset { px }` is the dynamic form) moves a window's 2D content toward you, but the system's caption bar (the white dot under the window) stays on the window's plane: drawn nearer, the content covered it and took its pinches.
+- **Chupi's ring can't hide until you look** (the human asked; rolled back to 0.10, "it was better before"):
+  - at `HALO_OPACITY` 0 the system's look-at highlight (`HoverEffectComponent`) draws nothing, though the collider still takes the pinch;
+  - a 2D ring in the perch window with SpatialUI's `spatialHoverEffect { alpha(if (it.isActive) a else 0f) }` (the system runs the hover, so the app needn't know where you look) still showed faintly at rest, with `scale(0.01f)` too;
+  - `isSupportSpatialHoverEffect()` is internal to the SDK.
+- **The trip labels:** on a short trip the arc's midpoint lies among the pins, so the route's label moves north and the fare's south, a label height + LABEL_GAP_M at a time (at most `LabelConfig.MAX_ROUTE_MOVES`, 6), until each clears the From and To labels (`LabelPlanner.planTrip`; LabelPlannerTest's SYZ → DXB).
 - **The connection on PICO OS 6.2** (`debug/probes/NetworkProbe`, DBG `probe_network on|off|state|wifi_settings|panel`; ACCESS_NETWORK_STATE in the debug manifest until D55's build):
   - the default-network callback reports at once;
   - Wi-Fi off: `onLost` after about 1 s;
   - Wi-Fi on: `onAvailable` after about 3 s, first without VALIDATED, which comes 0.8 s later;
   - a sleeping headset blocked the app's network for 4 s (`onBlockedStatusChanged`).
 - **Wi-Fi settings:** `Settings.ACTION_WIFI_SETTINGS` opens a usable Wi-Fi list from the app.
-- **EVT:** `window_forward id m dp`, `perch_window_spot side gap_m volume_m`, `probe_network event net internet validated captive transport ms gap_ms`.
-- **DBG:** `window_forward <m>` and `perch_forward <m>` (0–0.8, live); `perch_spot right` mirrors the perch's left spot.
+- **Window poses:** the system logs each as `WorldSpaceNative … onCreateSolveTransform … ContainerName=<id> … Position=vec3(…) … RotationEuler=vec3(…)`.
+- **EVT:** `perch_window_spot side gap_m volume_m`, `probe_network event net internet validated captive transport ms gap_ms`.
+- **DBG:** `perch_spot right` mirrors the perch's left spot, with the same gap; Settings then stays left of the globe.
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.

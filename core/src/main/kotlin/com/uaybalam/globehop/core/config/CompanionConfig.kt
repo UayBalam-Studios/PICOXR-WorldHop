@@ -95,15 +95,6 @@ object CompanionConfig {
     const val PERCH_VOLUME_H_M = 0.50f
     const val PERCH_VOLUME_D_M = 0.38f
 
-    /**
-     * How far Chupi and its branch sit in front of the perch window's center, toward you along the window's own z (the
-     * human, 2026-11-27: "move Chupi a little closer to the player … in their local Z axis"; on the headset the window's
-     * center stood about as far from you as the globe's, 1.7 m). The window can't be placed nearer (Placement takes only a
-     * side and a gap), so its volume is this much deeper on each side of its center (PerchProp.volumeDepthM) and its
-     * content moves forward inside it, keeping the old front clearance. DBG `perch_forward` changes it live.
-     */
-    const val PERCH_FORWARD_M = 0.30f
-
     /** The branch (`tools/companion_model/build_perch.py`), its base this far above the volume's floor. */
     const val PERCH_MODEL_URI = "asset://models/PH_chupi_perch.glb"
     const val PERCH_FLOOR_CLEAR_M = 0.02

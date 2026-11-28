@@ -5,7 +5,6 @@ import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.OpacityControllerComponent
 import com.pico.spatial.core.math.Vector3
-import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.math.Vec3
 import com.uaybalam.globehop.log.GhLog
@@ -48,14 +47,6 @@ class PerchProp {
 
     fun attach(content: SpatialViewContent) {
         content.addEntity(root)
-    }
-
-    /**
-     * Puts the branch and Chupi's copy [forwardM] in front of the volume's center, toward you (2026-11-27). Everything
-     * here, the feet included, is in [root]'s frame, so [toRoom] follows; the window's depth is [volumeDepthM].
-     */
-    fun setForward(forwardM: Float) {
-        root.transform.setPosition(Vector3(0f, 0f, forwardM))
     }
 
     /** Loads the branch and Chupi's copy; false when either fails. Logs `perch_loaded ms thread feet node`. */
@@ -148,14 +139,5 @@ class PerchProp {
 
         /** A `perch_point` farther than this from where the build put it is ignored. */
         const val NODE_TRUST_M = 0.05
-
-        /**
-         * The perch window's depth with its content [forwardM] in front of its center: deeper by as much on each side, so
-         * the front clearance stays CompanionConfig.PERCH_VOLUME_D_M's.
-         */
-        fun volumeDepthM(forwardM: Float): Float = CompanionConfig.PERCH_VOLUME_D_M + 2f * forwardM
-
-        /** The chat box's anchor depth, normalized (1 is the front face): over Chupi, [forwardM] in front of the middle. */
-        fun chatAnchorDepth(forwardM: Float): Float = UiConfig.CHAT_ANCHOR_DEPTH + forwardM / volumeDepthM(forwardM)
     }
 }

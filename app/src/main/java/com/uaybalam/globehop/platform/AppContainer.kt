@@ -9,8 +9,6 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.companion.quota.GateUrl
 import com.uaybalam.globehop.core.companion.quota.HeadsetId
-import com.uaybalam.globehop.config.UiConfig
-import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
@@ -107,12 +105,6 @@ class AppContainer(val app: Application) {
 
     /** GlobeVolume's side in meters (zoom-3d): each zoom level's (GlobeViewModel), or DBG `volume`'s. */
     val globeVolumeM = MutableStateFlow(GlobeConfig.VOLUME_M.toFloat())
-
-    /** How far the right windows draw toward you (UiConfig.RIGHT_WINDOW_FORWARD_M), or DBG `window_forward`'s, in meters. */
-    val rightWindowForwardM = MutableStateFlow(UiConfig.RIGHT_WINDOW_FORWARD_M)
-
-    /** How far Chupi's branch sits toward you in its window (CompanionConfig.PERCH_FORWARD_M), or DBG `perch_forward`'s. */
-    val perchForwardM = MutableStateFlow(CompanionConfig.PERCH_FORWARD_M)
 
     /**
      * The globe closed (D41: it's the launch window, and the app's windows went with it): the session goes back to the

@@ -22,7 +22,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi, the hummingbird companion (branch `chupi-companion`) | Merged into `main` by the human (PR #17, 2026-11-23). C0–C2 done on the headset (2026-11-21). C3 (2026-11-22–23): Chupi flies in the room Stage it shares with the landmarks, reacts to the app without AI, and rests in a perch window of its own left of the globe, tuned over six rounds on the headset (D50) |
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
-| V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection, and Chupi 0.30 m and the right windows 0.15 m nearer you (the human's change). Boards next |
+| V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Boards next |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4557,3 +4557,54 @@ The client's feedback, passed on by the human (2026-11-27):
 - [ ] **The welcome line:** pick one of D55's three drafts, or write your own.
 - [ ] **The landmark preview:** should it come nearer too, like the shelf it replaces?
 - [ ] **The go-ahead** for the boards (step 1).
+
+## V2 round 5: the nearer windows undone, and Chupi's ring (2026-11-27)
+
+#### The human's reports on the step 0 build
+- **"The low white dot button is rendered behind the menu and I cannot interact with it":** the shelf's content, drawn 0.15 m nearer, covered the system's caption bar under the window, which stays on the window's plane.
+  - **First try:** the window was made 0.075 m taller than its content, so the bar dropped clear. Then: "The button still looks a bit behind the Z axis of the main menu. Can you actually move it closer to the player."
+  - **Their choice:** "Undo the 0.15 m". Done: the shelf, the results and Trips are as on `main`.
+- **"Chupi volume is far bigger than it needs to be … a huge rectangle appears white below":** the volume's base panel, sized to the 0.44 × 0.98 m footprint. "The current placement of the perch is good, it's just the size of the volume that's too big … Move the volume … And shrink it."
+- **"Chupi's white circle around it needs to disappear when the user is not focusing their view on the bird":** done (below).
+
+#### What the headset showed
+- **No API places a window nearer:**
+  - `Placement` takes only an anchor, Top/Bottom/Left/Right (`Placement.Orientation`) and a gap;
+  - the system's call (`PlacementConfiguration`, `javap` of core 6.1.9) carries only the anchor id, the orientation and the offset;
+  - `WindowContainerParamsUpdater` sets only the caption bar's type, the resize restriction, the base panel and the glass.
+- **The perch never moved:**
+  - opened at 0.38 m deep, its center was 1.58 m from the origin; at 0.98 m, 1.89 m, 0.31 m farther along its own z. So the system keeps a volume's front face where it places it, and a deeper volume only grows backward;
+  - Chupi, 0.30 m in front of the deep volume's center, sat where it sits at the shallow one's center;
+  - the volume is back to 0.38 m, with Chupi at its center: the same spot the human called good, with the old small base panel. `chupi_perch state=landed … inside=true`.
+- **The ring at opacity 0** (DBG `chupi_halo 0`): the human saw it "only on look". `CompanionVisualConfig.HALO_OPACITY` is now 0 (it was 0.10, always faintly there).
+  - A pinch still lands: `chupi_tap source=pinch view=room` opened the box, and `view=perch` closed it.
+
+#### Done
+- **Removed:** `PERCH_FORWARD_M`, `RIGHT_WINDOW_FORWARD_M`, the bar clearance, `PerchProp.setForward`, DBG `perch_forward` and `window_forward`.
+- **Kept:** the connection probe, DebugCommandProvider, and DBG `perch_spot right` (debug builds only).
+- **CLAUDE.md:** the facts above replace the nearer-windows notes.
+
+#### Checks
+- The `:core` and app unit tests pass (130 result files, 0 failures), lint has 0 errors, and the debug build succeeds.
+- Installed on the headset. The human: the menus and their bar are OK. The perch and the ring were confirmed from the event log.
+
+### Human checklist
+- [ ] **Chupi:** the perch's size and Chupi's spot, and the ring showing only when you look.
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## V2 round 5: Chupi's ring rolled back, and the trip labels apart (2026-11-28)
+
+#### Chupi's ring
+- **The 3D ring at 0:** "The ring outline doesn't increase its alpha when I look at it at all". At opacity 0 the system's highlight has nothing to brighten. (The first "shows only on look" was likely misread.)
+- **A 2D ring** in the perch window, round Chupi, with SpatialUI's `spatialHoverEffect`, alpha 0 at rest and 0.35 on look. The human: "still barely visible when I'm not looking", then the same with `scale(0.01f)` added at rest, after an uninstall (`cmd package uninstall -k`, keeping the data) and a reinstall.
+- **Rolled back:** "it was better before … keep it how it was". The ring is 0.10 again, as on `main`, and the 2D ring is gone.
+
+#### The trip labels
+- **The human:** "From - City A, To - City B … get overlayed on top of the main City A to City B - distance text … there should be space between each other". On the headset's trip (SYZ → DXB, about 500 km), the arc's midpoint lies among the pins.
+- **Now** (`LabelPlanner.planTrip`, `clearOfPins`): the route's label moves north and the fare's south, a label height + LABEL_GAP_M at a time, at most `LabelConfig.MAX_ROUTE_MOVES` (6), until each clears the From and To labels. Long trips don't move (TIJ → CUN).
+- **Tests:** LabelPlannerTest `onAShortTripTheRouteAndFareLabelsMoveOffTheFromAndToLabels` and `onALongTripTheRouteLabelStaysOverTheArc`. All 130 result files pass, BoundsTest included.
+- **On the headset** (SYZ → DXB): the human, "Clear now".
+
+### Human checklist
+- [x] **A short trip on the headset** (SYZ → DXB): the route label clear of the From and To labels ("Clear now").
+- [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.

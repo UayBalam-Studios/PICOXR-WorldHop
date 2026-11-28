@@ -92,17 +92,16 @@ import java.util.Locale
  * reply. Glass off, the dark panel, drawn at DOCK_SCALE like the preview's Augments. While the first-launch
  * walk-through runs (D51) it shows the walk-through's card ([guide]) in place of the conversation, with no close button.
  * The field shows only while World Hop's gate leaves a question free (D53, board 40); otherwise its place shows the
- * daily questions' dots and why none can be asked. [anchorDepth] is where Chupi sits in the window's depth, normalized
- * (PerchProp.chatAnchorDepth).
+ * daily questions' dots and why none can be asked.
  */
 @Composable
-fun ChatBubbleAugment(chat: ChupiChat, anchorDepth: Float, guide: @Composable ColumnScope.() -> Unit) {
+fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit) {
     val ui by chat.ui.collectAsStateWithLifecycle()
     if (!ui.open) return
     Augment(
-        // Over Chupi on its branch, at its depth: at the window's front face (z 1) the box floated in front of Chupi (the
-        // human, 2026-11-26), and since 2026-11-27 Chupi sits in front of the window's middle.
-        anchor = NormalizedPoint3D(HALF, 0f, anchorDepth),
+        // At the perch window's middle in depth, over Chupi on its branch: at its front face (z 1) the box floated in front
+        // of Chupi (the human, 2026-11-26).
+        anchor = NormalizedPoint3D(HALF, 0f, UiConfig.CHAT_ANCHOR_DEPTH),
         alignment = AugmentContentAlignment.BottomCenter,
         offset = DpOffset3D(0.dp, -scaled(UiConfig.CHAT_GAP), 0.dp),
         cornerRadius = scaled(UiConfig.CHAT_CORNER),

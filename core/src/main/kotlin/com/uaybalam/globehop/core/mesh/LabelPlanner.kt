@@ -67,8 +67,11 @@ object LabelPlanner {
      * at most MAX_TO_MOVES times, and then stays. The [route] label (the Globe level only) comes next: in the tangent
      * plane at the arc's midpoint, LABEL_LIFT_M above the tube's top, shifted north by half its height + LABEL_GAP_M
      * so it sits beside the arc. The fare's label (D27), if any, mirrors it south of the arc, so the pair is no taller
-     * than the route label alone (stacked above, it left the PANEL volume, BoundsTest). The [ring]'s chip (D43) comes
-     * last: north of the ring (see [ringLabel]), moved up like the To label until it clears the labels before it.
+     * than the route label alone (stacked above, it left the PANEL volume, BoundsTest). On a short trip the arc's
+     * midpoint lies among the pins, so the route label moves north and the fare's south, a label height + LABEL_GAP_M at
+     * a time and at most MAX_ROUTE_MOVES times, until each clears the From and To labels (the human, 2026-11-27: they
+     * were drawn over "City A to City B · distance"). The [ring]'s chip (D43) comes last: north of the ring (see
+     * [ringLabel]), moved up like the To label until it clears the labels before it.
      */
     fun planTrip(
         level: Int,
@@ -81,8 +84,8 @@ object LabelPlanner {
     ): List<PlacedLabel> {
         val radius = LevelSpecs[level].surfaceRadiusM(geometry)
         val pins = pinLabels(from, to, radius, geometry, labelScale)
-        val placed = if (route == null) pins else pins + routeLabels(route, radius, geometry, labelScale)
         val gap = LabelConfig.LABEL_GAP_M * geometry.scale
+        val placed = if (route == null) pins else pins + clearOfPins(routeLabels(route, radius, geometry, labelScale), pins, gap)
         return if (ring == null) placed else placed + movedClear(ringLabel(ring, level, radius, geometry, labelScale), placed, gap)
     }
 
@@ -244,15 +247,32 @@ object LabelPlanner {
         return PlacedLabel(request, center, right, up, 2 * r, 2 * r)
     }
 
-    /** [label] moved up by its height + [gap] until it clears every one of [others], at most MAX_TO_MOVES times. */
-    private fun movedClear(label: PlacedLabel, others: List<PlacedLabel>, gap: Double): PlacedLabel {
+    /**
+     * [label] moved up (or down, with a negative [toward]) by its height + [gap] until it clears every one of [others],
+     * at most [maxMoves] times.
+     */
+    private fun movedClear(
+        label: PlacedLabel,
+        others: List<PlacedLabel>,
+        gap: Double,
+        toward: Double = 1.0,
+        maxMoves: Int = LabelConfig.MAX_TO_MOVES,
+    ): PlacedLabel {
         var moved = label
         var moves = 0
-        while (moves < LabelConfig.MAX_TO_MOVES && others.any { conflicts(it, moved, gap) }) {
-            moved = moved.copy(center = moved.center + moved.up * (moved.heightM + gap))
+        while (moves < maxMoves && others.any { conflicts(it, moved, gap) }) {
+            moved = moved.copy(center = moved.center + moved.up * (toward * (moved.heightM + gap)))
             moves++
         }
         return moved
+    }
+
+    /** The route's label moved north and the fare's south until each clears the From and To labels (see [planTrip]). */
+    private fun clearOfPins(route: List<PlacedLabel>, pins: List<PlacedLabel>, gap: Double): List<PlacedLabel> {
+        if (pins.isEmpty()) return route
+        val label = movedClear(route.first(), pins, gap, maxMoves = LabelConfig.MAX_ROUTE_MOVES)
+        val fare = route.getOrNull(1)?.let { movedClear(it, pins, gap, toward = -1.0, maxMoves = LabelConfig.MAX_ROUTE_MOVES) }
+        return listOfNotNull(label, fare)
     }
 
     /** For each candidate, how many others of its tier lie within [reach]: how crowded its spot is. */

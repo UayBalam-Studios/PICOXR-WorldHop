@@ -290,17 +290,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                     c.globeVolumeM.value = meters
                     GhLog.evt("debug_volume", "m" to meters)
                 } ?: ignored(command)
-            // 2026-11-27: how far the right windows and Chupi's branch come toward you, in meters, live.
-            "window_forward" ->
-                arg?.toFloatOrNull()?.takeIf { it in 0f..MAX_FORWARD_M }?.let { m ->
-                    c.rightWindowForwardM.value = m
-                    GhLog.evt("debug_window_forward", "m" to m)
-                } ?: ignored(command)
-            "perch_forward" ->
-                arg?.toFloatOrNull()?.takeIf { it in 0f..MAX_FORWARD_M }?.let { m ->
-                    c.perchForwardM.value = m
-                    GhLog.evt("debug_perch_forward", "m" to m)
-                } ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
             else -> ignored(command)
@@ -639,9 +628,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     private companion object {
         const val ON = "on"
-
-        /** DBG `window_forward` and `perch_forward` take 0 to this many meters. */
-        const val MAX_FORWARD_M = 0.8f
         const val OFF = "off"
         const val FAKE = "fake"
         const val REAL = "real"

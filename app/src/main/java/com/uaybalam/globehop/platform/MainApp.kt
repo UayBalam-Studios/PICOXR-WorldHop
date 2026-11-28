@@ -17,7 +17,6 @@ import com.pico.spatial.ui.foundation.dsl.VolumeAlignment
 import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.foundation.dsl.WorldScale
-import com.pico.spatial.ui.foundation.layout.offset
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
@@ -27,7 +26,6 @@ import com.uaybalam.globehop.core.companion.CompanionPlan
 import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.PreviewConfig
-import com.uaybalam.globehop.ecs.PerchProp
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.ui.stage.RoomStage
 import com.uaybalam.globehop.ui.theme.GlobeHopTheme
@@ -116,7 +114,7 @@ fun mainApp(scope: SpatialAppScope) =
                             maxWidth = UiConfig.FARES_WIDTH,
                             minHeight = UiConfig.FARES_HEIGHT,
                             maxHeight = UiConfig.FARES_HEIGHT,
-                        ).then(rightWindowForward(container, ContainerIds.FARES))
+                        )
                 )
             }
         }
@@ -139,7 +137,7 @@ fun mainApp(scope: SpatialAppScope) =
                             maxWidth = UiConfig.TRIPS_WIDTH,
                             minHeight = UiConfig.TRIPS_HEIGHT,
                             maxHeight = UiConfig.TRIPS_HEIGHT,
-                        ).then(rightWindowForward(container, ContainerIds.TRIPS))
+                        )
                 )
             }
         }
@@ -162,7 +160,7 @@ fun mainApp(scope: SpatialAppScope) =
                             maxWidth = UiConfig.SHELF_WIDTH,
                             minHeight = UiConfig.SHELF_HEIGHT,
                             maxHeight = UiConfig.SHELF_HEIGHT,
-                        ).then(rightWindowForward(container, ContainerIds.SHELF))
+                        )
                 )
             }
         }
@@ -206,12 +204,7 @@ fun mainApp(scope: SpatialAppScope) =
             id = ContainerIds.PERCH,
             form = Form.Volumetric,
             defaultSize =
-                WindowContainerSize(
-                    CompanionConfig.PERCH_VOLUME_W_M,
-                    CompanionConfig.PERCH_VOLUME_H_M,
-                    PerchProp.volumeDepthM(CompanionConfig.PERCH_FORWARD_M),
-                    LengthUnit.Meters,
-                ),
+                WindowContainerSize(CompanionConfig.PERCH_VOLUME_W_M, CompanionConfig.PERCH_VOLUME_H_M, CompanionConfig.PERCH_VOLUME_D_M, LengthUnit.Meters),
             resizeType = ContainerResizeType.ContentSize,
             enableMaterialBackground = false,
             volumeAlignment = VolumeAlignment.Gravity,
@@ -223,9 +216,7 @@ fun mainApp(scope: SpatialAppScope) =
                 val converter = LocalPhysicalLengthConverter.current
                 val width = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_W_M, LengthUnit.Meters)
                 val height = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_H_M, LengthUnit.Meters)
-                // Deeper by Chupi's forward offset on each side (2026-11-27), so Chupi can sit nearer you.
-                val forwardM by container.perchForwardM.collectAsStateWithLifecycle()
-                val depth = converter.lengthToDp(PerchProp.volumeDepthM(forwardM), LengthUnit.Meters)
+                val depth = converter.lengthToDp(CompanionConfig.PERCH_VOLUME_D_M, LengthUnit.Meters)
                 PerchVolume(
                     modifier =
                         Modifier.windowConstraints(
@@ -290,19 +281,6 @@ private fun PlacementContext.perchSpot(spot: WindowSpot, volumeM: Double): Place
 private fun PlacementContext.settingsSpot(spot: WindowSpot, perchSpot: WindowSpot): Placement {
     val perch = containers.firstOrNull { it.id == ContainerIds.PERCH }
     return if (spot == WindowSpot.LEFT && perchSpot == WindowSpot.LEFT && perch != null) Placement.top(perch) else beside(spot)
-}
-
-/**
- * The right windows' content [AppContainer.rightWindowForwardM] toward you along the window's own z (2026-11-27), with
- * SpatialUI's `offset(z)`: Placement takes only a side and a gap, so the window itself can't be placed nearer. Logs
- * `window_forward id m dp` when it changes.
- */
-@Composable
-private fun rightWindowForward(container: AppContainer, id: String): Modifier {
-    val forwardM by container.rightWindowForwardM.collectAsStateWithLifecycle()
-    val dp = LocalPhysicalLengthConverter.current.lengthToDp(forwardM, LengthUnit.Meters)
-    LaunchedEffect(forwardM) { GhLog.evt("window_forward", "id" to id, "m" to forwardM, "dp" to dp.value) }
-    return Modifier.offset(z = dp)
 }
 
 /**
