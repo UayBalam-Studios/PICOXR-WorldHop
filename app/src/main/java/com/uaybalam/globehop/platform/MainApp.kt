@@ -80,7 +80,7 @@ fun mainApp(scope: SpatialAppScope) =
             form = Form.Planar,
             defaultSize = WindowContainerSize(width = UiConfig.SETTINGS_WIDTH, height = UiConfig.SETTINGS_HEIGHT),
             resizeType = ContainerResizeType.ContentSize,
-            placement = { settingsSpot(container.debugHooks.settingsSpot) },
+            placement = { settingsSpot(container.debugHooks.settingsSpot, container.debugHooks.perchSpot) },
             enableMaterialBackground = false,
         ) {
             AppRoot(container) {
@@ -261,23 +261,26 @@ private fun PlacementContext.beside(spot: WindowSpot): Placement {
  * level it shows now don't cover Chupi there (CompanionPlan; planned for the deepest level until 2026-11-26, it stood too
  * far from the Globe level's globe). A zoom that grows the globe over it closes it, and it reopens beside the bigger
  * globe. The gap is from the globe's volume as it is now ([volumeM] wide), in its fixed scale's dp (0.8 mm each). Logs
- * `perch_window_spot gap_m volume_m`.
+ * `perch_window_spot side gap_m volume_m`. Debug builds' DBG `perch_spot right` mirrors it, with the same gap (D55's
+ * probe, 2026-11-27).
  */
 private fun PlacementContext.perchSpot(spot: WindowSpot, volumeM: Double): Placement {
     val globe = containers.firstOrNull { it.id == ContainerIds.GLOBE }
-    if (spot != WindowSpot.LEFT || globe == null) return beside(spot)
+    if (globe == null || (spot != WindowSpot.LEFT && spot != WindowSpot.RIGHT)) return beside(spot)
     val gapM = CompanionPlan().perchGapM(volumeM)
-    GhLog.evt("perch_window_spot", "gap_m" to gapM, "volume_m" to volumeM)
-    return Placement.left(globe, (gapM / GlobeConfig.EMULATOR_M_PER_DP).dp)
+    val gap = (gapM / GlobeConfig.EMULATOR_M_PER_DP).dp
+    val left = spot == WindowSpot.LEFT
+    GhLog.evt("perch_window_spot", "side" to if (left) "left" else "right", "gap_m" to gapM, "volume_m" to volumeM)
+    return if (left) Placement.left(globe, gap) else Placement.right(globe, gap)
 }
 
 /**
- * SettingsWindow's spot: left of the globe, or above Chupi's perch window when that's open (D50), which would otherwise
- * sit under it.
+ * SettingsWindow's spot: left of the globe, or above Chupi's perch window when that's open on the left (D50), which
+ * would otherwise sit under it. With debug builds' perch on the right, Settings stays left of the globe.
  */
-private fun PlacementContext.settingsSpot(spot: WindowSpot): Placement {
+private fun PlacementContext.settingsSpot(spot: WindowSpot, perchSpot: WindowSpot): Placement {
     val perch = containers.firstOrNull { it.id == ContainerIds.PERCH }
-    return if (spot == WindowSpot.LEFT && perch != null) Placement.top(perch) else beside(spot)
+    return if (spot == WindowSpot.LEFT && perchSpot == WindowSpot.LEFT && perch != null) Placement.top(perch) else beside(spot)
 }
 
 /**

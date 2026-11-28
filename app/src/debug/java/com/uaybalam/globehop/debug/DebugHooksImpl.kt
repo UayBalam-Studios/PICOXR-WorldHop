@@ -41,6 +41,7 @@ import com.uaybalam.globehop.debug.probes.ChupiProbe
 import com.uaybalam.globehop.debug.probes.ChupiProbeStage
 import com.uaybalam.globehop.debug.probes.FadeProbe
 import com.uaybalam.globehop.debug.probes.FromFieldPopup
+import com.uaybalam.globehop.debug.probes.NetworkProbe
 import com.uaybalam.globehop.debug.probes.ProbeState
 import com.uaybalam.globehop.debug.probes.SearchProbeHosts
 import com.uaybalam.globehop.debug.probes.runBrowserProbe
@@ -77,6 +78,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val blendProbe = BlendProbe(app.getString(R.string.probe_blend_label))
     private val fadeProbe by lazy { FadeProbe(app, container.mainScope) }
     private val chupiProbe by lazy { ChupiProbe(app, container, container.mainScope) }
+
+    /** D55 step 0: how PICO OS reports the connection (DBG `probe_network`). */
+    private val networkProbe by lazy { NetworkProbe(app) }
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
     private var realFares: FareSource? = null
@@ -279,6 +283,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "probe_fade" -> fadeProbe.command(arg, globe, c.fade, (c.airports.state.value as? AirportsState.Ready)?.index)
             "probe_hover" -> setHover(arg == ON)
             "probe_chupi" -> chupiProbe.command(arg, globe)
+            "probe_network" -> networkProbe.command(arg, c.containers.context()) ?: ignored(command)
             "probe_opacity" -> probeOpacity(arg) ?: ignored(command)
             "volume" ->
                 arg?.toFloatOrNull()?.takeIf { it > 0f }?.let { meters ->
@@ -428,6 +433,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "hover" to hoverOn,
             "blend" to blendProbe.isOn,
             "probe_fade" to fadeProbe.isOn,
+            "probe_network" to networkProbe.isOn,
             "fade" to (c.fade.material != null),
             "relief" to if (!c.relief.on) "off" else if (c.surface.available) "on" else "unlit",
             "imagery" to ((globe as? GlobeAssembler)?.sources?.first ?: "-"),

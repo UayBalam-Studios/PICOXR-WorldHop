@@ -19,6 +19,12 @@ object LabelConfig {
     /** How many times the To label may move up to clear the From label. */
     const val MAX_TO_MOVES = 3
 
+    /**
+     * How many times the route's label may move north (and the fare's south) to clear the From and To labels
+     * (2026-11-27): on a short trip all four sit within a label's width, and To may already sit a step up from From.
+     */
+    const val MAX_ROUTE_MOVES = 6
+
     /** IATA labels (Phase 4): the gap from the dot's center to the label's left edge, the lift above the surface. */
     const val LABEL_OFFSET_M = 0.005
     const val LABEL_LIFT_M = 0.002

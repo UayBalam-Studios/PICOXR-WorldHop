@@ -89,6 +89,37 @@ class LabelPlannerTest {
         assertEquals(route.center dot GlobeMath.unit(arc.midpoint), fare.center dot GlobeMath.unit(arc.midpoint), 1e-9)
     }
 
+    @Test
+    fun onAShortTripTheRouteAndFareLabelsMoveOffTheFromAndToLabels() {
+        // Shiraz to Dubai (the human's trip, 2026-11-27): about 500 km, so the arc's midpoint lies among the pins and the
+        // route label started on top of the From and To labels.
+        val from = request(LabelKind.FROM, "SYZ")
+        val to = request(LabelKind.TO, "DXB")
+        val arc = RouteArcBuilder.arc(TestData.airport("SYZ").latLon, TestData.airport("DXB").latLon, geometry)
+        val price = LabelRequest("route_price", LabelKind.ROUTE, 5.0, arc.midpoint)
+        val route = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 16.0, arc.midpoint), arc.heightM, price)
+        val (aloneRoute, aloneFare) = LabelPlanner.planL0(null, null, geometry, route = route)
+        val (fromLabel, toLabel, routeLabel, fareLabel) = LabelPlanner.planL0(from, to, geometry, route = route)
+        assertTrue(LabelPlanner.conflicts(fromLabel, aloneRoute, 0.002) || LabelPlanner.conflicts(toLabel, aloneRoute, 0.002))
+        for (pin in listOf(fromLabel, toLabel)) {
+            assertFalse(LabelPlanner.conflicts(pin, routeLabel, 0.002))
+            assertFalse(LabelPlanner.conflicts(pin, fareLabel, 0.002))
+        }
+        // The route label went north and the fare south; neither moved sideways.
+        assertTrue((routeLabel.center - aloneRoute.center) dot aloneRoute.up > 0)
+        assertTrue((fareLabel.center - aloneFare.center) dot aloneFare.up <= 0)
+        assertEquals(0.0, (routeLabel.center - aloneRoute.center) dot aloneRoute.right, 1e-9)
+    }
+
+    @Test
+    fun onALongTripTheRouteLabelStaysOverTheArc() {
+        val arc = RouteArcBuilder.arc(TestData.airport("TIJ").latLon, TestData.airport("CUN").latLon, geometry)
+        val route = RouteLabel(LabelRequest("route", LabelKind.ROUTE, 11.0, arc.midpoint), arc.heightM)
+        val alone = LabelPlanner.planL0(null, null, geometry, route = route).single()
+        val withPins = LabelPlanner.planL0(request(LabelKind.FROM, "TIJ"), request(LabelKind.TO, "CUN"), geometry, route = route).last()
+        assertEquals(alone, withPins)
+    }
+
     // The landmark preview's ring (D43): its chip north of the ring, clear of the pins' labels.
     @Test
     fun theRingsChipSitsJustNorthOfTheRing() {
