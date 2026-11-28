@@ -35,6 +35,7 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.TripConfig
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.DatesPanelCommand
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
 import kotlinx.coroutines.flow.Flow
@@ -42,19 +43,11 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** DBG `dates_panel ok|pick` (TECH-03): what the human would do with the open panel's own state. */
-sealed interface DatesPanelCommand {
-    /** Picks [departure] and, on a round trip, [returnDate], as taps on the month grid would. */
-    data class Pick(val departure: LocalDate, val returnDate: LocalDate?) : DatesPanelCommand
-
-    /** Taps OK. */
-    data object Confirm : DatesPanelCommand
-}
-
 /**
  * The date panel (UI-03, UI-04, FR-05, D41, docs/ui/mockups/V2TourDates): Round trip | One way, "Select dates" over
  * the range being picked ("Departure" over the date on a one-way trip), the month grid, Adults, then Cancel and Done.
- * It shows above the dock, in the panels' Augment (DockPanels), its dark popup tint drawn here (D34). A round trip
+ * It shows over the window on the globe's right, or beside the globe with none there (DatesOverlay, 2026-11-29; under the
+ * dock until then), its dark popup tint drawn here (D34). A round trip
  * picks a range, one way a single date. The trip type and the adults apply at once ([onTripType], [onPassengers]), as
  * the bar's menus did; Done confirms the dates through [onConfirm] (FR-05's rules apply in TripRules); [commands] lets
  * debug builds pick and confirm without taps.

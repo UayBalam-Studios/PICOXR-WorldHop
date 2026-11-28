@@ -8,13 +8,16 @@ import com.pico.spatial.ui.platform.containers.closeStage
 import com.pico.spatial.ui.platform.containers.closeWindowContainer
 import com.pico.spatial.ui.platform.containers.openStage
 import com.pico.spatial.ui.platform.containers.openWindowContainer
+import com.uaybalam.globehop.core.config.CompanionConfig
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Who wants the room Stage (D50): it stays open while anyone does. */
 enum class RoomUser(val code: String) {
@@ -210,6 +213,12 @@ class ContainerController(
     /** The perch window is asked for or showing, not on its way out. */
     fun perchWanted(): Boolean = perch.wanted
 
+    /** The perch window is going because we closed it; otherwise the player did (its window bar). */
+    fun perchCloseAsked(): Boolean = perch.closeAsked
+
+    /** Debug builds: closes the perch window as its window bar does, unasked. */
+    fun debugClosePerch() = context().closeWindowContainer(ContainerIds.PERCH, ContainerIds.PERCH)
+
     /**
      * Chupi waited for the perch window and it never showed: the open is dropped, so the next one asks the system again.
      * Logs `perch_window state=dropped`.
@@ -301,6 +310,17 @@ class ContainerController(
         roomCloseReason = reason
         closeStage()
         return true
+    }
+
+    /**
+     * Closes the room Stage whoever wants it (the wants stay): it's open and shows nothing, so it must open afresh
+     * (Talk to Chupi, 2026-11-29). One that's really gone never says so: it counts as gone after ROOM_CLOSE_TIMEOUT_MS.
+     */
+    suspend fun closeRoom(reason: String) {
+        if (!_roomOpen.value) return
+        roomCloseReason = reason
+        closeStage()
+        if (withTimeoutOrNull(CompanionConfig.ROOM_CLOSE_TIMEOUT_MS) { _roomOpen.first { !it } } == null) onRoomGone()
     }
 
     /** The room Stage was destroyed: closed by us, or by the system (its menu, another app). Wants stay. */

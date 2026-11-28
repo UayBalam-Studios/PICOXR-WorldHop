@@ -75,6 +75,13 @@ object UiConfig {
     // like the preview's (both are fixed-scale volumes); the headset tunes it.
     val CHAT_WIDTH = 420.dp
     val CHAT_CORNER = 28.dp
+
+    /**
+     * Its window's size, which never changes: the box is as tall as its content, at the window's foot, and the rest is
+     * clear. Resized, the system stretched the old picture into the new size for a moment (the human, 2026-11-29). Room
+     * for the longest conversation and the walk-through's welcome, the widest card (TOUR_WELCOME_WIDTH).
+     */
+    val CHAT_WINDOW_HEIGHT = 560.dp
     val CHAT_GAP = 12.dp
 
     /** The box's depth on the perch window, normalized (1 is its front face): its middle, where Chupi sits (2026-11-26). */
@@ -151,6 +158,13 @@ object UiConfig {
     val COLUMN_DIVIDER_WIDTH = 32.dp
     val COLUMN_BADGE_INSET = 4.dp
 
+    // The note beside the column that Chupi went for a walk (2026-11-29), PICO's tooltip width; its pointer is the tour's
+    val CHUPI_TIP_WIDTH = 240.dp
+    val CHUPI_TIP_GAP = 8.dp
+    val CHUPI_TIP_CORNER = 20.dp
+    val CHUPI_TIP_PADDING = 16.dp
+    val CHUPI_TIP_TEXT_GAP = 4.dp
+
     // The walk-through's cards (D44, D51; docs/ui/mockups/V2Onboard*): in Chupi's box over its perch, or, without Chupi,
     // an Augment by the globe drawn at DOCK_SCALE like the dock. The welcome is the widest; the dates', Search's and the
     // results' cards by the globe carry a pointer.
@@ -203,6 +217,12 @@ object UiConfig {
     val DATES_PANEL_WIDTH = 560.dp
     val DATES_PANEL_PADDING = 28.dp
     val DATES_PANEL_CORNER = 32.dp
+
+    /** How far it sits in front of the window it's over: PICO's depth for an Augment before its window (2026-11-29). */
+    val DATES_PANEL_LIFT = 16.dp
+
+    /** Over Trips, far wider than it, how far in from the window's left edge. */
+    val DATES_PANEL_INSET = 24.dp
     val DATES_PANEL_GAP = 16.dp
 
 

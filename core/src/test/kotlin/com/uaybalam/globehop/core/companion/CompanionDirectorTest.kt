@@ -38,6 +38,81 @@ class CompanionDirectorTest {
         assertEquals(SpotKind.HOME, landed.state.at)
     }
 
+    /** On its perch with its box open, guiding a walk-through or not. */
+    private fun onPerch(guiding: Boolean = false): CompanionState =
+        run(
+            atHome(),
+            if (guiding) CompanionEvent.Guide(true, 0L, boxOffered = true) else CompanionEvent.Tapped(0L, perchOffered = true),
+            Arrived(1_000L),
+        ).state
+
+    @Test
+    fun thePlayerClosingItsVolumeTakesItAwaySilentlyAndClosesItsBox() {
+        val s = onPerch()
+        assertTrue(s.chatting)
+        val gone = CompanionDirector.reduce(s, CompanionEvent.Dismissed(2_000L, withWindow = true))
+        assertTrue(gone.state.dismissed)
+        assertTrue(gone.state.wanted)
+        assertFalse(gone.state.shown)
+        assertTrue(Vanish in gone.commands)
+        assertTrue(Chat(false, CompanionDirector.CHAT_PERCH_GONE) in gone.commands)
+        assertFalse(gone.commands.any { it is Sound || it is FlyTo })
+    }
+
+    @Test
+    fun elsewhereInTheRoomItFliesOffWithAGoodbye() {
+        val off = CompanionDirector.reduce(atHome(), CompanionEvent.Dismissed(2_000L, withWindow = false))
+        assertTrue(off.state.leaving)
+        assertTrue(Sound(CompanionDirector.SOUND_GOODBYE) in off.commands)
+        assertTrue(FlyTo(SpotKind.AWAY) in off.commands)
+        val gone = CompanionDirector.reduce(off.state, Arrived(3_000L))
+        assertTrue(Vanish in gone.commands)
+        assertTrue(gone.state.dismissed)
+        assertFalse(gone.state.shown)
+    }
+
+    @Test
+    fun sentOffNothingBringsItBackButACall() {
+        // The human, 2026-11-29: in the walk-through's third stage it came back by itself, a second after its volume closed.
+        for (guiding in listOf(false, true)) {
+            val s = CompanionDirector.reduce(onPerch(guiding), CompanionEvent.Dismissed(2_000L, withWindow = true)).state
+            assertEquals(guiding, s.guiding)
+            val after = run(
+                s,
+                Tick(400_000L, perchOffered = true, boxOffered = true),
+                React(Reaction.SAVED, 400_000L),
+                CompanionEvent.Thinking(true, 400_000L),
+                CompanionEvent.Guide(!guiding, 400_000L, boxOffered = true),
+                CompanionEvent.Moved(400_000L),
+                CompanionEvent.Tapped(400_000L, perchOffered = true),
+                CompanionEvent.Gone,
+                CompanionEvent.Shown(400_000L),
+            )
+            assertTrue("guiding=$guiding", after.state.dismissed)
+            assertFalse("guiding=$guiding", after.state.shown)
+            assertFalse("guiding=$guiding", after.commands.any { it is Appear || it is FlyTo || it is Chat })
+        }
+    }
+
+    @Test
+    fun calledBackInTheWalkThroughItComesInAndGuidesAgain() {
+        val s = CompanionDirector.reduce(onPerch(guiding = true), CompanionEvent.Dismissed(2_000L, withWindow = true)).state
+        val back = run(s, CompanionEvent.Recalled, CompanionEvent.Shown(3_000L), CompanionEvent.Tapped(3_000L, perchOffered = true))
+        assertFalse(back.state.dismissed)
+        assertTrue(Appear(SpotKind.AWAY) in back.commands)
+        assertEquals(SpotKind.PERCH, back.state.at)
+        val landed = CompanionDirector.reduce(back.state, Arrived(5_000L))
+        assertTrue(Chat(true, CompanionDirector.CHAT_GUIDE, guide = true) in landed.commands)
+    }
+
+    @Test
+    fun itsSwitchClearsThatThePlayerSentItOff() {
+        val s = CompanionDirector.reduce(onPerch(), CompanionEvent.Dismissed(2_000L, withWindow = true)).state
+        val on = run(s, CompanionEvent.Switch(false), CompanionEvent.Switch(true), CompanionEvent.Shown(3_000L))
+        assertTrue(on.state.shown)
+        assertFalse(on.state.dismissed)
+    }
+
     @Test
     fun shownWhileOffVanishes() {
         assertEquals(listOf(Vanish), CompanionDirector.reduce(CompanionState(), CompanionEvent.Shown(0L)).commands)

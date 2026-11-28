@@ -3,8 +3,10 @@ package com.uaybalam.globehop.domain
 import android.os.SystemClock
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
+import com.uaybalam.globehop.core.companion.Absence
 import com.uaybalam.globehop.core.companion.Arrival
 import com.uaybalam.globehop.core.companion.CardFootprint
+import com.uaybalam.globehop.core.companion.ChupiButton
 import com.uaybalam.globehop.core.companion.Clip
 import com.uaybalam.globehop.core.companion.CompanionPlan
 import com.uaybalam.globehop.core.companion.CompanionCommand
@@ -18,6 +20,9 @@ import com.uaybalam.globehop.core.companion.Look
 import com.uaybalam.globehop.core.companion.Panel
 import com.uaybalam.globehop.core.companion.Place
 import com.uaybalam.globehop.core.companion.Pose
+import com.uaybalam.globehop.core.companion.PresenceFacts
+import com.uaybalam.globehop.core.companion.PresenceState
+import com.uaybalam.globehop.core.companion.PresenceTracker
 import com.uaybalam.globehop.core.companion.Reaction
 import com.uaybalam.globehop.core.companion.RoomGeometry
 import com.uaybalam.globehop.core.companion.RoomSpots
@@ -74,6 +79,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Its chat box (C4) opens over the perch window when Chupi is called there: [ChupiChat] holds the conversation, and
  * this runs Chupi's side of it, the thinking burble, a chirp phrase per finished sentence and an oops for a failure.
+ *
+ * It keeps track of whether Chupi is really on the scene ([presence], 2026-11-29), once a tick, from what's drawn: the
+ * room and its frames, the model, its window. A Chupi that should be here and isn't is missing, and the controls
+ * column's Talk to Chupi ([summon]) brings it back, whatever stranded it.
  * Logs `chupi_*` EVTs. Main thread.
  */
 class CompanionSession(
@@ -89,6 +98,8 @@ class CompanionSession(
     private val tourShowing: Flow<Boolean>,
     /** The walk-through that just ended ended with its Done: the box stays, as the chat (D51). */
     private val tourDone: () -> Boolean,
+    /** The first-launch walk-through runs, or is about to at launch: Talk to Chupi waits, unless Chupi is missing. */
+    private val walkthrough: StateFlow<Boolean>,
     private val debugCommands: SharedFlow<DebugCommand>,
     private val audio: CompanionAudio,
     private val chat: ChupiChat,
@@ -99,8 +110,16 @@ class CompanionSession(
     /** What the director knows (dump_state). */
     val state: StateFlow<CompanionState> = _state.asStateFlow()
 
+    private val _presence = MutableStateFlow(PresenceState())
+
+    /** Whether Chupi is on the scene, as far as what's drawn says. */
+    val presence: StateFlow<PresenceState> = _presence.asStateFlow()
+
     private var prop: CompanionProp? = null
     private var hmd: HMDTrackingProvider? = null
+
+    /** When the room last drew a frame (uptime ms). */
+    private var frameSeenMs = 0L
     private var loading: Job? = null
 
     private var flight: Flight? = null
@@ -168,6 +187,9 @@ class CompanionSession(
     /** When the last queued chirp phrase ends (uptime ms): the next one waits for it (C4). */
     private var chirpsEndMs = 0L
 
+    /** Talk to Chupi was pressed before Chupi was in the room: it's called once it's there, until then (uptime ms). */
+    private var summonUntilMs = 0L
+
     /** Chupi's side of its chat (C4). */
     private val chatHost =
         object : ChatHost {
@@ -226,15 +248,19 @@ class CompanionSession(
         scope.launch { containers.roomOpen.drop(1).collect(::onRoomOpen) }
         scope.launch {
             globeForeground.drop(1).filter { it }.collect {
+                maybeShow()
                 if (!givenUp) return@collect
                 givenUp = false
                 if (_state.value.wanted) wantRoom()
             }
         }
+        // The globe's window going ends what the player closed beside it: the next launch has Chupi again.
+        scope.launch { globeSession.open.drop(1).filter { !it }.collect { if (_state.value.dismissed) dispatch(CompanionEvent.Recalled) } }
         scope.launch { debugCommands.collect(::onDebugCommand) }
         scope.launch {
             while (true) {
                 delay(CompanionConfig.TICK_MS)
+                watch()
                 tick()
             }
         }
@@ -244,6 +270,9 @@ class CompanionSession(
 
     /** The room Stage shows, with Chupi's prop and the head tracker. Main thread. */
     fun attach(prop: CompanionProp, hmd: HMDTrackingProvider) {
+        // A new room before the old one said it went (its detach does nothing then): the Chupi in the old one is gone.
+        // Taken as still shown, it never came into the new one.
+        this.prop?.takeIf { it !== prop }?.let(::detach)
         this.prop = prop
         this.hmd = hmd
         headLogged = false
@@ -294,12 +323,27 @@ class CompanionSession(
     }
 
     /**
-     * The perch window went (closed by its window bar, the globe or us): a Chupi in it carries on in the room from
-     * where the window last had it, and one resting there or headed for it goes home.
+     * The perch window went. Closed by the player ([byPlayer], its window bar), Chupi goes with it, or flies off when it
+     * was elsewhere, and only Talk to Chupi brings it back (the human's rule, 2026-11-29). Closed by us or with the globe,
+     * a Chupi in it carries on in the room from where the window last had it, and one resting there or headed for it goes
+     * home.
      */
-    fun detachPerch(prop: PerchProp) {
+    fun detachPerch(prop: PerchProp, byPlayer: Boolean) {
         if (perch !== prop) return
         perchLoading?.cancel()
+        if (byPlayer && _state.value.wanted) {
+            val withWindow = inPerchNow
+            if (withWindow) this.prop?.shown = false
+            perch = null
+            perchReady = false
+            branchOpacity = 0f
+            closePerchWhenClear = false
+            leavePerchWindow()
+            GhLog.evt("chupi_dismissed", "with_window" to withWindow, "guiding" to _state.value.guiding)
+            summonUntilMs = 0L
+            AfterCallback.post { dispatch(CompanionEvent.Dismissed(now(), withWindow)) }
+            return
+        }
         val rising = afterRise
         afterRise = null
         val wasIn = inPerchNow
@@ -455,7 +499,10 @@ class CompanionSession(
 
     private fun onSwitch(on: Boolean) {
         dispatch(CompanionEvent.Switch(on))
-        if (!on) chat.reset(ChupiChat.REASON_OFF)
+        if (!on) {
+            summonUntilMs = 0L
+            chat.reset(ChupiChat.REASON_OFF)
+        }
         if (on) {
             givenUp = false
             wantRoom()
@@ -493,6 +540,8 @@ class CompanionSession(
         if (open) return
         if (releasing) {
             releasing = false
+            // Wanted again while our close was on its way (the switch, or Talk to Chupi starting the room over).
+            if (_state.value.wanted) wantRoom()
             return
         }
         // Closed by the system (its menu, another app): not asked for again until the globe comes back to the front.
@@ -502,15 +551,18 @@ class CompanionSession(
         }
     }
 
+    /** Its switch is on and the player hasn't sent it off. */
+    private fun mayCome(): Boolean = _state.value.wanted && !_state.value.dismissed
+
     private fun maybeShow() {
         val p = prop ?: return
-        if (!_state.value.wanted || _state.value.shown || loading?.isActive == true) return
+        if (!mayCome() || _state.value.shown || loading?.isActive == true) return
         loading = scope.launch {
             audio.load()
             // Loaded while the app is paused (the headset asleep), the model comes without its clips and Chupi never
             // moves (a first launch, 2026-11-26): load it with the globe in front, and again if it still has none.
             globeForeground.first { it }
-            if (!p.load() || prop !== p || !_state.value.wanted) return@launch
+            if (!p.load() || prop !== p || !mayCome()) return@launch
             var tries = 0
             while (!p.hasClips && tries < CompanionConfig.CLIP_RELOAD_TRIES) {
                 tries += 1
@@ -518,7 +570,7 @@ class CompanionSession(
                 delay(CompanionConfig.CLIP_RELOAD_DELAY_MS)
                 GhLog.evt("chupi_reload", "reason" to "no_clips", "try" to tries)
                 p.dropModel()
-                if (!p.load() || prop !== p || !_state.value.wanted) return@launch
+                if (!p.load() || prop !== p || !mayCome()) return@launch
             }
             // Its spots are planned round the globe and its column: not before the globe is built and in the room. On
             // the headset Chupi flew in 2 s before globe_ready, to a spot planned from a guess, over the column
@@ -529,9 +581,159 @@ class CompanionSession(
             withTimeoutOrNull(CompanionConfig.HEAD_WAIT_MS) {
                 while (trackedHead() == null) delay(CompanionConfig.HEAD_POLL_MS)
             }
-            if (prop !== p || !_state.value.wanted) return@launch
+            if (prop !== p || !mayCome()) return@launch
             audio.source = p.holder
             dispatch(CompanionEvent.Shown(now()))
+            // Talk to Chupi was pressed while it was away: it flies in to its perch, and its box opens there.
+            if (summonUntilMs > 0L && now() <= summonUntilMs) {
+                summonUntilMs = 0L
+                GhLog.evt("chupi_summon", "result" to "call", "when" to "shown")
+                dispatch(CompanionEvent.Tapped(now(), perchOffered()))
+            }
+            summonUntilMs = 0L
+        }
+    }
+
+    /**
+     * The controls column's Talk to Chupi (2026-11-28, board 30's column), or DBG `chupi_summon` ([source]): the call a
+     * pinch on Chupi makes. In the room, Chupi flies to its perch and its box opens there; with the box open, it closes
+     * (the button is pressed while the box shows). Switched off, Chupi is switched on (Settings' switch) and called
+     * once it has flown in; not in the room yet (the Stage opening, the model loading, the room closed by the system),
+     * it's called once it's there, within SUMMON_WAIT_MS; so is one the player sent off by closing its volume. Settings opens above the perch, where the box sits, so it
+     * closes first. Missing (it should be here and isn't), it's brought back, whatever stranded it ([recover]). While the
+     * walk-through runs it does nothing, unless Chupi is gone (missing or sent off). Logs `chupi_summon`.
+     */
+    fun summon(source: String) {
+        val s = _state.value
+        val seen = _presence.value
+        if (!ChupiButton.of(seen.presence, walkthrough.value, panelOpen = false).usable) {
+            return GhLog.evt("chupi_summon", "source" to source, "result" to "refused", "reason" to "walkthrough")
+        }
+        val settingsClosed = leftBusy && !s.chatting
+        if (settingsClosed) containers.closeSettings()
+        // Missing, or the director believes it's here while it was gone at the last look and still is: a call would fly
+        // a Chupi nobody sees.
+        val why = absence(now())
+        val recovering = why != null && (seen.missing || (s.shown && !s.leaving && seen.absentSinceMs != null))
+        val result =
+            when {
+                recovering -> "recover"
+                s.dismissed -> "return"
+                s.shown && !s.leaving -> if (s.chatting) "close" else "call"
+                !s.wanted -> "switch_on"
+                else -> "pending"
+            }
+        GhLog.evt(
+            "chupi_summon",
+            "source" to source,
+            "result" to result,
+            "settings_closed" to settingsClosed,
+            "at" to s.at.name.lowercase(Locale.ROOT),
+            "absence" to why?.code,
+        )
+        if (recovering) return recover(why)
+        if (s.shown && !s.leaving) return dispatch(CompanionEvent.Tapped(now(), perchOffered()))
+        summonUntilMs = now() + CompanionConfig.SUMMON_WAIT_MS
+        if (!s.wanted) return settings.setChupi(true)
+        if (s.dismissed) dispatch(CompanionEvent.Recalled)
+        setPresence(PresenceTracker.called(now()))
+        // Wanted but not here: the room was closed by the system (ask again now), or it's on its way (or leaving, and
+        // comes back once it has gone: vanish).
+        if (givenUp || !containers.roomOpen.value) {
+            givenUp = false
+            wantRoom()
+        }
+        maybeShow()
+    }
+
+    // ---------------------------------------------------------------- is Chupi on the scene
+
+    /** Once a tick: is Chupi really here? Logs `chupi_presence` when that changes. */
+    private fun watch() {
+        val now = now()
+        val facts = PresenceFacts(
+            wanted = _state.value.wanted,
+            expected = globeForeground.value && globe.value != null,
+            absence = absence(now),
+            dismissed = _state.value.dismissed,
+        )
+        setPresence(PresenceTracker.next(_presence.value, facts, now))
+    }
+
+    private fun setPresence(next: PresenceState) {
+        val was = _presence.value
+        _presence.value = next
+        if (was.presence == next.presence) return
+        GhLog.evt(
+            "chupi_presence",
+            "state" to next.presence.code,
+            "was" to was.presence.code,
+            "absence" to next.absence?.code,
+            "gone_ms" to next.absentSinceMs?.let { now() - it },
+            "believed" to if (_state.value.shown) _state.value.at.name.lowercase(Locale.ROOT) else "away",
+            "in_perch" to inPerchNow,
+            "drawn_m" to (if (inPerchNow) perch?.chupi else prop)?.drawnM(),
+        )
+    }
+
+    /** Why Chupi isn't on the scene, from what's drawn, or null when it is. */
+    private fun absence(now: Long): Absence? {
+        val p = prop
+        if (p == null || !containers.roomOpen.value) return Absence.NO_ROOM
+        if (now - frameSeenMs > CompanionConfig.FRAME_STALE_MS) return Absence.NO_FRAMES
+        if (inPerchNow && (perch == null || !perchReady || !containers.perchOpen.value)) return Absence.PERCH_WINDOW
+        val copy = shownCopy(p)
+        if (!copy.loaded) return Absence.NO_MODEL
+        if (!copy.shown) return Absence.HIDDEN
+        if (copy.drawsNothing()) return Absence.EMPTY
+        val off = lastGeometry?.let { (position - it.globeCenter).length() } ?: 0.0
+        return if (off <= CompanionConfig.ASTRAY_M) null else Absence.ASTRAY
+    }
+
+    /**
+     * Talk to Chupi while Chupi is missing: whatever stranded it starts over. The director forgets it (its box closes),
+     * a perch window it sat in closes, and it comes in afresh: from a room opened again when that's what went, else from
+     * the one that's open, with its model read again when it drew nothing. Then it's called to its perch.
+     */
+    private fun recover(why: Absence?) {
+        val p = prop
+        val sat = inPerchNow
+        loading?.cancel()
+        loading = null
+        retryJob?.cancel()
+        dispatch(CompanionEvent.Gone)
+        flight = null
+        flightPlace = null
+        rest = null
+        restSpot = SpotKind.AWAY
+        landing = false
+        p?.shown = false
+        leavePerchWindow()
+        if (sat) {
+            // Its window may be what went: forgotten here, so the flight back waits for a new one.
+            perch = null
+            perchReady = false
+            perchLoading?.cancel()
+            containers.closePerch(REASON_RECOVER)
+        }
+        perchRefusedUntilMs = 0L
+        givenUp = false
+        audio.loop(SoundSlot.HUM, null)
+        audio.loop(SoundSlot.MOOD, null)
+        summonUntilMs = now() + CompanionConfig.SUMMON_WAIT_MS
+        setPresence(PresenceTracker.called(now()))
+        when {
+            !containers.roomOpen.value -> wantRoom()
+            p == null || why == Absence.NO_FRAMES ->
+                scope.launch {
+                    // onRoomOpen asks for it again once it has gone.
+                    releasing = true
+                    containers.closeRoom(REASON_RECOVER)
+                }
+            else -> {
+                if (why == Absence.EMPTY) p.dropModel()
+                maybeShow()
+            }
         }
     }
 
@@ -757,7 +959,8 @@ class CompanionSession(
         audio.loop(SoundSlot.HUM, null)
         audio.loop(SoundSlot.MOOD, null)
         GhLog.evt("chupi_vanished")
-        if (!_state.value.wanted) releaseRoom(REASON_OFF)
+        // Switched on again while it flew off (Talk to Chupi, or the switch): it comes back in.
+        if (!_state.value.wanted) releaseRoom(REASON_OFF) else maybeShow()
     }
 
     /**
@@ -783,6 +986,7 @@ class CompanionSession(
     fun onFrame() {
         val p = prop ?: return
         val now = now()
+        frameSeenMs = now
         val dt = (now - lastFrameMs).coerceIn(0L, MAX_FRAME_MS) / 1000.0
         lastFrameMs = now
         stepBranch(now, dt)
@@ -1029,6 +1233,21 @@ class CompanionSession(
             CMD_ASK -> GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to if (chat.send(arg.removeSurrounding("\""))) "sent" else "refused")
             CMD_CHAT_RESET -> chat.reset(ChupiChat.REASON_DEBUG)
             CMD_FIELD_FOCUS -> chat.requestFocus()
+            CMD_SUMMON -> summon(SOURCE_DEBUG)
+            CMD_LOSE -> {
+                // Strands Chupi as a bug would, to try Talk to Chupi: hidden with nothing to bring it back, or the room
+                // closed as the system closes it. `close` closes its volume as the player does.
+                when (arg) {
+                    "hide" -> {
+                        prop?.shown = false
+                        perch?.chupi?.shown = false
+                    }
+                    "room" -> scope.launch { containers.closeRoom(REASON_DEBUG) }
+                    "close" -> containers.debugClosePerch()
+                    else -> return GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to "bad_arg", "arg" to arg)
+                }
+                GhLog.evt("debug_chupi", "cmd" to command.cmd, "arg" to arg)
+            }
             CMD_HALO -> {
                 val opacity = arg.toFloatOrNull()?.coerceIn(0f, 1f) ?: return GhLog.evt("debug_chupi", "cmd" to command.cmd, "result" to "bad_arg")
                 prop?.setHaloOpacity(opacity)
@@ -1100,6 +1319,11 @@ class CompanionSession(
         const val REASON_COVERED = "covered"
         const val REASON_FAILED = "failed"
         const val REASON_DEBUG = "debug"
+        const val REASON_RECOVER = "recover"
+
+        /** Where Talk to Chupi came from (`chupi_summon source`). */
+        const val SOURCE_BUTTON = "button"
+        const val SOURCE_DEBUG = "debug"
 
         /** Closer than this to its spot in the window, Chupi is there. */
         const val SETTLED_M = 0.002
@@ -1120,10 +1344,12 @@ class CompanionSession(
         const val CMD_ASK = "chupi_ask"
         const val CMD_CHAT_RESET = "chupi_chat_reset"
         const val CMD_FIELD_FOCUS = "chupi_field_focus"
+        const val CMD_SUMMON = "chupi_summon"
+        const val CMD_LOSE = "chupi_lose"
         val COMMANDS =
             setOf(
                 CMD_TAP, CMD_REACT, CMD_FLY, CMD_CLIP, CMD_SOUND, CMD_HALO, CMD_IDLE, CMD_GEOMETRY, CMD_PERCH,
-                CMD_CHAT, CMD_ASK, CMD_CHAT_RESET, CMD_FIELD_FOCUS,
+                CMD_CHAT, CMD_ASK, CMD_CHAT_RESET, CMD_FIELD_FOCUS, CMD_SUMMON, CMD_LOSE,
             )
     }
 }

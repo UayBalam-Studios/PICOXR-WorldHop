@@ -83,8 +83,9 @@ fun TourCardAugment(
         footprint?.let(onFootprint)
         onDispose { onFootprint(null) }
     }
-    // A new placement is a new Augment: its alignment is set when it's created.
-    key(anchor.align, anchor.placement) {
+    // A new placement is a new Augment: its alignment is set when it's created. So is a new card: one resized to the next
+    // card stretched the old one's text for a moment (the human, 2026-11-29).
+    key(anchor.align, anchor.placement, card) {
         Augment(
             anchor = anchor.point.anchorIn(volumeM),
             alignment = anchor.align.toAugment(),

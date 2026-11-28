@@ -74,8 +74,10 @@ object CompanionConfig {
 
     /**
      * The controls column's footprint, in meters in the globe's volume (CompanionPlan.column): its width
-     * (UiConfig.COLUMN_WIDTH × DOCK_SCALE at 0.8 mm a dp), and a generous height. It's about 0.36–0.44 m tall, but it
-     * turns to face you and on the headset its edges sat higher than the layout said, so Chupi gives it room.
+     * (UiConfig.COLUMN_WIDTH × DOCK_SCALE at 0.8 mm a dp), and a generous height. It's about 0.50 m tall since Talk to
+     * Chupi joined it (2026-11-28; 0.44 m before), but it turns to face you and on the headset its edges sat higher than
+     * the layout said, so Chupi gives it room. Kept at 0.6 m then: 0.66 m moved the perch 0.4° nearer the globe
+     * (RoomSpotsTest), from the outline's sparser samples, not from the column.
      */
     const val COLUMN_WIDTH_M = 0.075
     const val COLUMN_FOOTPRINT_HEIGHT_M = 0.6
@@ -184,6 +186,36 @@ object CompanionConfig {
      * The SDK's tap detector never fired on Chupi, though both events reached it (2026-11-23).
      */
     const val TAP_MAX_MS = 600L
+
+    /**
+     * The controls column's Talk to Chupi (2026-11-28, board 30's column) while Chupi isn't in the room yet (switched
+     * off, the room opening, the model loading): it's called to its perch once it has flown in, within this. The room
+     * opens ROOM_OPEN_DELAY_MS after the switch, then the model loads and the head tracker wakes (HEAD_WAIT_MS).
+     */
+    const val SUMMON_WAIT_MS = 30_000L
+
+    // ---------------------------------------------------------------- is Chupi on the scene (2026-11-29)
+    /**
+     * How long Chupi may take to arrive (the launch, the switch, a call) before it counts as missing: the room opens
+     * ROOM_OPEN_DELAY_MS after the globe, the model loads, the head tracker wakes; a refused room is asked for again
+     * after ROOM_RETRY_MS.
+     */
+    const val COMING_GRACE_MS = 20_000L
+
+    /** How long a Chupi that was here may be gone before it counts as missing. */
+    const val LOST_GRACE_MS = 5_000L
+
+    /** The room's frames have stopped when none came for this long. */
+    const val FRAME_STALE_MS = 2_500L
+
+    /** Drawn smaller than this across, Chupi (SPAN_M wide) isn't there. */
+    const val MIN_DRAWN_M = 0.02
+
+    /** Farther than this from the globe's center, Chupi has gone astray. */
+    const val ASTRAY_M = 5.0
+
+    /** A room asked to close that never says it went counts as gone after this. */
+    const val ROOM_CLOSE_TIMEOUT_MS = 3_000L
 
     /** The wings hum while Chupi flies and this long after it lands, then fall quiet while it hovers still. */
     const val HUM_TAIL_MS = 1_500L

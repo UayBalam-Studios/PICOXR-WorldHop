@@ -107,6 +107,11 @@
     <string name="chupi_sounds">Chupi\'s sounds</string>
     <string name="chupi_sounds_detail">Chirps and wing sounds</string>
     <!-- Chupi's chat box (D50 C4; docs/prompts/companion_lines.md). -->
+    <!-- The controls column's button that calls Chupi to its perch and opens its box (2026-11-28, docs/ui/30's column) -->
+    <string name="chupi_button">Talk to Chupi</string>
+    <!-- Beside that button while Chupi should be on the scene and isn't (2026-11-29). %1$s is chupi_button -->
+    <string name="chupi_tip_title">Oops, seems like Chupi went for a walk!</string>
+    <string name="chupi_tip_body">Press %1$s to summon it back.</string>
     <string name="chupi_chat_title">Chupi</string>
     <string name="chupi_chat_greeting">Hi, I\'m Chupi! Want help picking a trip? Tell me where you fly from, what you love on a trip and when you could go.</string>
     <string name="chupi_chat_hint">Ask Chupi…</string>
@@ -469,6 +474,8 @@
     <string name="tour_saved_title">Your trip to %1$s is saved!</string>
     <string name="tour_saved_body_chupi">Pinch Plan my trip and I\'ll lay out your days. Pinch me any time you want ideas.</string>
     <string name="tour_saved_body">Pinch Plan my trip for a day-by-day plan of your trip.</string>
+    <!-- The walk-through's last card, with the button's icon (2026-11-29). %1$s is chupi_button -->
+    <string name="tour_talk_note">Can\'t see Chupi later? Pinch %1$s, on the left.</string>
     <!-- The trip title above the globe (D51). -->
     <string name="globe_title">Plan your trip</string>
     <string name="globe_title_to">Plan your trip to %1$s</string>
