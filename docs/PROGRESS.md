@@ -23,6 +23,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Boards next |
+| Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Planned (2026-11-28, D56): Chupi works with no internet and no AI, through a questionnaire that suggests where to go. Step 1 done: the canvas's Chupi row is redrawn as 8 boards. The build waits for the human's review of the boards |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4608,3 +4609,82 @@ The client's feedback, passed on by the human (2026-11-27):
 ### Human checklist
 - [x] **A short trip on the headset** (SYZ → DXB): the route label clear of the From and To labels ("Clear now").
 - [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## D56. Chupi offline: a multiple-choice trip finder (2026-11-28; boards first)
+
+The human (2026-11-28): "We need a Convex auth gate to enable requests to be send to chupy … But before we to have chupy be available fully offline and without the need of AI capabilities. And ask basic questions to infer where you should go. It wouldn't be free chat, but instead be a multi option questionnare. First least change the mockups so have a visual on how this would look like."
+
+#### D56: the human's choices (2026-11-28)
+- **The places:** a bigger built-in guide of about 60 places (beaches, nature, snow and cities), each with its airport, best months and why it fits.
+  - The 22 landmark cities keep their 3D preview.
+  - The other places show on the globe.
+- **The questions:**
+  - the canvas's three: where you fly from, what you love on a trip, and when and for how long;
+  - plus how far you'd fly, the weather you like, and who's coming.
+- **Where it shows:**
+  - at first launch, as step 1 of the walk-through: "Pick a place", with Help me pick, I know where I'm going, or browse the landmarks;
+  - and whenever you pinch Chupi.
+- **The canvas:** the "Chupi — first-time experience" row changed in place. The canvas keeps its versions.
+- **Later:** a Convex auth gate in `uaybalam-website-tools`, so signed-in users can send Chupi real questions.
+
+#### Step 1: the boards (done)
+- **Where they are:** the canvas "GlobeHop Mockups" (https://claude.ai/artifact/DWhike76iSeJQDR3F7z9b9), page "Trip planner V2".
+  - It's now version 1795898306-06c3; it was 1795889582-3f4a.
+  - The row is now "Chupi — offline trip finder": 8 boards at 1920 × 1000.
+- **The boards:**
+  1. **Pick a place:**
+     - "Where would you like to go?" and "Not sure? Answer four quick questions and I'll suggest a place and the best time to be there.";
+     - Help me pick, I know where I'm going, and I'll look around;
+     - the footer: "Works offline. Pinch me any time to pick again."
+  2. **Where do you fly from?** Question 1 of 4.
+  3. **Who's coming, and how far would you fly?** Question 2 of 4. This board is new: `V2ChupiFtueTravel`.
+  4. **What do you love on a trip, and what weather?** Question 3 of 4.
+  5. **When could you go, and for how long?** Question 4 of 4.
+  6. **Chupi's picks:**
+     - Tokyo (best match), Mexico City and Istanbul, each with its best months;
+     - Mexico City has no 3D landmark, so its card says "Shown on the globe";
+     - the footnote: "Picked from World Hop's built-in guide, right on your headset."
+  7. **Tokyo in 3D:** "Set up Mar 27 – Apr 3" or "Back to my picks".
+  8. **Trip set up:** Not now or Search, with "Searching fares needs the internet. Everything before this works offline."
+- **Six questions in four steps:** two short ones share a step, as When already paired months and trip length.
+- **Chupi's box** takes the walk-through's look (board 35):
+  - "CHUPI" with the chirp mark, and Skip;
+  - the stage bar;
+  - a bold question, the chips, then Back and Next.
+- **Gone:** every text field and Send button, and every reply that needs an AI ("What about fall?", "Is it crowded then?").
+- **Unchanged:** the globe, the dock, the controls column and the shelf, as the row drew them before D51. So there's no "Plan your trip" title, and the column still has its Talk to Chupi button.
+- **Not in the repo yet:**
+  - the boards go into `docs/ui` (pages and PNGs) with the build;
+  - Chupi's lines on the boards are drafts for `docs/prompts/companion_lines.md`.
+
+#### How it touches what's planned
+- **D55's board 42** (the No Internet page in Chupi's box) no longer covers Chupi, which works offline. It comes back with the signed-in chat.
+- **D55's offline popup** ("…and chat with Chupi") needs new words.
+- **D55's welcome line** goes over Chupi's greeting, before step 1's card.
+- **D53/D54's gate:** the app stops asking it until the Convex gate is decided.
+
+#### Next
+- **Step 2, the build** (its own plan once the human approves the boards):
+  - **`:core`:**
+    - the guide, `assets/finder/places.json`: about 60 places, each with its airport, tags, monthly scores, peak windows and reasons. A codec and rules check it against `airports.tsv`;
+    - the scorer: styles, weather by month, who's coming, distance band and months. It gives the best match, "Show me others" and "Somewhere closer";
+    - suggested dates, aligned to weekends.
+  - **The guide's places:** Claude drafts them and the human reviews them, as with D43's facts.
+  - **The app:**
+    - the questionnaire takes the place of the chat field and the quota line in Chupi's box;
+    - the walk-through's "Pick a place" starts it;
+    - the picks get a panel on the right (`RightSpots`);
+    - "Set up this trip" fills From, To and the dates.
+- **Step 3, the Convex auth gate** (`uaybalam-website-tools`, surveyed 2026-11-28):
+  - **What's there:**
+    - Convex 1.47.0 with Convex Auth (a Resend magic link and a studio allowlist; production `proficient-guanaco-615`);
+    - one HTTP action gated on a signed-in user (`convex/http.ts` `/rooms/remove`).
+  - **What's missing:** an AI call, a rate limiter, and a way to sign in on a headset (a pairing code through Convex Auth's `ConvexCredentials` provider).
+  - **What blocks it:** that repo's PRD lists "Claude API or any AI feature" as a non-goal, holds to $0 a month, and admits only studio members.
+  - **So step 3 starts with a decision:** amend that PRD, or use a separate Convex project.
+
+### Human checklist
+- [ ] **Review the 8 boards** on the canvas's "Trip planner V2" page, row "Chupi — offline trip finder": the questions, their order and options, and Chupi's lines.
+- [ ] **The guide:** name any places it must have (beaches, snow, nature).
+- [ ] **The go-ahead** for step 2, the build.
+- [ ] **Step 3's decision:** amend `uaybalam-website-tools`' PRD for Chupi, or use a separate Convex project.
