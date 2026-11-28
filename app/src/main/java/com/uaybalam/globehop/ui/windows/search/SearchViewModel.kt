@@ -22,6 +22,9 @@ import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripRules
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.domain.CompanionSession
+import com.uaybalam.globehop.domain.DatesPanelCommand
+import com.uaybalam.globehop.domain.DatesSession
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.log.GhLog
@@ -85,13 +88,8 @@ class SearchViewModel(private val app: AppContainer) {
     /** The airport field that has the keyboard focus, if any. */
     private var focusedField: Field? = null
 
-    /** The date panel (UI-04): while it's open, the rest of the dock and the controls column are disabled. */
-    private val _datesOpen = MutableStateFlow(false)
-    val datesOpen: StateFlow<Boolean> = _datesOpen.asStateFlow()
-
-    /** DBG `dates_panel pick|ok` for the open panel, which holds the picker's state (TECH-03). */
-    private val _datesPanelCommands = MutableSharedFlow<DatesPanelCommand>(extraBufferCapacity = DATES_COMMAND_BUFFER)
-    val datesPanelCommands: SharedFlow<DatesPanelCommand> = _datesPanelCommands
+    /** The date panel (UI-04, DatesSession): while it's open, the rest of the dock and the controls column are disabled. */
+    val datesOpen: StateFlow<Boolean> = app.dates.open
 
     /** DBG `field_focus from|to`: focuses the field as a pinch would, so key events reach it (debug builds). */
     private val _focusRequests = MutableSharedFlow<Field>(extraBufferCapacity = 1)
@@ -136,7 +134,11 @@ class SearchViewModel(private val app: AppContainer) {
         }
     }
 
-    fun dispose() = scope.cancel()
+    /** The globe's window goes, and the date panel with it. */
+    fun dispose() {
+        app.dates.close(DatesSession.REASON_GLOBE)
+        scope.cancel()
+    }
 
     /** Once per process start: `launch_window_shown` (PERF-01). The globe is the launch window since D41. */
     fun onFirstComposition() {
@@ -271,23 +273,9 @@ class SearchViewModel(private val app: AppContainer) {
      * does by itself (reason=tour, D44); a typed query closes first.
      */
     fun onOpenDates(reason: String = REASON_USER) {
-        if (_datesOpen.value) return
+        if (datesOpen.value) return
         onDismissSuggestions()
-        _datesOpen.value = true
-        GhLog.evt("dates_panel", "state" to "open", "reason" to reason)
-    }
-
-    /** The panel's Cancel, or OK with no departure picked (`dates_panel state=closed reason`). */
-    fun onCloseDates(reason: String) {
-        if (!_datesOpen.value) return
-        _datesOpen.value = false
-        GhLog.evt("dates_panel", "state" to "closed", "reason" to reason)
-    }
-
-    /** The panel's OK: the dates go to the trip (`dates_set`, FR-05), then the panel closes. */
-    fun onConfirmDates(departure: LocalDate, returnDate: LocalDate?) {
-        onDates(departure, returnDate)
-        onCloseDates(reason = "ok")
+        app.dates.show(reason)
     }
 
     fun onSearch(context: Context) = app.searchCoordinator.search(context)
@@ -311,6 +299,15 @@ class SearchViewModel(private val app: AppContainer) {
 
     /** The column's Landmarks (D43): the shelf opens, or the shelf or the preview closes (`shelf_window … reason=button`). */
     fun onLandmarks(context: Context) = app.containers.toggleShelf(context)
+
+    /**
+     * The column's Talk to Chupi (2026-11-28): Chupi is called to its perch and its box opens, or the box closes while
+     * it shows; switched off, Chupi is switched on and comes (`chupi_summon source=button`).
+     */
+    fun onChupi() = app.companion.summon(CompanionSession.SOURCE_BUTTON)
+
+    /** The note that Chupi went for a walk shows beside the column, on its left or its right. */
+    fun onChupiTip(left: Boolean) = GhLog.evt("chupi_tip", "side" to if (left) "left" else "right")
 
     /**
      * A recent search (UI-10); [index] is 0-based. It's restored like the saved trip (FR-19: `recent_applied`), and
@@ -374,11 +371,11 @@ class SearchViewModel(private val app: AppContainer) {
         val words = arg?.split(' ')?.filter { it.isNotBlank() } ?: return
         when (words.firstOrNull()) {
             "open" -> onOpenDates()
-            "cancel" -> onCloseDates(reason = "cancel")
-            "ok" -> _datesPanelCommands.tryEmit(DatesPanelCommand.Confirm)
+            "cancel" -> app.dates.close(DatesSession.REASON_CANCEL)
+            "ok" -> app.dates.command(DatesPanelCommand.Confirm)
             "pick" ->
                 dates(words.drop(1).joinToString(" "))?.let { (departure, returnDate) ->
-                    _datesPanelCommands.tryEmit(DatesPanelCommand.Pick(departure, returnDate))
+                    app.dates.command(DatesPanelCommand.Pick(departure, returnDate))
                 }
         }
     }
@@ -405,7 +402,6 @@ class SearchViewModel(private val app: AppContainer) {
     private companion object {
         const val CLIP_LABEL = "World Hop"
         const val NANOS_PER_MS = 1_000_000.0
-        const val DATES_COMMAND_BUFFER = 4
         const val HINT_MESSAGE_MS = UiConfig.NO_AIRPORTS_SNACK_MS
         const val REASON_USER = "user"
         const val KEYBOARD_PICK = "pick"

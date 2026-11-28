@@ -107,7 +107,12 @@ class CompanionAudio(private val assets: AssetManager) {
         val file = picker.pick(bank, id) ?: return null.also { GhLog.evt("chupi_sound", "id" to id, "result" to "unknown") }
         val res = resources[file.file] ?: runCatching { AudioResource.load(file.file, "asset://${CompanionConfig.SOUND_DIR}/${file.file}") }
             .onFailure { GhLog.evt("chupi_sound", "id" to id, "file" to file.file, "result" to "load_failed") }
-            .getOrNull()?.also { resources[file.file] = it } ?: return null
+            .getOrNull()?.also {
+                // Persistent: released with the entity that played it (knowledge base, resource management overview), a
+                // cached sound failed after the room closed and opened again (chupi_sound result=error, 2026-11-29).
+                it.toGlobal()
+                resources[file.file] = it
+            } ?: return null
         val controller = runCatching { entity.playAudio(res) }.getOrNull() ?: return null.also { GhLog.evt("chupi_sound", "id" to id, "result" to "error") }
         if (loop) controller.setLoop(true)
         GhLog.evt("chupi_sound", "id" to id, "file" to file.file, "loop" to loop)

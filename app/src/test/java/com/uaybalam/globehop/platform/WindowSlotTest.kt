@@ -28,6 +28,23 @@ class WindowSlotTest {
     }
 
     @Test
+    fun itTellsAWindowThePlayerClosedFromOneWeDid() {
+        slot.open("chupi")
+        slot.shown()
+        // Its window bar: it goes with no close of ours on its way.
+        assertFalse(slot.closeAsked)
+        assertEquals("user" to null, slot.gone())
+        slot.open("chupi")
+        // Ours, while it opens and once it's closing.
+        slot.close("room")
+        assertTrue(slot.closeAsked)
+        assertEquals("chupi" to CLOSE, slot.shown())
+        assertTrue(slot.closeAsked)
+        assertEquals("room" to null, slot.gone())
+        assertFalse(slot.closeAsked)
+    }
+
+    @Test
     fun anOpenTheSystemDroppedCanBeAskedForAgain() {
         // The headset, 2026-11-26: an open sent while the app was paused never showed, and every later open waited on it.
         assertEquals(OPEN, slot.open("chupi"))

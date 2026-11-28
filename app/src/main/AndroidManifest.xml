@@ -114,6 +114,14 @@
                 android:value="0"/>
         </activity>
 
+        <!-- The SDK's Activity behind every window but the globe (its own manifest declares it). PICO's window bar draws the
+             icon of a window's Activity, and the app's where it has none: World Hop's icon goes only under the planet. -->
+        <activity
+            android:name="com.pico.spatial.ui.platform.stub.SpatialStubActivity"
+            android:exported="false"
+            android:icon="@drawable/ic_window_dot"
+            tools:node="merge" />
+
         <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />
         <meta-data android:name="icon.sdf.list" android:resource="@array/icon_sdf_list" />
     </application>

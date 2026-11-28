@@ -60,6 +60,15 @@ class GlobeLayoutTest {
     }
 
     @Test
+    fun theNoteAtTheColumnKeepsOffTheGlobeWhereItFits() {
+        // Talk to Chupi's note (240 dp, its pointer and its gap at DOCK_SCALE) left of the 72 dp column: at the Globe
+        // level and Region it keeps the globe clear; from Area on it would pass PICO's 42°, so it goes right of it.
+        val column = 72 * 1.3 * 0.0008
+        val note = (240 + 12 + 8) * 1.3 * 0.0008
+        assertEquals(listOf(true, true, false, false), (0..LevelSpecs.MAX_LEVEL).map { layout.noteFitsLeftOfColumn(it, column, note) })
+    }
+
+    @Test
     fun theTitleSitsJustAboveTheGlobeThenStopsWhereTheGuidelinesDo() {
         // D51: 3° over the Globe level's silhouette, at 21.9°, within PICO's 22.5°.
         val title = layout.titleBottom(0)

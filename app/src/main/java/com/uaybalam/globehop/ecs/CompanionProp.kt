@@ -75,6 +75,7 @@ class CompanionProp {
         loopClip = null
         clips.clear()
         animated = null
+        measured = false
         model?.destroy()
         model = null
     }
@@ -92,6 +93,30 @@ class CompanionProp {
 
     init {
         shown = false
+    }
+
+    /**
+     * How big the model draws now, across its widest side in meters, or null when the SDK can't say (no model, or bounds
+     * that aren't a box). Hidden, it's a few hundredths of a millimeter.
+     */
+    fun drawnM(): Double? =
+        runCatching {
+            val b = (model ?: return null).getVisualBounds(root, recursive = true)
+            val size = maxOf(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z).toDouble()
+            size.takeIf { it.isFinite() && it >= 0.0 }
+        }.getOrNull()
+
+    /** The SDK has measured this model at a real size, so a tiny one later means it draws nothing (never a guess). */
+    private var measured = false
+
+    /** It should show, and the SDK, which has measured it before, says it draws nothing. */
+    fun drawsNothing(): Boolean {
+        val m = drawnM() ?: return false
+        if (m >= CompanionConfig.MIN_DRAWN_M) {
+            measured = true
+            return false
+        }
+        return measured
     }
 
     suspend fun load(): Boolean {

@@ -49,6 +49,17 @@ class GlobeLayout(private val zoom: ZoomGeometry = ZoomGeometry()) {
         return LayoutPoint(-(GlobeLayoutConfig.VIEW_DISTANCE_M - z) * tan(Math.toRadians(angle)), 0.0, z)
     }
 
+    /**
+     * Whether a note [noteWidthM] wide fits left of the controls column, [columnWidthM] wide, at [level] (Talk to Chupi's,
+     * 2026-11-29): its far edge within TOUR_EDGE_MAX_DEG, PICO's limit. Where it doesn't (Area and Close-up), the note
+     * goes right of the column, over the globe's edge, which the column crosses there anyway.
+     */
+    fun noteFitsLeftOfColumn(level: Int, columnWidthM: Double, noteWidthM: Double): Boolean {
+        val right = columnRight(level)
+        val far = -right.x + columnWidthM + noteWidthM
+        return Math.toDegrees(atan(far / (GlobeLayoutConfig.VIEW_DISTANCE_M - right.z))) <= GlobeLayoutConfig.TOUR_EDGE_MAX_DEG
+    }
+
     companion object {
         /** How far off straight ahead [point] is, seen from [GlobeLayoutConfig.VIEW_DISTANCE_M] in front of the center. */
         fun offAxisDeg(point: LayoutPoint): Double =

@@ -20,10 +20,10 @@ import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
- * What shows by the dock (D41), one at a time, in this order: the browser card (no app took a link), the date panel,
- * "Which airport?" ([candidates], from the globe), the airports matching what's typed, the recent searches while a
- * field is focused and empty, else the hint pill (a message, or the trip's status). It's one Augment on the dock's
- * plane, sized to what it holds: a SpatialPopup of the 96 dp dock would be cut to about the dock's height. Since D51 it
+ * What shows by the dock (D41), one at a time, in this order: the browser card (no app took a link), nothing while the
+ * date panel is open on the right (DatesOverlay, 2026-11-29), "Which airport?" ([candidates], from the globe), the
+ * airports matching what's typed, the recent searches while a field is focused and empty, else the hint pill (a message,
+ * or the trip's status). It's one Augment on the dock's plane, sized to what it holds: a SpatialPopup of the 96 dp dock would be cut to about the dock's height. Since D51 it
  * hangs under the dock, its top just below the dock's bottom ([anchor] is the dock's top), so nothing covers the globe
  * (the human, 2026-11-26: "The planet should look free, and no UI should appear in front"); D41 had it above the dock.
  * It isn't focusable, so a field keeps the keyboard while a list shows; pinches still reach its rows.
@@ -64,19 +64,8 @@ fun DockPanels(
             failedUrl != null -> {
                 { BrowserFailureCard(onCopyLink = { viewModel.onCopyLink(context) }, onClose = viewModel::onDismissFailure) }
             }
-            datesOpen -> {
-                {
-                    DatesPanel(
-                        trip = trip,
-                        today = app.clock.today(),
-                        commands = viewModel.datesPanelCommands,
-                        onTripType = viewModel::onTripType,
-                        onPassengers = viewModel::onPassengers,
-                        onCancel = { viewModel.onCloseDates(reason = "cancel") },
-                        onConfirm = viewModel::onConfirmDates,
-                    )
-                }
-            }
+            // The date panel shows over the window on the right (DatesOverlay): nothing hangs here meanwhile.
+            datesOpen -> null
             candidates != null -> candidates
             editing != null && suggestions != null -> {
                 { SuggestionList(editing.query, suggestions, viewModel::onSuggestionChosen) }
@@ -108,7 +97,7 @@ fun DockPanels(
             anchor = anchor,
             alignment = AugmentContentAlignment.TopCenter,
             offset = DpOffset3D(0.dp, scaled(UiConfig.DOCK_HEIGHT + UiConfig.DOCK_PANEL_GAP), 0.dp),
-            cornerRadius = scaled(panelCorner(failedUrl != null || datesOpen)),
+            cornerRadius = scaled(panelCorner(failedUrl != null)),
             enableMaterialBackground = false,
             focusable = false,
         ) {

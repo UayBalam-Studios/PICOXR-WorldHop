@@ -57,6 +57,7 @@ import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
@@ -64,6 +65,7 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.showBrand
 import com.uaybalam.globehop.ui.theme.darkPanel
+import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
@@ -92,6 +94,7 @@ fun FaresWindow(modifier: Modifier = Modifier) {
     val provider = stringResource(settings.effectiveProvider().nameRes())
 
     ContainerLifecycle(container = ContainerIds.FARES, onShown = app.containers::onFaresShown, onGone = app.containers::onFaresGone)
+    DatesOverWindow(RightSpot.FARES)
     // FR-32: a full list refuses Save, and this window says so.
     val snack = LocalSnackbarHostState.current
     val resources = LocalResources.current

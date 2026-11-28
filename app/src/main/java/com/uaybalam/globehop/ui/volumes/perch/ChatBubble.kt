@@ -92,7 +92,8 @@ import java.util.Locale
  * reply. Glass off, the dark panel, drawn at DOCK_SCALE like the preview's Augments. While the first-launch
  * walk-through runs (D51) it shows the walk-through's card ([guide]) in place of the conversation, with no close button.
  * The field shows only while World Hop's gate leaves a question free (D53, board 40); otherwise its place shows the
- * daily questions' dots and why none can be asked.
+ * daily questions' dots and why none can be asked. The window keeps one size whatever it shows, the box at its foot
+ * (UiConfig.CHAT_WINDOW_HEIGHT), so its text never stretches as a card changes or an answer grows.
  */
 @Composable
 fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit) {
@@ -108,7 +109,11 @@ fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit
         enableMaterialBackground = false,
         focusable = true,
     ) {
-        DockScaled { if (ui.guide) GuideBox(guide) else ChatBox(ui, chat) }
+        DockScaled {
+            Box(modifier = Modifier.size(UiConfig.TOUR_WELCOME_WIDTH, UiConfig.CHAT_WINDOW_HEIGHT), contentAlignment = Alignment.BottomCenter) {
+                if (ui.guide) GuideBox(guide) else ChatBox(ui, chat)
+            }
+        }
     }
 }
 

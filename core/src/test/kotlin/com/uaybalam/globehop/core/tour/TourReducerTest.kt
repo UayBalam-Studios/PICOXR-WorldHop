@@ -198,7 +198,9 @@ class TourReducerTest {
     @Test
     fun eachCardHasItsPlace() {
         assertEquals(TourPlacement.BESIDE, TourCard.Welcome.placement)
-        for (step in listOf(TourStep.FROM, TourStep.TO, TourStep.DATES)) assertEquals(TourPlacement.BESIDE, TourCard.Step(step).placement)
+        for (step in listOf(TourStep.FROM, TourStep.TO)) assertEquals(TourPlacement.BESIDE, TourCard.Step(step).placement)
+        // The calendar opens on the right (2026-11-29), so its step's card hangs under the dock.
+        assertEquals(TourPlacement.UNDER_DOCK, TourCard.Step(TourStep.DATES).placement)
         assertEquals(TourPlacement.BESIDE_DOCK, TourCard.Step(TourStep.SEARCH).placement)
         // D51: what came of the search and the trip saved hang under the dock, off the globe and the windows on the right.
         for (result in TourResult.entries) assertEquals(TourPlacement.UNDER_DOCK, TourCard.Done(result).placement)

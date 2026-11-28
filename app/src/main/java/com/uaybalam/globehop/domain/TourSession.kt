@@ -80,6 +80,18 @@ class TourSession(
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, null)
 
+    /** A launch decides whether the walk-through comes, and it's on its way to its welcome. */
+    private val _starting = MutableStateFlow(false)
+
+    /**
+     * The first-time experience runs: a card shows, or a launch is on its way to the welcome (2026-11-29). Talk to Chupi
+     * waits for it to end, unless Chupi is missing.
+     */
+    val running: StateFlow<Boolean> =
+        combine(card, _starting) { card, starting -> card != null || starting }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, false)
+
     /** The last tour ended with its Done (not Skip, the results going or the globe): Chupi's box then becomes its chat. */
     var endedByDone = false
         private set
@@ -117,20 +129,29 @@ class TourSession(
      * are in; otherwise the shelf opens as the start screen (D43).
      */
     suspend fun atLaunch() {
+        _starting.value = true
+        try {
+            startScreen()
+        } finally {
+            _starting.value = false
+        }
+    }
+
+    private suspend fun startScreen() {
         val record = decided.await()
-        if (record != TourRecord.PENDING || _state.value.record != TourRecord.PENDING) {
-            shelf.openAtLaunch()
-            return
-        }
-        if (airports.first { it !is AirportsState.Loading } !is AirportsState.Ready) {
-            shelf.openAtLaunch()
-            return
-        }
+        if (record != TourRecord.PENDING || _state.value.record != TourRecord.PENDING) return openShelf()
+        if (airports.first { it !is AirportsState.Loading } !is AirportsState.Ready) return openShelf()
         globe.ready.first { it }
         delay(TourConfig.LAUNCH_DELAY_MS)
         if (_state.value.phase == TourPhase.OFF && _state.value.record == TourRecord.PENDING) {
             dispatch(TourAction.ShowWelcome(TourSource.LAUNCH, replay = false))
         }
+    }
+
+    /** No walk-through at this launch: the shelf, the start screen, whose own delay doesn't count as starting. */
+    private suspend fun openShelf() {
+        _starting.value = false
+        shelf.openAtLaunch()
     }
 
     /** Settings' Replay the tour: Settings and the windows on the right close, and the welcome shows. */

@@ -1,0 +1,94 @@
+# The headset, worn, 2026-11-29: the human's run of the sent-off build (pid 26798, then a fresh install's first launch, 29509).
+11-29 04:03:27.252 [29509] tour_shown card=search result=- source=launch
+11-29 04:03:27.253 [29509] dates_panel state=closed reason=ok
+11-29 04:03:30.170 [29509] tour_done mode=fares ms=81846
+11-29 04:03:30.170 [29509] tour_record value=done reason=done
+11-29 04:03:30.170 [29509] tour_shown card=done result=loading source=launch
+11-29 04:03:30.208 [29509] tour_shown card=done result=failed source=launch
+11-29 04:03:30.260 [29509] fares_window state=open reason=search
+11-29 04:03:30.260 [29509] lifecycle container=fares state=foreground
+11-29 04:03:30.531 [29509] lifecycle container=landmark_preview state=background
+11-29 04:03:30.569 [29509] preview_window state=closed reason=search
+11-29 04:03:50.726 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 63, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:03:51.963 [29509] tour_shown card=done result=loading source=launch
+11-29 04:03:55.233 [29509] tour_shown card=done result=ready source=launch
+11-29 04:04:09.078 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 64, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:04:16.916 [29509] chupi_chat state=open reason=guide_done guide=false
+11-29 04:04:16.916 [29509] tour_closed card=done reason=done
+11-29 04:04:18.244 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:04:18.245 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:04:19.815 [29509] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 04:04:19.826 [29509] chupi_chat state=open reason=perch_tap guide=false
+11-29 04:04:21.181 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:04:21.182 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:04:22.878 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 59, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:04:23.230 [29509] lifecycle container=chupi_perch state=background
+11-29 04:04:23.237 [29509] chupi_dismissed with_window=true guiding=false
+11-29 04:04:23.247 [29509] perch_window state=closed reason=user
+11-29 04:04:23.264 [29509] chupi_state at=away pose=hover shown=false event=Dismissed
+11-29 04:04:23.264 [29509] chupi_vanished
+11-29 04:04:23.756 [29509] chupi_summon source=button result=return settings_closed=false at=away absence=hidden
+11-29 04:04:23.756 [29509] chupi_presence state=coming was=on_scene absence=- gone_ms=0 believed=away in_perch=false drawn_m=0.00
+11-29 04:04:23.757 [29509] chupi_state at=home pose=hover shown=true event=Shown
+11-29 04:04:23.758 [29509] chupi_shown x=-1.41 y=2.73 z=-0.51
+11-29 04:04:23.784 [29509] chupi_summon result=call when=shown
+11-29 04:04:23.784 [29509] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 04:04:23.790 [29509] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 04:04:23.842 [29509] perch_window state=open reason=chupi
+11-29 04:04:23.843 [29509] lifecycle container=chupi_perch state=foreground
+11-29 04:04:24.077 [29509] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.32
+11-29 04:04:25.577 [29509] chupi_perch state=in feet=0.000,-0.036,0.000
+11-29 04:04:25.577 [29509] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 04:04:25.588 [29509] chupi_chat state=open reason=pinch guide=false
+11-29 04:04:26.088 [29509] chupi_perch state=landed body=0.000,0.006,0.000 min=-0.147,-0.141,-0.097 max=0.147,0.152,0.094 inside=true
+11-29 04:04:26.545 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:04:26.546 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:04:27.411 [29509] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 04:04:27.424 [29509] chupi_chat state=open reason=perch_tap guide=false
+11-29 04:04:28.411 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:04:28.412 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:04:28.913 [29509] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 04:04:28.923 [29509] chupi_chat state=open reason=perch_tap guide=false
+11-29 04:04:59.211 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 65, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:04:59.624 [29509] lifecycle container=chupi_perch state=background
+11-29 04:04:59.663 [29509] chupi_dismissed with_window=true guiding=false
+11-29 04:04:59.671 [29509] perch_window state=closed reason=user
+11-29 04:04:59.691 [29509] chupi_state at=away pose=hover shown=false event=Dismissed
+11-29 04:04:59.691 [29509] chupi_chat state=closed reason=perch_gone guide=false
+11-29 04:04:59.691 [29509] chupi_vanished
+11-29 04:05:00.144 [29509] chupi_summon source=button result=return settings_closed=false at=away absence=hidden
+11-29 04:05:00.144 [29509] chupi_presence state=coming was=on_scene absence=- gone_ms=0 believed=away in_perch=false drawn_m=0.00
+11-29 04:05:00.145 [29509] chupi_state at=home pose=hover shown=true event=Shown
+11-29 04:05:00.147 [29509] chupi_shown x=-1.41 y=2.73 z=-0.51
+11-29 04:05:00.169 [29509] chupi_summon result=call when=shown
+11-29 04:05:00.169 [29509] chupi_state at=perch pose=hover shown=true event=Tapped
+11-29 04:05:00.175 [29509] perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-29 04:05:00.229 [29509] perch_window state=open reason=chupi
+11-29 04:05:00.229 [29509] lifecycle container=chupi_perch state=foreground
+11-29 04:05:00.465 [29509] chupi_presence state=on_scene was=coming absence=- gone_ms=- believed=perch in_perch=false drawn_m=0.32
+11-29 04:05:01.988 [29509] chupi_perch state=in feet=-0.000,-0.036,-0.000
+11-29 04:05:01.988 [29509] chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 04:05:01.999 [29509] chupi_chat state=open reason=pinch guide=false
+11-29 04:05:02.498 [29509] chupi_perch state=landed body=-0.000,0.006,-0.000 min=-0.147,-0.141,-0.097 max=0.147,0.152,0.094 inside=true
+11-29 04:05:04.145 [29509] chupi_chat state=closed reason=close guide=false
+11-29 04:05:04.959 [29509] chupi_chat state=open reason=perch_tap guide=false
+11-29 04:05:07.311 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:05:07.312 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:05:07.712 [29509] chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 04:05:07.726 [29509] chupi_chat state=open reason=perch_tap guide=false
+11-29 04:05:08.013 [29509] chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 04:05:08.013 [29509] chupi_chat state=closed reason=perch_tap guide=false
+11-29 04:05:09.377 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 66, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:05:09.732 [29509] lifecycle container=chupi_perch state=background
+11-29 04:05:09.741 [29509] chupi_dismissed with_window=true guiding=false
+11-29 04:05:09.752 [29509] perch_window state=closed reason=user
+11-29 04:05:09.771 [29509] chupi_state at=away pose=hover shown=false event=Dismissed
+11-29 04:05:09.771 [29509] chupi_vanished
+11-29 04:05:10.553 [29509] chupi_presence state=dismissed was=on_scene absence=- gone_ms=- believed=away in_perch=false drawn_m=0.00
+11-29 04:05:28.316 [29509] dates_panel state=open reason=user
+11-29 04:05:41.743 [7040] SpatialDecorWSClient, sendCaptionBarOperationToWS, containerId: 57, windowGroupId: -1, operation: CLOSE, reason: FROM_BUTTON
+11-29 04:05:42.103 [29509] lifecycle container=globe state=background
+11-29 04:05:42.571 [29509] lifecycle container=fares state=background
+11-29 04:05:42.582 [29509] fares_window state=closed reason=globe
+11-29 04:05:42.767 [29509] chupi_presence state=waiting was=dismissed absence=- gone_ms=- believed=away in_perch=false drawn_m=0.00
+11-29 04:05:56.429 [29509] lifecycle container=room state=background

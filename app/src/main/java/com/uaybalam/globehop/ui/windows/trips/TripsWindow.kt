@@ -108,6 +108,7 @@ import com.uaybalam.globehop.domain.TripsMessage
 import com.uaybalam.globehop.domain.TripsTab
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
@@ -119,6 +120,7 @@ import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.theme.fadingEdges
+import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
@@ -172,6 +174,7 @@ fun TripsWindow(modifier: Modifier = Modifier) {
         },
     )
     TripsMessages(viewModel)
+    DatesOverWindow(RightSpot.TRIPS)
 
     Row(modifier = modifier.fillMaxSize().darkPanel().probeContainerSize(ContainerIds.TRIPS)) {
         Sidebar(trips, selected?.id, newId, index, today, nowMs, viewModel::onSelect)
