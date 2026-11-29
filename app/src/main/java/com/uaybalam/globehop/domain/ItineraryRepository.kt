@@ -239,11 +239,13 @@ class ItineraryRepository(
         edit(tripId, expected, ACTION_REMOVE, source) { ItineraryEdits.remove(it, from, clock.nowEpochMs()) }
 
     /**
-     * D39: adds [stop] at the end of day [day] of [tripId]'s plan, if it's still [expected]. [placeIndex] is the place's
-     * 1-based position in Things to do, for `plan_stop_added`.
+     * D39: adds [stop] to day [day] of [tripId]'s plan, if it's still [expected]: at the end, or one of Chupi's ideas at
+     * its own time of day (D58). [placeIndex] is the place's 1-based position in Things to do, for `plan_stop_added`.
      */
     fun add(tripId: String, expected: Itinerary, day: Int, stop: NewStop, placeIndex: Int?, source: String): EditOutcome =
-        edit(tripId, expected, ACTION_ADD, source, placeIndex) { ItineraryEdits.add(it, day, stop, clock.nowEpochMs()) }
+        edit(tripId, expected, ACTION_ADD, source, placeIndex, idea = stop is NewStop.FromGuide) {
+            ItineraryEdits.add(it, day, stop, clock.nowEpochMs())
+        }
 
     /**
      * Undo (D39): edit [editId] (null: the last one, DBG `plan_undo`) is taken back, if it's still the last edit, its
@@ -275,6 +277,7 @@ class ItineraryRepository(
         source: String,
         placeIndex: Int? = null,
         from: StopRef? = null,
+        idea: Boolean = false,
         change: (Itinerary) -> EditResult,
     ): EditOutcome {
         val current = (_states.value[tripId] as? PlanState.Ready)?.itinerary
@@ -288,7 +291,7 @@ class ItineraryRepository(
         // A plan that's shown edited drops the "Couldn't plan again" notice: it isn't that plan any more.
         publish(tripId, PlanState.Ready(result.itinerary))
         if (this.source?.saved == true) save(tripId)
-        val kind = if (result.stop.place != null) KIND_PLACE else KIND_TEXT
+        val kind = if (idea) KIND_IDEA else if (result.stop.place != null) KIND_PLACE else KIND_TEXT
         val editId: Long?
         when (action) {
             ACTION_MOVE -> {
@@ -317,6 +320,7 @@ class ItineraryRepository(
                     "index" to result.at.index + 1,
                     "slot" to result.stop.timeOfDay?.code,
                     "kind" to kind,
+                    "meal" to result.stop.meal?.code,
                     "place_index" to placeIndex,
                     "source" to source,
                 )
@@ -427,5 +431,6 @@ class ItineraryRepository(
         const val REASON_STALE = "stale"
         const val KIND_PLACE = "place"
         const val KIND_TEXT = "text"
+        const val KIND_IDEA = "idea"
     }
 }

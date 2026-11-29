@@ -314,6 +314,9 @@ object UiConfig {
     val PLAN_DAY_HEADER_SIDE = 4.dp
     val PLAN_DAY_HEADER_BOTTOM = 10.dp
     val PLAN_STOP_GAP = 10.dp
+
+    /** A day column's top or bottom fades over this while its stops scroll past it (D58: five stops with notes don't fit). */
+    val PLAN_COLUMN_FADE = 40.dp
     val PLAN_STOP_CORNER = 14.dp
     val PLAN_STOP_PADDING = 12.dp
     val PLAN_STOP_LINE_GAP = 2.dp

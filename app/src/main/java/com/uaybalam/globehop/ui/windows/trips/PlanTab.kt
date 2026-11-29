@@ -42,6 +42,7 @@ import com.uaybalam.globehop.core.config.ItineraryConfig
 import com.uaybalam.globehop.core.itinerary.PlanDays
 import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.itinerary.PlanStage
+import com.uaybalam.globehop.core.itinerary.Meal
 import com.uaybalam.globehop.core.itinerary.TimeOfDay
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
@@ -330,6 +331,17 @@ internal fun timeLabel(time: TimeOfDay?): String =
             TimeOfDay.EVENING -> R.string.plan_time_evening
             TimeOfDay.NIGHT -> R.string.plan_time_night
             null -> R.string.plan_departure_time
+        },
+    )
+
+/** A meal pick's name on its card and in Add a stop, in place of the time of day (D58). */
+@Composable
+internal fun mealLabel(meal: Meal): String =
+    stringResource(
+        when (meal) {
+            Meal.BREAKFAST -> R.string.plan_meal_breakfast
+            Meal.LUNCH -> R.string.plan_meal_lunch
+            Meal.DINNER -> R.string.plan_meal_dinner
         },
     )
 

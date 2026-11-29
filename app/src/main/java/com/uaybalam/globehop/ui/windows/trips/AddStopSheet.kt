@@ -121,7 +121,7 @@ internal fun AddStopSheet(
                 Box(modifier = Modifier.fillMaxWidth().heightIn(max = UiConfig.PLAN_SHEET_LIST)) {
                     val places = state?.places.orEmpty()
                     when {
-                        !live && ideas.isNotEmpty() -> IdeaRows(ideas, plan) { editor.onAddText(trip, it.title) }
+                        !live && ideas.isNotEmpty() -> IdeaRows(ideas, plan) { editor.onAddIdea(trip, it) }
                         !live -> Notice(stringResource(R.string.plan_add_no_ideas))
                         places.isNotEmpty() ->
                             PlaceRows(places, planned, airport, units, locale, viewModel) { editor.onAddPlace(trip, it) }
@@ -149,7 +149,9 @@ private fun BoxScope.IdeaRows(ideas: List<Idea>, plan: Itinerary, onAdd: (Idea) 
     Column(modifier = Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP)) {
         for (idea in ideas) {
             val day = planned[idea.title]
-            val line = joinMeta(joinMeta(timeLabel(idea.slot), idea.note), day?.let { stringResource(R.string.plan_add_in_plan, it) })
+            // "Lunch · Alfama · Order the bifana · In your plan · Day 2" (D58: a meal pick names its meal, and every idea its area).
+            val time = idea.meal?.let { mealLabel(it) } ?: timeLabel(idea.slot)
+            val line = joinMeta(joinMeta(joinMeta(time, idea.area), idea.note), day?.let { stringResource(R.string.plan_add_in_plan, it) })
             ListItem(
                 headlineContent = { Text(text = idea.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.fillMaxWidth().clip(shape).spatialHoverEffect().clickable(role = Role.Button) { onAdd(idea) },

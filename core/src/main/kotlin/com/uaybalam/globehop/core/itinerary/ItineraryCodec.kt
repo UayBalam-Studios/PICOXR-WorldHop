@@ -77,6 +77,8 @@ private data class StopRecord(
     val note: String? = null,
     val place: SnapshotRecord? = null,
     val flight: FlightRecord? = null,
+    // D58: Chupi's meal picks; absent before D58, and an unknown code reads as no meal, never a corrupt file.
+    val meal: String? = null,
 ) {
     fun toStop() =
         ItineraryStop(
@@ -86,11 +88,20 @@ private data class StopRecord(
             note = note,
             place = place?.toSnapshot(),
             flight = flight?.toFlight(),
+            meal = Meal.of(meal),
         )
 
     companion object {
         fun of(stop: ItineraryStop) =
-            StopRecord(stop.kind.code, stop.timeOfDay?.code, stop.title, stop.note, stop.place?.let(SnapshotRecord::of), stop.flight?.let(FlightRecord::of))
+            StopRecord(
+                stop.kind.code,
+                stop.timeOfDay?.code,
+                stop.title,
+                stop.note,
+                stop.place?.let(SnapshotRecord::of),
+                stop.flight?.let(FlightRecord::of),
+                stop.meal?.code,
+            )
     }
 }
 

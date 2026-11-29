@@ -89,7 +89,14 @@ class AssetFinderGuide(
                 emptyMap()
             }
             is IdeasFile.Ok -> {
-                GhLog.evt("ideas_loaded", "places" to file.ideas.size, "ideas" to file.ideas.values.sumOf { it.size }, "ms" to clock.elapsedRealtimeMs() - start)
+                val all = file.ideas.values.flatten()
+                GhLog.evt(
+                    "ideas_loaded",
+                    "places" to file.ideas.size,
+                    "sights" to all.count { it.meal == null },
+                    "meals" to all.count { it.meal != null },
+                    "ms" to clock.elapsedRealtimeMs() - start,
+                )
                 file.ideas
             }
         }

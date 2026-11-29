@@ -81,6 +81,7 @@ import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.fadingEdges
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -135,12 +136,24 @@ internal fun PlanBoard(
     }
     val currentPage by rememberUpdatedState(page)
     LaunchedEffect(row, viewModel) { viewModel.planPages.collect { currentPage(it) } }
-    // A stop just added: its day's column scrolls to it once it's laid out.
+    // A stop just added: its day's column scrolls just far enough to show its card once it's laid out (D58: one of
+    // Chupi's ideas lands at its own time, so it can be mid-column).
     val currentScrolls by rememberUpdatedState(dayScrolls)
     LaunchedEffect(editor) {
-        editor.added.collect { day ->
+        editor.added.collect { ref ->
             withFrameNanos { }
-            currentScrolls.getOrNull(day)?.let { it.animateScrollTo(it.maxValue) }
+            withFrameNanos { }
+            val scroll = currentScrolls.getOrNull(ref.day) ?: return@collect
+            val card = layout.boundsOf(layout.cards[ref], clip = false)
+            val shown = layout.boundsOf(layout.viewports[ref.day], clip = true)
+            val delta =
+                when {
+                    card == null || shown == null -> scroll.maxValue - scroll.value.toFloat()
+                    card.bottom > shown.bottom -> card.bottom - shown.bottom
+                    card.top < shown.top -> card.top - shown.top
+                    else -> 0f
+                }
+            if (delta != 0f) scroll.animateScrollTo((scroll.value + delta).roundToInt().coerceIn(0, scroll.maxValue))
         }
     }
     // A real drag scrolls the row and the columns near their edges; DBG's frozen drag stays put.
@@ -373,7 +386,11 @@ private fun DayColumn(
             )
         } else {
             Box(modifier = Modifier.weight(1f, fill = false).onGloballyPositioned { layout.viewports[index] = it }) {
-                Column(modifier = Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP)) {
+                // D58: a full day of meals and sights can run past the column; its edge fades while there's more.
+                Column(
+                    modifier = Modifier.fadingEdges(scroll, UiConfig.PLAN_COLUMN_FADE).verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP),
+                ) {
                     shown.forEachIndexed { position, (stopIndex, stop) ->
                         if (over?.index == position) DropSlot(layout)
                         key(stopIndex) {
@@ -555,7 +572,8 @@ private fun StopCard(
     val detail = joinMeta(stop.note ?: place?.type, place?.let { placeDistance(it.toPlace(), airport, units, locale) })
     val shape = RoundedCornerShape(UiConfig.PLAN_STOP_CORNER)
     val openLabel = stringResource(R.string.place_open)
-    val time = timeLabel(stop.timeOfDay)
+    // A meal pick names its meal while it's still in that part of the day (D58); every other stop its time of day.
+    val time = stop.shownMeal?.let { mealLabel(it) } ?: timeLabel(stop.timeOfDay)
     val label = stringResource(R.string.plan_stop_label, stop.title, time.lowercase(locale))
     val interactive =
         when {

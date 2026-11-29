@@ -216,4 +216,63 @@ class ItineraryEditsTest {
             assertTrue(moves > 100)
         }
     }
+
+    @Test
+    fun chupisIdeasLandAtTheirOwnTimeWithTheirNoteAndMeal() {
+        // D58: Day 2 is [Lunch at Flora Farms (late morning), Art walk (evening)]: a lunch pick goes between them.
+        val lunch = NewStop.FromGuide("Fish tacos at a beach stand", "Ask for the salsa bar", TimeOfDay.MIDDAY, Meal.LUNCH)
+        val day2 = done(ItineraryEdits.add(plan, 1, lunch, now))
+        assertEquals(StopRef(1, 1), day2.at)
+        assertEquals(TimeOfDay.MIDDAY, day2.stop.timeOfDay)
+        assertEquals("Ask for the salsa bar", day2.stop.note)
+        assertEquals(Meal.LUNCH, day2.stop.shownMeal)
+        // Day 1 lands at 9:50: a breakfast pick goes right after the landing, never before it.
+        val breakfast = done(ItineraryEdits.add(plan, 0, NewStop.FromGuide("Chilaquiles at a fonda", null, TimeOfDay.MORNING, Meal.BREAKFAST), now))
+        assertEquals(StopRef(0, 1), breakfast.at)
+        assertEquals(TimeOfDay.MORNING, breakfast.stop.timeOfDay)
+        // Day 8 ends with the trip home: a dinner pick goes before it, in the evening.
+        val dinner = done(ItineraryEdits.add(plan, 7, NewStop.FromGuide("Seafood by the marina", null, TimeOfDay.EVENING, Meal.DINNER), now))
+        assertEquals(StopRef(7, 1), dinner.at)
+        assertEquals(StopKind.DEPARTURE, dinner.itinerary.days[7].stops.last().kind)
+        assertEquals(TimeOfDay.EVENING, dinner.stop.timeOfDay)
+        // Typed text still goes at the end of the day.
+        assertEquals(StopRef(1, 2), done(ItineraryEdits.add(plan, 1, NewStop.Text("Beach day"), now)).at)
+    }
+
+    @Test
+    fun aLunchAfterAnEveningLandingIsMovedToTheEveningAndShowsNoMeal() {
+        val landing = ItineraryStop.arrival(LocalTime.of(19, 55), "SEA", "Tijuana", listOf("Aeromexico"))
+        val night = ItineraryStop(StopKind.SUGGESTED, TimeOfDay.NIGHT, "Night views from the Space Needle")
+        val day = ItineraryDay(1, LocalDate.of(2027, 1, 21), listOf(landing, night))
+        val evening = plan.copy(days = listOf(day))
+        val added = done(ItineraryEdits.add(evening, 0, NewStop.FromGuide("Seafood chowder", null, TimeOfDay.MIDDAY, Meal.LUNCH), now))
+        assertEquals(StopRef(0, 1), added.at)
+        assertEquals(TimeOfDay.EVENING, added.stop.timeOfDay)
+        assertEquals(Meal.LUNCH, added.stop.meal)
+        assertNull(added.stop.shownMeal)
+    }
+
+    @Test
+    fun aMovedMealKeepsItsMealButShowsItOnlyInItsPartOfTheDay() {
+        val lunch = done(ItineraryEdits.add(plan, 1, NewStop.FromGuide("Fish tacos", null, TimeOfDay.MIDDAY, Meal.LUNCH), now)).itinerary
+        // After the evening's art walk it's an evening stop: the card says Evening, and the plan still knows it's lunch.
+        val moved = done(ItineraryEdits.move(lunch, StopRef(1, 1), toDay = 1, toIndex = 2, nowEpochMs = now))
+        assertEquals(TimeOfDay.EVENING, moved.stop.timeOfDay)
+        assertEquals(Meal.LUNCH, moved.stop.meal)
+        assertNull(moved.stop.shownMeal)
+    }
+
+    @Test
+    fun anIdeaAddedAtAnyTimeKeepsEveryDayInOrder() {
+        for ((day, target) in plan.days.withIndex()) {
+            for (slot in TimeOfDay.entries) {
+                val result = done(ItineraryEdits.add(plan, day, NewStop.FromGuide("Idea", null, slot, null), now))
+                assertTrue(result.at.index in ItineraryEdits.insertRange(target))
+                val stops = result.itinerary.days[day].stops
+                assertEquals(stops, stops.sortedWith(ItineraryStop.ORDER))
+                assertEquals(target.stops.count { it.pinned }, stops.count { it.pinned })
+                assertEquals(target.stops.size + 1, stops.size)
+            }
+        }
+    }
 }

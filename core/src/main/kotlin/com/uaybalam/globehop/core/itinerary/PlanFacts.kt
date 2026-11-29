@@ -49,6 +49,9 @@ data class PlanFacts(
     val placeIds: Map<String, Place>
         get() = places.withIndex().associate { (index, place) -> PLACE_ID_PREFIX + (index + 1) to place }
 
+    /** The landing's time of day on Day 1, for a trip saved with a flight; the parser and Chupi's planner (D58) share it. */
+    val landing: TimeOfDay? get() = arrival?.toLocalTime()?.let(TimeOfDay::at)
+
     /** The plan day the trip home leaves on, when that's inside the plan. */
     val departureDay: Int?
         get() = returnDate?.let { ChronoUnit.DAYS.between(start, it).toInt() + 1 }?.takeIf { it in 1..days }

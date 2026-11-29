@@ -10,6 +10,9 @@ sealed interface NewStop {
     data class Text(val title: String) : NewStop
 
     data class AtPlace(val place: PlaceSnapshot) : NewStop
+
+    /** One of Chupi's ideas (D58): it lands at its own [slot] instead of the end of the day, with its [note] and [meal]. */
+    data class FromGuide(val title: String, val note: String?, val slot: TimeOfDay, val meal: Meal?) : NewStop
 }
 
 /** Why an edit changed nothing (D39); [code] goes in `plan_edit_refused reason`. */
@@ -127,11 +130,27 @@ object ItineraryEdits {
             when (stop) {
                 is NewStop.Text -> stop.title
                 is NewStop.AtPlace -> stop.place.title
+                is NewStop.FromGuide -> stop.title
             }
         val title = ItineraryParser.clean(words, ItineraryConfig.MAX_TITLE)
         if (title.isEmpty()) return EditResult.Refused(EditRefusal.BLANK)
-        val index = insertRange(target).last
-        val added = ItineraryStop(StopKind.SUGGESTED, addSlot(target), title, note = null, place = place)
+        val range = insertRange(target)
+        val index: Int
+        val slot: TimeOfDay
+        if (stop is NewStop.FromGuide) {
+            // Before the first stop that's later in the day (or untimed: the trip home), inside the movable stops.
+            index =
+                target.stops.indexOfFirst { it.timeOfDay == null || it.timeOfDay > stop.slot }
+                    .let { if (it < 0) target.stops.size else it }
+                    .coerceIn(range)
+            slot = slotBetween(stop.slot, target.stops.getOrNull(index - 1), target.stops.getOrNull(index))
+        } else {
+            index = range.last
+            slot = addSlot(target)
+        }
+        val guide = stop as? NewStop.FromGuide
+        val note = guide?.note?.let { ItineraryParser.clean(it, ItineraryConfig.MAX_NOTE) }?.takeIf { it.isNotEmpty() }
+        val added = ItineraryStop(StopKind.SUGGESTED, slot, title, note = note, place = place, meal = guide?.meal)
         val stops = target.stops.toMutableList().apply { add(index, added) }
         val days = itinerary.days.mapIndexed { dayIndex, item -> if (dayIndex == day) item.copy(stops = stops) else item }
         return EditResult.Done(itinerary.copy(days = days, editedAtEpochMs = nowEpochMs), added, StopRef(day, index), slotFrom = null)

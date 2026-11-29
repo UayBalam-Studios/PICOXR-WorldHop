@@ -1,5 +1,7 @@
 package com.uaybalam.globehop.core.config
 
+import com.uaybalam.globehop.core.itinerary.TimeOfDay
+
 /**
  * Chupi's offline trip finder (D56, 2026-11-28): the built-in guide `assets/finder/places.json` and how the
  * questionnaire's answers pick places from it. The human's choices: no internet and no AI; six questions in four steps
@@ -95,12 +97,45 @@ object FinderConfig {
     const val FROM_MATCHES = 3
 
     /**
-     * Chupi's premade ideas (D57, offline Plan my trip): `assets/finder/ideas.json`, version IDEAS_VERSION, MIN_IDEAS to
-     * MAX_IDEAS things to do for a guide place. A plan made from them names GUIDE_MODEL as its model.
+     * Chupi's premade ideas (D57, offline Plan my trip): `assets/finder/ideas.json`, version IDEAS_VERSION, MIN_SIGHTS to
+     * MAX_SIGHTS sights for a guide place, at most MAX_DAY_TRIPS of them day trips, and since D58 MIN_MEALS to MAX_MEALS
+     * picks of each meal, at least MIN_ANYWHERE_MEALS of each year-round and tied to no area. A place has MIN_AREAS to
+     * MAX_AREAS areas of at most MAX_AREA code points. A plan made from them names GUIDE_MODEL as its model.
+     * tools/finder_ideas/build_ideas.py checks the same numbers; change both.
      */
     const val IDEAS_FILE = "ideas.json"
-    const val IDEAS_VERSION = 1
-    const val MIN_IDEAS = 10
-    const val MAX_IDEAS = 20
+    const val IDEAS_VERSION = 2
+    const val MIN_SIGHTS = 10
+    const val MAX_SIGHTS = 20
+    const val MAX_DAY_TRIPS = 2
+    const val MIN_MEALS = 4
+    const val MAX_MEALS = 8
+    const val MIN_ANYWHERE_MEALS = 3
+    const val MIN_AREAS = 2
+    const val MAX_AREAS = 10
+    const val MAX_AREA = 24
     const val GUIDE_MODEL = "chupi-guide"
+
+    /**
+     * What a place's ideas must hold so a long weekend fills its days (D58; BundledIdeasTest and the tool check them,
+     * not the app): year-round sights that aren't day trips, MIN_MORNING_SIGHTS in the morning (early to late
+     * morning), MIN_AFTERNOON_SIGHTS from midday on (MIN_AT_AFTERNOON of them at afternoon, for a Day 1 that starts
+     * then) and MIN_EVENING_SIGHTS in the evening or at night.
+     */
+    const val MIN_MORNING_SIGHTS = 4
+    const val MIN_AFTERNOON_SIGHTS = 4
+    const val MIN_AT_AFTERNOON = 2
+    const val MIN_EVENING_SIGHTS = 2
+
+    /**
+     * The day plan Chupi lays out offline (D58, GuidePlanner). Day 1 starts at the landing's time of day, or at
+     * DAY_ONE_FROM for a trip saved without a flight, with at most DAY_ONE_STOPS stops of its own. The trip home's day
+     * checks out at CHECK_OUT_AT. A trip with at least DAY_TRIP_FROM_FULL_DAYS full days gets a day trip, one for every
+     * FULL_DAYS_PER_DAY_TRIP full days (rounded up), as far as the place has them.
+     */
+    val DAY_ONE_FROM = TimeOfDay.AFTERNOON
+    const val DAY_ONE_STOPS = 4
+    val CHECK_OUT_AT = TimeOfDay.LATE_MORNING
+    const val DAY_TRIP_FROM_FULL_DAYS = 2
+    const val FULL_DAYS_PER_DAY_TRIP = 3
 }

@@ -408,6 +408,10 @@
     <string name="plan_time_afternoon">Afternoon</string>
     <string name="plan_time_evening">Evening</string>
     <string name="plan_time_night">Night</string>
+    <!-- D58: a meal pick's card says its meal in place of the time of day. -->
+    <string name="plan_meal_breakfast">Breakfast</string>
+    <string name="plan_meal_lunch">Lunch</string>
+    <string name="plan_meal_dinner">Dinner</string>
     <string name="plan_planning">Planning %1$s. This can take a minute.</string>
     <string name="plan_try_again">Try again</string>
     <string name="plan_off">Plan my trip uses World Hop\'s AI planner, which is off in this build.</string>

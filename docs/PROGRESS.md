@@ -25,6 +25,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Talk to Chupi joined the controls column (2026-11-28); the app now tracks whether Chupi is on the scene, and that button brings a missing Chupi back (2026-11-29). Boards next |
 | Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Built (2026-11-28, D56 step 2): Chupi works with no internet and no AI. Four steps of multiple-choice questions lead to three picks from a built-in guide of 60 places, and Set up fills the trip. The picks window is as tall as what it shows (2026-11-29). The AI chat is switched off. Checked on the emulator; the guide's draft and the headset checks wait for the human, and step 3 (the Convex sign-in gate) waits for a decision |
 | Offline mode and live mode (D57, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29, step 2): Settings' Live services switch, off on a fresh install, with no network request while it's off. Offline, Save plan (the dock, Chupi's box) saves the trip as a plan with Book on Google Flights, Plan my trip lays out the days from Chupi's ideas (799, for the human's review), and the walk-through runs. Boards 52–54. The headset checks are open |
+| A fuller offline day (D58, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): offline Plan my trip lays out breakfast, a morning sight, lunch, an afternoon sight and dinner, with check-in and check-out, Day 1 after the landing, and meals near the day's sights. 869 sights and 1,007 meal picks in 454 areas, drafted for the human's review. Board 54 redrawn. The headset checks are open |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4995,3 +4996,64 @@ What's built, in CLAUDE.md's "Offline mode and live mode (D57)":
   - Plan my trip from the guide: Plan again, moving a stop, and Add a stop's ideas;
   - the walk-through, from Settings → Help.
 - [ ] **On the headset, live:** turn on Settings → Live services, then check Search and the fares window, Things to do, and Plan my trip with AI. Turning it off closes the fares window.
+
+## D58. A fuller offline day: meals, check-in and check-out, the landing, neighborhoods (2026-11-29)
+The human: "I need you to improve the offline planner, for example, breakfast, lunch, dinner entries." D57's offline Plan my trip laid out only Chupi's sights, about two a day for a week.
+
+#### D58: the human's choices (2026-11-29)
+- **Meals are local picks per place:** Claude drafts about 15 meal suggestions for each of the 60 guide places, unsure ones flagged; plain lines fill in when a long trip runs out.
+- **Five stops a day, as before:** breakfast, a morning sight, lunch, an afternoon sight, dinner. Sunset and night ideas appear on lighter days. AI plans are unchanged.
+- **Also:**
+  - "Check in and settle" on Day 1, and "Check out" before the trip home;
+  - for trips saved with a flight, Day 1 starts after the landing;
+  - meals near the day's sights, so every idea and meal gets a neighborhood.
+- **Board 54** redrawn from a real plan after the build.
+- **Defaults in the approved plan:**
+  - a day trip can fill one of a long weekend's two full days, with at most one per three full days;
+  - the plain lines: "A café near where you stay", "A bite in {area}" or "A bite nearby", "A table in {area}" or "A table in {city}";
+  - picking from Chupi's ideas in Add a stop puts the stop at the idea's own time of day;
+  - about 1–3 new sights per place.
+
+#### The build (2026-11-29)
+What's built, in CLAUDE.md's "A fuller offline day (D58)":
+- **The planner** (`:core`'s GuidePlanner): day frames from the landing, day trips, D57's fair sight layout with evening sights filling in, a day's second sight near its first, and meals following the day's areas. It holds every day to 5 stops counting the flights, so the parser keeps every stop it writes.
+- **A meal on a stop:** `ItineraryStop.meal`, which the planner's JSON carries outside Claude's schema and the plan file stores; cards say Breakfast, Lunch or Dinner while the stop is in its part of the day.
+- **Add a stop:** Chupi's ideas land at their own time and the column scrolls to the new card; the list shows each idea's meal or time and its area.
+- **The content:** `ideas.json` version 2, with 869 sights (13–16 a place; 66 day trips in 48 places) and 1,007 meal picks (15–18 a place; 558 that work anywhere) in 454 areas (5–10 a place).
+  - Three agents drafted it from v1 through `tools/finder_ideas/build_ideas.py`, which checks every rule, every v1 idea, and writes the review page.
+  - Every v1 idea came back, reworded or turned into a meal; 50 lines are flagged ⚑ for you.
+- **What changed from the plan:**
+  - **A day trip's lunch** comes from its town or reads "A bite in {town}", never from the city's "anywhere" picks.
+  - **Day columns fade at the bottom while they scroll.** A full day of meals with notes runs past the column's height, which was set for the AI's shorter cards.
+
+**Checks:** 872 unit tests pass (811 in `:core`). The parser property tests cover every day count, trip-home day, landing time and three seeds, and the bundled test covers all 60 places in every season. The tool's self-test passes.
+
+**The emulator run** (`docs/evidence/d58-meals/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after. Offline throughout:
+1. **A Lisbon long weekend** (`01_long_weekend.png`):
+   - Day 1: check-in, Tram 28, sunset at Santa Catarina, then "Petiscos in Bairro Alto before the bars".
+   - Day 2: sunrise at Senhora do Monte, breakfast, "Bacalhau à Brás at an Alfama tasca", Praça do Comércio, dinner.
+   - Day 3: the Sintra day trip with "A bite in Sintra".
+   - Day 4: "Pastéis de nata in Belém" before Jerónimos, then check-out.
+   - Cards name their meals.
+2. **Plan again** rearranged every day (`02_plan_again.png`).
+3. **Adding from Chupi's ideas:** a Time Out Market lunch landed at midday and Tram 28 in the afternoon, both before dinner. The sheet lists each idea's time and area (`03_add_stop_ideas.png`).
+4. **A lunch dragged after dinner** kept its meal but read Evening; Undo put it back at midday.
+5. **A Lisbon week:** a sight every day and three meals on each full day. Evening sights filled the days that ran out of morning ones, and plain lines near the day's sights appeared late in the week (`04_week.png`).
+6. **Your SAN → HND fare trip,** landing at 3:05 PM: Day 1 is the landing, check-in, Shibuya Crossing at night and "Wagyu yakiniku in Shibuya" (`05_fare_trip_landing.png`).
+7. **A Tijuana → Tokyo week,** Mar 27 – Apr 3 (`06_tokyo_week.png`), which board 54 now shows: a hanami picnic in season, the Kamakura day trip, Kabuki, and Golden Gai after dinner.
+8. **No network:** none of `fares_requested`, `destination_requested`, `plan_prompt_loaded`, network logo or photo loads or `network_blocked`; no crash.
+
+**Not checked:** the headset, and a meal card's label on the board after a drag (the plan file shows its time of day changed).
+
+#### Open
+- **A 5-stop day with notes** runs past the column; the fade shows it. A taller column or a compact meal card would need a board change.
+- **Breakfast in a sight's area** is rare: most places have one or two area breakfasts, so breakfast usually comes from the picks that work anywhere.
+
+### Human checklist
+- [ ] **Review the drafted content** in `docs/evidence/d57-offline/01_ideas.md`: the 50 ⚑ lines first, then each place's areas, meals and new sights. Edits go in `app/src/main/assets/finder/ideas.json`, or in the drafts through the tool's `--merge`.
+- [ ] **Review board 54** (canvas version 1795993967-8373, or `docs/ui/54_v2_finder_plan.png`).
+- [ ] **On the headset, offline:**
+  - a long weekend and a week: meals, check-in and check-out, and a day trip;
+  - Plan again, adding one of Chupi's meals (it lands at its time), and dragging a meal (its label hides outside its part of the day);
+  - a trip saved with a flight: Day 1 starts after the landing.
+- [ ] **The column fade** on a full day: whether it's enough, or a day should show all five stops.

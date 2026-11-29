@@ -81,10 +81,10 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
     private val _toasts = Channel<PlanToast>(Channel.CONFLATED)
     val toasts: Flow<PlanToast> = _toasts.receiveAsFlow()
 
-    private val _added = Channel<Int>(Channel.CONFLATED)
+    private val _added = Channel<StopRef>(Channel.CONFLATED)
 
-    /** The day (0-based) that just got a stop, so its column scrolls to show it. */
-    val added: Flow<Int> = _added.receiveAsFlow()
+    /** The stop that was just added, so its day's column scrolls to show it (D58: it may land mid-day). */
+    val added: Flow<StopRef> = _added.receiveAsFlow()
 
     fun start() {
         scope.launch {
@@ -198,6 +198,9 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
     /** The sheet's own words, from its text field. False when there are none, and the sheet stays. */
     fun onAddText(trip: SavedTrip, text: String, source: String = SOURCE_SHEET): Boolean = add(trip, NewStop.Text(text), null, source)
 
+    /** One of Chupi's ideas from the sheet (D58): it lands at its own time of day, with its note and meal. */
+    fun onAddIdea(trip: SavedTrip, idea: Idea, source: String = SOURCE_SHEET): Boolean = add(trip, idea.toNewStop(), null, source)
+
     fun onAddDismiss(reason: String = REASON_DISMISS) = closeSheet(reason)
 
     /** The toast's Undo for edit [editId]. */
@@ -264,18 +267,30 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
         val day = text.substringBefore(' ').toIntOrNull()?.minus(1) ?: return
         val words = text.substringAfter(' ', "").trim().removeSurrounding("\"")
         val placeNumber = if (words.startsWith(PLACE_PREFIX)) words.removePrefix(PLACE_PREFIX).toIntOrNull() ?: 0 else null
+        val ideaNumber = if (words.startsWith(IDEA_PREFIX)) words.removePrefix(IDEA_PREFIX).toIntOrNull() ?: 0 else null
         val stop =
-            if (placeNumber == null) {
-                NewStop.Text(words)
-            } else {
-                val place = places(trip).getOrNull(placeNumber - 1)
-                if (place == null) {
-                    GhLog.evt("plan_edit_refused", "trip" to trip.id, "action" to ACTION_ADD, "reason" to REASON_NO_PLACE)
-                    return
+            when {
+                ideaNumber != null -> {
+                    // `plan_add D idea:N`: the trip's Nth idea in Chupi's guide, as the sheet lists them (D58).
+                    val idea = ideas(trip).getOrNull(ideaNumber - 1)
+                    if (idea == null) {
+                        GhLog.evt("plan_edit_refused", "trip" to trip.id, "action" to ACTION_ADD, "reason" to REASON_NO_IDEA)
+                        return
+                    }
+                    idea.toNewStop()
                 }
-                NewStop.AtPlace(PlaceSnapshot.of(place))
+                placeNumber == null -> NewStop.Text(words)
+                else -> {
+                    val place = places(trip).getOrNull(placeNumber - 1)
+                    if (place == null) {
+                        GhLog.evt("plan_edit_refused", "trip" to trip.id, "action" to ACTION_ADD, "reason" to REASON_NO_PLACE)
+                        return
+                    }
+                    NewStop.AtPlace(PlaceSnapshot.of(place))
+                }
             }
-        if (repository.add(trip.id, plan, day, stop, placeNumber, SOURCE_DEBUG) is EditOutcome.Done) _added.trySend(day)
+        val outcome = repository.add(trip.id, plan, day, stop, placeNumber, SOURCE_DEBUG)
+        if (outcome is EditOutcome.Done) _added.trySend(outcome.result.at)
     }
 
     private fun logState() {
@@ -327,9 +342,10 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
     private fun add(trip: SavedTrip, stop: NewStop, placeIndex: Int?, source: String): Boolean {
         val sheet = _addSheet.value?.takeIf { it.tripId == trip.id } ?: return false
         val ready = repository.states.value[trip.id] as? PlanState.Ready ?: return false
-        if (repository.add(trip.id, ready.itinerary, sheet.day, stop, placeIndex, source) !is EditOutcome.Done) return false
+        val outcome = repository.add(trip.id, ready.itinerary, sheet.day, stop, placeIndex, source)
+        if (outcome !is EditOutcome.Done) return false
         closeSheet(REASON_ADDED)
-        _added.trySend(sheet.day)
+        _added.trySend(outcome.result.at)
         return true
     }
 
@@ -368,10 +384,12 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
         private const val REASON_ADDED = "added"
         private const val REASON_DISMISS = "dismiss"
         private const val REASON_NO_PLACE = "no_place"
+        private const val REASON_NO_IDEA = "no_idea"
         private const val ACTION_ADD = "add"
         private const val STATE_OPEN = "open"
         private const val STATE_CLOSED = "closed"
         private const val PLACE_PREFIX = "place:"
+        private const val IDEA_PREFIX = "idea:"
         private const val TARGET_NONE = "none"
         private const val TARGET_REMOVE = "remove"
         private val DEBUG_COMMANDS =
@@ -406,3 +424,6 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
         private fun spotOf(arg: String): DropSpot? = if (arg == TARGET_REMOVE) DropSpot.Remove else stopRef(arg)?.let { DropSpot.InDay(it.day, it.index) }
     }
 }
+
+/** One of Chupi's ideas as a stop to add (D58): at its own time of day, keeping its note and meal. */
+private fun Idea.toNewStop(): NewStop = NewStop.FromGuide(title, note, slot, meal)

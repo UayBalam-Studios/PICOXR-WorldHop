@@ -1,0 +1,463 @@
+11-29 14:59:43.773 app_started
+11-29 14:59:43.937 debug_probe_results count=0
+11-29 14:59:43.937 debug_settings link_opener=real today=-
+11-29 14:59:43.939 live_services on=false
+11-29 14:59:43.990 airport_selected field=FROM iata=SAN source=restore
+11-29 14:59:43.991 airport_selected field=TO iata=CUN source=restore
+11-29 14:59:43.991 trip_restored from=SAN to=CUN dep=2027-04-03 ret=2027-04-10 cleared=false
+11-29 14:59:43.994 chupi_reaction reaction=from result=away
+11-29 14:59:43.995 chupi_reaction reaction=to result=away
+11-29 14:59:44.016 landmarks_loaded destinations=28 landmarks=70 cities=22 ms=158
+11-29 14:59:44.456 saved_trips_loaded count=2 ms=622
+11-29 14:59:44.461 tour_record value=done reason=stored
+11-29 14:59:44.985 chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-29 14:59:44.995 airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=1191
+11-29 14:59:45.018 globe_focus lat=32.734 lon=-117.190 reason=default
+11-29 14:59:45.021 route_shown from=SAN to=CUN km=3260.41
+11-29 14:59:45.021 globe_focus lat=27.712 lon=-101.226 reason=route
+11-29 14:59:45.093 finder_guide_loaded places=60 ms=96
+11-29 14:59:45.436 ideas_loaded places=60 sights=869 meals=1007 ms=342
+11-29 14:59:45.676 globe_opened ms=119
+11-29 14:59:45.719 lifecycle container=globe state=foreground
+11-29 14:59:45.772 probe_container id=globe size=1775x1775 unit=dp w_m=1.42 h_m=1.42
+11-29 14:59:45.839 launch_window_shown elapsed_ms=2399
+11-29 14:59:45.851 hint kind=ready_offline
+11-29 14:59:45.857 trip_title city=Cancún
+11-29 14:59:45.885 sharp_texture_loaded name=relief ms=1291 bytes=44739624 thread=io attempts=1
+11-29 14:59:45.889 fade_material_loaded ms=1949 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-29 14:59:45.889 sharp_texture_loaded name=imagery ms=1297 bytes=79604888 thread=io attempts=1
+11-29 14:59:46.117 terrain_loaded ms=225 width=2048 height=1024
+11-29 14:59:46.738 probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-29 14:59:46.793 probe_container id=dock_panels size=321x40 unit=dp w_m=0.33 h_m=0.04
+11-29 14:59:46.898 probe_container id=column size=72x473 unit=dp w_m=0.07 h_m=0.49
+11-29 14:59:46.961 probe_container id=trip_title size=378x64 unit=dp w_m=0.39 h_m=0.07
+11-29 14:59:47.256 room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 14:59:47.654 shelf_window state=open reason=launch
+11-29 14:59:47.656 lifecycle container=shelf state=foreground
+11-29 14:59:47.727 probe_container id=shelf size=520x760 unit=dp w_m=0.42 h_m=0.61
+11-29 14:59:47.835 surface_material_loaded ms=3371 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,warp_amount,polar_bias_offset,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,polar_bias_min,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,data_srgb,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,slope_max,ramp,relief,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-29 14:59:48.453 hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-29 14:59:48.455 lifecycle container=room state=foreground
+11-29 14:59:48.548 chupi_sounds_loaded sounds=26 files=70
+11-29 14:59:50.412 chupi_loaded ms=1863 thread=io clips=18 missing=-
+11-29 14:59:50.445 probe_mesh_thread main_ms=31.13 mesh_ms=2506.59 texture_ms=0.02 resources_thread=default off_main_error=-
+11-29 14:59:51.366 globe_volume_size w_m=1.42 h_m=1.42
+11-29 14:59:53.514 labels_planned level=0 count=3 dropped=0
+11-29 14:59:54.334 labels_planned level=0 count=0 dropped=0
+11-29 14:59:54.340 marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=822 reason=first
+11-29 14:59:54.340 globe_ready level=0 ms=8783 tris=84828 textures=2 imagery=sharp relief=sharp
+11-29 14:59:54.341 ocean_motion state=on reason=ready
+11-29 14:59:54.345 chupi_head raw=0.000,1.731,0.000 stage=0.000,1.731,-0.256
+11-29 14:59:54.349 chupi_state at=home pose=hover shown=true event=Shown
+11-29 14:59:54.354 chupi_shown x=-1.35 y=3.62 z=-0.88
+11-29 14:59:54.358 chupi_clip name=hover once=false
+11-29 14:59:54.363 chupi_clip name=dart once=false
+11-29 14:59:54.365 chupi_fly to=home m=1.48 ms=1347 dart=true clear_deg=5.00
+11-29 14:59:54.434 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 14:59:55.323 chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.33
+11-29 14:59:56.289 chupi_clip name=hover once=false
+11-29 14:59:56.295 chupi_clip name=greet once=true
+11-29 14:59:56.299 chupi_sound id=greeting file=PH_chupi_greeting_1.wav loop=false
+11-29 14:59:56.312 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 14:59:56.312 labels_planned level=1 count=2 dropped=0
+11-29 14:59:57.301 labels_planned level=1 count=283 dropped=866
+11-29 14:59:57.302 marker_layer_ready level=1 dots=3242 labels=283 tris=8182 ms=989 reason=prebuild
+11-29 14:59:58.330 chupi_clip name=hover once=false
+11-29 14:59:59.312 labels_planned level=2 count=2 dropped=0
+11-29 15:00:00.301 labels_planned level=2 count=512 dropped=2730
+11-29 15:00:00.303 marker_layer_ready level=2 dots=4131 labels=512 tris=11334 ms=990 reason=prebuild
+11-29 15:00:02.307 labels_planned level=3 count=2 dropped=0
+11-29 15:00:03.299 labels_planned level=3 count=656 dropped=3475
+11-29 15:00:03.300 marker_layer_ready level=3 dots=4131 labels=656 tris=12198 ms=992 reason=prebuild
+11-29 15:00:19.397 plane_loaded ms=23082 thread=io
+11-29 15:00:20.335 plane_started
+11-29 15:00:29.044 debug_cmd cmd=volume arg=0.25
+11-29 15:00:29.045 debug_volume m=0.25
+11-29 15:00:29.384 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:31.406 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:31.623 chupi_drift spot=home m=0.30 clear_deg=18.14
+11-29 15:00:31.625 chupi_clip name=dart once=false
+11-29 15:00:31.626 chupi_fly to=home m=0.30 ms=550 dart=true clear_deg=5.00
+11-29 15:00:31.650 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:00:32.324 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:33.322 chupi_clip name=hover once=false
+11-29 15:00:33.328 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:00:33.329 debug_cmd cmd=trips_spot arg=below
+11-29 15:00:33.653 chupi_drift spot=home m=0.30 clear_deg=-8.35
+11-29 15:00:33.653 chupi_clip name=dart once=false
+11-29 15:00:33.654 chupi_fly to=home m=0.30 ms=550 dart=true clear_deg=5.00
+11-29 15:00:33.660 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:00:34.323 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:35.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:35.323 chupi_clip name=hover once=false
+11-29 15:00:35.330 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:00:35.331 debug_cmd cmd=field arg=from
+11-29 15:00:35.331 field_active field=FROM reason=user
+11-29 15:00:35.838 trip_saved
+11-29 15:00:37.354 debug_cmd cmd=type arg=SAN
+11-29 15:00:37.487 suggestions field=FROM query=SAN count=6 first=SAN ms=12.61
+11-29 15:00:40.301 debug_cmd cmd=suggest arg=1
+11-29 15:00:40.301 airport_selected field=FROM iata=SAN source=search
+11-29 15:00:41.299 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:41.310 hint kind=ready_offline
+11-29 15:00:42.300 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:43.341 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:43.353 debug_cmd cmd=field arg=to
+11-29 15:00:43.354 field_active field=TO reason=user
+11-29 15:00:43.863 trip_saved
+11-29 15:00:45.370 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:46.373 debug_cmd cmd=type arg=LIS
+11-29 15:00:46.518 suggestions field=TO query=LIS count=6 first=LIS ms=21.92
+11-29 15:00:49.298 debug_cmd cmd=suggest arg=1
+11-29 15:00:49.305 airport_selected field=TO iata=LIS source=search
+11-29 15:00:49.306 chupi_reaction reaction=to result=ok
+11-29 15:00:49.307 chupi_state at=point pose=hover shown=true event=React
+11-29 15:00:49.309 chupi_clip name=dart once=false
+11-29 15:00:49.309 chupi_fly to=point m=0.27 ms=550 dart=true clear_deg=5.00
+11-29 15:00:49.344 route_shown from=SAN to=LIS km=9141.86
+11-29 15:00:49.353 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:00:49.850 trip_saved
+11-29 15:00:50.301 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:50.324 globe_focus lat=50.756 lon=-66.163 reason=route
+11-29 15:00:50.326 hint kind=ready_offline
+11-29 15:00:50.326 trip_title city=Lisbon
+11-29 15:00:50.328 labels_planned level=0 count=3 dropped=0
+11-29 15:00:51.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:51.324 plane_started
+11-29 15:00:51.326 chupi_clip name=point once=false
+11-29 15:00:51.327 chupi_clip name=happy once=true
+11-29 15:00:51.330 chupi_sound id=happy file=PH_chupi_happy_3.wav loop=false
+11-29 15:00:51.336 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:00:51.336 labels_planned level=0 count=0 dropped=0
+11-29 15:00:51.337 marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=1006 reason=trip
+11-29 15:00:52.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:52.324 debug_cmd cmd=dates arg="2027-04-09 2027-04-12"
+11-29 15:00:52.324 dates_set dep=2027-04-09 ret=2027-04-12
+11-29 15:00:52.326 labels_planned level=0 count=3 dropped=0
+11-29 15:00:52.830 trip_saved
+11-29 15:00:54.309 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:55.306 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:00:55.309 chupi_clip name=point once=false
+11-29 15:00:55.309 debug_cmd cmd=search arg=-
+11-29 15:00:55.310 saved_plan_added id=11373a0f-4595-4acc-a5f0-925c43dd0468 from=SAN to=LIS dep=2027-04-09 ret=2027-04-12 pax=1 source=dock
+11-29 15:00:55.310 saved_trip_selected id=11373a0f-4595-4acc-a5f0-925c43dd0468 index=1 source=save
+11-29 15:00:55.323 chupi_reaction reaction=saved result=ok
+11-29 15:00:55.324 chupi_clip name=excited once=true
+11-29 15:00:55.332 chupi_sound id=excited file=PH_chupi_excited_1.wav loop=false
+11-29 15:00:55.336 recents_saved count=5
+11-29 15:00:57.313 trips_window state=open reason=save
+11-29 15:00:57.314 lifecycle container=trips state=foreground
+11-29 15:00:57.365 probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+11-29 15:00:57.394 lifecycle container=shelf state=background
+11-29 15:00:57.404 shelf_window state=closed reason=trips
+11-29 15:00:59.317 chupi_clip name=point once=false
+11-29 15:01:07.477 debug_cmd cmd=trip_tab arg=plan
+11-29 15:01:07.483 saved_trip_tab tab=plan
+11-29 15:01:10.558 debug_cmd cmd=plan_run arg=-
+11-29 15:01:10.562 plan_requested trip=11373a0f-4595-4acc-a5f0-925c43dd0468 iata=LIS days=4 places=0
+11-29 15:01:10.573 plan_ready trip=11373a0f-4595-4acc-a5f0-925c43dd0468 days=4 stops=17 model=chupi-guide ms=12 tokens_in=- tokens_out=- source=guide
+11-29 15:02:12.518 debug_cmd cmd=trips_close arg=-
+11-29 15:02:13.377 lifecycle container=trips state=background
+11-29 15:02:13.482 chupi_clip name=dart once=false
+11-29 15:02:13.483 chupi_fly to=point m=1.15 ms=1042 dart=true clear_deg=5.00
+11-29 15:02:13.525 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:02:13.525 trips_window state=closed reason=debug
+11-29 15:02:15.290 chupi_clip name=point once=false
+11-29 15:02:15.297 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:02:15.777 debug_cmd cmd=trips_spot arg=left
+11-29 15:02:16.806 debug_cmd cmd=trips arg=-
+11-29 15:02:17.309 chupi_clip name=dart once=false
+11-29 15:02:17.309 chupi_fly to=point m=1.15 ms=1042 dart=true clear_deg=5.00
+11-29 15:02:17.324 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:02:17.324 trips_window state=open reason=button
+11-29 15:02:17.324 lifecycle container=trips state=foreground
+11-29 15:02:17.408 probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+11-29 15:02:19.308 chupi_clip name=point once=false
+11-29 15:02:19.329 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:04:08.960 app_started
+11-29 15:04:09.092 debug_probe_results count=0
+11-29 15:04:09.092 debug_settings link_opener=real today=-
+11-29 15:04:09.093 live_services on=false
+11-29 15:04:09.113 landmarks_loaded destinations=28 landmarks=70 cities=22 ms=84
+11-29 15:04:09.127 airport_selected field=FROM iata=SAN source=restore
+11-29 15:04:09.127 airport_selected field=TO iata=LIS source=restore
+11-29 15:04:09.127 trip_restored from=SAN to=LIS dep=2027-04-09 ret=2027-04-12 cleared=false
+11-29 15:04:09.128 chupi_reaction reaction=from result=away
+11-29 15:04:09.129 chupi_reaction reaction=to result=away
+11-29 15:04:09.507 saved_trips_loaded count=3 ms=494
+11-29 15:04:09.515 tour_record value=done reason=stored
+11-29 15:04:09.801 airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=819
+11-29 15:04:09.818 globe_focus lat=32.734 lon=-117.190 reason=default
+11-29 15:04:09.823 route_shown from=SAN to=LIS km=9141.86
+11-29 15:04:09.823 globe_focus lat=50.756 lon=-66.163 reason=route
+11-29 15:04:09.895 finder_guide_loaded places=60 ms=92
+11-29 15:04:10.033 ideas_loaded places=60 sights=869 meals=1007 ms=137
+11-29 15:04:10.124 chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-29 15:04:10.542 globe_opened ms=75
+11-29 15:04:10.566 lifecycle container=globe state=foreground
+11-29 15:04:10.600 probe_container id=globe size=320x320 unit=dp w_m=0.26 h_m=0.26
+11-29 15:04:10.612 globe_volume_size w_m=1.42 h_m=1.42
+11-29 15:04:10.635 launch_window_shown elapsed_ms=1910
+11-29 15:04:10.639 hint kind=ready_offline
+11-29 15:04:10.642 trip_title city=Lisbon
+11-29 15:04:10.654 sharp_texture_loaded name=relief ms=1020 bytes=44739624 thread=io attempts=1
+11-29 15:04:10.654 sharp_texture_loaded name=imagery ms=1021 bytes=79604888 thread=io attempts=1
+11-29 15:04:10.657 fade_material_loaded ms=1563 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-29 15:04:10.779 terrain_loaded ms=120 width=2048 height=1024
+11-29 15:04:11.622 probe_container id=dock size=656x96 unit=dp w_m=0.68 h_m=0.10
+11-29 15:04:11.657 probe_container id=dock_panels size=321x40 unit=dp w_m=0.33 h_m=0.04
+11-29 15:04:11.717 probe_container id=column size=72x473 unit=dp w_m=0.07 h_m=0.49
+11-29 15:04:11.736 probe_container id=trip_title size=366x64 unit=dp w_m=0.38 h_m=0.07
+11-29 15:04:12.088 room_stage state=open result=allowed by=chupi wanted=chupi
+11-29 15:04:12.595 shelf_window state=open reason=launch
+11-29 15:04:12.597 lifecycle container=shelf state=foreground
+11-29 15:04:12.713 probe_container id=shelf size=520x760 unit=dp w_m=0.42 h_m=0.61
+11-29 15:04:12.792 surface_material_loaded ms=3281 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,warp_amount,polar_bias_offset,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,polar_bias_min,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,data_srgb,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,slope_max,ramp,relief,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-29 15:04:13.446 hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-29 15:04:13.447 lifecycle container=room state=foreground
+11-29 15:04:13.470 globe_volume_size w_m=1.42 h_m=1.42
+11-29 15:04:13.538 chupi_sounds_loaded sounds=26 files=70
+11-29 15:04:14.431 probe_mesh_thread main_ms=37.90 mesh_ms=1524.07 texture_ms=0.00 resources_thread=default off_main_error=-
+11-29 15:04:16.427 globe_volume_size w_m=1.42 h_m=1.42
+11-29 15:04:17.414 chupi_loaded ms=3876 thread=io clips=18 missing=-
+11-29 15:04:17.415 labels_planned level=0 count=3 dropped=0
+11-29 15:04:18.327 labels_planned level=0 count=0 dropped=0
+11-29 15:04:18.330 marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=913 reason=first
+11-29 15:04:18.331 globe_ready level=0 ms=7864 tris=84828 textures=2 imagery=sharp relief=sharp
+11-29 15:04:18.331 ocean_motion state=on reason=ready
+11-29 15:04:18.333 chupi_head raw=0.000,1.731,0.000 stage=0.000,1.731,-0.256
+11-29 15:04:18.336 chupi_state at=home pose=hover shown=true event=Shown
+11-29 15:04:18.339 chupi_shown x=-1.35 y=3.62 z=-0.88
+11-29 15:04:18.341 chupi_clip name=hover once=false
+11-29 15:04:18.344 chupi_clip name=dart once=false
+11-29 15:04:18.345 chupi_fly to=home m=1.48 ms=1347 dart=true clear_deg=5.00
+11-29 15:04:18.378 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:04:19.322 chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.33
+11-29 15:04:20.299 chupi_clip name=hover once=false
+11-29 15:04:20.301 chupi_clip name=greet once=true
+11-29 15:04:20.305 chupi_sound id=greeting file=PH_chupi_greeting_3.wav loop=false
+11-29 15:04:20.313 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:04:20.328 labels_planned level=1 count=2 dropped=0
+11-29 15:04:21.295 labels_planned level=1 count=281 dropped=868
+11-29 15:04:21.295 marker_layer_ready level=1 dots=3242 labels=281 tris=8170 ms=966 reason=prebuild
+11-29 15:04:22.304 labels_planned level=2 count=2 dropped=0
+11-29 15:04:23.289 chupi_clip name=hover once=false
+11-29 15:04:23.298 labels_planned level=2 count=514 dropped=2728
+11-29 15:04:23.298 marker_layer_ready level=2 dots=4131 labels=514 tris=11346 ms=993 reason=prebuild
+11-29 15:04:25.294 labels_planned level=3 count=2 dropped=0
+11-29 15:04:26.307 labels_planned level=3 count=655 dropped=3476
+11-29 15:04:26.307 marker_layer_ready level=3 dots=4131 labels=655 tris=12192 ms=1012 reason=prebuild
+11-29 15:04:27.083 debug_cmd cmd=volume arg=0.25
+11-29 15:04:27.084 debug_volume m=0.25
+11-29 15:04:27.306 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:04:29.379 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:04:29.496 chupi_drift spot=home m=0.30 clear_deg=18.14
+11-29 15:04:29.499 chupi_clip name=dart once=false
+11-29 15:04:29.500 chupi_fly to=home m=0.30 ms=550 dart=true clear_deg=5.00
+11-29 15:04:29.521 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:04:30.334 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:04:31.321 chupi_clip name=hover once=false
+11-29 15:04:31.328 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:04:31.328 debug_cmd cmd=trips_spot arg=left
+11-29 15:04:31.523 chupi_drift spot=home m=0.30 clear_deg=-8.35
+11-29 15:04:31.524 chupi_clip name=dart once=false
+11-29 15:04:31.524 chupi_fly to=home m=0.30 ms=550 dart=true clear_deg=5.00
+11-29 15:04:31.530 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:04:32.317 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:04:33.306 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:04:33.309 chupi_clip name=hover once=false
+11-29 15:04:33.316 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:04:33.316 debug_cmd cmd=trips arg=-
+11-29 15:04:35.314 saved_trip_selected id=11373a0f-4595-4acc-a5f0-925c43dd0468 index=1 source=default
+11-29 15:04:35.316 trips_window state=open reason=button
+11-29 15:04:35.316 lifecycle container=trips state=foreground
+11-29 15:04:35.376 probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+11-29 15:04:35.404 lifecycle container=shelf state=background
+11-29 15:04:35.412 shelf_window state=closed reason=trips
+11-29 15:04:39.332 plane_loaded ms=19033 thread=io
+11-29 15:04:40.299 plane_started
+11-29 15:04:41.511 debug_cmd cmd=trip_select arg=1
+11-29 15:04:41.513 saved_trip_selected id=11373a0f-4595-4acc-a5f0-925c43dd0468 index=1 source=debug
+11-29 15:04:43.589 debug_cmd cmd=trip_tab arg=plan
+11-29 15:04:43.590 saved_trip_tab tab=plan
+11-29 15:04:43.600 plan_loaded trip=11373a0f-4595-4acc-a5f0-925c43dd0468 days=4 stops=17 edited=false
+11-29 15:04:46.667 debug_cmd cmd=plan_again arg=-
+11-29 15:04:46.670 plan_requested trip=11373a0f-4595-4acc-a5f0-925c43dd0468 iata=LIS days=4 places=0
+11-29 15:04:46.676 plan_ready trip=11373a0f-4595-4acc-a5f0-925c43dd0468 days=4 stops=17 model=chupi-guide ms=7 tokens_in=- tokens_out=- source=guide
+11-29 15:04:49.736 debug_cmd cmd=plan_again arg=-
+11-29 15:04:49.738 plan_requested trip=11373a0f-4595-4acc-a5f0-925c43dd0468 iata=LIS days=4 places=0
+11-29 15:04:49.744 plan_ready trip=11373a0f-4595-4acc-a5f0-925c43dd0468 days=4 stops=17 model=chupi-guide ms=6 tokens_in=- tokens_out=- source=guide
+11-29 15:05:20.993 chupi_state at=perch pose=hover shown=true event=Tick
+11-29 15:05:21.007 perch_window_spot side=left gap_m=0.74 volume_m=0.25
+11-29 15:05:21.338 perch_window state=open reason=chupi
+11-29 15:05:21.339 lifecycle container=chupi_perch state=foreground
+11-29 15:05:21.351 probe_container id=chupi_perch size=550x625 unit=dp w_m=0.44 h_m=0.50
+11-29 15:05:22.135 debug_cmd cmd=plan_add arg="2 idea:19"
+11-29 15:05:22.138 plan_stop_added trip=11373a0f-4595-4acc-a5f0-925c43dd0468 day=2 index=4 slot=midday kind=idea meal=lunch place_index=- source=debug
+11-29 15:05:24.196 debug_cmd cmd=plan_add arg="2 idea:7"
+11-29 15:05:24.197 plan_stop_added trip=11373a0f-4595-4acc-a5f0-925c43dd0468 day=2 index=6 slot=afternoon kind=idea meal=- place_index=- source=debug
+11-29 15:05:25.325 chupi_loaded ms=2889 thread=io clips=18 missing=-
+11-29 15:05:25.326 perch_loaded ms=3936 thread=io feet=0.000,-0.037,0.000 node=0.000,-0.037,0.000
+11-29 15:05:25.327 chupi_clip name=dart once=false
+11-29 15:05:25.328 chupi_fly to=perch m=0.96 ms=871 dart=true clear_deg=6.58
+11-29 15:05:25.352 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:05:26.229 debug_cmd cmd=plan_add_open arg=3
+11-29 15:05:26.230 plan_add_sheet state=open day=3 places=0 ideas=30
+11-29 15:05:27.321 chupi_clip name=dart once=false
+11-29 15:05:27.321 chupi_perch state=in feet=0.000,-0.037,0.000
+11-29 15:05:27.321 chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 15:05:27.321 chupi_clip name=perch_land once=true
+11-29 15:05:27.325 chupi_sound id=landing file=PH_chupi_landing_1.wav loop=false
+11-29 15:05:28.228 chupi_sound id=playful file=PH_chupi_playful_3.wav loop=false
+11-29 15:05:29.303 chupi_perch state=landed body=0.000,0.005,0.000 min=-0.147,-0.141,-0.093 max=0.147,0.152,0.101 inside=true
+11-29 15:05:29.311 chupi_clip name=preen once=true
+11-29 15:05:33.294 chupi_clip name=perch_idle once=false
+11-29 15:05:51.602 debug_cmd cmd=plan_add_close arg=-
+11-29 15:05:51.605 plan_add_sheet state=closed day=3 reason=debug
+11-29 15:06:26.777 debug_cmd cmd=plan_move arg="2:3 2"
+11-29 15:06:26.783 plan_stop_moved trip=11373a0f-4595-4acc-a5f0-925c43dd0468 from=2:3 to=2:7 slot_from=midday slot_to=evening source=debug
+11-29 15:06:29.948 debug_cmd cmd=plan_undo arg=-
+11-29 15:06:29.950 plan_edit_undone trip=11373a0f-4595-4acc-a5f0-925c43dd0468 kind=move
+11-29 15:06:50.085 debug_cmd cmd=dates arg="2027-04-10 2027-04-17"
+11-29 15:06:50.088 dates_set dep=2027-04-10 ret=2027-04-17
+11-29 15:06:50.600 trip_saved
+11-29 15:06:52.464 debug_cmd cmd=search arg=-
+11-29 15:06:52.469 saved_plan_added id=ab88de58-89a0-48cd-b1e1-40e98afde541 from=SAN to=LIS dep=2027-04-10 ret=2027-04-17 pax=1 source=dock
+11-29 15:06:52.469 saved_trip_selected id=ab88de58-89a0-48cd-b1e1-40e98afde541 index=1 source=save
+11-29 15:06:52.511 chupi_reaction reaction=saved result=ok
+11-29 15:06:52.513 chupi_state at=perch pose=hover shown=true event=React
+11-29 15:06:52.517 chupi_clip name=take_off once=true
+11-29 15:06:52.532 chupi_clip name=excited once=true
+11-29 15:06:52.555 chupi_sound id=excited file=PH_chupi_excited_2.wav loop=false
+11-29 15:06:52.574 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:06:52.582 recents_saved count=6
+11-29 15:06:54.333 chupi_perch state=landed body=0.000,0.105,0.000 min=-0.147,-0.041,-0.077 max=0.147,0.252,0.094 inside=false
+11-29 15:06:56.294 chupi_clip name=hover once=false
+11-29 15:07:00.643 debug_cmd cmd=trip_tab arg=plan
+11-29 15:07:00.643 saved_trip_tab tab=plan
+11-29 15:07:03.722 debug_cmd cmd=plan_run arg=-
+11-29 15:07:03.725 plan_requested trip=ab88de58-89a0-48cd-b1e1-40e98afde541 iata=LIS days=8 places=0
+11-29 15:07:03.738 plan_ready trip=ab88de58-89a0-48cd-b1e1-40e98afde541 days=8 stops=36 model=chupi-guide ms=13 tokens_in=- tokens_out=- source=guide
+11-29 15:07:55.131 debug_cmd cmd=trip_select arg=4
+11-29 15:07:55.134 saved_trip_selected id=06ade90c-c90f-4710-a8a0-7f649cea20a4 index=4 source=debug
+11-29 15:07:55.143 landmarks_shown iata=HND count=3 source=trip
+11-29 15:07:58.338 landmark_loaded iata=HND id=sensoji-hondo ms=3187 thread=io
+11-29 15:07:58.495 debug_cmd cmd=trip_tab arg=plan
+11-29 15:07:58.496 saved_trip_tab tab=plan
+11-29 15:08:01.343 landmark_loaded iata=HND id=tokyo-skytree ms=3004 thread=io
+11-29 15:08:01.584 debug_cmd cmd=plan_run arg=-
+11-29 15:08:01.589 plan_requested trip=06ade90c-c90f-4710-a8a0-7f649cea20a4 iata=HND days=13 places=0
+11-29 15:08:01.605 plan_ready trip=06ade90c-c90f-4710-a8a0-7f649cea20a4 days=13 stops=53 model=chupi-guide ms=17 tokens_in=- tokens_out=- source=guide
+11-29 15:08:03.438 landmark_loaded iata=HND id=tokyo-tower ms=2093 thread=io
+11-29 15:08:42.627 debug_cmd cmd=field arg=from
+11-29 15:08:42.631 field_active field=FROM reason=user
+11-29 15:08:43.142 trip_saved
+11-29 15:08:44.711 debug_cmd cmd=type arg=TIJ
+11-29 15:08:44.883 suggestions field=FROM query=TIJ count=2 first=TIJ ms=46.37
+11-29 15:08:47.315 debug_cmd cmd=suggest arg=1
+11-29 15:08:47.317 airport_selected field=FROM iata=TIJ source=search
+11-29 15:08:47.320 chupi_reaction reaction=from result=ok
+11-29 15:08:47.322 chupi_state at=point pose=hover shown=true event=React
+11-29 15:08:47.377 route_shown from=TIJ to=LIS km=9140.64
+11-29 15:08:47.427 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:08:47.882 trip_saved
+11-29 15:08:48.302 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:48.322 globe_focus lat=50.581 lon=-66.125 reason=route
+11-29 15:08:48.325 hint kind=ready_offline
+11-29 15:08:49.320 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:49.325 plane_started
+11-29 15:08:49.328 chupi_clip name=hover once=false
+11-29 15:08:49.328 chupi_perch state=out
+11-29 15:08:49.328 chupi_clip name=dart once=false
+11-29 15:08:49.329 chupi_fly to=point m=1.15 ms=1046 dart=true clear_deg=5.00
+11-29 15:08:49.335 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:08:49.335 labels_planned level=0 count=3 dropped=0
+11-29 15:08:50.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:50.325 debug_cmd cmd=field arg=to
+11-29 15:08:50.325 field_active field=TO reason=user
+11-29 15:08:50.326 labels_planned level=0 count=0 dropped=0
+11-29 15:08:50.326 marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=986 reason=trip
+11-29 15:08:50.827 trip_saved
+11-29 15:08:51.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:51.322 labels_planned level=0 count=3 dropped=0
+11-29 15:08:52.326 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:52.329 chupi_clip name=point once=false
+11-29 15:08:52.334 chupi_sound id=curious file=PH_chupi_curious_3.wav loop=false
+11-29 15:08:52.353 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:08:53.317 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:53.323 debug_cmd cmd=type arg=HND
+11-29 15:08:53.447 suggestions field=TO query=HND count=1 first=HND ms=4.33
+11-29 15:08:56.295 debug_cmd cmd=suggest arg=1
+11-29 15:08:56.295 airport_selected field=TO iata=HND source=search
+11-29 15:08:56.296 chupi_reaction reaction=to result=ok
+11-29 15:08:56.296 chupi_fly to=point m=0.00 ms=0 dart=false clear_deg=5.00
+11-29 15:08:56.301 route_shown from=TIJ to=HND km=9012.06
+11-29 15:08:56.308 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:08:56.308 chupi_clip name=point once=false
+11-29 15:08:56.308 chupi_clip name=happy once=true
+11-29 15:08:56.312 chupi_sound id=happy file=PH_chupi_happy_1.wav loop=false
+11-29 15:08:56.805 trip_saved
+11-29 15:08:57.297 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:57.329 globe_focus lat=47.413 lon=-167.308 reason=route
+11-29 15:08:57.331 hint kind=ready_offline
+11-29 15:08:57.331 trip_title city=Tokyo
+11-29 15:08:57.332 labels_planned level=0 count=3 dropped=0
+11-29 15:08:58.321 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:58.326 plane_started
+11-29 15:08:58.331 labels_planned level=0 count=0 dropped=0
+11-29 15:08:58.331 marker_layer_ready level=0 dots=1149 labels=0 tris=2298 ms=998 reason=trip
+11-29 15:08:59.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:08:59.323 debug_cmd cmd=dates arg="2027-03-27 2027-04-03"
+11-29 15:08:59.324 dates_set dep=2027-03-27 ret=2027-04-03
+11-29 15:08:59.327 labels_planned level=0 count=3 dropped=0
+11-29 15:08:59.828 trip_saved
+11-29 15:09:00.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:09:00.322 chupi_clip name=point once=false
+11-29 15:09:00.553 chupi_state at=home pose=hover shown=true event=Tick
+11-29 15:09:00.554 chupi_clip name=dart once=false
+11-29 15:09:00.554 chupi_fly to=home m=0.27 ms=550 dart=true clear_deg=5.00
+11-29 15:09:00.560 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:09:01.319 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:09:02.318 globe_volume_size w_m=0.25 h_m=0.25
+11-29 15:09:02.320 chupi_clip name=hover once=false
+11-29 15:09:02.326 chupi_sound id=wing_hover file=PH_chupi_wing_hover_1.wav loop=true
+11-29 15:09:02.326 debug_cmd cmd=search arg=-
+11-29 15:09:02.327 saved_plan_added id=051e7c89-33bc-4f3b-9373-d1b60f74257a from=TIJ to=HND dep=2027-03-27 ret=2027-04-03 pax=1 source=dock
+11-29 15:09:02.327 saved_trip_selected id=051e7c89-33bc-4f3b-9373-d1b60f74257a index=1 source=save
+11-29 15:09:02.334 chupi_reaction reaction=saved result=ok
+11-29 15:09:02.334 chupi_clip name=excited once=true
+11-29 15:09:02.339 chupi_sound id=excited file=PH_chupi_excited_1.wav loop=false
+11-29 15:09:02.343 recents_saved count=7
+11-29 15:09:06.294 chupi_clip name=hover once=false
+11-29 15:09:10.381 debug_cmd cmd=trip_tab arg=plan
+11-29 15:09:10.381 saved_trip_tab tab=plan
+11-29 15:09:13.430 debug_cmd cmd=plan_run arg=-
+11-29 15:09:13.431 plan_requested trip=051e7c89-33bc-4f3b-9373-d1b60f74257a iata=HND days=8 places=0
+11-29 15:09:13.439 plan_ready trip=051e7c89-33bc-4f3b-9373-d1b60f74257a days=8 stops=37 model=chupi-guide ms=8 tokens_in=- tokens_out=- source=guide
+11-29 15:10:03.033 chupi_state at=perch pose=hover shown=true event=Tick
+11-29 15:10:03.036 chupi_clip name=dart once=false
+11-29 15:10:03.037 chupi_fly to=perch m=0.96 ms=871 dart=true clear_deg=6.58
+11-29 15:10:03.079 chupi_sound id=wing_dart file=PH_chupi_wing_dart_1.wav loop=true
+11-29 15:10:04.289 chupi_clip name=dart once=false
+11-29 15:10:04.289 chupi_perch state=in feet=0.000,-0.037,0.000
+11-29 15:10:04.289 chupi_state at=perch pose=perched shown=true event=Arrived
+11-29 15:10:04.289 chupi_clip name=perch_land once=true
+11-29 15:10:04.295 chupi_sound id=landing file=PH_chupi_landing_3.wav loop=false
+11-29 15:10:05.203 chupi_sound id=playful file=PH_chupi_playful_1.wav loop=false
+11-29 15:10:05.294 chupi_perch state=landed body=0.000,0.005,0.000 min=-0.147,-0.141,-0.093 max=0.147,0.152,0.101 inside=true
+11-29 15:10:06.288 chupi_clip name=preen once=true
+11-29 15:10:10.287 chupi_clip name=perch_idle once=false
+11-29 15:10:46.643 debug_cmd cmd=trips_close arg=-
+11-29 15:10:47.381 lifecycle container=trips state=background
+11-29 15:10:47.487 landmarks_hidden reason=window
+11-29 15:10:47.491 trips_window state=closed reason=debug
+11-29 15:10:49.624 debug_cmd cmd=trips_spot arg=below
+11-29 15:10:50.702 debug_cmd cmd=trips arg=-
+11-29 15:10:51.354 landmarks_shown iata=HND count=3 source=trip
+11-29 15:10:51.357 trips_window state=open reason=button
+11-29 15:10:51.360 lifecycle container=trips state=foreground
+11-29 15:10:51.804 probe_container id=trips size=1440x860 unit=dp w_m=1.15 h_m=0.69
+11-29 15:10:59.429 debug_cmd cmd=plan_add_open arg=2
+11-29 15:10:59.430 plan_add_sheet state=open day=2 places=0 ideas=33
+11-29 15:11:27.191 debug_cmd cmd=plan_add_close arg=-
+11-29 15:11:27.194 plan_add_sheet state=closed day=2 reason=debug

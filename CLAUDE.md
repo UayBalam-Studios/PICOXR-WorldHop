@@ -46,7 +46,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Sharp globe (D48, 2026-11-20) | The whole globe at one detail: `assets/basemap/sharp/earth.ktx` (16384 × 8192, sRGB ASTC 6×6 in Display P3, 79.6 MB) and `relief.ktx` (8192 × 4096, ASTC 4×4, 44.7 MB), full mip chains, compressed at build time by Xcode's TextureConverter 4.0 (`/Applications/Xcode.app/Contents/Developer/usr/bin/TextureConverter`, ARM ASTC; the human's choice, 2026-11-20) through `tools/build_basemap.py --sharp-ktx`. Loaded with the SDK's `TextureResource.load(FROM_ASSETS)`. In git since 2026-11-23 (the human's choice, ahead of the headset check: the Windows PC's headset builds lacked them and drew t0); `binary` in .gitattributes. No app dependency |
 | Chupi's assets (D50 C2, 2026-11-21) | Blender 5.2 (headless; on the Windows PC at `C:\Program Files\Blender Foundation\Blender 5.2`) builds `models/chupi.glb` with `tools/companion_model/build_chupi.py`, and Chupi's perch `models/PH_chupi_perch.glb` with `build_perch.py` (C3; since 2026-11-23 its look is baked from procedural materials into a 1024 px color map and normal map with Blender's Cycles); the app's build doesn't need it. The sounds come from `tools/companion_audio/build_chirps.py`, standard library only. No new dependency |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
-| Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (799 things to do for the guide's 60 places, drafted by Claude for the human's review) and `:core`'s GuidePlanner. No new dependency or permission |
+| Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (version 2 since D58: 869 sights and 1,007 meal picks in 454 areas for the guide's 60 places, drafted by Claude for the human's review; `tools/finder_ideas/build_ideas.py`) and `:core`'s GuidePlanner. No new dependency or permission |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -1081,11 +1081,11 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **Plan my trip offline** (board 54; the human's answer):
   - **The source:** `data/itinerary/GuideItinerarySource` (`guide = true`, `usesPlaces = false`) makes the plan at once from Chupi's ideas for the guide place at the trip's airport (`Guide.placeAt`), through `:core`'s `GuidePlanner`, in the plan schema's JSON. So ItineraryParser pins the trip home and caps the stops as it does Claude's (`plan_ready … model=chupi-guide source=guide`, about 10 ms). Each plan for a trip takes the next seed, so Plan again rearranges.
   - **A place without ideas:** "Chupi's guide doesn't cover {city} yet. Turn on Live services in Settings to plan it with AI." (`PlanFailure.NO_GUIDE`, `PlanStage.GUIDE`).
-  - **The days** (`GuidePlanner.days`): Day 1 wants an afternoon and an evening idea, the trip home's day a morning one, the others a morning, an afternoon and an evening. A week wants more ideas than a place has, so `layout` spreads them in rounds: no day gets a second idea while a day that wants one has none. The trip home's morning and Day 1 choose first, and a day takes the part with the most ideas left for the days still wanting it. Seasonal ideas come first in their part, on days in their months; a part's ideas go to its days in order; a day left with nothing gets "Free day to explore {city}". A week comes out at about two ideas a day (Lisbon: 2, 2, 2, 2, 2, 1, 1, and a morning before the flight home), two weeks at one a day.
+  - **The days** (`GuidePlanner.days`; D58 rebuilt them with meals, see "A fuller offline day"): Day 1 wants an afternoon and an evening idea, the trip home's day a morning one, the others a morning, an afternoon and an evening. A week wants more ideas than a place has, so `layout` spreads them in rounds: no day gets a second idea while a day that wants one has none. The trip home's morning and Day 1 choose first, and a day takes the part with the most ideas left for the days still wanting it. Seasonal ideas come first in their part, on days in their months; a part's ideas go to its days in order; a day left with nothing gets "Free day to explore {city}". A week comes out at about two ideas a day (Lisbon: 2, 2, 2, 2, 2, 1, 1, and a morning before the flight home), two weeks at one a day.
   - **The source follows the mode:** `ItineraryRepository.use(if (live) networkPlanner() ?: guidePlanner else guidePlanner)` on each change; `use` cancels a plan in progress, clears the plans in memory and bumps `revision`. Both sources save their plans, so stored plans show in either mode.
   - **The wording:** `ItineraryRepository.guide` (a StateFlow) tells the Plan tab. The ask card says "Chupi lays out your days from its built-in guide." with "Planned on this headset from Chupi's guide. Works offline.", and the board's footnote "From Chupi's built-in guide · works offline". A plan without flights says its dates instead of flights ("Your dates: …", "· from your dates", and the AI's copy).
   - **Add a stop** offline lists the guide's ideas, each marked with the day it's on, beside the field; a pick adds it as a text stop.
-- **The ideas** are `assets/finder/ideas.json` (version 1): 799 for the guide's 60 places, 12–16 each.
+- **The ideas** were `assets/finder/ideas.json` version 1: 799 for the guide's 60 places, 12–16 each (D58's version 2 adds areas, meals and day trips).
   - **Each idea:** `title` (≤ 60 code points, one line, unique per place), `note` (≤ 40), `slot` (a time of day), `style` and, for a seasonal one, `months`.
   - **The rules** are `:core`'s `IdeasCodec`, checked against the guide (path-prefixed errors; FinderConfig's MIN_IDEAS 10 and MAX_IDEAS 20). `AssetFinderGuide` loads them with the guide (`ideas_loaded places ideas ms`); `ideas_failed reason errors` turns off only guide plans.
   - **The draft:** Claude wrote them for the human's review (`docs/evidence/d57-offline/01_ideas.md`, the unsure ones marked ⚑). BundledIdeasTest checks that a long weekend and a week to every place, in each season, get an idea every day.
@@ -1106,6 +1106,41 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `live on|off`; offline, `search` is the dock's Save plan; `plan_saved_undo` is the toast's Undo on the selected plan; `dump_state` adds `live`.
   - **Before `live on`,** set `fares fake` and `destination fake` (it reloads the trip's destination at once); after it, `plan fake` (it picks the real planner when the keys are there). Then nothing reaches SerpApi, Wikivoyage or Claude.
 - **Captures:** the Add a stop sheet takes more than 8 s to show on the emulator; wait about 20 s.
+
+**A fuller offline day (D58, 2026-11-29; the human: "improve the offline planner, for example, breakfast, lunch, dinner entries").** D57's offline Plan my trip laid out only sights, about two a day.
+- **The human's choices:**
+  - meals are local picks per place, drafted by Claude for review, with plain lines when a long trip runs out;
+  - five stops a day, as before: breakfast, a morning sight, lunch, an afternoon sight, dinner; sunset and night ideas go on lighter days;
+  - check-in on Day 1 and check-out before the trip home; Day 1 starts after the landing for a trip saved with a flight;
+  - meals near the day's sights, so every idea and meal has an area;
+  - board 54 redrawn from a real plan.
+- **The days** (`:core`'s GuidePlanner). The planner holds each day to MAX_STOPS_PER_DAY counting the flights the parser pins, so the parser drops nothing (GuidePlannerTest's property test, over 1–14 days, every landing and three seeds):
+
+  | Day | Its stops |
+  | --- | --- |
+  | Full | breakfast, morning sight, lunch, afternoon sight, dinner; an evening sight only where those run out |
+  | Day trip | breakfast, the trip, lunch in its town, dinner |
+  | Day 1, from L (the landing's time of day, or DAY_ONE_FROM afternoon) | check-in, then by priority dinner, afternoon sight, lunch, evening sight, breakfast, morning sight: those that fit after L, at most DAY_ONE_STOPS. A night landing: check-in only |
+  | Trip home | breakfast, morning sight, check-out (CHECK_OUT_AT) before the pinned flight |
+  | Day 1 as the trip home | lunch and an afternoon sight that fit |
+
+  - **Order:** each meal has one time (breakfast morning, lunch midday, dinner evening). Items are written check-in, breakfast, morning sight, lunch, afternoon sight, evening sight, dinner, check-out, then sorted by slot, stably: a sunrise before breakfast, a sunset before dinner, a night sight after it.
+  - **Day trips:** from DAY_TRIP_FROM_FULL_DAYS full days, one per FULL_DAYS_PER_DAY_TRIP (rounded up), spread, rotated by seed and in season; never Day 1 or the trip home.
+- **Choosing:**
+  - **Sights:** D57's fair `layout`; a day's second sight prefers the first one's area (a seasonal idea still wins); Day 1's sights are at or after L; a full day with none gets "Free day to explore {city}".
+  - **Meals:** breakfast follows the morning sight's area; lunch the morning's, else the afternoon's (a day trip's town on its day); dinner the evening's, else the afternoon's, else the morning's (not a day trip's). Each is a pick in that area, else a pick that works anywhere (not for a day trip's lunch), else a plain line: "A café near where you stay", "A bite in {area}" or "A bite nearby", "A table in {area}" or "A table in {city}". A meal's title never names the meal; the card does.
+  - **Seeds** rotate every pool, so Plan again rearranges; one seed gives one plan.
+- **A meal on a stop:**
+  - `ItineraryStop.meal` (`Meal`: BREAKFAST, LUNCH, DINNER). The planner's JSON adds `meal` (`ItinerarySchema.MEAL`, outside Claude's schema); the parser reads it and ItineraryCodec stores it, an unknown code reading as none. Older builds ignore it.
+  - Cards say "Breakfast", "Lunch" or "Dinner" in place of the time of day while the stop is in its meal's part of the day (`shownMeal`): a lunch dragged to the evening reads "Evening", and Undo brings the label back.
+- **Add a stop, offline:** Chupi's ideas read "Lunch · Alfama · {note} · In your plan · Day 2". A pick lands at its own time of day (`NewStop.FromGuide`, `PlanEditor.onAddIdea`), and the column scrolls to the new card. Typed text and places keep D39's end of day.
+- **The ideas, version 2** (`assets/finder/ideas.json`): `areas` per place, and ideas with `area`, `meal` and `dayTrip`: 869 sights (13–16 a place; 66 day trips in 48 places) and 1,007 meal picks (15–18 a place; 558 work anywhere) in 454 areas (5–10 a place). Three agents drafted them from v1 for the human's review (`docs/evidence/d57-offline/01_ideas.md`, 50 lines flagged ⚑); every v1 idea came back, reworded or turned into a meal.
+  - **IdeasCodec's rules** (FinderConfig): MIN_AREAS–MAX_AREAS areas of at most MAX_AREA, each with a sight; MIN_SIGHTS–MAX_SIGHTS sights, each with an area, at most MAX_DAY_TRIPS day trips (each starting in the morning); MIN_MEALS–MAX_MEALS picks of each meal at its slot, at least MIN_ANYWHERE_MEALS of them year-round with no area.
+  - **BundledIdeasTest** adds the part minimums (MIN_MORNING_SIGHTS, MIN_AFTERNOON_SIGHTS with MIN_AT_AFTERNOON, MIN_EVENING_SIGHTS), that no meal title names its meal, that a long weekend in any season has two sights (or a day trip) each full day and real picks for its meals, that a week has a sight every day, and that the parser keeps every stop at any landing.
+- **The tool:** `tools/finder_ideas/build_ideas.py` (standard library; Commands, Tools) exports v1, checks drafted place files, merges them into `ideas.json`, writes the review page `docs/evidence/d57-offline/01_ideas.md` (⚑ first) and self-tests the committed file. Three agents drafted the place files in the git-ignored `tools/input/finder_ideas/`.
+- **`:core` additions:** `Meal`, `ItineraryStop.meal` and `shownMeal`, `ItinerarySchema.MEAL`, `PlanFacts.landing`, `NewStop.FromGuide`; `Idea.area`, `meal` and `dayTrip`; GuidePlanner's `Kind`, `Item`, `Frame` and `frames`; FinderConfig's D58 numbers.
+- **EVT:** `ideas_loaded places sights meals ms`; `plan_stop_added … kind=idea meal`; `plan_edit_refused … reason=no_idea`.
+- **DBG:** `plan_add D idea:<n>` (the trip's nth idea in Chupi's guide, as Add a stop lists them).
 
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
@@ -1295,6 +1330,9 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - `npx wrangler deploy`.
 
   Then `.env`'s `CHUPI_GATE_URL` and a rebuild.
+- Chupi's ideas (D57, D58): `python3 -I tools/finder_ideas/build_ideas.py --self-test` checks the committed `app/src/main/assets/finder/ideas.json` against every content rule and the tool's format.
+  - Drafting new ones: `--export-v1 <dir>` writes a v1 file's places as line files; `--check <files> [--v1 <v1.json>]` checks drafted place files one at a time; `--merge <dir> [--v1 <v1.json>]` checks all 60, then writes `ideas.json` and the review page `docs/evidence/d57-offline/01_ideas.md`.
+  - The line format and rules are in the tool's docstring; they mirror `:core`'s IdeasCodec and BundledIdeasTest, so change them together.
 - UI boards 34–40 (D51, D53): `python -I tools/ui_boards/build_onboarding_boards.py --render [--only V2ChupiLimit]` (headless Edge on Windows).
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.

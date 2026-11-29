@@ -30,7 +30,7 @@ class GuideItinerarySource(private val currentGuide: () -> Guide?) : ItinerarySo
         val place = guide.placeAt(facts.airport) ?: return noGuide(DETAIL_NO_PLACE)
         val ideas = guide.ideasFor(place).ifEmpty { return noGuide(DETAIL_NO_IDEAS) }
         val seed = synchronized(seeds) { (seeds[facts.tripId] ?: 0).also { seeds[facts.tripId] = it + 1 } }
-        val days = GuidePlanner.days(place.name, ideas, facts.start, facts.days, facts.departureDay, seed)
+        val days = GuidePlanner.days(place.name, ideas, facts.start, facts.days, facts.departureDay, facts.landing, seed)
         return ItineraryResponse.Ok(GuidePlanner.json(days), FinderConfig.GUIDE_MODEL, promptVersion = null)
     }
 
