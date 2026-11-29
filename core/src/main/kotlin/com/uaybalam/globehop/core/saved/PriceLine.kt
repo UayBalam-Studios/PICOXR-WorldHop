@@ -35,14 +35,15 @@ sealed interface PriceLine {
         /** The first case that applies to [trip] at [nowMs], when the date is [today] in [zone]. */
         fun of(trip: SavedTrip, nowMs: Long, today: LocalDate, zone: ZoneId): PriceLine {
             if (trip.query.link.departure < today) return DatesPassed
+            val saveDate = dateOf(trip.savedAtEpochMs, zone)
+            val justSaved = nowMs - trip.savedAtEpochMs < SavedTripsConfig.JUST_SAVED_MS
+            // A plan (D57) has no price to follow: when it was saved is its line.
+            if (trip.isPlan) return if (justSaved) JustSaved else SavedOn(saveDate)
             val prices = trip.prices
             if (prices.isEmpty()) return NoPrice
             val check = trip.lastCheck
             if (check != null && !check.listed) return NotListed(dateOf(check.epochMs, zone))
-            val saveDate = dateOf(trip.savedAtEpochMs, zone)
-            if (prices.size == 1) {
-                return if (nowMs - trip.savedAtEpochMs < SavedTripsConfig.JUST_SAVED_MS) JustSaved else SavedOn(saveDate)
-            }
+            if (prices.size == 1) return if (justSaved) JustSaved else SavedOn(saveDate)
             val first = prices.first().price
             val last = prices.last().price
             return when {

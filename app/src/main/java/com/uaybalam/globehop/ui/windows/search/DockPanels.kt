@@ -47,6 +47,7 @@ fun DockPanels(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val fares by viewModel.fares.collectAsStateWithLifecycle()
+    val live by app.live.collectAsStateWithLifecycle()
     val shelfOpen by app.containers.shelfOpen.collectAsStateWithLifecycle()
     val shelf by app.landmarks.shelf.collectAsStateWithLifecycle()
     val editing = typing
@@ -54,7 +55,7 @@ fun DockPanels(
     val recentsField = editing?.field?.takeIf { editing.query.isBlank() && recents.isNotEmpty() && !datesOpen }
     // A landmark city's name is the shelf's (D43): the airport data's isn't a display name (KUL is "Sepang").
     val hint =
-        statusHint(viewModel.status(trip, airports, datesPassed, shelfOpen), settings.effectiveProvider(), fares) { iata ->
+        statusHint(viewModel.status(trip, airports, datesPassed, shelfOpen), settings.effectiveProvider(), fares, live) { iata ->
             shelf?.cityOf(iata)?.name ?: viewModel.airport(iata)?.displayCity ?: iata
         }?.takeIf { it.shownWithTour(touring) }
     val messageText = message?.let { stringResource(if (it == DockMessage.LINK_COPIED) R.string.link_copied else R.string.no_airports_here) }

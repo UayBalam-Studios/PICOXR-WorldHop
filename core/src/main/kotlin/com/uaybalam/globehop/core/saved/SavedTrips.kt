@@ -4,14 +4,17 @@ import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
 
-/** The saved trips (FR-31, pure): newest first, one trip per flight and search, at most MAX_SAVED_TRIPS. */
+/**
+ * The saved trips (FR-31, pure): newest first, one trip per flight and search, and one plan per trip (D57), at most
+ * MAX_SAVED_TRIPS. A plan and a saved flight for the same trip can both be kept.
+ */
 object SavedTrips {
     /** What [add] did. */
     sealed interface AddResult {
         /** The trip was saved; [items] has it first. */
         data class Added(val items: List<SavedTrip>) : AddResult
 
-        /** The same flight is already saved, as [existingId]. */
+        /** The same flight, or for a plan the same trip's plan, is already saved, as [existingId]. */
         data class Duplicate(val existingId: String) : AddResult
 
         /** The list already holds the most trips it may. */
@@ -37,11 +40,15 @@ object SavedTrips {
 
     /** The saved trip for [fare] in [query]'s search, if any: the same trip and the same flight. */
     fun find(items: List<SavedTrip>, query: FareQuery, fare: FareOption): SavedTrip? =
-        items.firstOrNull { it.query.link == query.link && sameFare(it.fare, fare) }
+        items.firstOrNull { trip -> trip.query.link == query.link && trip.fare?.let { sameFare(it, fare) } == true }
 
-    /** [trip] goes first, unless the same flight is already saved or the list is full. */
+    /** The plan (D57) for [query]'s trip, if one is saved. */
+    fun findPlan(items: List<SavedTrip>, query: FareQuery): SavedTrip? = items.firstOrNull { it.isPlan && it.query.link == query.link }
+
+    /** [trip] goes first, unless the same flight (or, for a plan, the same trip's plan) is already saved or the list is full. */
     fun add(items: List<SavedTrip>, trip: SavedTrip, max: Int = SavedTripsConfig.MAX_SAVED_TRIPS): AddResult {
-        find(items, trip.query, trip.fare)?.let { return AddResult.Duplicate(it.id) }
+        val existing = trip.fare?.let { find(items, trip.query, it) } ?: if (trip.isPlan) findPlan(items, trip.query) else null
+        existing?.let { return AddResult.Duplicate(it.id) }
         if (items.size >= max) return AddResult.Full
         return AddResult.Added(listOf(trip) + items)
     }

@@ -68,6 +68,7 @@ import com.pico.spatial.ui.platform.LocalAudioEffectPlayer
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
+import com.uaybalam.globehop.core.config.FinderConfig
 import com.uaybalam.globehop.core.itinerary.DropSpot
 import com.uaybalam.globehop.core.itinerary.Itinerary
 import com.uaybalam.globehop.core.itinerary.ItineraryDay
@@ -78,13 +79,13 @@ import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.domain.PlanState
-import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.common.ToolIcon
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * The plan (board 4b): the Number of days stepper with the flights' dates and Plan again; "Your plan · 8 days · 20
@@ -247,6 +248,8 @@ internal fun PlanBoard(
                 }
                 Foot(
                     usesPlaces = itinerary.usesPlaces(),
+                    guide = itinerary.model == FinderConfig.GUIDE_MODEL,
+                    datesOnly = trip.isPlan,
                     drag = lifted,
                     layout = layout,
                     modifier = Modifier.padding(side).padding(top = UiConfig.PLAN_FOOTER_TOP, bottom = UiConfig.PLAN_FOOTER_BOTTOM),
@@ -438,18 +441,26 @@ private fun AddStop(day: Int, onAdd: () -> Unit) {
 }
 
 /**
- * The strip under the day row, PLAN_FOOT tall: the AI footnote, or, while a stop is lifted, the remove area ("Drop here
- * to remove"), which fills while the stop is over it.
+ * The strip under the day row, PLAN_FOOT tall: the AI footnote (from the dates rather than the flights for a plan saved
+ * without flights, [datesOnly]), or a plan from Chupi's guide's ([guide], D57), or, while a stop is lifted, the remove
+ * area ("Drop here to remove"), which fills while the stop is over it.
  */
 @Composable
-private fun Foot(usesPlaces: Boolean, drag: PlanDrag?, layout: BoardLayout, modifier: Modifier) {
+private fun Foot(usesPlaces: Boolean, guide: Boolean, datesOnly: Boolean, drag: PlanDrag?, layout: BoardLayout, modifier: Modifier) {
     Box(
         modifier = modifier.fillMaxWidth().height(UiConfig.PLAN_FOOT).onGloballyPositioned { layout.foot = it },
         contentAlignment = Alignment.CenterStart,
     ) {
         if (drag == null) {
             Text(
-                text = stringResource(if (usesPlaces) R.string.plan_footer else R.string.plan_footer_flights),
+                text =
+                    stringResource(
+                        when {
+                            guide -> R.string.guide_credit
+                            usesPlaces -> if (datesOnly) R.string.plan_footer_dates else R.string.plan_footer
+                            else -> if (datesOnly) R.string.plan_footer_dates_only else R.string.plan_footer_flights
+                        },
+                    ),
                 style = PicoTheme.typography.bodySmall,
                 color = PicoTheme.colorScheme.labelSecondary,
             )

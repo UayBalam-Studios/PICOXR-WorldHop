@@ -76,6 +76,7 @@
     <!-- D41: the search dock under the globe, its panels and the date panel's trip type and adults (docs/ui/mockups/V2Dock, V2TourDates). -->
     <string name="dock_city_hint">City or code</string>
     <string name="dock_search">Search</string>
+    <string name="dock_save_plan">Save plan</string>
     <string name="dock_add_dates">Add dates</string>
     <!-- The dates button's caption: "Round trip · 1 adult". -->
     <string name="dock_dates_caption">%1$s · %2$s</string>
@@ -102,6 +103,10 @@
     <string name="landmarks_in_room">Landmarks in your room</string>
     <!-- Chupi, the hummingbird companion (D50, board 33; docs/prompts/companion_lines.md, "Settings"). -->
     <string name="settings_chupi">Chupi</string>
+    <string name="settings_live">Live services</string>
+    <string name="live_switch">Live services</string>
+    <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet.</string>
+    <string name="live_footnote">Off: World Hop works offline. Chupi\'s guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser.</string>
     <string name="chupi_switch">Chupi</string>
     <string name="chupi_switch_detail">A hummingbird who helps you explore</string>
     <string name="chupi_sounds">Chupi\'s sounds</string>
@@ -153,7 +158,7 @@
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation. Relief and ocean depths: GEBCO, by the British Oceanographic Data Centre</string>
-    <string name="about_privacy">When you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. World Hop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -169,6 +174,7 @@
 
     <!-- Fares from SerpApi's Google Flights API (D27), shown by Search flights in the fares window (D28). -->
     <string name="status_ready_fares">Ready. Search shows fares from Google Flights.</string>
+    <string name="status_ready_offline">Ready. Save plan keeps this trip in Trips.</string>
     <string name="status_finding">Finding fares…</string>
     <string name="status_fares">From %1$s. Choose a flight to open it.</string>
     <string name="status_fares_level">From %1$s, %2$s. Choose a flight to open it.</string>
@@ -226,6 +232,27 @@
     <string name="trip_already">Already in your trips</string>
     <string name="undo">Undo</string>
     <string name="trip_deleted">Trip deleted</string>
+    <string name="plan_saved">Plan saved to your trips</string>
+    <string name="trip_plan_chip">Plan</string>
+    <string name="trip_price_plan">Saved as a plan</string>
+    <string name="plan_flights">Flights</string>
+    <string name="plan_flights_not_picked">Not picked yet</string>
+    <string name="plan_leg_going">Going · %1$s · %2$s → %3$s</string>
+    <string name="plan_leg_back">Coming back · %1$s · %2$s → %3$s</string>
+    <string name="plan_leg_detail">%1$s to %2$s · any flight that day</string>
+    <string name="plan_book">Book on Google Flights</string>
+    <string name="plan_book_note">Opens Google Flights with these dates in the browser. You pick the flights and pay there.</string>
+    <string name="guide_credit">From Chupi\'s built-in guide · works offline</string>
+    <string name="guide_weather">Weather, %1$s</string>
+    <string name="guide_highs">Highs of %1$s</string>
+    <string name="guide_temp">%1$d° %2$s</string>
+    <string name="guide_temp_range">%1$d–%2$d° %3$s</string>
+    <string name="guide_unit_c">C</string>
+    <string name="guide_unit_f">F</string>
+    <string name="guide_peak">%1$s peak %2$s</string>
+    <string name="plan_no_guide">Chupi\'s guide doesn\'t cover this place yet. Turn on Live services in Settings to plan it with AI.</string>
+    <string name="plan_add_ideas">Chupi\'s ideas</string>
+    <string name="plan_add_no_ideas">Chupi\'s guide has no ideas for this place yet.</string>
     <string name="trip_title">%1$s → %2$s</string>
     <string name="trip_dates_round">%1$s – %2$s</string>
     <string name="trip_dates_oneway">%1$s · One way</string>
@@ -327,6 +354,15 @@
     <string name="plan_ask_title">How many days are you staying?</string>
     <string name="plan_ask_body">World Hop drafts a day-by-day plan from your flights and the places in Things to do. You can move anything around afterwards.</string>
     <string name="plan_ask_body_flights">World Hop drafts a day-by-day plan from your flights. You can move anything around afterwards.</string>
+    <!-- D57: a plan saved without flights, and plans from Chupi's guide (offline, or Live services without the AI keys). -->
+    <string name="plan_ask_body_dates">World Hop drafts a day-by-day plan from your dates and the places in Things to do. You can move anything around afterwards.</string>
+    <string name="plan_ask_body_dates_only">World Hop drafts a day-by-day plan from your dates. You can move anything around afterwards.</string>
+    <string name="plan_ask_body_guide">Chupi lays out your days from its built-in guide. You can move anything around afterwards.</string>
+    <string name="plan_guide_note">Planned on this headset from Chupi\'s guide. Works offline.</string>
+    <string name="plan_dates_round">Your dates: %1$s – %2$s</string>
+    <string name="plan_dates_oneway">Leaving %1$s</string>
+    <string name="plan_range_round_dates">%1$s – %2$s · from your dates</string>
+    <string name="plan_range_oneway_dates">%1$s · from your date</string>
     <string name="plan_days_label">Number of days</string>
     <string name="plan_flights_round">Your flights: %1$s – %2$s</string>
     <string name="plan_flights_oneway">Your flight: %1$s</string>
@@ -354,6 +390,8 @@
     <string name="plan_free_day">A free day. Nothing planned.</string>
     <string name="plan_footer">Suggested by AI from your flights and the places in Things to do. Check opening hours and book tours before you go.</string>
     <string name="plan_footer_flights">Suggested by AI from your flights. Check opening hours and book tours before you go.</string>
+    <string name="plan_footer_dates">Suggested by AI from your dates and the places in Things to do. Check opening hours and book tours before you go.</string>
+    <string name="plan_footer_dates_only">Suggested by AI from your dates. Check opening hours and book tours before you go.</string>
     <string name="plan_arrival_time">%1$s · Your flight</string>
     <string name="plan_arrival_title">Land at %1$s</string>
     <string name="plan_arrival_detail">%1$s from %2$s · stays put</string>
@@ -444,10 +482,13 @@
     <string name="tour_welcome_title">Let\'s plan your next trip.</string>
     <string name="tour_stage_place">Pick a place</string>
     <string name="tour_stage_flight">Find a flight</string>
+    <string name="tour_stage_save">Save your trip</string>
     <string name="tour_stage_days">Plan your days</string>
     <string name="tour_stage_place_detail">A landmark, or any city on the globe</string>
     <string name="tour_stage_flight_detail">Fares from your airport, on your dates</string>
     <string name="tour_stage_days_detail">A day-by-day plan for your trip</string>
+    <string name="tour_stage_save_detail">Keep it in Trips, ready to book</string>
+    <string name="tour_stage_days_detail_offline">A day-by-day plan from Chupi\'s guide</string>
     <string name="tour_stage_numbered">%1$d · %2$s</string>
     <string name="tour_welcome_skip">Not now</string>
     <string name="tour_welcome_start">Let\'s plan a trip</string>
@@ -463,6 +504,7 @@
     <string name="tour_dates_body">Pinch your first day, then your last. Flying one way? Switch at the top.</string>
     <string name="tour_search_title">All set!</string>
     <string name="tour_search_body">Pinch Search to find flights to %1$s.</string>
+    <string name="tour_search_body_offline">Pinch Save plan to keep %1$s in your trips.</string>
     <string name="tour_search_body_browser">Pinch Search to open flights to %1$s on %2$s.</string>
     <string name="tour_done_title">Here are your flights!</string>
     <string name="tour_done_body">Pinch the bookmark on one you like to save your trip. Then we\'ll plan your days.</string>
@@ -474,6 +516,8 @@
     <string name="tour_saved_title">Your trip to %1$s is saved!</string>
     <string name="tour_saved_body_chupi">Pinch Plan my trip and I\'ll lay out your days. Pinch me any time you want ideas.</string>
     <string name="tour_saved_body">Pinch Plan my trip for a day-by-day plan of your trip.</string>
+    <string name="tour_saved_body_chupi_offline">Pinch Plan my trip and I\'ll lay out your days from my guide. Book your flights from Trips when you\'re ready.</string>
+    <string name="tour_saved_body_offline">Pinch Plan my trip for a day-by-day plan from Chupi\'s guide. Book your flights from Trips when you\'re ready.</string>
     <!-- The walk-through's last card, with the button's icon (2026-11-29). %1$s is chupi_button -->
     <string name="tour_talk_note">Can\'t see Chupi later? Pinch %1$s, on the left.</string>
     <!-- The trip title above the globe (D51). -->
@@ -560,6 +604,9 @@
     <string name="finder_not_now">Not now</string>
     <string name="finder_search">Search</string>
     <string name="finder_ready_note">Searching fares needs the internet. Everything before this works offline.</string>
+    <string name="finder_ready_body_offline">Save %1$s → %2$s, %3$s to your trips? You can book it from there.</string>
+    <string name="finder_save_plan">Save plan</string>
+    <string name="finder_ready_note_offline">Saving works offline. Booking opens Google Flights.</string>
     <string name="finder_dates_range">%1$s – %2$s</string>
     <string name="picks_label">Picked by Chupi</string>
     <string name="picks_title">Where to go</string>

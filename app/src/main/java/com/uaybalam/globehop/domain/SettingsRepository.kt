@@ -47,6 +47,9 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
 
     fun setChupiSounds(on: Boolean) = set(CHUPI_SOUNDS, on) { it.copy(chupiSounds = on) }
 
+    /** Live services (D57): off keeps the app offline, with no network request at all. */
+    fun setLiveServices(on: Boolean) = set(LIVE_SERVICES, on) { it.copy(liveServices = on) }
+
     /** Suspends until `globehop_prefs` has been read, so a switch the user turned off never shows as on. */
     suspend fun awaitLoaded() {
         loaded.await()
@@ -72,5 +75,6 @@ class SettingsRepository(private val store: PrefsSettingsStore, private val scop
         const val LANDMARKS = "landmarks"
         const val CHUPI = "chupi"
         const val CHUPI_SOUNDS = "chupi_sounds"
+        const val LIVE_SERVICES = "live_services"
     }
 }

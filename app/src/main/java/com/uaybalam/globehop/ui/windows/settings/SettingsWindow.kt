@@ -107,6 +107,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                         .padding(start = UiConfig.SETTINGS_PADDING, end = UiConfig.SETTINGS_PADDING, bottom = UiConfig.SETTINGS_PADDING),
                 verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
             ) {
+                LiveGroup(state, viewModel::onLiveServices)
                 ProviderGroup(state, viewModel::onProvider)
                 GlobeGroup(state, viewModel)
                 DistanceGroup(state.units, viewModel::onUnits)
@@ -227,6 +228,17 @@ private fun DistanceGroup(units: DistanceUnit, onUnits: (DistanceUnit) -> Unit) 
 private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
     Group(R.string.settings_trips) {
         SwitchRow(R.string.landmarks_in_room, state.settings.landmarks, onLandmarks)
+    }
+}
+
+/**
+ * "Live services" (D57): off on a fresh install, so the app makes no network request at all; on, the live fares,
+ * travel guides, places and Plan my trip with AI come back.
+ */
+@Composable
+private fun LiveGroup(state: SettingsUiState, onLive: (Boolean) -> Unit) {
+    Group(R.string.settings_live, footnote = R.string.live_footnote) {
+        SwitchRow(R.string.live_switch, state.settings.liveServices, onLive, detail = R.string.live_switch_detail)
     }
 }
 

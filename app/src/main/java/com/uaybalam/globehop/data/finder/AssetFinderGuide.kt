@@ -5,6 +5,9 @@ import com.uaybalam.globehop.core.config.FinderConfig
 import com.uaybalam.globehop.core.finder.Guide
 import com.uaybalam.globehop.core.finder.GuideCodec
 import com.uaybalam.globehop.core.finder.GuideFile
+import com.uaybalam.globehop.core.finder.Idea
+import com.uaybalam.globehop.core.finder.IdeasCodec
+import com.uaybalam.globehop.core.finder.IdeasFile
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
 import com.uaybalam.globehop.log.GhLog
@@ -62,7 +65,32 @@ class AssetFinderGuide(
             }
             is GuideFile.Ok -> {
                 GhLog.evt("finder_guide_loaded", "places" to file.guide.places.size, "ms" to clock.elapsedRealtimeMs() - start)
-                file.guide
+                file.guide.withIdeas(ideas(file.guide))
+            }
+        }
+    }
+
+    /**
+     * Chupi's ideas for [guide]'s places (D57, offline Plan my trip): `assets/finder/ideas.json`. A missing or broken file
+     * turns off only the guide's plans (`ideas_failed`); the finder doesn't need them.
+     */
+    private fun ideas(guide: Guide): Map<String, List<Idea>> {
+        val start = clock.elapsedRealtimeMs()
+        val text =
+            try {
+                source.open(FinderConfig.DIR + "/" + FinderConfig.IDEAS_FILE).bufferedReader().use { it.readText() }
+            } catch (e: IOException) {
+                GhLog.evt("ideas_failed", "reason" to "missing", "errors" to 1)
+                return emptyMap()
+            }
+        return when (val file = IdeasCodec.decode(text, guide)) {
+            is IdeasFile.Invalid -> {
+                GhLog.evt("ideas_failed", "reason" to file.errors.first(), "errors" to file.errors.size)
+                emptyMap()
+            }
+            is IdeasFile.Ok -> {
+                GhLog.evt("ideas_loaded", "places" to file.ideas.size, "ideas" to file.ideas.values.sumOf { it.size }, "ms" to clock.elapsedRealtimeMs() - start)
+                file.ideas
             }
         }
     }

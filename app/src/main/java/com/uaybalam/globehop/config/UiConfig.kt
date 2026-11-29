@@ -128,8 +128,9 @@ object UiConfig {
     val DOCK_FIELD_PADDING = 14.dp
     val DOCK_CLEAR = 36.dp
     val DOCK_SWAP = 40.dp
-    val DOCK_DATES_WIDTH = 180.dp
-    val DOCK_SEARCH_WIDTH = 128.dp
+    // 168 and 140 (D57, board 52): wide enough for Save plan, in both modes, so the dock doesn't move when they switch.
+    val DOCK_DATES_WIDTH = 168.dp
+    val DOCK_SEARCH_WIDTH = 140.dp
 
     /**
      * The dock's, its panels' and the column's dp size, one factor (D41). An Augment of the fixed-scale globe draws at
@@ -275,6 +276,9 @@ object UiConfig {
     val PLACE_FILTER_PADDING_H = 18.dp
     val TRIPS_FILTER_GAP = 16.dp
     val TRIPS_BANNER_HEIGHT = 132.dp
+
+    /** A plan's leg (D57, board 53): the plane in a circle this wide. */
+    val PLAN_LEG_ICON = 44.dp
     val PLACE_IMAGE_HEIGHT = 156.dp
     const val PLACE_COLUMNS = 3
     val PLACE_CARD_CORNER = 20.dp

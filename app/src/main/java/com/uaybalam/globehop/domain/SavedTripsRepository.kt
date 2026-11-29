@@ -87,6 +87,17 @@ class SavedTripsRepository(
         return result
     }
 
+    /**
+     * Offline mode's Save plan (D57): [query]'s trip becomes the newest, as a plan with no fare, unless its plan is saved
+     * already or the list is full.
+     */
+    suspend fun savePlan(query: FareQuery): SavedTrips.AddResult {
+        load.await()
+        val result = SavedTrips.add(_items.value, SavedTrip.plan(UUID.randomUUID().toString(), query, clock.nowEpochMs()))
+        if (result is SavedTrips.AddResult.Added) commit(result.items)
+        return result
+    }
+
     /** Delete (FR-37): trip [id] leaves the list, and it's the one [undoDelete] can bring back (`saved_trip_deleted`). */
     suspend fun delete(id: String): SavedTrips.Removal? {
         load.await()

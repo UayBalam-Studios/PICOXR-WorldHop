@@ -45,6 +45,7 @@ import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.config.ItineraryConfig
 import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.finder.Idea
 import com.uaybalam.globehop.core.itinerary.Itinerary
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
@@ -69,6 +70,10 @@ internal fun AddStopSheet(
     viewModel: TripsViewModel,
 ) {
     val editor = viewModel.planEditor
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    val guide by viewModel.guide.collectAsStateWithLifecycle()
+    // Offline (D57): Chupi's ideas for the place take Things to do's places' place.
+    val ideas = remember(guide, trip.query.link.to) { guide?.let { g -> g.placeAt(trip.query.link.to)?.let(g::ideasFor) }.orEmpty() }
     val destinations by viewModel.destinations.collectAsStateWithLifecycle()
     val state = destinations[viewModel.destinationKey(trip)]
     var words by rememberSaveable(sheet.tripId, sheet.day) { mutableStateOf("") }
@@ -112,10 +117,12 @@ internal fun AddStopSheet(
                         Text(text = stringResource(R.string.plan_add_button))
                     }
                 }
-                Text(text = stringResource(R.string.plan_add_places), style = PicoTheme.typography.labelLarge)
+                Text(text = stringResource(if (live) R.string.plan_add_places else R.string.plan_add_ideas), style = PicoTheme.typography.labelLarge)
                 Box(modifier = Modifier.fillMaxWidth().heightIn(max = UiConfig.PLAN_SHEET_LIST)) {
                     val places = state?.places.orEmpty()
                     when {
+                        !live && ideas.isNotEmpty() -> IdeaRows(ideas, plan) { editor.onAddText(trip, it.title) }
+                        !live -> Notice(stringResource(R.string.plan_add_no_ideas))
                         places.isNotEmpty() ->
                             PlaceRows(places, planned, airport, units, locale, viewModel) { editor.onAddPlace(trip, it) }
                         viewModel.placesOff() -> Notice(stringResource(R.string.places_off))
@@ -131,6 +138,27 @@ internal fun AddStopSheet(
             }
         }
     }
+}
+
+/** Chupi's ideas as rows (D57, offline): the title, "Morning · its note", and the day it's already on, if it is. */
+@Composable
+private fun BoxScope.IdeaRows(ideas: List<Idea>, plan: Itinerary, onAdd: (Idea) -> Unit) {
+    val planned = remember(plan) { buildMap { plan.days.forEach { day -> day.stops.forEach { putIfAbsent(it.title, day.number) } } } }
+    val scroll = rememberScrollState()
+    val shape = RoundedCornerShape(UiConfig.PLAN_STOP_CORNER)
+    Column(modifier = Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP)) {
+        for (idea in ideas) {
+            val day = planned[idea.title]
+            val line = joinMeta(joinMeta(timeLabel(idea.slot), idea.note), day?.let { stringResource(R.string.plan_add_in_plan, it) })
+            ListItem(
+                headlineContent = { Text(text = idea.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.fillMaxWidth().clip(shape).spatialHoverEffect().clickable(role = Role.Button) { onAdd(idea) },
+                supportingContent = { Text(text = line, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                shape = shape,
+            )
+        }
+    }
+    ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
 }
 
 /** Things to do's places as rows: the photo, the name, "kind · distance", and the day it's already on, if it is. */

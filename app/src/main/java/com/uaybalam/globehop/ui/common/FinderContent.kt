@@ -354,17 +354,23 @@ private fun Ready(state: FinderState, finder: FinderSession, title: String) {
     val dates = stringResource(R.string.finder_dates_range, days.format(trip.departure), days.format(trip.returnDate))
     TourTitle(title)
     TourBody(
-        if (copy.faresOff) {
-            stringResource(R.string.finder_ready_body_browser, from, to, dates, copy.provider)
-        } else {
-            stringResource(R.string.finder_ready_body, from, to, dates)
+        when {
+            copy.offline -> stringResource(R.string.finder_ready_body_offline, from, to, dates)
+            copy.faresOff -> stringResource(R.string.finder_ready_body_browser, from, to, dates, copy.provider)
+            else -> stringResource(R.string.finder_ready_body, from, to, dates)
         },
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
         TourButton(stringResource(R.string.finder_not_now), primary = false, modifier = Modifier.weight(1f), onClick = finder::notNow)
-        TourButton(stringResource(R.string.finder_search), primary = true, modifier = Modifier.weight(1f), onClick = finder::searchFares)
+        TourButton(
+            stringResource(if (copy.offline) R.string.finder_save_plan else R.string.finder_search),
+            primary = true,
+            modifier = Modifier.weight(1f),
+            onClick = finder::searchFares,
+        )
     }
-    TourNote(stringResource(R.string.finder_ready_note))
+    // Offline (D57, board 52): Save plan keeps the trip in Trips, with no search.
+    TourNote(stringResource(if (copy.offline) R.string.finder_ready_note_offline else R.string.finder_ready_note))
 }
 
 /** "Catch the cherry blossoms at their peak" for a stay with a peak, else "Mexico City in March". */

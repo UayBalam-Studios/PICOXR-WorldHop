@@ -3,6 +3,7 @@ package com.uaybalam.globehop.data.fares
 import com.uaybalam.globehop.core.config.FareConfig
 import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.fares.SerpApiFlights
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -14,7 +15,9 @@ import java.net.URL
  */
 class SerpApiFareSource(private val apiKey: String) : FareSource {
     override fun fetch(query: FareQuery): FareResponse {
-        val connection = URL(SerpApiFlights.url(query, apiKey)).openConnection() as HttpURLConnection
+        val url = URL(SerpApiFlights.url(query, apiKey))
+        if (!NetworkGate.isOpen(NetworkGate.FARES, url)) return FareResponse.Failed(FareFailure.OFFLINE, NetworkGate.OFFLINE_MODE)
+        val connection = url.openConnection() as HttpURLConnection
         return try {
             connection.connectTimeout = FareConfig.CONNECT_TIMEOUT_MS
             connection.readTimeout = FareConfig.READ_TIMEOUT_MS

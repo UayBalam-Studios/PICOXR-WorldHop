@@ -70,10 +70,11 @@ enum class TourSource(val code: String) {
     DEBUG("debug"),
 }
 
-/** How the tour's search ran (`search_started mode=…`). */
+/** How the tour's step 2 ended (`tour_done mode=…`): a search (fares or the browser), or offline a saved plan (D57). */
 enum class TourMode(val code: String) {
     FARES("fares"),
     BROWSER("browser"),
+    PLAN("plan"),
 }
 
 /**
@@ -125,7 +126,10 @@ sealed interface TourCard {
         override val stage: TourStage? get() = TourStage.DAYS
     }
 
-    /** A fare was saved: the trip opens in Trips on Plan my trip, and the card says so with Done (board 38). */
+    /**
+     * A fare was saved, or offline a plan (D57): the trip opens in Trips on Plan my trip, and the card says so with Done
+     * (board 38).
+     */
     data object Saved : TourCard {
         override val code = "saved"
         override val placement = TourPlacement.UNDER_DOCK

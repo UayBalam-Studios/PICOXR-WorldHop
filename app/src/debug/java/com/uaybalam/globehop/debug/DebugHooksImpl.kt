@@ -231,6 +231,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
+            "live" -> onOff(arg)?.let(c.settings::setLiveServices) ?: ignored(command)
             // D56: the AI chat is switched off; a debug build can't turn its source or its gate back on.
             "chupi_chat_source", "chupi_gate" ->
                 if (!ChupiChatConfig.CHAT_ON) {
@@ -469,6 +470,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "room_wanted" to c.containers.roomWanted.value.joinToString(",") { it.code }.ifEmpty { "-" },
             "chupi" to prefs.chupi,
             "chupi_sounds" to prefs.chupiSounds,
+            "live" to prefs.liveServices,
             "chupi_presence" to c.companion.presence.value.presence.code,
             "chupi_absence" to (c.companion.presence.value.absence?.code ?: "-"),
             "walkthrough" to c.tour.running.value,
@@ -684,7 +686,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "recents",
                 "tap", "pick_list", "cancel_list", "drag", "fling", "dots_fade_ms", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
-                "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
+                "trip_delete", "trip_undo", "plan_saved_undo", "trip_book", "trip_tab", "places_filter", "place_open",
                 "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
                 "preview_airport", "preview_turn", "preview_destination", "preview_back", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",

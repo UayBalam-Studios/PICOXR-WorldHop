@@ -30,5 +30,11 @@ interface ItinerarySource {
     /** Whether its plans are saved; the fake's stay in memory (D31's rule). */
     val saved: Boolean
 
+    /** Whether its plans cite Things to do's places, so a plan waits for them first; Chupi's guide's don't (D57). */
+    val usesPlaces: Boolean get() = true
+
+    /** Whether its plans are made on the headset from Chupi's guide (D57), not by AI: the Plan tab says so. */
+    val guide: Boolean get() = false
+
     suspend fun plan(facts: PlanFacts): ItineraryResponse
 }

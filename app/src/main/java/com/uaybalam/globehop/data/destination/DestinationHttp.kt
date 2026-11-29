@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.data.destination
 
 import com.uaybalam.globehop.core.config.FareConfig
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -17,6 +18,7 @@ internal object DestinationHttp {
 
     /** One GET, sent with [userAgent] when given. Network errors throw; [guarded] turns them into failures. */
     fun get(url: URL, userAgent: String?): Reply {
+        NetworkGate.open(NetworkGate.DESTINATION, url)
         val connection = url.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = FareConfig.CONNECT_TIMEOUT_MS

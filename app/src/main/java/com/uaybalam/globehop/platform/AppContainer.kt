@@ -28,9 +28,10 @@ import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
 import com.uaybalam.globehop.data.destination.WikivoyageSource
 import com.uaybalam.globehop.data.fares.LogoCache
-import com.uaybalam.globehop.data.finder.AssetFinderGuide
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
+import com.uaybalam.globehop.data.finder.AssetFinderGuide
 import com.uaybalam.globehop.data.itinerary.ClaudePlanner
+import com.uaybalam.globehop.data.itinerary.GuideItinerarySource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.itinerary.NetworkItinerarySource
 import com.uaybalam.globehop.data.itinerary.PlanCapture
@@ -73,16 +74,20 @@ import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
 import com.uaybalam.globehop.ecs.SharpTextures
 import com.uaybalam.globehop.ecs.SurfaceMaterial
-import java.util.Locale
+import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
 class AppContainer(val app: Application) {
@@ -95,6 +100,12 @@ class AppContainer(val app: Application) {
 
     /** Phase 3's memory (FR-19, FR-20, DATA-03–DATA-06): each starts reading its file or prefs on Dispatchers.IO. */
     val settings = SettingsRepository(PrefsSettingsStore(app), mainScope)
+
+    /**
+     * Live services (D57): off (offline mode, the default) the app makes no network request at all; NetworkGate follows
+     * it, and so do Search (Save plan), the Trips window and Plan my trip. False until the settings are read.
+     */
+    val live: StateFlow<Boolean> = settings.state.map { it.liveServices }.stateIn(mainScope, SharingStarted.Eagerly, false)
     val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
     val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
 
@@ -130,6 +141,7 @@ class AppContainer(val app: Application) {
             clock = clock,
             scope = mainScope,
             source = BuildConfig.SERPAPI_API_KEY.takeIf { it.isNotEmpty() }?.let(::SerpApiFareSource),
+            live = { live.value },
         )
 
     /** Airline logos for the fares window (D28), kept in memory and in the app's cache directory. */
@@ -155,14 +167,22 @@ class AppContainer(val app: Application) {
                     SerpApiPlacesSource(BuildConfig.SERPAPI_API_KEY),
                 ),
             placesQuery = { app.getString(R.string.places_query) },
+            live = { live.value },
         )
 
     /** Debug builds (DBG `plan_capture`): where the planner copies PromptLayer's and Claude's answers. Read at each request. */
     @Volatile var planCapture: PlanCapture? = null
 
     /**
+     * Offline Plan my trip (D57): plans from Chupi's ideas for the guide's place, made on the headset. The planner while
+     * Live services is off, or on without the Claude keys.
+     */
+    val guidePlanner = GuideItinerarySource { finderGuide.guide.value }
+
+    /**
      * Plan my trip (D38): Claude writes a saved trip's plan from a prompt kept in PromptLayer, and the plans are kept in
-     * filesDir/itineraries. Off without both keys. Debug builds swap in a fake (DBG `plan`).
+     * filesDir/itineraries. The source follows Live services (D57, [onLiveChanged]): Claude with both keys and Live
+     * services on, else Chupi's guide. Debug builds swap in a fake (DBG `plan`).
      */
     val itineraries =
         ItineraryRepository(
@@ -170,7 +190,7 @@ class AppContainer(val app: Application) {
             destinations = destinations,
             scope = mainScope,
             clock = clock,
-            source = networkPlanner(),
+            source = guidePlanner,
             language = { Locale.getDefault().toLanguageTag() },
         )
 
@@ -233,7 +253,9 @@ class AppContainer(val app: Application) {
             savedTrips,
             tripsSession,
             mainScope,
-        ) { linkOpener }
+            opener = { linkOpener },
+            live = { live.value },
+        )
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
@@ -365,6 +387,7 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        mainScope.launch { live.collect(::onLiveChanged) }
         sharpTextures.start(mainScope)
         mainScope.launch { fade.load() }
         mainScope.launch { surface.load(withContext(Dispatchers.IO) { basemapSource.terrain?.rampStops.orEmpty() }) }
@@ -374,7 +397,7 @@ class AppContainer(val app: Application) {
         tour.start()
         companion.start()
         finder.openBox = { companion.openBox(FinderSession.REASON_FINDER) }
-        finder.searchNow = { searchCoordinator.search(app) }
+        finder.searchNow = { searchCoordinator.search(app, SearchCoordinator.PLAN_CHUPI) }
         finder.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
@@ -388,8 +411,17 @@ class AppContainer(val app: Application) {
         }
     }
 
+    /** Live services turned [on] or off (D57), and at startup once the settings are read: the gate, then the windows. */
+    private fun onLiveChanged(on: Boolean) {
+        NetworkGate.allowed = on
+        GhLog.evt("live_services", "on" to on)
+        if (!on) containers.closeFares(REASON_OFFLINE)
+        itineraries.use(if (on) networkPlanner() ?: guidePlanner else guidePlanner)
+    }
+
     private companion object {
         const val DEBUG_COMMAND_BUFFER = 32
+        const val REASON_OFFLINE = "offline"
     }
 }
 

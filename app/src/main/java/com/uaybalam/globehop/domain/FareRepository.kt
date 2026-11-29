@@ -56,6 +56,8 @@ class FareRepository(
     private val scope: CoroutineScope,
     source: FareSource?,
     private val locale: () -> Locale = Locale::getDefault,
+    /** Live services (D57): off, no search or lookup asks the source. */
+    private val live: () -> Boolean = { true },
 ) {
     private val cache = FareCache()
     private var searchJob: Job? = null
@@ -85,6 +87,7 @@ class FareRepository(
     /** Search flights (D28): the fares for [draft], which passed TripRules, from the cache or a search. */
     fun search(draft: TripDraft) {
         val source = source ?: return
+        if (!live()) return GhLog.evt("fares_skipped", "reason" to REASON_OFFLINE)
         val query = queryFor(draft) ?: return
         begin(query, source, force = false)
     }
@@ -96,6 +99,7 @@ class FareRepository(
      */
     suspend fun lookup(query: FareQuery, force: Boolean = false): FareLookup? {
         val source = source ?: return null
+        if (!live()) return null
         if (!force) {
             cache.get(query.cacheKey, clock.uptimeMs())?.let { return FareLookup(FareResponse.Ok(it), cached = true) }
         }
@@ -195,3 +199,6 @@ class FareRepository(
         const val CLEARED_BUFFER = 4
     }
 }
+
+/** `fares_skipped reason`: Live services is off (D57). */
+private const val REASON_OFFLINE = "offline"

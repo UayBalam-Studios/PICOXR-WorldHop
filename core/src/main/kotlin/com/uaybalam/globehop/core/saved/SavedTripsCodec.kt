@@ -22,6 +22,10 @@ import java.time.LocalDateTime
  * `yyyy-MM-dd` and local times `yyyy-MM-ddTHH:mm`. Unknown fields are ignored, and missing prices, lastCheck, note,
  * noteEditedEpochMs and destination take their defaults; anything else that doesn't parse is the corrupt signal
  * (DATA-06). At most MAX_SAVED_TRIPS trips are read.
+ *
+ * A plan (D57) is written with `"plan": true` beside an empty fare (no price, 0 minutes, 0 stops), and read back with no
+ * fare. The empty fare is for older builds, which require `fare`: one record they can't read makes them rename the
+ * whole file as corrupt, while this way they show the plan as a fare with no price.
  */
 object SavedTripsCodec {
     fun encode(items: List<SavedTrip>): String =
@@ -49,6 +53,7 @@ private data class SavedTripRecord(
     val language: String,
     val country: String = "",
     val fare: FareRecord,
+    val plan: Boolean = false,
     val savedAtEpochMs: Long,
     val prices: List<PricePointRecord> = emptyList(),
     val lastCheck: PriceCheckRecord? = null,
@@ -74,7 +79,7 @@ private data class SavedTripRecord(
                     language = language,
                     country = country,
                 ),
-            fare = fare.toOption(),
+            fare = if (plan) null else fare.toOption(),
             savedAtEpochMs = savedAtEpochMs,
             prices = prices.map { PricePoint(it.epochMs, it.price) },
             lastCheck = lastCheck?.let { PriceCheck(it.epochMs, it.listed, it.cheapest) },
@@ -97,7 +102,8 @@ private data class SavedTripRecord(
                 currency = trip.query.currency,
                 language = trip.query.language,
                 country = trip.query.country,
-                fare = FareRecord.of(trip.fare),
+                fare = trip.fare?.let(FareRecord::of) ?: FareRecord.PLAN,
+                plan = trip.isPlan,
                 savedAtEpochMs = trip.savedAtEpochMs,
                 prices = trip.prices.map { PricePointRecord(it.epochMs, it.price) },
                 lastCheck = trip.lastCheck?.let { PriceCheckRecord(it.epochMs, it.listed, it.cheapest) },
@@ -143,6 +149,9 @@ private data class FareRecord(
         )
 
     companion object {
+        /** A plan's stand-in fare, for older builds (see [SavedTripsCodec]). */
+        val PLAN = FareRecord(minutes = 0, stops = 0)
+
         fun of(option: FareOption) =
             FareRecord(
                 price = option.price,

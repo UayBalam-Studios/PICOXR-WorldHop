@@ -27,6 +27,9 @@ enum class PlanFailure(val code: String) {
 
     /** The answer wasn't the plan's JSON. */
     PARSE("parse"),
+
+    /** Offline (D57): Chupi's guide has no ideas for the trip's destination. */
+    NO_GUIDE("no_guide"),
     ;
 
     companion object {
@@ -39,6 +42,9 @@ enum class PlanStage(val code: String) {
     PROMPT("prompt"),
     CLAUDE("claude"),
     PARSE("parse"),
+
+    /** Chupi's guide (D57), offline or without the Claude keys. */
+    GUIDE("guide"),
 }
 
 /** The failure rules (D38), shared by the network source and its tests. */

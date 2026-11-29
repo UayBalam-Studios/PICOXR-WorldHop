@@ -92,7 +92,7 @@ enum class ChatTrouble(val code: String) {
                 PlanFailure.HTTP_429, PlanFailure.OVERLOADED -> BUSY
                 PlanFailure.DECLINED -> DECLINED
                 PlanFailure.TOO_LONG -> TOO_LONG
-                PlanFailure.HTTP_401, PlanFailure.HTTP, PlanFailure.TIMEOUT, PlanFailure.PROMPT, PlanFailure.PARSE -> TANGLED
+                PlanFailure.HTTP_401, PlanFailure.HTTP, PlanFailure.TIMEOUT, PlanFailure.PROMPT, PlanFailure.PARSE, PlanFailure.NO_GUIDE -> TANGLED
             }
     }
 }

@@ -99,19 +99,23 @@ class ItineraryRepository(
     source: ItinerarySource?,
     private val language: () -> String,
 ) {
-    /** Where plans come from; null turns Plan my trip off (no keys, or DBG `plan off`). */
+    /** Where plans come from (Claude, or offline Chupi's guide, D57); null turns Plan my trip off (DBG `plan off`). */
     var source: ItinerarySource? = source
         private set
 
     private val _off = MutableStateFlow(source == null)
     val off: StateFlow<Boolean> = _off.asStateFlow()
 
+    /** Whether plans come from Chupi's guide on the headset (D57) rather than AI, for the Plan tab's wording. */
+    private val _guide = MutableStateFlow(source?.guide == true)
+    val guide: StateFlow<Boolean> = _guide.asStateFlow()
+
     private val _states = MutableStateFlow<Map<String, PlanState>>(emptyMap())
     val states: StateFlow<Map<String, PlanState>> = _states.asStateFlow()
 
     private val _revision = MutableStateFlow(0)
 
-    /** Bumped when the source changes (debug builds), so an open Plan tab reads its plan again. */
+    /** Bumped when the source changes (Live services, D57, or debug builds), so an open Plan tab reads its plan again. */
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
     private val jobs = HashMap<String, Job>()
@@ -197,13 +201,18 @@ class ItineraryRepository(
         if (count > 0) GhLog.evt("plan_pruned", "count" to count)
     }
 
-    /** Debug builds: [source] from now on (null turns Plan my trip off), with nothing kept in memory. */
+    /**
+     * [source] from now on (null turns Plan my trip off), with nothing kept in memory: a plan in progress stops, and an
+     * open Plan tab reads its file again ([revision]). Live services switching (D57: Claude or Chupi's guide) and debug
+     * builds' DBG `plan`.
+     */
     fun use(source: ItinerarySource?) {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         lastEdit = null
         this.source = source
         _off.value = source == null
+        _guide.value = source?.guide == true
         _states.value = emptyMap()
         _revision.value += 1
     }
@@ -332,7 +341,8 @@ class ItineraryRepository(
 
     private suspend fun run(trip: SavedTrip, from: Airport?, to: Airport?, days: Int, previous: Itinerary?, source: ItinerarySource) {
         val startMs = clock.uptimeMs()
-        val facts = PlanFacts.of(trip, from, to, places(trip, to), days, language())
+        val places = if (source.usesPlaces) places(trip, to) else emptyList()
+        val facts = PlanFacts.of(trip, from, to, places, days, language())
         GhLog.evt("plan_requested", "trip" to trip.id, "iata" to facts.airport, "days" to facts.days, "places" to facts.places.size)
         when (val response = source.plan(facts)) {
             is ItineraryResponse.Ok -> {

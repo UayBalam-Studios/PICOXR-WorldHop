@@ -55,6 +55,7 @@ import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.DateChoices
+import com.uaybalam.globehop.ui.common.BestTimeLine
 import com.uaybalam.globehop.ui.common.MonthBars
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.TourButton
@@ -302,14 +303,6 @@ private fun ColumnScope.Detail(pick: Scored, state: FinderState, finder: FinderS
         TourButton(stringResource(R.string.finder_set_up, datesText(option, short)), primary = true, modifier = Modifier.fillMaxWidth()) {
             finder.dispatch(FinderAction.SetUp)
         }
-    }
-}
-
-@Composable
-private fun BestTimeLine(months: List<Int>, locale: Locale) {
-    Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = stringResource(R.string.picks_best_time).uppercase(locale), style = PicoTheme.typography.labelSmall, color = GlobeHopColors.tourLabel)
-        Text(text = BestTime.text(months, locale), style = PicoTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -68,6 +68,9 @@ sealed interface TourAction {
     /** A fare was saved, or picked out of the saved trips again, from what came of the search (D51). */
     data object TripSaved : TourAction
 
+    /** Offline mode's Save plan (D57): step 2 ends with the trip saved as a plan, with no search. */
+    data class PlanSaved(val nowMs: Long) : TourAction
+
     /** Done, on what came of the search or on the trip saved. */
     data object Finish : TourAction
 
@@ -80,7 +83,7 @@ data class TourUpdate(val state: TourState, val events: List<Evt>)
 /**
  * The tour's rules (D44, D51; pure). The welcome leads to the steps; a search started in the steps leads to what came of
  * it, which writes DONE at once (closing the app there doesn't bring the welcome back); a fare saved from there leads
- * to the last card, the trip saved. Skip writes SKIPPED while the record is PENDING. A replay leaves the record alone
+ * to the last card, the trip saved. Offline (D57), a plan saved in the steps leads straight to the trip saved. Skip writes SKIPPED while the record is PENDING. A replay leaves the record alone
  * until the search. The session logs `tour_shown` itself, on every change of [TourState.card]. [check] and [hasTo]
  * describe the trip.
  */
@@ -125,6 +128,7 @@ object TourReducer {
                 } else {
                     TourUpdate(state, emptyList())
                 }
+            is TourAction.PlanSaved -> planSaved(state, action)
             TourAction.Finish -> close(state, check, hasTo, setOf(TourPhase.DONE, TourPhase.SAVED), REASON_DONE)
             TourAction.GlobeGone -> close(state, check, hasTo, null, REASON_GLOBE)
         }
@@ -150,6 +154,22 @@ object TourReducer {
             )
         if (state.record != TourRecord.DONE) events += evt("tour_record", "value" to TourRecord.DONE.code, "reason" to REASON_DONE)
         return TourUpdate(state.copy(record = TourRecord.DONE, phase = TourPhase.DONE, result = result), events)
+    }
+
+    /** A plan saved in the steps writes DONE and shows the trip saved; one saved from what came of a search, the same as a fare. */
+    private fun planSaved(state: TourState, action: TourAction.PlanSaved): TourUpdate {
+        val saved = evt("tour_saved", "source" to state.source.code)
+        return when (state.phase) {
+            TourPhase.STEPS -> {
+                val events =
+                    mutableListOf(evt("tour_done", "mode" to TourMode.PLAN.code, "ms" to state.startedAtMs?.let { action.nowMs - it }))
+                if (state.record != TourRecord.DONE) events += evt("tour_record", "value" to TourRecord.DONE.code, "reason" to REASON_DONE)
+                events += saved
+                TourUpdate(state.copy(record = TourRecord.DONE, phase = TourPhase.SAVED), events)
+            }
+            TourPhase.DONE -> TourUpdate(state.copy(phase = TourPhase.SAVED), listOf(saved))
+            else -> TourUpdate(state, emptyList())
+        }
     }
 
     /** The card goes for [reason], when the tour is in one of [only] (any running phase when null). */

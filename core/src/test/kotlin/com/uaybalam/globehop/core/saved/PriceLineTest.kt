@@ -50,4 +50,14 @@ class PriceLineTest {
         assertEquals(PriceLine.DatesPassed, line(passed.copy(prices = emptyList())))
         assertEquals(PriceLine.DatesPassed, line(passed.copy(lastCheck = PriceCheck(0, listed = false, cheapest = null))))
     }
+
+    @Test
+    fun aPlanShowsWhenItWasSaved() {
+        val plan = SavedTrip.plan("p", SavedTripFixtures.pvr.query, noon - 30_000)
+        assertEquals(PriceLine.JustSaved, line(plan))
+        val eight = oct28.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+        assertEquals(PriceLine.SavedOn(oct28), line(plan.copy(savedAtEpochMs = eight)))
+        val passed = plan.copy(query = SavedTripFixtures.query("PVR", LocalDate.of(2026, 10, 27), LocalDate.of(2026, 11, 3)))
+        assertEquals(PriceLine.DatesPassed, line(passed))
+    }
 }

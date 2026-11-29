@@ -83,7 +83,7 @@ class ItineraryParserTest {
 
     @Test
     fun withoutALandingTimeNothingIsPinnedOrDropped() {
-        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare.copy(arrival = null))
+        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare!!.copy(arrival = null))
         val plan = parse(days(listOf(stop("early_morning", "Sunrise hike"))), ItineraryFixtures.facts(days = 1, trip = trip))
         assertEquals(listOf("Sunrise hike"), plan.days[0].stops.map { it.title })
     }

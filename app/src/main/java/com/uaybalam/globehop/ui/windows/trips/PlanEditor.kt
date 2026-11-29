@@ -3,6 +3,7 @@ package com.uaybalam.globehop.ui.windows.trips
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.finder.Idea
 import com.uaybalam.globehop.core.itinerary.DropSpot
 import com.uaybalam.globehop.core.itinerary.Itinerary
 import com.uaybalam.globehop.core.itinerary.ItineraryEdits
@@ -179,7 +180,14 @@ class PlanEditor(private val app: AppContainer, private val scope: CoroutineScop
         _addSheet.value = AddSheet(trip.id, day)
         // Cached places cost nothing; otherwise this is Things to do's one search, never without the fares' key.
         if (airport != null && !placesOff()) app.destinations.load(trip, airport, withPlaces = true)
-        GhLog.evt("plan_add_sheet", "state" to STATE_OPEN, "day" to day + 1, "places" to places(trip).size)
+        GhLog.evt("plan_add_sheet", "state" to STATE_OPEN, "day" to day + 1, "places" to places(trip).size, "ideas" to ideas(trip).size)
+    }
+
+    /** Chupi's ideas for [trip]'s destination, which the sheet lists while Live services is off (D57); else none. */
+    private fun ideas(trip: SavedTrip): List<Idea> {
+        if (app.live.value) return emptyList()
+        val guide = app.finderGuide.guide.value ?: return emptyList()
+        return guide.placeAt(trip.query.link.to)?.let(guide::ideasFor).orEmpty()
     }
 
     /** The sheet's Things to do row [place]. */

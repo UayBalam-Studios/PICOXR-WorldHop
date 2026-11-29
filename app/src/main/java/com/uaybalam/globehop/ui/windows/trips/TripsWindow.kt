@@ -125,6 +125,7 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Month
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -190,8 +191,9 @@ fun TripsWindow(modifier: Modifier = Modifier) {
 }
 
 /**
- * UI-36: the window's messages as the brand's toasts (D33). "Trip deleted" offers Undo for UNDO_MS; the others show for
- * TRIPS_MESSAGE_MS. A plan edit's "Moved to Day 2" and "Stop removed" (D39) offer Undo for UNDO_MS too.
+ * UI-36: the window's messages as the brand's toasts (D33). "Trip deleted" and offline mode's "Plan saved to your trips"
+ * (D57, board 53) offer Undo for UNDO_MS; the others show for TRIPS_MESSAGE_MS. A plan edit's "Moved to Day 2" and
+ * "Stop removed" (D39) offer Undo for UNDO_MS too.
  */
 @Composable
 private fun TripsMessages(viewModel: TripsViewModel) {
@@ -211,8 +213,10 @@ private fun TripsMessages(viewModel: TripsViewModel) {
                             resources.getString(R.string.price_not_listed_from, FareFormat.money(it, message.currency, locale))
                         } ?: resources.getString(R.string.price_not_listed)
                     TripsMessage.CheckFailed -> resources.getString(R.string.price_check_failed)
+                    is TripsMessage.PlanSaved -> resources.getString(R.string.plan_saved)
+                    is TripsMessage.Full -> resources.getQuantityString(R.plurals.trips_full, message.max, message.max)
                 }
-            if (message == TripsMessage.Deleted) {
+            if (message == TripsMessage.Deleted || message is TripsMessage.PlanSaved) {
                 val result =
                     snack.showBrand(
                         message = text,
@@ -220,7 +224,9 @@ private fun TripsMessages(viewModel: TripsViewModel) {
                         action = resources.getString(R.string.undo),
                         duration = SnackbarDuration.custom(SavedTripsConfig.UNDO_MS),
                     )
-                if (result == SnackbarResult.ActionPerformed) viewModel.onUndo()
+                if (result == SnackbarResult.ActionPerformed) {
+                    if (message is TripsMessage.PlanSaved) viewModel.onUndoPlan(message.id) else viewModel.onUndo()
+                }
             } else {
                 snack.showBrand(message = text, duration = SnackbarDuration.custom(UiConfig.TRIPS_MESSAGE_MS))
             }
@@ -346,6 +352,7 @@ private fun TripCard(
         },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(UiConfig.TRIP_CARD_LINE_GAP)) {
+                if (trip.isPlan) PlanChip()
                 trip.price?.let {
                     Text(
                         text = FareFormat.money(it, trip.query.currency, locale),
@@ -413,6 +420,13 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
     val destination = destinations[viewModel.destinationKey(trip)] ?: DestinationState()
     val units = settings.effectiveUnits(locale.country)
     val airport = index?.get(link.to)
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    val guide by viewModel.guide.collectAsStateWithLifecycle()
+    val shelf by viewModel.shelf.collectAsStateWithLifecycle()
+    val guidePlace = guide?.placeAt(link.to)
+    // Offline (D57): Things to do is a live service, so its tab goes, and a chosen one shows Overview.
+    val tabs = if (live) TripsTab.entries else OFFLINE_TABS
+    val shownTab = if (tab in tabs) tab else TripsTab.OVERVIEW
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier =
@@ -429,21 +443,22 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                 )
                 Text(text = subtitle(trip, locale), style = PicoTheme.typography.bodyLarge, color = PicoTheme.colorScheme.labelSecondary)
             }
-            BookButton(enabled = canBook) { viewModel.onBook(context) }
-            MoreMenu(viewModel, canRefresh = faresOn && canBook)
+            // A plan's Book is in its Flights card (D57, board 53).
+            if (!trip.isPlan) BookButton(enabled = canBook) { viewModel.onBook(context) }
+            MoreMenu(viewModel, canRefresh = faresOn && canBook && live && !trip.isPlan)
         }
         // Things to do's filter offers only the categories the trip's places are in, as many as fit beside the tabs
         // (UI-40). A chosen one this trip doesn't offer shows as All.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val ranked = remember(destination.places) { PlaceCategory.ranked(destination.places) }
-            val room = maxWidth - UiConfig.TRIPS_DETAIL_PADDING * 2 - tabsWidth() - UiConfig.TRIPS_FILTER_GAP
+            val room = maxWidth - UiConfig.TRIPS_DETAIL_PADDING * 2 - tabsWidth(tabs.size) - UiConfig.TRIPS_FILTER_GAP
             val filters = rememberPlaceFilterRow(ranked, room)
             val shown = if (filter.category == null || filter.category in filters.categories) filter else PlaceFilter.ALL
-            if (tab == TripsTab.THINGS && destination.places.isNotEmpty()) {
+            if (shownTab == TripsTab.THINGS && destination.places.isNotEmpty()) {
                 LaunchedEffect(link.to, ranked, filters) { viewModel.onCategoriesShown(link.to, ranked, filters.categories) }
             }
             Column(modifier = Modifier.fillMaxSize()) {
-                TabRow(tab, shown, filters, viewModel::onTab, viewModel::onFilter)
+                TabRow(shownTab, tabs, shown, filters, viewModel::onTab, viewModel::onFilter)
                 val body =
                     Modifier.fillMaxSize()
                         .padding(
@@ -452,14 +467,18 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                             top = UiConfig.TRIPS_BODY_TOP,
                             bottom = UiConfig.TRIPS_BODY_BOTTOM,
                         )
-                when (tab) {
+                when (shownTab) {
                     TripsTab.OVERVIEW ->
                         Row(modifier = body, horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP)) {
                             Column(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
                             ) {
-                                FlightsCard(trip, viewModel, locale)
+                                if (trip.isPlan) {
+                                    PlanFlightsCard(trip, index, canBook, locale) { viewModel.onBook(context) }
+                                } else {
+                                    FlightsCard(trip, viewModel, locale)
+                                }
                                 NotesCard(trip, viewModel, locale, Modifier.weight(1f))
                             }
                             // A long summary or name can make this column taller than the window; it scrolls then.
@@ -467,8 +486,17 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                                 modifier = Modifier.width(UiConfig.TRIPS_RIGHT_COLUMN).fillMaxHeight().verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(UiConfig.TRIPS_SECTION_GAP),
                             ) {
-                                AboutCard(trip, airport, destination, viewModel.photos)
-                                WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
+                                if (live) {
+                                    AboutCard(trip, airport, destination, viewModel.photos)
+                                    WhenYouLandCard(trip, airport, destination.about, fromCity, units, locale)
+                                } else {
+                                    // Offline (D57): Chupi's guide in About's place, and its weather.
+                                    val start = link.departure
+                                    val end = link.returnDate ?: start
+                                    guidePlace?.let { GuideCard(it, shelf, viewModel.thumbnails, tripMonths(start, end), locale) }
+                                    val weather = guidePlace?.let { guideWeather(it, start, end, units, locale) }
+                                    WhenYouLandCard(trip, airport, null, fromCity, units, locale, weather)
+                                }
                             }
                         }
                     TripsTab.PLAN ->
@@ -562,7 +590,7 @@ private fun MoreMenu(viewModel: TripsViewModel, canRefresh: Boolean) {
 @Composable
 private fun FlightsCard(trip: SavedTrip, viewModel: TripsViewModel, locale: Locale) {
     val link = trip.query.link
-    val fare = trip.fare
+    val fare = trip.fare ?: return
     val day = rememberDatePattern(locale, PATTERN_DAY)
     Section(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -628,7 +656,7 @@ private fun NotesCard(trip: SavedTrip, viewModel: TripsViewModel, locale: Locale
 
 /**
  * The When you land card (UI-34, UI-39, FR-35, FR-42): the local time against the origin's, how far the guide's place
- * is from the airport, and the destination's money.
+ * is from the airport, and the destination's money. Offline (D57) it has no About, and Chupi's guide gives [weather].
  */
 @Composable
 private fun WhenYouLandCard(
@@ -638,13 +666,20 @@ private fun WhenYouLandCard(
     fromCity: String,
     units: DistanceUnit,
     locale: Locale,
+    weather: String? = null,
 ) {
-    val offset = ArrivalClock.offsetMinutes(trip.fare)
+    val offset = trip.fare?.let(ArrivalClock::offsetMinutes)
     val km = if (airport != null && about != null) FromAirport.km(LatLon(airport.lat, airport.lon), about) else null
     val money = airport?.countryCode?.let(CountryCurrency::code)
     Section(modifier = Modifier.fillMaxWidth(), gap = UiConfig.TRIPS_ROW_GAP) {
         Text(text = stringResource(R.string.when_you_land), style = PicoTheme.typography.titleSmall)
         offset?.let { Fact(stringResource(R.string.local_time), localTime(it, fromCity)) }
+        weather?.let {
+            val short = rememberDatePattern(locale, PATTERN_SHORT_DAY)
+            val link = trip.query.link
+            val dates = stringResource(R.string.finder_dates_range, link.departure.format(short), (link.returnDate ?: link.departure).format(short))
+            Fact(stringResource(R.string.guide_weather, dates), it)
+        }
         if (about != null && km != null) {
             val distance = Geo.format(km, units, locale)
             Fact(stringResource(R.string.from_airport), stringResource(R.string.from_airport_value, about.title, distance))
@@ -667,7 +702,7 @@ private fun Fact(caption: String, value: String) {
 
 /** A card on the Settings groups' surface (UI-32): corner 24, padding 20 / 22. */
 @Composable
-private fun Section(
+internal fun Section(
     modifier: Modifier = Modifier,
     gap: Dp = UiConfig.TRIPS_CARD_GAP,
     content: @Composable ColumnScope.() -> Unit,
@@ -683,8 +718,15 @@ private fun Section(
     )
 }
 
-/** The tabs' SegmentControl: both tabs and its gaps. */
-private fun tabsWidth(): Dp = segmentsWidth(List(TripsTab.entries.size) { UiConfig.TRIPS_TAB_WIDTH })
+/** The tabs' SegmentControl: [count] tabs and its gaps. */
+private fun tabsWidth(count: Int): Dp = segmentsWidth(List(count) { UiConfig.TRIPS_TAB_WIDTH })
+
+/** Offline mode's tabs (D57): no Things to do. */
+private val OFFLINE_TABS = listOf(TripsTab.OVERVIEW, TripsTab.PLAN)
+
+/** The months a stay from [start] to [end] touches, to light in Chupi's guide card. */
+private fun tripMonths(start: LocalDate, end: LocalDate): Set<Month> =
+    generateSequence(start.withDayOfMonth(1)) { it.plusMonths(1) }.takeWhile { !it.isAfter(end) }.map { it.month }.toSet()
 
 /**
  * UI-37's tab row: Overview | Things to do, and on Things to do the filters at its end (UI-40): All, then [filters]'
@@ -692,7 +734,14 @@ private fun tabsWidth(): Dp = segmentsWidth(List(TripsTab.entries.size) { UiConf
  * SegmentControl fills the row, and it shares its width equally among its items.
  */
 @Composable
-private fun TabRow(tab: TripsTab, filter: PlaceFilter, filters: PlaceFilterRow, onTab: (TripsTab) -> Unit, onFilter: (PlaceFilter) -> Unit) {
+private fun TabRow(
+    tab: TripsTab,
+    tabs: List<TripsTab>,
+    filter: PlaceFilter,
+    filters: PlaceFilterRow,
+    onTab: (TripsTab) -> Unit,
+    onFilter: (PlaceFilter) -> Unit,
+) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -704,9 +753,9 @@ private fun TabRow(tab: TripsTab, filter: PlaceFilter, filters: PlaceFilterRow, 
                 selectedItemBackgroundColor = GlobeHopColors.segmentSelected,
                 selectedItemContentColor = GlobeHopColors.onSegmentSelected,
             )
-        val tabWidths = List(TripsTab.entries.size) { UiConfig.TRIPS_TAB_WIDTH }
+        val tabWidths = List(tabs.size) { UiConfig.TRIPS_TAB_WIDTH }
         Segments(tabWidths) {
-            for (each in TripsTab.entries) {
+            for (each in tabs) {
                 Segment(each == tab, stringResource(each.label()), UiConfig.TRIPS_TAB_WIDTH, tabColors) { onTab(each) }
             }
         }
@@ -963,7 +1012,7 @@ private fun subtitle(trip: SavedTrip, locale: Locale): String {
     val returnDate = link.returnDate
     val nights = TripNights.of(link)
     return if (returnDate != null && nights != null) {
-        val price = money?.let { stringResource(R.string.trip_price_round, it) } ?: stringResource(R.string.trip_price_none)
+        val price = money?.let { stringResource(R.string.trip_price_round, it) } ?: noPrice(trip)
         stringResource(
             R.string.trip_subtitle_round,
             link.departure.format(day),
@@ -973,10 +1022,14 @@ private fun subtitle(trip: SavedTrip, locale: Locale): String {
             price,
         )
     } else {
-        val price = money?.let { stringResource(R.string.trip_price_oneway, it) } ?: stringResource(R.string.trip_price_none)
+        val price = money?.let { stringResource(R.string.trip_price_oneway, it) } ?: noPrice(trip)
         stringResource(R.string.trip_subtitle_oneway, link.departure.format(day), passengers, price)
     }
 }
+
+/** "Saved as a plan" for a plan (D57), else "No price". */
+@Composable
+private fun noPrice(trip: SavedTrip): String = stringResource(if (trip.isPlan) R.string.trip_price_plan else R.string.trip_price_none)
 
 /** "Wed, Dec 9 – Wed, Dec 16", or "Wed, Dec 9 · One way". */
 @Composable

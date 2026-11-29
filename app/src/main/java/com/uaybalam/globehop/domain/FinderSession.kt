@@ -161,6 +161,8 @@ class FinderSession(
             }
         }
         scope.launch { search.started.collect { dispatch(FinderAction.Searched) } }
+        // Offline (D57), Save plan is the trip going on: READY goes back to the offer as for a started search.
+        scope.launch { search.saved.collect { dispatch(FinderAction.Searched) } }
         scope.launch { containers.picksOpen.drop(1).filter { !it }.collect { dispatch(FinderAction.PicksClosed) } }
         scope.launch { containers.previewOpen.drop(1).filter { !it }.collect { dispatch(FinderAction.PreviewGone) } }
         scope.launch { debugCommands.collect(::onDebugCommand) }

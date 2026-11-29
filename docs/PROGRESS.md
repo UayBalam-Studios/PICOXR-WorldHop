@@ -24,6 +24,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Talk to Chupi joined the controls column (2026-11-28); the app now tracks whether Chupi is on the scene, and that button brings a missing Chupi back (2026-11-29). Boards next |
 | Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Built (2026-11-28, D56 step 2): Chupi works with no internet and no AI. Four steps of multiple-choice questions lead to three picks from a built-in guide of 60 places, and Set up fills the trip. The picks window is as tall as what it shows (2026-11-29). The AI chat is switched off. Checked on the emulator; the guide's draft and the headset checks wait for the human, and step 3 (the Convex sign-in gate) waits for a decision |
+| Offline mode and live mode (D57, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29, step 2): Settings' Live services switch, off on a fresh install, with no network request while it's off. Offline, Save plan (the dock, Chupi's box) saves the trip as a plan with Book on Google Flights, Plan my trip lays out the days from Chupi's ideas (799, for the human's review), and the walk-through runs. Boards 52–54. The headset checks are open |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4908,3 +4909,89 @@ The human, on a capture of Zurich's details (one date, the Set up button far bel
 - [ ] **The first walk-through** (Settings → Help → Plan a trip with Chupi): step 1's offer in Chupi's box, and Set up moving on to Search.
 - [ ] **The picks window's height, worn:** Tell me about a place without a landmark and go back. The window should shrink and grow with no stretched text. Is the blink and the recentering as it resizes acceptable?
 - [ ] **Step 3's decision:** amend `uaybalam-website-tools`' PRD for Chupi, or use a separate Convex project.
+
+## D57. Offline mode and live mode: Save plan and offline day plans (2026-11-29)
+The human, on the saved trip's Flights card ("Pick your return flight on Google Flights"): "I worry about Serp API requests and want to ensure I can still offer an offline experience. Im thinking instead of "Search" it would say "Save Plan" and would skip the departure. Perhaps that section would link you directly to book." Then: "Lets not keep the live fares with the save plan mock. That said, lets remember that it's part of the offline mode, there should be another mode where the live services can still work".
+
+#### D57: the human's choices (2026-11-29)
+- **Two modes.** World Hop gets an offline mode, which needs no internet and makes no SerpApi request, and a live mode, where the live services still work: SerpApi's fares and places, Wikivoyage, Plan my trip, and Chupi's chat once step 3's gate is in.
+- **Offline mode ends in Save plan, not Search.** Chupi's last card and the dock's button save the trip as a plan: From, To, the dates and the travellers, with no fare search.
+- **No departure to pick.** A saved plan has no chosen flights. Its Flights card shows the two legs and Book on Google Flights, which opens Google's search for that trip: the `q=` link the app already builds, with no API call.
+- **The mock shows no live fares** (the human's answer, 2026-11-29). Live mode keeps today's Search, fares and results.
+
+#### Step 1: the boards (2026-11-29)
+On the canvas's "Trip planner V2" page, row "Chupi — offline trip finder" (version 1795980171-3f81), and in `docs/ui` (52 redrawn, 53 new):
+- **Chupi 8 · Trip set up — Save plan, no fare search** (board 52): Chupi's Ready card says "Save Tijuana → Tokyo, Mar 27 – Apr 3 to your trips? You can book it from there.", with Not now and Save plan, and "Saving works offline. Booking opens Google Flights." The dock's button reads Save plan.
+- **Chupi 9 · Plan saved — Book opens Google Flights** (board 53): the Trips window with the new plan selected (New, Plan, "Saved just now").
+  - Its Flights card, "Not picked yet", lists Going and Coming back with their dates and "any flight that day", then Book on Google Flights: "Opens Google Flights with these dates in the browser. You pick the flights and pay there."
+  - Beside it: Tokyo from Chupi's built-in guide (the pitch, Best time, the bars) and When you land (the guide's highs and the cherry blossoms' peak, and the money). The toast says "Plan saved to your trips", with Undo.
+- **What I drew beyond the request** (yours to change):
+  - board 53 has no tab row, since Things to do and Plan my trip need the internet;
+  - Chupi's guide takes Wikivoyage's About, and the local time (worked out from the chosen flights) is gone;
+  - the header's Book moved into the Flights card, so there's one Book.
+
+#### The human's answers (2026-11-29, planning step 2)
+- **The mode:** "Settings switch, offline default". Live services, in Settings, is off on a fresh install.
+- **The walk-through keeps its three steps:** "We need an offline version of "Plan your Days" with some premade plans of any suggestions chupy can provide".
+
+#### Step 2: the build (2026-11-29)
+What's built, in CLAUDE.md's "Offline mode and live mode (D57)":
+- **The switch:** Settings → Live services, off by default.
+- **No request while it's off:** `platform/NetworkGate` before every connection, and quiet paths so the UI never gets that far.
+- **Save plan:** in the dock and Chupi's Ready card. A plan (a saved trip with no fare) shows in Trips with Book on Google Flights.
+- **Offline Trips:** Overview | Plan my trip, Chupi's guide card and an offline When you land.
+- **Plan my trip from Chupi's ideas:** `GuidePlanner` and `GuideItinerarySource`, with Plan again, editing and Add a stop's ideas.
+- **The walk-through offline,** and boards 53 (with its tab row) and 54.
+
+**What changed from the plan:**
+- **DBG `save_plan` and `plan_guide_seed` weren't added.** Offline, DBG `search` is the dock's Save plan, and each plan takes the next seed.
+- **DBG `plan_saved_undo` was added** for the toast's Undo, which adb can't pinch.
+- **The ideas are spread over the trip.** On the emulator a week front-loaded them: days 2 and 3 got three stops, days 5–7 one, and the day home no morning. So `GuidePlanner` lays the parts out in rounds: every day gets one idea before any gets two.
+- **The Plan tab's wording.** It said "from your flights" for a plan without flights, and "World Hop drafts a day-by-day plan from your flights" for the guide. It now names the guide, and a plan's dates; the AI's copy for a plan says dates too.
+- **`plan_add_sheet` logs `ideas`.**
+- **The canvas:** board 53 has a tab row (Overview | Plan my trip) and board 54 is new (version 1795985946-850d).
+
+**Checks:**
+- 854 unit tests pass (`testDebugUnitTest :core:test`).
+- Lint has 0 errors (47 warnings, all from before).
+- The design verifier reports only R1b.
+
+**The emulator run** (`docs/evidence/d57-offline/`, the events in `events.txt`). The human's data was backed up first and restored byte for byte after.
+1. **Offline from the first launch** (`live_services on=false`): the dock reads Save plan, with "Ready. Save plan keeps this trip in Trips." (`05_dock_save_plan.png`).
+2. **Save plan from Chupi's box:** Chupi's finder, then Lisbon, then Set up: the Ready card's offline copy (`01_ready_card.png`). Save plan logged `saved_plan_added source=chupi`, and Trips opened on the plan (`02_plan_in_trips.png`): the Plan chip, "Saved as a plan", Not picked yet, Book on Google Flights, Lisbon's guide card, highs of 68° F, the euro. Book with DBG `link_opener fake` captured `https://www.google.com/travel/flights?q=Flights+from+SAN+to+LIS+on+2027-04-03+returning+2027-04-10`.
+3. **Plan my trip:** the ask card (`03_plan_ask_guide.png`), then `plan_ready … source=guide` in 9–11 ms, 8 days and 14 stops, "· from your dates" (`04_guide_plan.png`).
+   - Plan again rearranged every day.
+   - A move and its Undo both applied.
+   - Add a stop lists Chupi's ideas with the day each is on (`06_add_stop_ideas.png`), and an added stop landed on Day 2's evening.
+4. **The walk-through, replayed offline:**
+   - the welcome's offline stages (`07_tour_welcome_offline.png`);
+   - Chupi's finder, then Lake Tahoe, then Set up, then "Pinch Save plan to keep Reno in your trips." (`08_tour_save_step.png`);
+   - Save plan (`saved_plan_added source=dock`, `tour_done mode=plan`): "Your trip to Reno is saved!", with Trips on Plan my trip (`09_tour_saved.png`);
+   - a plan of Lake Tahoe's ideas (`10_tour_plan.png`).
+5. **The human's fare trip offline** (`11_fare_trip_offline.png`): its flights with the Delta logo from the disk cache, Book, Overview | Plan my trip, Tokyo's guide card, highs of 50–54° F, the yen.
+6. **No network use offline.** Across five offline launches the log has no `fares_requested`, `destination_requested`, `plan_prompt_loaded` or network logo or photo load, and no `network_blocked`: nothing even tried.
+7. **Live mode:** `live on` with `fares fake`, `destination fake` and `plan fake` showed three tabs (`12_live_trips.png`) and the hint `ready_fares`, and Search opened the fake fares window (`13_live_fares.png`). `live off` closed it (`reason=offline`), and the hint went back to `ready_offline`. Logos and photos came from disk.
+8. **The toast's Undo** removed a fresh plan (`saved_plan_undone`). Saving the trip again, twice, gave `saved_plan_duplicate` the second time.
+
+**Not checked:**
+- the toast on screen (the capture came before Trips opened);
+- the gate's own refusal, since nothing reached it;
+- anything on the headset.
+
+**Your install is offline now.** Your prefs have no `live_services`, so after this build the app makes no request until you turn on Live services in Settings.
+
+#### Open
+- **A plan in live mode:** whether it can check prices ("Search fares for this plan").
+- **D55's No Internet page and popup,** for live mode.
+- **Things to do offline.**
+- **A guide place flying into another city's airport** is named after the airport's city in the walk-through and the title: Lake Tahoe's trip says "Reno", as D51's titles do.
+
+### Human checklist
+- [ ] **Review boards 52–54** on the canvas (row "Chupi — offline trip finder", version 1795985946-850d) or `docs/ui/52_v2_finder_ready.png`, `53_v2_finder_saved.png` and `54_v2_finder_plan.png`: board 53's new tab row, and board 54, Plan my trip from Chupi's guide.
+- [ ] **Review Chupi's ideas** in `docs/evidence/d57-offline/01_ideas.md`, the ⚑ ones first.
+- [ ] **On the headset, offline (the default):**
+  - the dock's Save plan and Chupi's Ready card;
+  - the plan in Trips, and Book opening Google Flights with the dates;
+  - Plan my trip from the guide: Plan again, moving a stop, and Add a stop's ideas;
+  - the walk-through, from Settings → Help.
+- [ ] **On the headset, live:** turn on Settings → Live services, then check Search and the fares window, Things to do, and Plan my trip with AI. Turning it off closes the fares window.

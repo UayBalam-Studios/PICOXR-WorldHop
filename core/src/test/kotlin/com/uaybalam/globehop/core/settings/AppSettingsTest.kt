@@ -43,4 +43,9 @@ class AppSettingsTest {
         assertEquals(DistanceUnit.MI, AppSettings(units = DistanceUnit.MI).effectiveUnits("MX"))
         assertEquals(DistanceUnit.KM, AppSettings(units = DistanceUnit.KM).effectiveUnits("US"))
     }
+
+    @Test
+    fun liveServicesAreOffUntilTurnedOn() {
+        assertEquals(false, AppSettings().liveServices)
+    }
 }

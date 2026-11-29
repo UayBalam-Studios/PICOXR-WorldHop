@@ -57,6 +57,8 @@ class DestinationRepository(
     private val fares: FareRepository,
     source: DestinationSource?,
     private val placesQuery: () -> String,
+    /** Live services (D57): off, nothing loads (About and the places are live services). */
+    private val live: () -> Boolean = { true },
 ) {
     /** Where About and the places come from; null turns them off (DBG `destination off`). */
     var source: DestinationSource? = source
@@ -81,8 +83,8 @@ class DestinationRepository(
     fun key(trip: SavedTrip): DestinationKey =
         DestinationKey(trip.query.link.to, WikivoyageSummary.language(trip.query.language))
 
-    /** Places need a source and the fares' key (UI-40). */
-    fun placesOff(): Boolean = source == null || fares.source == null
+    /** Places need a source, the fares' key (UI-40) and Live services (D57). */
+    fun placesOff(): Boolean = source == null || fares.source == null || !live()
 
     /** The Trips window opened: parts that failed may be asked again. */
     fun onWindowOpened() = failed.clear()
@@ -93,6 +95,8 @@ class DestinationRepository(
      * has its answer, so Plan my trip can wait for the places (D38).
      */
     fun load(trip: SavedTrip, airport: Airport?, withPlaces: Boolean): Job {
+        // Offline (D57): a finished job, so Plan my trip doesn't wait for places that won't come.
+        if (!live()) return Job().apply { complete() }
         val key = key(trip)
         val previous = jobs[key]
         val job =

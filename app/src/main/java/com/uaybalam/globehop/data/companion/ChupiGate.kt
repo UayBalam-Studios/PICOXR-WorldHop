@@ -6,14 +6,15 @@ import com.uaybalam.globehop.core.companion.quota.QuotaAnswer
 import com.uaybalam.globehop.core.companion.quota.QuotaCodec
 import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
 import com.uaybalam.globehop.core.config.ChupiQuotaConfig
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /** One check with the gate (D53): this headset's questions, or why there's no answer. */
 sealed interface GateReply {
@@ -57,6 +58,7 @@ class NetworkChupiGate(
 
     override suspend fun quota(): GateReply {
         val url = URL(base + ChupiQuotaConfig.QUOTA_PATH)
+        if (!NetworkGate.isOpen(NetworkGate.CHUPI, url)) return GateReply.Failed(QuotaTrouble.OFFLINE, NetworkGate.OFFLINE_MODE)
         val connection = url.openConnection() as HttpURLConnection
         return try {
             cancellable(connection) { read(connection) }

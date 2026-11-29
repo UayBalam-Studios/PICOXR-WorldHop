@@ -81,6 +81,8 @@ class SettingsViewModel(private val app: AppContainer) {
 
     fun onChupiSounds(on: Boolean) = app.settings.setChupiSounds(on)
 
+    fun onLiveServices(on: Boolean) = app.settings.setLiveServices(on)
+
     fun onLabelScale(scale: LabelScale) = app.settings.setLabelScale(scale)
 
     fun onUnits(units: DistanceUnit) = app.settings.setUnits(units)

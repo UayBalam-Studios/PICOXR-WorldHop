@@ -1,12 +1,13 @@
 package com.uaybalam.globehop.domain
 
 import android.content.Context
+import com.uaybalam.globehop.core.config.SavedTripsConfig
+import com.uaybalam.globehop.core.destination.Place
+import com.uaybalam.globehop.core.fares.FareQuery
 import com.uaybalam.globehop.core.links.FlightLinkBuilder
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.links.GoogleFlightsItinerary
 import com.uaybalam.globehop.core.links.GoogleMapsPlace
-import com.uaybalam.globehop.core.config.SavedTripsConfig
-import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.links.LinkQuery
 import com.uaybalam.globehop.core.saved.PriceCheck
 import com.uaybalam.globehop.core.saved.SavedTrip
@@ -15,6 +16,7 @@ import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.trip.SearchDecision
 import com.uaybalam.globehop.core.trip.SearchThrottle
 import com.uaybalam.globehop.core.trip.TripCheck
+import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripRules
 import com.uaybalam.globehop.data.fares.FareResponse
 import com.uaybalam.globehop.data.links.LinkOpener
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Search flights (FR-04 → FR-06 → FR-07): checks the trip rules, ignores a repeat within SEARCH_REPEAT_MS and records
@@ -49,6 +52,9 @@ class SearchCoordinator(
     private val tripsSession: TripsSession,
     private val scope: CoroutineScope,
     private val opener: () -> LinkOpener,
+    /** Live services (D57): off, Search is Save plan and nothing asks for fares. */
+    private val live: () -> Boolean = { true },
+    private val locale: () -> Locale = Locale::getDefault,
 ) {
     private val throttle = SearchThrottle()
 
@@ -78,13 +84,14 @@ class SearchCoordinator(
 
     fun check(): TripCheck = TripRules.check(trip.state.value, clock.today())
 
-    fun search(context: Context) {
+    /** The dock's Search, or offline (D57) its Save plan; [planSource] is who asked (`dock` or `chupi`). */
+    fun search(context: Context, planSource: String = PLAN_DOCK) {
         val draft = trip.state.value
         val check = TripRules.check(draft, clock.today())
         when (throttle.decide(clock.elapsedRealtimeMs(), ready = check == TripCheck.Ready)) {
             SearchDecision.BLOCKED -> GhLog.evt("search_blocked", "reason" to (check as TripCheck.Blocked).reason)
             SearchDecision.IGNORE -> GhLog.evt("search_ignored", "reason" to "repeat")
-            SearchDecision.START -> {
+            SearchDecision.START -> if (!live()) savePlan(context, draft, planSource) else {
                 val query = LinkQuery.of(draft)
                 val provider = settings.value.effectiveProvider()
                 val faresOn = fares.source != null
@@ -107,6 +114,50 @@ class SearchCoordinator(
                     browse(context, query, provider)
                 }
                 _started.tryEmit(if (faresOn) MODE_FARES else MODE_BROWSER)
+            }
+        }
+    }
+
+    /**
+     * Offline mode's Save plan (D57; boards 52 and 53): [draft]'s trip saved as a plan, with no fare search. It goes in
+     * the recent searches, Trips opens on it marked New, and "Plan saved to your trips" offers Undo. The same trip's plan
+     * again is selected with "Already in your trips"; a full list says so in Trips.
+     */
+    private fun savePlan(context: Context, draft: TripDraft, source: String) {
+        val query = FareQuery.of(draft, locale())
+        recents.record(query.link, settings.value.effectiveProvider())
+        scope.launch {
+            when (val result = savedTrips.savePlan(query)) {
+                is SavedTrips.AddResult.Added -> {
+                    val saved = result.items.first()
+                    val link = saved.query.link
+                    GhLog.evt(
+                        "saved_plan_added",
+                        "id" to saved.id,
+                        "from" to link.from,
+                        "to" to link.to,
+                        "dep" to link.departure,
+                        "ret" to link.returnDate,
+                        "pax" to link.passengers,
+                        "source" to source,
+                    )
+                    tripsSession.select(saved.id, SOURCE_SAVE, isNew = true)
+                    tripsSession.post(TripsMessage.PlanSaved(saved.id))
+                    _saved.tryEmit(saved.id)
+                    showTrips(context, REASON_SAVE)
+                }
+                is SavedTrips.AddResult.Duplicate -> {
+                    GhLog.evt("saved_plan_duplicate", "id" to result.existingId, "source" to source)
+                    tripsSession.select(result.existingId, SOURCE_SAVED)
+                    tripsSession.post(TripsMessage.AlreadySaved)
+                    _saved.tryEmit(result.existingId)
+                    showTrips(context, REASON_SAVED)
+                }
+                SavedTrips.AddResult.Full -> {
+                    GhLog.evt("saved_trip_refused", "reason" to "max")
+                    tripsSession.post(TripsMessage.Full(SavedTripsConfig.MAX_SAVED_TRIPS))
+                    showTrips(context, REASON_FULL)
+                }
             }
         }
     }
@@ -189,8 +240,8 @@ class SearchCoordinator(
         showTrips(context, REASON_ROW)
     }
 
-    /** Refresh price needs the fares on and dates that haven't passed (FR-38). */
-    fun canCheck(saved: SavedTrip): Boolean = fares.source != null && !datesPassed(saved)
+    /** Refresh price needs the fares on, Live services (D57), a saved flight (not a plan) and dates that haven't passed (FR-38). */
+    fun canCheck(saved: SavedTrip): Boolean = fares.source != null && live() && !saved.isPlan && !datesPassed(saved)
 
     fun datesPassed(saved: SavedTrip): Boolean = saved.query.link.departure < clock.today()
 
@@ -202,6 +253,7 @@ class SearchCoordinator(
     fun checkSaved(id: String, force: Boolean = false) {
         val saved = savedTrips.find(id) ?: return
         if (!canCheck(saved)) return
+        val fare = saved.fare ?: return
         scope.launch {
             val startMs = clock.uptimeMs()
             val lookup = fares.lookup(saved.query, force) ?: return@launch
@@ -209,7 +261,7 @@ class SearchCoordinator(
             val currency = saved.query.currency
             when (val response = lookup.response) {
                 is FareResponse.Ok -> {
-                    val price = response.result.options.firstOrNull { SavedTrips.sameFare(it, saved.fare) }?.price
+                    val price = response.result.options.firstOrNull { SavedTrips.sameFare(it, fare) }?.price
                     val cheapest = response.result.cheapest
                     savedTrips.recordCheck(id, PriceCheck(clock.nowEpochMs(), listed = price != null, cheapest = cheapest), price)
                     GhLog.evt(
@@ -234,11 +286,12 @@ class SearchCoordinator(
 
     /**
      * Book (FR-39): the saved flight on Google Flights, as its fare row opens it (a round trip's return flights, a
-     * one-way trip's booking page), else the trip's Google Flights search. Disabled once the dates have passed.
+     * one-way trip's booking page), else the trip's Google Flights search, which is what a plan (D57) opens. Disabled
+     * once the dates have passed.
      */
     fun bookSaved(context: Context, saved: SavedTrip) {
         if (datesPassed(saved)) return
-        val itinerary = GoogleFlightsItinerary.itinerary(saved.query, saved.fare)
+        val itinerary = saved.fare?.let { GoogleFlightsItinerary.itinerary(saved.query, it) }
         val url = itinerary ?: FlightLinkBuilder.build(FlightProvider.GOOGLE_FLIGHTS, saved.query.link)
         val result = opener().open(context, url)
         GhLog.evt(
@@ -294,16 +347,20 @@ class SearchCoordinator(
         if (!result.ok) _failedUrl.value = url
     }
 
-    private companion object {
-        const val MODE_FARES = "fares"
-        const val MODE_BROWSER = "browser"
-        const val REASON_SEARCH = "search"
-        const val REASON_SAVE = "save"
-        const val REASON_SAVED = "saved"
-        const val REASON_ROW = "row"
-        const val SOURCE_SAVE = "save"
-        const val SOURCE_SAVED = "saved"
-        const val LINK_FLIGHT = "flight"
-        const val LINK_SEARCH = "search"
+    companion object {
+        /** `saved_plan_added source`: the dock's Save plan, or Chupi's Ready card. */
+        const val PLAN_DOCK = "dock"
+        const val PLAN_CHUPI = "chupi"
+        private const val REASON_FULL = "full"
+        private const val MODE_FARES = "fares"
+        private const val MODE_BROWSER = "browser"
+        private const val REASON_SEARCH = "search"
+        private const val REASON_SAVE = "save"
+        private const val REASON_SAVED = "saved"
+        private const val REASON_ROW = "row"
+        private const val SOURCE_SAVE = "save"
+        private const val SOURCE_SAVED = "saved"
+        private const val LINK_FLIGHT = "flight"
+        private const val LINK_SEARCH = "search"
     }
 }

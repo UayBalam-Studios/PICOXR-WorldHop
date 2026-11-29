@@ -66,6 +66,7 @@ internal fun PlanTab(
     modifier: Modifier,
 ) {
     val off by viewModel.planOff.collectAsStateWithLifecycle()
+    val guide by viewModel.planGuide.collectAsStateWithLifecycle()
     val plans by viewModel.plans.collectAsStateWithLifecycle()
     val chosenDays by viewModel.planDays.collectAsStateWithLifecycle()
     val state = plans[trip.id] ?: PlanState.Loading
@@ -76,9 +77,9 @@ internal fun PlanTab(
             off -> Centered { Notice(stringResource(R.string.plan_off)) }
             state == PlanState.Loading -> Centered { CircularProgressIndicator() }
             state == PlanState.Empty ->
-                PlanAsk(trip, days, failure = null, withPlaces, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
+                PlanAsk(trip, days, failure = null, withPlaces, guide, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
             state is PlanState.Failed ->
-                PlanAsk(trip, days, state.failure to state.stage, withPlaces, locale, { viewModel.onPlanDays(trip, it) }) {
+                PlanAsk(trip, days, state.failure to state.stage, withPlaces, guide, locale, { viewModel.onPlanDays(trip, it) }) {
                     viewModel.onPlan(trip, days)
                 }
             state is PlanState.Planning -> PlanProgress(state.days) { viewModel.onCancelPlan(trip) }
@@ -132,7 +133,8 @@ private fun PlanCard(content: @Composable ColumnScope.() -> Unit) {
 /**
  * "How many days are you staying?" (board 4b): the stepper, from Day 1 (the landing) through the return date, and Plan
  * my trip. After a first plan failed, [failure] replaces the explanation, and the button says Try again. Without places
- * (no fares key), the copy says the plan comes from the flights.
+ * (no fares key), the copy says the plan comes from the flights; a plan saved without flights (D57) says its dates, and
+ * one from Chupi's guide ([guide]) says so.
  */
 @Composable
 private fun PlanAsk(
@@ -140,6 +142,7 @@ private fun PlanAsk(
     days: Int,
     failure: Pair<PlanFailure, PlanStage>?,
     withPlaces: Boolean,
+    guide: Boolean,
     locale: Locale,
     onDays: (Int) -> Unit,
     onPlan: () -> Unit,
@@ -149,7 +152,13 @@ private fun PlanAsk(
         Text(text = stringResource(R.string.plan_ask_title), style = PicoTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
             text = failure?.let { failureText(it.first, it.second) }
-                ?: stringResource(if (withPlaces) R.string.plan_ask_body else R.string.plan_ask_body_flights),
+                ?: stringResource(
+                    when {
+                        guide -> R.string.plan_ask_body_guide
+                        withPlaces -> if (trip.isPlan) R.string.plan_ask_body_dates else R.string.plan_ask_body
+                        else -> if (trip.isPlan) R.string.plan_ask_body_dates_only else R.string.plan_ask_body_flights
+                    },
+                ),
             style = PicoTheme.typography.bodyLargeMultiline,
             color = PicoTheme.colorScheme.labelSecondary,
             textAlign = TextAlign.Center,
@@ -176,7 +185,14 @@ private fun PlanAsk(
             Text(text = stringResource(if (failure != null) R.string.plan_try_again else R.string.plan_button))
         }
         Text(
-            text = stringResource(if (withPlaces) R.string.plan_ai_note else R.string.plan_ai_note_flights),
+            text =
+                stringResource(
+                    when {
+                        guide -> R.string.plan_guide_note
+                        withPlaces -> R.string.plan_ai_note
+                        else -> R.string.plan_ai_note_flights
+                    },
+                ),
             style = PicoTheme.typography.bodySmall,
             color = PicoTheme.colorScheme.labelSecondary,
         )
@@ -272,29 +288,32 @@ internal fun NeutralButton(text: String, icon: Int?, iconTint: Color? = null, on
     }
 }
 
-/** "Your flights: Wed, Dec 9 – Wed, Dec 16", or a one-way trip's "Your flight: Wed, Dec 9". */
+/**
+ * "Your flights: Wed, Dec 9 – Wed, Dec 16", or a one-way trip's "Your flight: Wed, Dec 9"; a plan saved without flights
+ * (D57) gives its dates ("Your dates: …", "Leaving …").
+ */
 @Composable
 private fun flightsLine(trip: SavedTrip, locale: Locale): String {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
     val returnDate = link.returnDate
     return if (link.tripType == TripType.ROUND_TRIP && returnDate != null) {
-        stringResource(R.string.plan_flights_round, link.departure.format(day), returnDate.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_dates_round else R.string.plan_flights_round, link.departure.format(day), returnDate.format(day))
     } else {
-        stringResource(R.string.plan_flights_oneway, link.departure.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_dates_oneway else R.string.plan_flights_oneway, link.departure.format(day))
     }
 }
 
-/** The plan header's "Wed, Dec 9 – Wed, Dec 16 · from your flights". */
+/** The plan header's "Wed, Dec 9 – Wed, Dec 16 · from your flights", or "· from your dates" for a plan (D57). */
 @Composable
 internal fun rangeLine(trip: SavedTrip, locale: Locale): String {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
     val returnDate = link.returnDate
     return if (link.tripType == TripType.ROUND_TRIP && returnDate != null) {
-        stringResource(R.string.plan_range_round, link.departure.format(day), returnDate.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_range_round_dates else R.string.plan_range_round, link.departure.format(day), returnDate.format(day))
     } else {
-        stringResource(R.string.plan_range_oneway, link.departure.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_range_oneway_dates else R.string.plan_range_oneway, link.departure.format(day))
     }
 }
 
@@ -329,5 +348,6 @@ internal fun failureText(failure: PlanFailure, stage: PlanStage?): String =
             PlanFailure.DECLINED -> R.string.plan_failed_declined
             PlanFailure.TOO_LONG -> R.string.plan_failed_too_long
             PlanFailure.PARSE -> R.string.plan_failed_parse
+            PlanFailure.NO_GUIDE -> R.string.plan_no_guide
         },
     )

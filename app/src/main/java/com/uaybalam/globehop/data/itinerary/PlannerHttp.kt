@@ -1,12 +1,13 @@
 package com.uaybalam.globehop.data.itinerary
 
 import com.uaybalam.globehop.core.config.ItineraryConfig
+import com.uaybalam.globehop.platform.NetworkGate
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** One answer: its status, and its body unless it was streamed. */
 internal class PlannerReply(val code: Int, val body: String)
@@ -24,7 +25,14 @@ internal object PlannerHttp {
      * back whole; an error answer's body always comes back whole. The blocking work runs on Dispatchers.IO. Network
      * errors throw.
      */
-    suspend fun post(url: URL, headers: Map<String, String>, body: String, onLine: ((String) -> Unit)? = null): PlannerReply {
+    suspend fun post(
+        url: URL,
+        headers: Map<String, String>,
+        body: String,
+        onLine: ((String) -> Unit)? = null,
+        kind: String = NetworkGate.PLANNER,
+    ): PlannerReply {
+        NetworkGate.open(kind, url)
         val connection = url.openConnection() as HttpURLConnection
         try {
             return cancellable(connection) {

@@ -34,7 +34,7 @@ class PlanDaysTest {
         val base = ItineraryFixtures.trip
         val long = base.copy(query = base.query.copy(link = base.query.link.copy(returnDate = LocalDate.of(2027, 1, 2))))
         assertEquals(ItineraryConfig.MAX_PLAN_DAYS, PlanDays.default(long))
-        val noTimes = base.copy(fare = base.fare.copy(arrival = null))
+        val noTimes = base.copy(fare = base.fare!!.copy(arrival = null))
         assertEquals(LocalDate.of(2026, 12, 9), PlanDays.start(noTimes))
     }
 

@@ -76,7 +76,7 @@ class PlanFactsTest {
 
     @Test
     fun anUnknownLandingTimeSaysSo() {
-        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare.copy(arrival = null))
+        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare!!.copy(arrival = null))
         assertEquals("unknown", ItineraryFixtures.facts(trip = trip).variables()["arrival_time"])
     }
 

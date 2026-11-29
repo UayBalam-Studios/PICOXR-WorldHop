@@ -46,6 +46,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Sharp globe (D48, 2026-11-20) | The whole globe at one detail: `assets/basemap/sharp/earth.ktx` (16384 × 8192, sRGB ASTC 6×6 in Display P3, 79.6 MB) and `relief.ktx` (8192 × 4096, ASTC 4×4, 44.7 MB), full mip chains, compressed at build time by Xcode's TextureConverter 4.0 (`/Applications/Xcode.app/Contents/Developer/usr/bin/TextureConverter`, ARM ASTC; the human's choice, 2026-11-20) through `tools/build_basemap.py --sharp-ktx`. Loaded with the SDK's `TextureResource.load(FROM_ASSETS)`. In git since 2026-11-23 (the human's choice, ahead of the headset check: the Windows PC's headset builds lacked them and drew t0); `binary` in .gitattributes. No app dependency |
 | Chupi's assets (D50 C2, 2026-11-21) | Blender 5.2 (headless; on the Windows PC at `C:\Program Files\Blender Foundation\Blender 5.2`) builds `models/chupi.glb` with `tools/companion_model/build_chupi.py`, and Chupi's perch `models/PH_chupi_perch.glb` with `build_perch.py` (C3; since 2026-11-23 its look is baked from procedural materials into a 1024 px color map and normal map with Blender's Cycles); the app's build doesn't need it. The sounds come from `tools/companion_audio/build_chirps.py`, standard library only. No new dependency |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
+| Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (799 things to do for the guide's 60 places, drafted by Claude for the human's review) and `:core`'s GuidePlanner. No new dependency or permission |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -1057,9 +1058,58 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - `dump_state` adds `finder finder_step finder_typing_from finder_picks finder_guide picks_window`.
 - **Captures:** DBG `volume 0.25` shrinks the globe's window but not its sphere, which it then clips, so the globe disappears; side windows come into view. With `perch_spot below` (before the perch window opens: it opens the first time Chupi rests, about a minute after launch) Chupi's box sits under the title, and with `picks_spot right` the picks window beside it. `volume 1.42` shows the globe again but covers a perch placed beside the small window, so Chupi leaves it. A person can turn the emulator's camera: if the box is then off-camera, DBG `chupi_perch close` and reopen it with `perch_spot` toward where the camera looks (`left` when it's turned left).
 
+**Offline mode and live mode (D57, 2026-11-29; boards 52–54; docs/PROGRESS.md D57).** The human: "I worry about Serp API requests and want to ensure I can still offer an offline experience", and "lets remember that it's part of the offline mode, there should be another mode where the live services can still work".
+- **The human's choices:** a Live services switch in Settings, off on a fresh install (offline by default); the walk-through keeps its three steps, with "an offline version of "Plan your Days" with some premade plans of any suggestions chupy can provide"; boards first.
+- **The switch:** Settings → Live services, the first group ("Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet."), `AppSettings.liveServices` (prefs `live_services`, default false), `SettingsRepository.setLiveServices`. `AppContainer.live` (a StateFlow of the setting) drives the rest: `onLiveChanged` sets `NetworkGate.allowed`, closes the fares window going offline (`reason=offline`) and picks Plan my trip's source.
+- **No request while it's off** (Rules, project-specific):
+  - `platform/NetworkGate` is checked right before every `openConnection`: SerpApiFareSource, LogoCache, DestinationHttp (Wikivoyage and SerpApi's places), PhotoCache, PlannerHttp (PromptLayer and Claude), ChupiGate and GateChatSource. Closed, the call fails as OFFLINE without connecting and logs `network_blocked kind host`.
+  - The quiet paths keep the UI from getting that far: FareRepository's search and lookup return at once (`fares_skipped reason=offline`), DestinationRepository loads nothing and `placesOff()` is true, and LogoCache and PhotoCache serve memory and disk only, so cached logos, photos and destinations still show.
+  - Book opens Google Flights in the browser, a link out.
+  - On the emulator (2026-11-29), five offline launches logged no fare, destination, prompt, logo or photo request and no `network_blocked`.
+- **Save plan** (boards 52 and 53):
+  - **The dock:** offline, Search reads Save plan (`ic_gh_bookmark`), with the hint "Ready. Save plan keeps this trip in Trips." (`hint kind=ready_offline`). The dates button is 168 dp and the search 140 dp in both modes, so switching doesn't move the dock.
+  - **Saving:** `SearchCoordinator.search` offline saves the trip as a plan (`savePlan`, source dock or chupi): a recent search, `SavedTripsRepository.savePlan(query)`, then as a saved fare. Trips opens on it (New) with "Plan saved to your trips" and Undo (it goes again); the same trip gets "Already in your trips"; past the maximum, the usual refusal.
+  - **Chupi's Ready card** offline: "Save {from} → {to}, {dates} to your trips? You can book it from there." / Not now · Save plan / "Saving works offline. Booking opens Google Flights."
+- **A plan** is a `SavedTrip` with no fare (`fare == null`, `isPlan`, `SavedTrip.plan`).
+  - Its duplicate is another plan of the same trip (`SavedTrips.findPlan`); a plan and a fare of one trip can both be saved.
+  - `SavedTripsCodec` writes it with `"plan": true` beside a placeholder fare (minutes 0, stops 0), so an older build shows it as a priceless fare instead of renaming the whole file as corrupt.
+  - `PriceLine` gives it "Saved just now" or its save date.
+- **In the Trips window:**
+  - **A plan:** its card shows the Plan chip (the bookmark) in place of the price; its header ends "· Saved as a plan" and has no Book. Its Flights card (`TripsOffline`'s PlanFlightsCard) says "Not picked yet", Going and Coming back with "any flight that day", and Book on Google Flights (`FlightLinkBuilder`'s `q=` link, `saved_trip_booked link=search`).
+  - **Offline, every trip** gets Overview | Plan my trip (no Things to do), and More has no Refresh price. The right column has Chupi's guide card when the destination is in the guide (the landmark picture, the pitch, Best time, the month bars with the trip's months lit, "From Chupi's built-in guide · works offline") in place of About. When you land has the guide's highs over the trip's months (°F with miles) and a peak inside the dates, the money and, for a fare saved earlier, the local time.
+  - **Live,** a plan keeps its Flights card and the rest is today's.
+- **Plan my trip offline** (board 54; the human's answer):
+  - **The source:** `data/itinerary/GuideItinerarySource` (`guide = true`, `usesPlaces = false`) makes the plan at once from Chupi's ideas for the guide place at the trip's airport (`Guide.placeAt`), through `:core`'s `GuidePlanner`, in the plan schema's JSON. So ItineraryParser pins the trip home and caps the stops as it does Claude's (`plan_ready … model=chupi-guide source=guide`, about 10 ms). Each plan for a trip takes the next seed, so Plan again rearranges.
+  - **A place without ideas:** "Chupi's guide doesn't cover {city} yet. Turn on Live services in Settings to plan it with AI." (`PlanFailure.NO_GUIDE`, `PlanStage.GUIDE`).
+  - **The days** (`GuidePlanner.days`): Day 1 wants an afternoon and an evening idea, the trip home's day a morning one, the others a morning, an afternoon and an evening. A week wants more ideas than a place has, so `layout` spreads them in rounds: no day gets a second idea while a day that wants one has none. The trip home's morning and Day 1 choose first, and a day takes the part with the most ideas left for the days still wanting it. Seasonal ideas come first in their part, on days in their months; a part's ideas go to its days in order; a day left with nothing gets "Free day to explore {city}". A week comes out at about two ideas a day (Lisbon: 2, 2, 2, 2, 2, 1, 1, and a morning before the flight home), two weeks at one a day.
+  - **The source follows the mode:** `ItineraryRepository.use(if (live) networkPlanner() ?: guidePlanner else guidePlanner)` on each change; `use` cancels a plan in progress, clears the plans in memory and bumps `revision`. Both sources save their plans, so stored plans show in either mode.
+  - **The wording:** `ItineraryRepository.guide` (a StateFlow) tells the Plan tab. The ask card says "Chupi lays out your days from its built-in guide." with "Planned on this headset from Chupi's guide. Works offline.", and the board's footnote "From Chupi's built-in guide · works offline". A plan without flights says its dates instead of flights ("Your dates: …", "· from your dates", and the AI's copy).
+  - **Add a stop** offline lists the guide's ideas, each marked with the day it's on, beside the field; a pick adds it as a text stop.
+- **The ideas** are `assets/finder/ideas.json` (version 1): 799 for the guide's 60 places, 12–16 each.
+  - **Each idea:** `title` (≤ 60 code points, one line, unique per place), `note` (≤ 40), `slot` (a time of day), `style` and, for a seasonal one, `months`.
+  - **The rules** are `:core`'s `IdeasCodec`, checked against the guide (path-prefixed errors; FinderConfig's MIN_IDEAS 10 and MAX_IDEAS 20). `AssetFinderGuide` loads them with the guide (`ideas_loaded places ideas ms`); `ideas_failed reason errors` turns off only guide plans.
+  - **The draft:** Claude wrote them for the human's review (`docs/evidence/d57-offline/01_ideas.md`, the unsure ones marked ⚑). BundledIdeasTest checks that a long weekend and a week to every place, in each season, get an idea every day.
+- **The walk-through offline** (`TourCopy.offline`):
+  - stage 2 is "Save your trip: Keep it in Trips, ready to book" and stage 3 "A day-by-day plan from Chupi's guide"; step 2's Ready says "Pinch Save plan to keep {city} in your trips.";
+  - Save plan goes straight to the last card (`TourAction.PlanSaved`, `tour_done mode=plan`, `tour_saved`): "Your trip to {city} is saved! Pinch Plan my trip and I'll lay out your days from my guide. Book your flights from Trips when you're ready.", and Trips opens on Plan my trip. A duplicate plan moves it on too (`search.saved` fires for both);
+  - the searching, fares and browser cards are live-only.
+- **Privacy:** `about_privacy` starts "World Hop works offline unless Live services is on.", then what live mode sends.
+- **`:core` additions.** `finder/`: Ideas (Idea, IdeasFile, IdeasCodec), GuidePlanner and GuideWeather; `Guide.ideas`, `placeAt`, `ideasFor` and `withIdeas`. `SavedTrip.plan` and `isPlan`, `SavedTrips.findPlan`; `PlanFailure.NO_GUIDE` and `PlanStage.GUIDE`; `TourMode.PLAN` and `TourAction.PlanSaved`; `AppSettings.liveServices`; FinderConfig's IDEAS_FILE, IDEAS_VERSION, MIN_IDEAS, MAX_IDEAS and GUIDE_MODEL.
+- **EVT:**
+  - `live_services on` (each change) and `settings_changed key=live_services`;
+  - `network_blocked kind host`, kind `fares`, `logo`, `destination`, `photo`, `planner` or `chupi`; `fares_skipped reason=offline`;
+  - `saved_plan_added id from to dep ret pax source=dock|chupi`, `saved_plan_duplicate id source` and `saved_plan_undone id`;
+  - `ideas_loaded places ideas ms` and `ideas_failed reason errors`;
+  - `plan_ready … source=guide`, `plan_failed … stage=guide reason=no_guide detail=loading|no_place|no_ideas`, and `plan_add_sheet … ideas`;
+  - `tour_done mode=plan`, `hint kind=ready_offline` and `fares_window state=closed reason=offline`.
+- **DBG:**
+  - `live on|off`; offline, `search` is the dock's Save plan; `plan_saved_undo` is the toast's Undo on the selected plan; `dump_state` adds `live`.
+  - **Before `live on`,** set `fares fake` and `destination fake` (it reloads the trip's destination at once); after it, `plan fake` (it picks the real planner when the keys are there). Then nothing reaches SerpApi, Wikivoyage or Claude.
+- **Captures:** the Add a stop sheet takes more than 8 s to show on the emulator; wait about 20 s.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
-- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37) and the tour's `tour` (D44, its own PrefsTourStore). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
+- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37), the tour's `tour` (D44, its own PrefsTourStore) and `live_services` (D57, absent → off). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
 - **Startup** (`AppContainer.start()`, after the debug hooks install, so a debug-fixed date applies):
   - the trip is restored as soon as trip.json is read, through TripRules.sanitize;
   - once the airports load, `dropUnknownAirports` clears a code the data lacks, and the globe faces From or the D-19 default.
@@ -1322,6 +1372,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Placeholder assets use the PH_ prefix.
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
+  - **No request while Live services is off** (D57, the default on a fresh install): every connection the app opens goes through `platform/NetworkGate`, and a new one must too. Only the debug WebView probe (DBG `probe_webview`) is outside it.
   - Network code lives only in `data/fares`, `data/destination` (D31), `data/itinerary` (D38) and `data/companion` (D50 C4), and the debug WebView probe. Hosts:
     - `serpapi.com` (D27, D31);
     - `www.gstatic.com/flights/airline_logos/` (D28);

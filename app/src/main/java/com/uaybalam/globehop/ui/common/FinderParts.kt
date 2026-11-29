@@ -49,6 +49,15 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** "BEST TIME Mar – May, Oct – Nov" (boards 6–7): a guide place's great months, in the picks and Chupi's guide card (D57). */
+@Composable
+fun BestTimeLine(months: List<Int>, locale: Locale) {
+    Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = stringResource(R.string.picks_best_time).uppercase(locale), style = PicoTheme.typography.labelSmall, color = GlobeHopColors.tourLabel)
+        Text(text = BestTime.text(months, locale), style = PicoTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /**
  * A pick's months as bars (D56, boards 6–7): a column per month, its bar as tall as the month is good (0–3), your months
  * on a tint with their letter in white. Read out as one line: [name]'s best months, then that yours are highlighted.

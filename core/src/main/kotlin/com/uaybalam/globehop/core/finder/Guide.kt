@@ -81,11 +81,24 @@ data class GuidePlace(
     fun climate(month: Month): Climate = climateOf(highs[month.ordinal])
 }
 
-/** The guide's places, in the file's order. */
-class Guide(val places: List<GuidePlace>) {
+/**
+ * The guide's places, in the file's order, and Chupi's ideas for them by place id (D57; none when `ideas.json` didn't
+ * load).
+ */
+class Guide(val places: List<GuidePlace>, val ideas: Map<String, List<Idea>> = emptyMap()) {
     private val byId = places.associateBy { it.id }
+    private val byIata = places.associateBy { it.iata }
 
     fun place(id: String?): GuidePlace? = id?.let(byId::get)
+
+    /** The place flying into [iata] (the codec allows one place per airport). */
+    fun placeAt(iata: String?): GuidePlace? = iata?.let(byIata::get)
+
+    /** Chupi's ideas for [place]; empty when there are none. */
+    fun ideasFor(place: GuidePlace): List<Idea> = ideas[place.id].orEmpty()
+
+    /** The same places with [ideas]. */
+    fun withIdeas(ideas: Map<String, List<Idea>>): Guide = Guide(places, ideas)
 
     companion object {
         val EMPTY = Guide(emptyList())

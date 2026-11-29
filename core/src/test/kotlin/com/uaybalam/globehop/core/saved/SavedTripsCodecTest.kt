@@ -34,8 +34,8 @@ class SavedTripsCodecTest {
         assertEquals("SJD", trip.query.link.to)
         assertEquals(LocalDate.of(2026, 12, 16), trip.query.link.returnDate)
         assertEquals("US", trip.query.country)
-        assertEquals(listOf("Y4 940"), trip.fare.flightNumbers)
-        assertEquals(LocalDateTime.of(2026, 12, 9, 11, 40), trip.fare.arrival)
+        assertEquals(listOf("Y4 940"), trip.fare!!.flightNumbers)
+        assertEquals(LocalDateTime.of(2026, 12, 9, 11, 40), trip.fare!!.arrival)
         assertEquals(listOf(PricePoint(5, 142)), trip.prices)
     }
 
@@ -51,7 +51,7 @@ class SavedTripsCodecTest {
         assertNull(trip.lastCheck)
         assertEquals("", trip.note)
         assertNull(trip.noteEditedEpochMs)
-        assertNull(trip.fare.price)
+        assertNull(trip.fare!!.price)
         assertEquals("", trip.query.country)
     }
 
@@ -75,5 +75,24 @@ class SavedTripsCodecTest {
     fun aBadDateIsCorrupt() {
         val good = SavedTripsCodec.encode(listOf(SavedTripFixtures.pvr))
         assertEquals(Decoded.Corrupt("date"), SavedTripsCodec.decode(good.replace("2026-12-09T13:20", "2026-12-09T25:20")))
+    }
+
+    @Test
+    fun aPlanSurvivesARoundTripWithAStandInFareForOlderBuilds() {
+        val plan = SavedTrip.plan("p", SavedTripFixtures.query("HND", LocalDate.of(2027, 3, 27), LocalDate.of(2027, 4, 3)), 5)
+        val text = SavedTripsCodec.encode(listOf(plan) + SavedTripFixtures.seeds)
+        assertEquals(listOf(plan) + SavedTripFixtures.seeds, decoded(text))
+        // Older builds require "fare": the plan carries an empty one, and "plan" says what it is.
+        val record = text.substringAfter("\"id\":\"p\"").substringBefore("\"savedAtEpochMs\"")
+        assertTrue(record, "\"fare\":{" in record && "\"minutes\":0" in record && "\"stops\":0" in record)
+        assertTrue(record, "\"plan\":true" in record)
+        assertTrue(decoded(text).first().isPlan)
+    }
+
+    @Test
+    fun aTripWithoutThePlanFieldIsAFare() {
+        val trip = decoded(SavedTripsCodec.encode(listOf(SavedTripFixtures.sjd)).replace("\"plan\":false,", "")).single()
+        assertFalse(trip.isPlan)
+        assertEquals(SavedTripFixtures.sjd, trip)
     }
 }

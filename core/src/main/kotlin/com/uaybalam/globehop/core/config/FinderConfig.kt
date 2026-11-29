@@ -93,4 +93,14 @@ object FinderConfig {
 
     /** Somewhere else's field (the human, 2026-11-28): at most this many matching airports under it. */
     const val FROM_MATCHES = 3
+
+    /**
+     * Chupi's premade ideas (D57, offline Plan my trip): `assets/finder/ideas.json`, version IDEAS_VERSION, MIN_IDEAS to
+     * MAX_IDEAS things to do for a guide place. A plan made from them names GUIDE_MODEL as its model.
+     */
+    const val IDEAS_FILE = "ideas.json"
+    const val IDEAS_VERSION = 1
+    const val MIN_IDEAS = 10
+    const val MAX_IDEAS = 20
+    const val GUIDE_MODEL = "chupi-guide"
 }

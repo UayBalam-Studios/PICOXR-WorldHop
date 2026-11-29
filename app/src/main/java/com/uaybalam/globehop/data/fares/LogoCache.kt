@@ -8,11 +8,7 @@ import com.uaybalam.globehop.core.config.FareConfig
 import com.uaybalam.globehop.core.fares.LogoUrls
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -22,6 +18,11 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 
 /**
  * Airline logos for the fares window (D28): Google's logo images, kept decoded in memory (LOGO_MEMORY_ENTRIES) and as
@@ -67,6 +68,8 @@ class LogoCache(private val cacheDir: () -> File, private val clock: Clock, priv
             }
             file.delete()
         }
+        // Offline (D57): only what's already here; asking again once Live services is on.
+        if (!NetworkGate.allowed) return null
         val bytes =
             try {
                 fetch(url)
@@ -95,7 +98,9 @@ class LogoCache(private val cacheDir: () -> File, private val clock: Clock, priv
     }
 
     private fun fetch(url: String): ByteArray {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val address = URL(url)
+        NetworkGate.open(NetworkGate.LOGO, address)
+        val connection = address.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = FareConfig.CONNECT_TIMEOUT_MS
             connection.readTimeout = FareConfig.READ_TIMEOUT_MS

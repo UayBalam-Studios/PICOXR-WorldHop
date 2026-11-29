@@ -24,6 +24,12 @@ sealed interface TripsMessage {
     data class NotListed(val cheapest: Int?, val currency: String) : TripsMessage
 
     data object CheckFailed : TripsMessage
+
+    /** Offline mode's Save plan (D57): "Plan saved to your trips", whose Undo takes plan [id] back out. */
+    data class PlanSaved(val id: String) : TripsMessage
+
+    /** Save plan was refused: [max] trips are saved already. */
+    data class Full(val max: Int) : TripsMessage
 }
 
 /** The detail pane's tabs (UI-37, D38); [code] goes in `saved_trip_tab tab`. */
@@ -80,8 +86,11 @@ class TripsSession(private val trips: SavedTripsRepository, private val scope: C
         if (items.none { it.id == _selectedId.value }) items.firstOrNull()?.let { select(it.id, SOURCE_DEFAULT) }
     }
 
-    /** Delete (FR-37): the trip at the same index then shows, else the one before it; "Trip deleted" offers Undo. */
-    fun delete(id: String) {
+    /**
+     * Delete (FR-37): the trip at the same index then shows, else the one before it; "Trip deleted" offers Undo, unless
+     * it's a plan's Undo taking it back out ([toast] false, D57).
+     */
+    fun delete(id: String, toast: Boolean = true) {
         scope.launch {
             val removal = trips.delete(id) ?: return@launch
             val next = removal.items.getOrNull(removal.index) ?: removal.items.getOrNull(removal.index - 1)
@@ -91,8 +100,14 @@ class TripsSession(private val trips: SavedTripsRepository, private val scope: C
                 _selectedId.value = null
                 _newId.value = null
             }
-            post(TripsMessage.Deleted)
+            if (toast) post(TripsMessage.Deleted)
         }
+    }
+
+    /** "Plan saved to your trips"'s Undo (D57): plan [id] goes again, with no "Trip deleted" (`saved_plan_undone`). */
+    fun undoPlan(id: String) {
+        GhLog.evt("saved_plan_undone", "id" to id)
+        delete(id, toast = false)
     }
 
     /** Undo (FR-37): the deleted trip comes back at its index and shows. */

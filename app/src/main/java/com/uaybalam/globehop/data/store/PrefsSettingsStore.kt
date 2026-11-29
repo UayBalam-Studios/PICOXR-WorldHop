@@ -28,6 +28,7 @@ class PrefsSettingsStore(private val context: Context) {
             landmarks = read(defaults.landmarks) { prefs.getBoolean(LANDMARKS, defaults.landmarks) },
             chupi = read(defaults.chupi) { prefs.getBoolean(CHUPI, defaults.chupi) },
             chupiSounds = read(defaults.chupiSounds) { prefs.getBoolean(CHUPI_SOUNDS, defaults.chupiSounds) },
+            liveServices = read(defaults.liveServices) { prefs.getBoolean(LIVE_SERVICES, defaults.liveServices) },
         )
     }
 
@@ -41,6 +42,7 @@ class PrefsSettingsStore(private val context: Context) {
                 .putBoolean(LANDMARKS, settings.landmarks)
                 .putBoolean(CHUPI, settings.chupi)
                 .putBoolean(CHUPI_SOUNDS, settings.chupiSounds)
+                .putBoolean(LIVE_SERVICES, settings.liveServices)
         val units = settings.units
         if (units == null) editor.remove(UNITS) else editor.putString(UNITS, units.name)
         editor.commit()
@@ -69,5 +71,6 @@ class PrefsSettingsStore(private val context: Context) {
         private const val LANDMARKS = "landmarks"
         private const val CHUPI = "chupi"
         private const val CHUPI_SOUNDS = "chupi_sounds"
+        private const val LIVE_SERVICES = "live_services"
     }
 }

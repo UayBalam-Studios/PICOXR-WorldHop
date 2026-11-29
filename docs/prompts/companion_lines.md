@@ -39,6 +39,7 @@ Chupi replaces D44's tour cards: it's the first thing you see, and it walks you 
 - **How it opens:** the globe appears with "Plan your trip" above it, the dock and the column waiting at 28%. Chupi flies in from your right, over the globe, chirping (sound: greeting), lands on its branch left of the globe, and its box opens.
 - **The stage bar** on every line after the welcome: 1 · Pick a place, 2 · Find a flight, 3 · Plan your days (done ones in Cobalt Light, the current one in white). Skip sits at the top right until the last line.
 - **Destination first:** the walk-through asks for To before From, whatever order the search's own check reports.
+- **Offline mode** (D57, Settings' Live services off, the default): stage 2 is "2 · Save your trip", there's no search or fares, and Save plan leads straight to the last line. The rows marked offline below replace their live ones.
 
 | When | Chupi says | Buttons | Sound |
 | --- | --- | --- | --- |
@@ -50,11 +51,14 @@ Chupi replaces D44's tour cards: it's the first thing you see, and it walks you 
 | 2 · From set, no dates | "When are you going?" / "Pinch your first day, then your last. Flying one way? Switch at the top." The date panel opens on the right, over the landmark window (since 2026-11-29). | Skip | curious |
 | 2 · From and To are the same | "That's the same airport twice. Pick a different one for From." | Skip | oops |
 | 2 · Ready | "All set!" / "Pinch Search to find flights to {city}." Search is ringed. | Skip | attention |
+| The welcome, offline | The stages read "2 · Save your trip: Keep it in Trips, ready to book" and "3 · Plan your days: A day-by-day plan from Chupi's guide". | Not now · Let's plan a trip | greeting |
+| 2 · Ready, offline | "All set!" / "Pinch Save plan to keep {city} in your trips." Save plan is ringed. | Skip | attention |
 | 2 · Searching | "Looking for flights…" | none | thinking (loop) |
 | 3 · The fares are in | "Here are your flights!" / "Pinch the bookmark on one you like to save your trip. Then we'll plan your days." The first fare's bookmark is ringed. | Skip | excited |
 | 3 · The fares failed | "The fares didn't come through this time." / "Pinch Search to try again, or open Google Flights from the results." | Skip | oops |
 | 3 · No fares in this build (the browser opened) | "Your flights to {city} are open in your browser." / "Pinch me any time you want ideas for your trip." | Done | curious |
 | 3 · A fare saved | "Your trip to {city} is saved!" / "Pinch Plan my trip and I'll lay out your days. Pinch me any time you want ideas." Trips opens on Plan my trip. | Done | excited |
+| 3 · A plan saved, offline | "Your trip to {city} is saved!" / "Pinch Plan my trip and I'll lay out your days from my guide. Book your flights from Trips when you're ready." Trips opens on Plan my trip. | Done | excited |
 | Skip, at any stage | "Okay! I'll be on my branch if you need me." | none | curious |
 | The last card, under its line (2026-11-29, for the client's review) | "Can't see Chupi later? Pinch Talk to Chupi, on the left." with the button's icon (`tour_talk_note`) | as above | none |
 | Chupi goes missing, at any stage or after it | Beside Talk to Chupi, not from Chupi: "Oops, seems like Chupi went for a walk! Press Talk to Chupi to summon it back." (`chupi_tip_*`) | Talk to Chupi | none |
@@ -87,6 +91,7 @@ Four quick steps of multiple-choice questions, then three places from World Hop'
 | Tell me about another place | "Catch the {what} at their peak" or "{city} in {month}" / "I'd go {dates}." When your months can't be booked any more: "Your months are past booking, so here's the next good time." The globe flies there and rings it. | Set up {dates} · Back to my picks |
 | Set up, outside the walk-through | "Your trip is set up!" / "Search round-trip fares for {from} → {to}, {dates}? It uses one of your searches." Without fares: "Search {from} → {to}, {dates}? It opens {provider}." Under the buttons: "Searching fares needs the internet. Everything before this works offline." | Not now · Search |
 | Set up, in the walk-through | The walk-through goes on to step 2's "All set!" | — |
+| Set up, in offline mode (D57, boards 52–53) | "Your trip is set up!" / "Save {from} → {to}, {dates} to your trips? You can book it from there." Under the buttons: "Saving works offline. Booking opens Google Flights." Save plan saves the trip as a plan and opens Trips, with the toast "Plan saved to your trips" and Undo. | Not now · Save plan |
 
 - **The picks window** ("Picked by Chupi"): "Where to go this {spring}", "Where to go in {March and April}" or "Where to go", and Edit answers; your answers as chips; three cards, the first marked Best match, each with "Best time" and twelve bars, your months lit; and the footnote "Picked from World Hop's built-in guide, right on your headset. Taller bars mean a better time to go, and your months are highlighted. Best times shift a little each year."
 - **Settings → Chupi's footnote** (`chupi_privacy`): "Chupi works right on this headset, even offline: its questions, your answers and its picks never leave it." About → privacy says "Chupi's trip finder works on this headset and sends nothing."

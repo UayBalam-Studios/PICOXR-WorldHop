@@ -10,11 +10,12 @@ import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.itinerary.PlanFailures
 import com.uaybalam.globehop.core.itinerary.PlanStage
 import com.uaybalam.globehop.data.itinerary.PlannerHttp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Chupi's answers through World Hop's gate (D54, server/chupi-gate): `POST <base>/v1/chupi/ask` with this headset's ID
@@ -48,7 +49,7 @@ class GateChatSource(
             }
         }
         return try {
-            val reply = PlannerHttp.post(URL(base + ChupiQuotaConfig.ASK_PATH), headers(id), GateAsk.body(history), onLine)
+            val reply = PlannerHttp.post(URL(base + ChupiQuotaConfig.ASK_PATH), headers(id), GateAsk.body(history), onLine, kind = NetworkGate.CHUPI)
             if (reply.code in PlannerHttp.OK_RANGE) {
                 val result = stream.result()
                 val failure = PlanFailures.ofStream(result)

@@ -91,6 +91,7 @@ fun SearchDock(
     val datesOpen by viewModel.datesOpen.collectAsStateWithLifecycle()
     val datesPassed by viewModel.datesPassed.collectAsStateWithLifecycle()
     val fares by viewModel.fares.collectAsStateWithLifecycle()
+    val live by app.live.collectAsStateWithLifecycle()
     val status = viewModel.status(trip, airports, datesPassed)
     val loaded = airports is AirportsState.Ready
     val idle = !datesOpen
@@ -162,7 +163,8 @@ fun SearchDock(
                 DockSearchButton(
                     ready = status == SearchStatus.Ready,
                     enabled = idle,
-                    external = fares is FareState.Off,
+                    external = live && fares is FareState.Off,
+                    savePlan = !live,
                     modifier =
                         Modifier.tourHalo(tour.target == DockControl.SEARCH, UiConfig.DOCK_FIELD_CORNER)
                             .alpha(tour.alphaOf(DockControl.SEARCH)),
@@ -307,9 +309,17 @@ private fun SwapButton(enabled: Boolean, alpha: Float, onClick: () -> Unit) {
 /**
  * Search (UI-06, D41): the brand's Jaguar Cobalt once the trip is Ready, neutral while disabled. The arrow that marks a
  * link out shows only when Search opens the browser ([external], fares off); with fares on it opens the fares window.
+ * Offline ([savePlan], D57's board 52) it's Save plan, with the bookmark: the trip goes to Trips with no search.
  */
 @Composable
-private fun DockSearchButton(ready: Boolean, enabled: Boolean, external: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun DockSearchButton(
+    ready: Boolean,
+    enabled: Boolean,
+    external: Boolean,
+    savePlan: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
         modifier = modifier,
@@ -322,7 +332,13 @@ private fun DockSearchButton(ready: Boolean, enabled: Boolean, external: Boolean
             } else {
                 ButtonDefaults.buttonColors(containerColor = PicoTheme.colorScheme.fillSecondary, contentColor = PicoTheme.colorScheme.labelPrimary)
             },
-        leadingIcon = { Icon(painter = painterResource(R.drawable.ic_gh_search), contentDescription = null, modifier = Modifier.size(UiConfig.SMALL_ICON)) },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(if (savePlan) R.drawable.ic_gh_bookmark else R.drawable.ic_gh_search),
+                contentDescription = null,
+                modifier = Modifier.size(UiConfig.SMALL_ICON),
+            )
+        },
         trailingIcon =
             if (external) {
                 { Icon(painter = painterResource(R.drawable.ic_gh_arrow_up_right), contentDescription = null, modifier = Modifier.size(UiConfig.DOCK_HINT_ICON)) }
@@ -330,7 +346,7 @@ private fun DockSearchButton(ready: Boolean, enabled: Boolean, external: Boolean
                 null
             },
     ) {
-        Text(text = stringResource(R.string.dock_search), maxLines = 1)
+        Text(text = stringResource(if (savePlan) R.string.dock_save_plan else R.string.dock_search), maxLines = 1)
     }
 }
 

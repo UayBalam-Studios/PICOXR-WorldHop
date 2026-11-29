@@ -8,8 +8,11 @@ import java.time.temporal.ChronoUnit
 
 /** A plan's days (D38): where Day 1 falls, and how many days the Number of days stepper starts at. */
 object PlanDays {
-    /** Day 1 is the day the flight lands, local time, else the departure date (an overnight flight lands the next day). */
-    fun start(trip: SavedTrip): LocalDate = trip.fare.arrival?.toLocalDate() ?: trip.query.link.departure
+    /**
+     * Day 1 is the day the flight lands, local time, else the departure date (an overnight flight lands the next day; a
+     * plan, D57, has no flight).
+     */
+    fun start(trip: SavedTrip): LocalDate = trip.fare?.arrival?.toLocalDate() ?: trip.query.link.departure
 
     /** A round trip's return date; null for one way. */
     fun returnDate(trip: SavedTrip): LocalDate? = trip.query.link.takeIf { it.tripType == TripType.ROUND_TRIP }?.returnDate
