@@ -45,9 +45,13 @@ import java.time.Month
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** A plan's sidebar chip (D57, board 53): the bookmark and "Plan", where a saved flight shows its price. */
+/**
+ * A plan's sidebar chip (D57, board 53): the bookmark and "Plan", where a saved flight shows its price, in the price's
+ * primary label color (a trailing slot's own default text color is dark on the selected card).
+ */
 @Composable
 internal fun PlanChip() {
+    val color = PicoTheme.colorScheme.labelPrimary
     Row(
         modifier =
             Modifier.clip(RoundedCornerShape(UiConfig.NEW_BADGE_CORNER))
@@ -56,8 +60,13 @@ internal fun PlanChip() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIP_CARD_LINE_GAP),
     ) {
-        Icon(painter = painterResource(R.drawable.ic_gh_bookmark), contentDescription = null, modifier = Modifier.size(UiConfig.DOCK_HINT_ICON))
-        Text(text = stringResource(R.string.trip_plan_chip), style = PicoTheme.typography.labelMedium)
+        Icon(
+            painter = painterResource(R.drawable.ic_gh_bookmark),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(UiConfig.DOCK_HINT_ICON),
+        )
+        Text(text = stringResource(R.string.trip_plan_chip), style = PicoTheme.typography.labelMedium, color = color)
     }
 }
 
