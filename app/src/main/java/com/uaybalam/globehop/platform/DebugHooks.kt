@@ -40,6 +40,9 @@ interface DebugHooks {
     /** Where a landmark's preview opens next (D43); DBG `preview_spot` moves it. Always RIGHT in release builds. */
     val previewSpot: WindowSpot
 
+    /** Where Chupi's picks window opens next (D56); DBG `picks_spot` moves it. Always RIGHT in release builds. */
+    val picksSpot: WindowSpot
+
     /** Where Chupi's perch window opens next (D50); DBG `perch_spot` moves it. Always LEFT in release builds. */
     val perchSpot: WindowSpot
 

@@ -69,6 +69,15 @@ class AirportSearch(index: AirportIndex) {
         }
 
     companion object {
+        /**
+         * What the keyboard's search key picks from [found] (UI-02): the top airport when its code was typed exactly, or the
+         * only one; else none, so the matches stay to pinch. The dock's fields and Chupi's Somewhere else (D56) share it.
+         */
+        fun keyPick(found: List<Suggestion>): Airport? {
+            val top = found.firstOrNull() ?: return null
+            return top.airport.takeIf { top.score == SCORE_IATA || found.size == 1 }
+        }
+
         /** FR-02's order: score, tier, normalized city, IATA. */
         private val RANKING: Comparator<Pair<Entry, Int>> =
             compareBy({ it.second }, { it.first.airport.tier.number }, { it.first.city }, { it.first.airport.iata })

@@ -15,6 +15,7 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
@@ -48,6 +49,7 @@ import com.uaybalam.globehop.debug.probes.runBrowserProbe
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.FareState
+import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeAssembler
@@ -117,6 +119,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /** DBG `preview_spot left|right|above|below|default` (D43, not persisted); read when a preview next opens. */
     override var previewSpot = WindowSpot.RIGHT
+
+    /** DBG `picks_spot left|right|above|below|default` (D56, not persisted); read when Chupi's picks next open. */
+    override var picksSpot = WindowSpot.RIGHT
+        private set
 
     /** DBG `perch_spot left|right|above|below|default` (D50, not persisted); read when Chupi's perch next opens. */
     override var perchSpot = WindowSpot.LEFT
@@ -225,13 +231,20 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
-            "chupi_chat_source" -> setChatSource(arg) ?: ignored(command)
+            // D56: the AI chat is switched off; a debug build can't turn its source or its gate back on.
+            "chupi_chat_source", "chupi_gate" ->
+                if (!ChupiChatConfig.CHAT_ON) {
+                    GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg, "reason" to "chat_off")
+                } else if (command.cmd == "chupi_chat_source") {
+                    setChatSource(arg) ?: ignored(command)
+                } else {
+                    setGate(arg) ?: ignored(command)
+                }
             "chupi_chat_fail" ->
                 PlanFailure.of(arg.orEmpty())?.let {
                     fakeChat.failNext = it
                     GhLog.evt("debug_chupi_chat", "action" to "fail", "reason" to it.code)
                 } ?: ignored(command)
-            "chupi_gate" -> setGate(arg) ?: ignored(command)
             "chupi_gate_used" ->
                 arg?.trim()?.split(' ')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }?.let { parts ->
                     val n = parts[0].toIntOrNull() ?: return@let null
@@ -264,6 +277,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             }
             "chupi_quota_check" -> c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
             in CompanionSession.COMMANDS -> Unit
+            in FinderSession.COMMANDS -> Unit
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
@@ -273,6 +287,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
             "shelf_spot" -> spot(arg)?.let { shelfSpot = it } ?: ignored(command)
             "preview_spot" -> spot(arg)?.let { previewSpot = it } ?: ignored(command)
+            "picks_spot" -> spot(arg)?.let { picksSpot = it } ?: ignored(command)
             "perch_spot" -> spot(arg)?.let { perchSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
@@ -482,7 +497,18 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "preview" to if (c.containers.previewOpen.value) "open" else "closed",
             "preview_landmark" to (c.shelf.preview.value?.landmarkId ?: "-"),
             "preview_airport" to (c.shelf.preview.value?.airport ?: "-"),
-            "ring" to (GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata ?: "-"),
+            "ring" to
+                (
+                    GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata
+                        ?: c.finder.ring.value?.iata?.takeIf { it != trip.from && it != trip.to }
+                        ?: "-"
+                ),
+            "finder" to c.finder.state.value.stage.code,
+            "finder_step" to c.finder.state.value.step,
+            "finder_typing_from" to c.finder.state.value.typingFrom,
+            "finder_picks" to (c.finder.state.value.shown.joinToString(",") { it.place.id }.ifEmpty { "-" }),
+            "finder_guide" to (c.finderGuide.guide.value?.places?.size ?: 0),
+            "picks_window" to if (c.containers.picksOpen.value) "open" else "closed",
             "plan" to (c.itineraries.source?.name ?: OFF),
             "plan_state" to planCode(selectedPlan),
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),

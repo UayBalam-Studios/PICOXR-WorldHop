@@ -143,6 +143,11 @@ class ChupiChat(
         if (open && !showsGuide) conversationShown() else stopTicker()
     }
 
+    /** Chupi chirps [line] while the box is open (D56: each question and line of its trip finder), a phrase a sentence. */
+    fun say(line: String) {
+        chirp(TalkPhrases().take(line, true))
+    }
+
     /** The box closes from outside Chupi: its close button, Settings opening, the globe going. */
     fun close(reason: String) {
         if (!_ui.value.open) return

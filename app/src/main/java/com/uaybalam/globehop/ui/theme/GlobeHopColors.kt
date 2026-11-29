@@ -150,6 +150,18 @@ object GlobeHopColors {
     /** The circles behind the last card's tip icons (board 29). */
     val tourIconFill = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
 
+    /** A pick's months as bars (D56, boards 6–7): great, good, okay and not great, in that order of strength. */
+    val monthBars = listOf(onPanelSecondary.copy(alpha = MONTH_POOR_ALPHA), onPanelSecondary.copy(alpha = MONTH_OKAY_ALPHA), cobaltLight.copy(alpha = MONTH_GOOD_ALPHA), cobaltLight)
+
+    /** Your months behind their bars. */
+    val monthYours = cobaltLight.copy(alpha = PINNED_ICON_FILL_ALPHA)
+
+    /** The best match's card and the chosen dates (boards 6–7): Eye Indigo's fill. */
+    val bestMatch = eyeIndigo.copy(alpha = BEST_MATCH_ALPHA)
+
+    /** A place without a landmark's tile (board 6): Cobalt Light, faint. */
+    val globeTile = cobaltLight.copy(alpha = GLOBE_TILE_ALPHA)
+
     private const val SELECTED_FILL_ALPHA = 0.55f
     private const val PINNED_STOP_ALPHA = 0.45f
     private const val PINNED_ICON_FILL_ALPHA = 0.18f
@@ -171,4 +183,9 @@ object GlobeHopColors {
     private const val FILL_LIGHT_ALPHA = 0.13f
     private const val DIVIDER_ALPHA = 0.08f
     private const val PRESSED_ALPHA = 0.14f
+    private const val MONTH_POOR_ALPHA = 0.25f
+    private const val MONTH_OKAY_ALPHA = 0.47f
+    private const val MONTH_GOOD_ALPHA = 0.62f
+    private const val BEST_MATCH_ALPHA = 0.30f
+    private const val GLOBE_TILE_ALPHA = 0.16f
 }

@@ -18,4 +18,7 @@ enum class FocusReason(val code: String) {
 
     /** A flick's coast came to rest (2026-11-26). */
     COAST("coast"),
+
+    /** Chupi's "Tell me about" a place without a landmark (D56): the globe turns to its airport. */
+    CHUPI("chupi"),
 }

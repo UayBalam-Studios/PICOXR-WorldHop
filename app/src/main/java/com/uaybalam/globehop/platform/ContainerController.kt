@@ -56,6 +56,9 @@ class ContainerController(
     /** A landmark's preview volume shows (D43). */
     val previewOpen: StateFlow<Boolean> = shown.getValue(RightSpot.PREVIEW).asStateFlow()
 
+    /** Chupi's picks window shows (D56). */
+    val picksOpen: StateFlow<Boolean> = shown.getValue(RightSpot.PICKS).asStateFlow()
+
     private val _landmarksWanted = MutableStateFlow(false)
 
     /** The shelf or the preview is asked for or showing (D43): the column's Landmarks button is pressed, even mid-swap. */
@@ -201,6 +204,18 @@ class ContainerController(
     fun onPreviewShown() = onShown(RightSpot.PREVIEW)
 
     fun onPreviewGone() = onGone(RightSpot.PREVIEW)
+
+    /** Chupi's picks (D56), in the shelf's place (`shelf_window … reason=picks`). */
+    fun openPicks(reason: String, context: Context? = null) = run(spots.open(RightSpot.PICKS, reason), context)
+
+    fun closePicks(reason: String) = run(spots.close(RightSpot.PICKS, reason))
+
+    /** The picks are asked for or showing, not on their way out (D56). */
+    fun picksWanted(): Boolean = spots.isWanted(RightSpot.PICKS)
+
+    fun onPicksShown() = onShown(RightSpot.PICKS)
+
+    fun onPicksGone() = onGone(RightSpot.PICKS)
 
     /**
      * Chupi's perch (D50): a volume left of the globe, opened when Chupi first goes to rest and kept while Chupi is in

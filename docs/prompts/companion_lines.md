@@ -1,8 +1,10 @@
-# Chupi's lines and sounds (D50; C1's draft, C4's simple chat)
+# Chupi's lines and sounds (D50; C1's draft, C4's simple chat, D56's offline trip finder)
 
 Chupi's own words, the ones the app writes rather than Claude: greetings, suggestions, confirmations, failures, tips and Settings. Claude's answers follow `companion_prompt.md`. Placeholders are in braces. Each line names its sound from the sound list at the end.
 
 **What C4 uses** (the simple chat, 2026-11-23): how you reach Chupi, its one greeting, the thinking state, the failure lines, the reactions, the sounds and the Settings strings below. The suggestions, the confirmations and the tips are C1's drafts for later phases (C5, C6), and the first-time experience isn't in this phase.
+
+**Since D56** (2026-11-28) Chupi works offline and asks no AI: its box holds the trip finder (below), four steps of multiple-choice questions and three picks from World Hop's built-in guide. The chat is switched off (`ChupiChatConfig.CHAT_ON`), its code and lines kept for step 3's sign-in gate, so its greeting, its failure lines and the daily questions don't show.
 
 ## How you reach Chupi
 - **Calling it:** pinch Chupi. It flies to its perch, a small window left of the globe holding a branch, lands, chirps a greeting and opens its chat box above the window. Or pinch the hummingbird button in the controls column (`Talk to Chupi`, since 2026-11-28), which does the same, and brings Chupi back when it's missing (2026-11-29). It waits while the walk-through runs, unless Chupi is missing.
@@ -16,7 +18,7 @@ Chupi's own words, the ones the app writes rather than Claude: greetings, sugges
   Since D51 the first-launch walk-through shows in the same box (below), so it no longer closes it.
 
   While the box is open, Chupi stays on its perch and reacts with a sound only.
-- **The box:** "CHUPI" with the chirp mark, the conversation (your questions as pills on the right, Chupi's replies under them), and the field `Ask Chupi…` with `Send`. Sending closes the keyboard so you can read the reply. C1's suggestion chips are for later.
+- **The box:** "CHUPI" with the chirp mark, the conversation (your questions as pills on the right, Chupi's replies under them), and the field `Ask Chupi…` with `Send`. Sending closes the keyboard so you can read the reply. C1's suggestion chips are for later. Since D56 the box holds the trip finder instead, and takes no keyboard.
 - **No voice** in this version (PROGRESS D50, "Later: voice input").
 
 ## Greetings (sound: greeting)
@@ -57,10 +59,37 @@ Chupi replaces D44's tour cards: it's the first thing you see, and it walks you 
 | The last card, under its line (2026-11-29, for the client's review) | "Can't see Chupi later? Pinch Talk to Chupi, on the left." with the button's icon (`tour_talk_note`) | as above | none |
 | Chupi goes missing, at any stage or after it | Beside Talk to Chupi, not from Chupi: "Oops, seems like Chupi went for a walk! Press Talk to Chupi to summon it back." (`chupi_tip_*`) | Talk to Chupi | none |
 
-- **Done or Skip** ends it (D44's record: done or skipped), and the box becomes the chat (C4's greeting and "Ask Chupi…").
+- **Done or Skip** ends it (D44's record: done or skipped), and the box becomes the trip finder's offer (D56; C4's chat until then).
+- **Step 1 in Chupi's box (D56):** "Where would you like to go?" offers the trip finder below; the card beside the globe keeps the line above.
 - **While it runs,** Chupi stays on its perch: its reactions are sounds and perched hops only, and no tip shows.
 - **When Chupi can't be there** (switched off, the room Stage refused, its model not loaded): the same lines show in a card beside the globe, where D44's cards sit, with the World Hop icon in place of "CHUPI".
 - **The title above the globe** isn't Chupi's: "Plan your trip" until there's a To, then "Plan your trip to {city}". It stays after the walk-through.
+
+## The offline trip finder (D56, 2026-11-28; the canvas row "Chupi — offline trip finder")
+Four quick steps of multiple-choice questions, then three places from World Hop's built-in guide (`assets/finder/places.json`, 60 places: docs/evidence/d56-finder/01_guide.md) with their best months. It works with no internet and asks no AI: every line is the app's, and nothing leaves the headset.
+
+- **Where it starts:** step 1 of the walk-through, in Chupi's box; outside the walk-through, any pinch of Chupi or Talk to Chupi.
+- **What it keeps:** your answers and picks, while the app runs. A fresh launch starts over, From taken from the trip.
+- **Its sounds:** each new line chirps a talk phrase (`TalkPhrases`), as the chat's sentences did.
+- **The chips** are single-choice, but for What you love (pick any) and the months.
+
+| When | Chupi says | Buttons |
+| --- | --- | --- |
+| The offer | "Where would you like to go?" / "Not sure? Answer four quick questions and I'll suggest a place and the best time to be there." Outside the walk-through, under the buttons: "Works offline. Pinch me any time to pick again." | Help me pick · I know where I'm going · I'll look around |
+| Picks from earlier, outside the walk-through | "Your picks are still here" | Pick again · See my picks |
+| I know where I'm going, or I'll look around, in the walk-through | Step 1's line: "Pinch a landmark on the right to see it in 3D, or pinch a gold dot on the globe." The shelf opens. | Help me pick |
+| Question 1 of 4 | "Where do you fly from?" / "Pinch your airport on the globe, or tap one." Two airports from your trip, your recent searches or your time zone ("Tijuana · TIJ"), and Somewhere else, which opens a field in the box (2026-11-28): "Type a city or airport code", with up to three matching airports under it as chips, or "No airport found. Try a city or a 3-letter code." The airport you pick shows as a chip, picked. Under them: "Suggested from your time zone. No location needed." | Next |
+| Question 2 of 4 | "Who's coming, and how far would you fly?" Who's coming: Just me, A couple, Family, Friends. How far you'd fly: Under 4 h, 4 to 8 h, Anywhere. "Flight times are estimated from the distance." | Back · Next |
+| Question 3 of 4 | "What do you love on a trip, and what weather?" What you love · pick any: Beaches, Big cities, Nature, Food & markets, History & culture, Snow & mountains. Weather: Warm, Mild, Cool, Any. | Back · Next · {n} picked |
+| Question 4 of 4 | "When could you go, and for how long?" Months, Jan to Dec, or Any time. How long: Long weekend, 1 week, 2 weeks. | Back · See my picks |
+| The picks | "Here are my picks!" / "{city}'s {cherry blossoms} peak in {early} {April}, right when you can go." or "{city} is at its best in {month}." With too few places in reach: "Nothing great was that close, so I looked a little farther." The picks window opens right of the globe. | Tell me about {city} · Show me others · Somewhere closer |
+| Tell me about a landmark city | Its 3D preview opens, with "Chupi's dates for you" on its card: the best months, two date choices and Set up. Its Back reads "Back to my picks". | Set up {dates} · Back to my picks |
+| Tell me about another place | "Catch the {what} at their peak" or "{city} in {month}" / "I'd go {dates}." When your months can't be booked any more: "Your months are past booking, so here's the next good time." The globe flies there and rings it. | Set up {dates} · Back to my picks |
+| Set up, outside the walk-through | "Your trip is set up!" / "Search round-trip fares for {from} → {to}, {dates}? It uses one of your searches." Without fares: "Search {from} → {to}, {dates}? It opens {provider}." Under the buttons: "Searching fares needs the internet. Everything before this works offline." | Not now · Search |
+| Set up, in the walk-through | The walk-through goes on to step 2's "All set!" | — |
+
+- **The picks window** ("Picked by Chupi"): "Where to go this {spring}", "Where to go in {March and April}" or "Where to go", and Edit answers; your answers as chips; three cards, the first marked Best match, each with "Best time" and twelve bars, your months lit; and the footnote "Picked from World Hop's built-in guide, right on your headset. Taller bars mean a better time to go, and your months are highlighted. Best times shift a little each year."
+- **Settings → Chupi's footnote** (`chupi_privacy`): "Chupi works right on this headset, even offline: its questions, your answers and its picks never leave it." About → privacy says "Chupi's trip finder works on this headset and sends nothing."
 
 ## Suggestions (later)
 They follow the app's state; the first that applies wins.
@@ -106,6 +135,8 @@ Chupi asks before anything that costs a search, clears your trip or leaves the a
 | A search failed after Chupi ran it (later, C5) | "The fares didn't come through. Want me to try again?" |
 
 ## Daily questions (D53, board 40; no sound)
+Not shown since D56: the chat is off, so there's nothing to count.
+
 Chupi answers 3 questions in any 24 hours, counted by World Hop's gate. While a question can be asked, "2 of 3 questions left" sits over the field with a dot per question. Otherwise the field gives way to the dots and one of these lines (`chupi_quota_*`):
 
 | When | The box says |
@@ -153,7 +184,7 @@ Chupi answers 3 questions in any 24 hours, counted by World Hop's gate. While a 
   - **Chupi:** "A hummingbird who helps you explore". On by default.
   - **Chupi's sounds:** "Chirps and wing sounds". On by default.
   - **Chupi's tips** (later, C6): "A short tip now and then". On by default.
-- **The footnote under them** (`chupi_privacy`, D54): "Chupi answers up to 3 questions every 24 hours, and only online. When you ask Chupi something, what you type and today's date go through World Hop's own server to Anthropic's Claude, with an ID made for this headset that keeps your count and is used for nothing else. Nothing is sent until you open Chupi's box or ask." Only the date will go with your questions (the human's choice, 2026-11-23); C1's draft sent a summary of your trip, fares and saved trips. C4's footnote was "When you ask Chupi something, what you type and today's date go to Anthropic's Claude to answer. Nothing is sent until you ask."
+- **The footnote under them** (`chupi_privacy`): since D56, "Chupi works right on this headset, even offline: its questions, your answers and its picks never leave it." D54's was "Chupi answers up to 3 questions every 24 hours, and only online. When you ask Chupi something, what you type and today's date go through World Hop's own server to Anthropic's Claude, with an ID made for this headset that keeps your count and is used for nothing else. Nothing is sent until you open Chupi's box or ask." Only the date will go with your questions (the human's choice, 2026-11-23); C1's draft sent a summary of your trip, fares and saved trips. C4's footnote was "When you ask Chupi something, what you type and today's date go to Anthropic's Claude to answer. Nothing is sent until you ask."
 - **About → privacy** (`about_privacy`, D54) adds: "What you ask Chupi goes through World Hop's own server to Claude with today's date, and Chupi's prompt comes from PromptLayer too; the server keeps Chupi to 3 questions every 24 hours with an ID made for this headset and used for nothing else." C4's sentence was "What you ask Chupi goes to Claude with today's date, and Chupi's prompt comes from PromptLayer too."
 
 ## Chupi's sounds

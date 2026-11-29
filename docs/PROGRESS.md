@@ -23,7 +23,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Talk to Chupi joined the controls column (2026-11-28); the app now tracks whether Chupi is on the scene, and that button brings a missing Chupi back (2026-11-29). Boards next |
-| Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Planned (2026-11-28, D56): Chupi works with no internet and no AI, through a questionnaire that suggests where to go. Step 1 done: the canvas's Chupi row is redrawn as 8 boards. The build waits for the human's review of the boards |
+| Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Built (2026-11-28, D56 step 2): Chupi works with no internet and no AI. Four steps of multiple-choice questions lead to three picks from a built-in guide of 60 places, and Set up fills the trip. The picks window is as tall as what it shows (2026-11-29). The AI chat is switched off. Checked on the emulator; the guide's draft and the headset checks wait for the human, and step 3 (the Convex sign-in gate) waits for a decision |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4801,8 +4801,86 @@ The human (2026-11-28): "We need a Convex auth gate to enable requests to be sen
 - **D53/D54's gate:** the app stops asking it until the Convex gate is decided.
 - **Talk to Chupi** (the column's button, 2026-11-28) calls Chupi as a pinch does, so it starts the questionnaire too. Its locked state in the walk-through and its note for a missing Chupi stay as they are.
 
+#### Step 2: the build (2026-11-28)
+The human's choices for it (2026-11-28): a bigger built-in guide that Claude drafts and they review; how far, the weather and who's coming as the extra questions; it starts at the walk-through's step 1, any pinch of Chupi and Talk to Chupi; the picks window only (no "Your first trip" panel); the AI chat switched off with its code kept for step 3; answers and picks kept only while the app runs.
+
+- **What's built** (CLAUDE.md's D56 section has the detail):
+  - **`:core`:** the guide (`finder/Guide`, `GuideCodec`, `config/FinderConfig`); the picks (`FinderScorer`, `TripDates`, `HomeAirports`, `BestTime`); the flow (`FinderReducer`); and `TripAction.SetUp`, one trip change for From, To and the dates, with `SelectSource.CHUPI` and `FocusReason.CHUPI`.
+  - **The guide:** `app/src/main/assets/finder/places.json`, 60 places: the 22 landmark cities and 38 more. Claude's draft is for the human's review in `docs/evidence/d56-finder/01_guide.md`, with seven values marked to look at twice.
+  - **The app:**
+    - `AssetFinderGuide` and `FinderSession`;
+    - the finder in Chupi's box (`FinderContent`) and in the walk-through's step 1;
+    - the picks window (`chupi_picks`, one of `RightSpots`);
+    - the preview's dates with Back to my picks;
+    - the globe's ring for a place without a landmark;
+    - the Ready card with Not now and Search.
+  - **The chat is off** (`ChupiChatConfig.CHAT_ON = false`): the app makes no gate, PromptLayer or Claude request for Chupi, and Settings' privacy text says Chupi sends nothing.
+  - **The words and boards:** Chupi's finder lines in `docs/prompts/companion_lines.md`; the canvas's 8 boards imported as `docs/ui` boards 45–52, with their README rows.
+- **Fixed after the emulator run:**
+  - The picks window's answer chips ran off its edge; they wrap now, as on board 50 (Compose's `FlowRow`, already in the app's layout library).
+  - Every date choice without a peak read "Another good week", the first one too and whatever the length. The first now reads "The best fit for your months" ("The next good time" when your months can't be booked), the others "Another good time".
+  - "Next · N picked" is a plural (lint's PluralsCandidate).
+  - The guide scored ski season twice for Lake Tahoe, Banff and Queenstown: in their best months and in their snow months. Their winter months now count only what isn't skiing.
+- **Checks:**
+  - **Unit tests:** 831 pass (`testDebugUnitTest :core:test`), none fail. New: GuideCodecTest (11), FinderScorerTest (13), TripDatesTest (8), HomeAirportsTest (6), BestTimeTest (4), FinderReducerTest (14), BundledFinderGuideTest (3), and TripReducerTest's SetUp case.
+  - **Lint:** 0 errors, 47 warnings, none in the finder's code.
+  - **The design verifier:** only D34's accepted R1b.
+  - `:app:assembleDebug` builds.
+- **On the emulator** (2026-11-28; the human's data backed up first and restored after, identical byte for byte; fake fares, so no SerpApi search; 2–3 FPS with the Mac's screen asleep; `docs/evidence/d56-finder/`):
+  - **The guide** loads in 24–110 ms (60 places).
+  - **A pinch** opens the offer in Chupi's box. Question 1 offers San Diego (the trip's From) and Timbuktu (a recent search's From).
+  - **From San Diego** (a couple, anywhere, cities, food and history, mild, March and April, a week) the picks are Lisbon, Madrid and Rome, and the picks window takes the shelf's place. Show me others: New Orleans, Tokyo, Kyoto & Osaka. Somewhere closer: San Francisco, Los Cabos, Denver.
+  - **San Francisco** (no landmark): the globe flies there and rings SFO, and the picks window shows its months and two date choices. Set up gives SAN → SFO, Sat Mar 13 – Sat Mar 20, in one trip change (both airports `source=chupi`); the route and the title follow. Search runs the fake fares, and the results replace the picks.
+  - **A pinch afterwards** says "Your picks are still here".
+  - **Denver** (a landmark city): the Colorado State Capitol's preview with Chupi's dates; Back to my picks returns to the picks window.
+  - **The walk-through** (DBG `tour replay`, then `tour show_me`): the welcome in Chupi's box, then step 1 offers the finder under the stage bar while the shelf opens, as before. From San Diego (family, under 4 h, beaches and nature, warm, December and January, a long weekend) the picks are Puerto Vallarta, Los Cabos and Lake Tahoe. Set up gives SAN → PVR, Fri Dec 18 – Mon Dec 21, and the walk-through moves on to Search by itself.
+  - **No network for Chupi:** no gate, PromptLayer or Claude event in the 557 lines of the run.
+  - **No crash or ANR.**
+- **Seen in the run, for the human to decide:** the weather counts 15% and never rules a place out. So a warm trip can still get a cold place when few warm ones are within reach: Lake Tahoe, third for the warm beach long weekend above. The fix to Lake Tahoe's winter months doesn't change that pick (its score drops from about 0.69 to 0.59, still above Denver's 0.56).
+- **Captures:** DBG `volume 0.25` shrinks the globe's window but clips its sphere, so the globe doesn't show in them; the full-size globe with the trip's pins was checked separately.
+- **Not checked:** the headset (the box and its chips under a pinch, the picks window beside the full-size globe, the preview's taller card), real pinches on the chips, and a fresh install's first walk-through.
+
+#### Typing your airport (2026-11-28)
+The human, on Question 1: "Here lets allow manual input", then "The manual input field will show when clicking on somewhere else".
+
+- **What changed:** Somewhere else no longer hands over to the dock's From.
+  - It opens a field in Chupi's box ("Type a city or airport code", with a close icon), focused, with the keyboard open.
+  - Up to three matching airports show under it as chips, from the dock's own airport search after its debounce. With none: "No airport found. Try a city or a 3-letter code."
+  - A match, a home chip or the keyboard's search key (an exact code or the only match, the dock's rule, now `AirportSearch.keyPick`) answers step 1 and sets the trip's From.
+  - The field closes with a pick, its close icon or another step, and the keyboard goes with it.
+  - Chupi's box is focusable again (C4's value) so the field takes the keyboard.
+- **Checks:** 834 unit tests pass (FinderReducerTest's two new cases and `keyPick`'s); lint 0 errors; the design verifier only R1b.
+- **On the emulator** (your data backed up first, restored after; real keys through the system keyboard with `input text`):
+  - "tiju" gave one match (`finder_from_search chars=4 count=1`), and picking it set From to TIJ (`source=chupi`), closing the field and the keyboard (`keyboard_closed reason=finder_field`);
+  - "LAX" and the keyboard's Enter picked LAX;
+  - "zzqx" found nothing (`count=0`);
+  - the close icon closed the field without an answer;
+  - the walk-through's step 1 opens the same field under the stage bar.
+  - No crash, and no gate, PromptLayer or Claude event (402 lines).
+- **Fixed in the run:** the field's placeholder was dark grey on the dark box, barely readable. It now uses the boards' light grey, as C4's chat field did.
+- **Evidence** (`docs/evidence/d56-finder/`): 25 (the field open), 26 ("tiju" typed, Tijuana offered), 27 (Tijuana picked), 29 (no match), 30 (the walk-through), and `03_typing_events.txt`.
+- **Captures:** the emulator's camera had been turned to the left by then, so the perch window was reopened on the left (DBG `chupi_perch close`, `perch_spot left`) to bring Chupi's box into view.
+
+#### The picks window fits what it shows (2026-11-29)
+The human, on a capture of Zurich's details (one date, the Set up button far below it): "This screen might need to dynamically change height based on how many entries are in the results".
+
+- **What changed:** the picks window opens at 780 dp as before, then takes its content's height, from 240 to 780 dp.
+  - `ui/common/fitWindowHeight` lays the content out at its own height, whatever the window's height is now, and hands it to MainApp. MainApp pins the window to it with `windowConstraints` (min = max), as the globe's side follows its level (`WindowContainerConstraintsScope`: with ContentSize, the constraints set the window's size).
+  - Past 780 dp the list scrolls, as before; the list's and the details' scrolling parts now wrap their content (`weight(1f, fill = false)`), so Set up sits right under the dates.
+  - Until the window has the new height, the content is drawn transparent (at most 1.5 s), so a frame the system scales during the resize can't show squeezed text (Chupi's box, 2026-11-29).
+- **Checks:** 834 unit tests pass; lint 0 errors; the design verifier only R1b.
+- **On the emulator** (60 FPS; your data backed up first):
+  - three picks: 780 dp, the list scrolling as before;
+  - Lisbon's details, two dates: 469 dp, the window there in 43 ms; back to the picks, 780 dp in 46 ms;
+  - Lake Tahoe's details, 14 nights in December, one date (your Zurich case): 397 dp in 24 ms;
+  - the picks with none to show (after DBG `finder reset`): 240 dp, the minimum.
+  - **The resize** in a recording (about 45 fps): one frame at the new height with the window's top where it was, one blank frame, then the window recentered on its old center. No squeezed text in any frame. The blank frame and the recentering are the system's.
+  - No crash and no ANR.
+- **Your data:** someone was using the emulator during the run (the camera moved, and Talk to Chupi was pressed about 20 times in five seconds), so I didn't stop the app to restore. The data matched the backup byte for byte but for `files/profileInstalled`, which Android rewrites on each install. The session went back to real fares and the full-size globe (DBG `fares real`, `volume 1.42`, `perch_spot left`).
+- **Evidence** (`docs/evidence/d56-finder/fit/`): `01_picks.png`, `02_to_details.mp4` (picks to Lisbon's details), `03_details_two_dates.png`, `04_back_to_picks.png`, `05_snow_picks.png`, `06_details_one_date.png`, `07_normal_layout.png` (Lake Tahoe's 397 dp window beside the full globe) and `events.txt`.
+
 #### Next
-- **Step 2, the build** (its own plan once the human approves the boards):
+- **Step 2, the build:** done (above). Its plan, kept for the record (its own plan once the human approves the boards):
   - **`:core`:**
     - the guide, `assets/finder/places.json`: about 60 places, each with its airport, tags, monthly scores, peak windows and reasons. A codec and rules check it against `airports.tsv`;
     - the scorer: styles, weather by month, who's coming, distance band and months. It gives the best match, "Show me others" and "Somewhere closer";
@@ -4822,7 +4900,11 @@ The human (2026-11-28): "We need a Convex auth gate to enable requests to be sen
   - **So step 3 starts with a decision:** amend that PRD, or use a separate Convex project.
 
 ### Human checklist
-- [ ] **Review the 8 boards** on the canvas's "Trip planner V2" page, row "Chupi — offline trip finder": the questions, their order and options, and Chupi's lines.
-- [ ] **The guide:** name any places it must have (beaches, snow, nature).
-- [ ] **The go-ahead** for step 2, the build.
+- [ ] **Review the 8 boards** on the canvas's "Trip planner V2" page, row "Chupi — offline trip finder" (now also `docs/ui` boards 45–52): the questions, their order and options, and Chupi's lines.
+- [ ] **Review the guide's draft** (`docs/evidence/d56-finder/01_guide.md`): the places, their months, highs and peaks, and the pitches, the ones marked ⚑ first. Name any places it must have.
+- [x] **The go-ahead** for step 2, the build (2026-11-28).
+- [ ] **The weather rule:** keep it a 15% weight, or leave out places far off the chosen weather (as the reach does with distance).
+- [ ] **On the headset:** pinch Chupi and answer the four steps (type your airport through Somewhere else too); the picks window beside the globe; Tell me about a landmark city (the preview's dates) and another place (the ring); Set up and Search.
+- [ ] **The first walk-through** (Settings → Help → Plan a trip with Chupi): step 1's offer in Chupi's box, and Set up moving on to Search.
+- [ ] **The picks window's height, worn:** Tell me about a place without a landmark and go back. The window should shrink and grow with no stretched text. Is the blink and the recentering as it resizes acceptable?
 - [ ] **Step 3's decision:** amend `uaybalam-website-tools`' PRD for Chupi, or use a separate Convex project.

@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -63,13 +64,25 @@ import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.DateChoices
+import com.uaybalam.globehop.ui.common.MonthBars
 import com.uaybalam.globehop.ui.common.ToolIcon
+import com.uaybalam.globehop.ui.common.TourButton
+import com.uaybalam.globehop.ui.common.datesText
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_DAY
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
 import com.uaybalam.globehop.ui.windows.trips.Photo
+import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
+import com.uaybalam.globehop.core.finder.BestTime
+import com.uaybalam.globehop.core.finder.FinderAction
+import com.uaybalam.globehop.core.finder.FinderState
+import com.uaybalam.globehop.core.finder.TripLength
+import java.util.Locale
 
 /**
  * A landmark's 3D preview (D43, boards 22–23, docs/ui/mockups/V2LmPreview, V2LmAirports): a fixed-scale volume in the
@@ -182,6 +195,10 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
     val app = LocalAppContainer.current
     val trip by app.tripRepository.state.collectAsStateWithLifecycle()
     val airports by app.airports.state.collectAsStateWithLifecycle()
+    val fromPicks by app.shelf.fromPicks.collectAsStateWithLifecycle()
+    val finder by app.finder.state.collectAsStateWithLifecycle()
+    // Opened from Chupi's picks (D56, board 7): the pick's best months, Chupi's dates and Set up this trip.
+    val pick = finder.detail?.takeIf { fromPicks && it.place.shelf == city.id }
     Column(
         modifier =
             Modifier.width(UiConfig.PREVIEW_CARD_WIDTH)
@@ -196,7 +213,12 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
         verticalArrangement = Arrangement.spacedBy(UiConfig.PREVIEW_CARD_SPACING),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.PREVIEW_TITLE_GAP), verticalAlignment = Alignment.CenterVertically) {
-            ToolIcon(icon = R.drawable.ic_gh_chevron_left, label = R.string.preview_back, enabled = true, onClick = app.shelf::back)
+            ToolIcon(
+                icon = R.drawable.ic_gh_chevron_left,
+                label = if (fromPicks) R.string.finder_back_to_picks else R.string.preview_back,
+                enabled = true,
+                onClick = app.shelf::back,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = landmark.name, style = PicoTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(text = city.place, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary, maxLines = 1)
@@ -228,11 +250,36 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
                 }
             }
         }
-        DestinationButton(
-            set = trip.to == selection.airport,
-            iata = selection.airport.takeIf { city.airports.size > 1 },
-            onClick = app.shelf::setDestination,
-        )
+        if (pick != null && trip.to != selection.airport) {
+            ChupisDates(pick.place.months, pick.place.name, finder)
+        } else {
+            DestinationButton(
+                set = trip.to == selection.airport,
+                iata = selection.airport.takeIf { city.airports.size > 1 },
+                onClick = app.shelf::setDestination,
+            )
+        }
+    }
+}
+
+/** A pick's best months, Chupi's dates and Set up this trip (D56, board 7), in place of Set as destination. */
+@Composable
+private fun ChupisDates(months: List<Int>, name: String, state: FinderState) {
+    val app = LocalAppContainer.current
+    val locale = Locale.getDefault()
+    val days = rememberDatePattern(locale, PATTERN_DAY)
+    val short = rememberDatePattern(locale, PATTERN_SHORT_DAY)
+    val length = state.answers.length ?: TripLength.WEEK
+    Section(stringResource(R.string.picks_best_time) + PICKS_GAP + BestTime.text(months, locale)) {
+        MonthBars(months, if (state.answers.anyTime) emptySet() else state.answers.months, name, locale)
+    }
+    Section(stringResource(R.string.picks_dates_title) + PICKS_GAP + pluralStringResource(R.plurals.picks_nights, length.nights, length.nights)) {
+        DateChoices(state.options, state.option, days) { app.finder.dispatch(FinderAction.PickOption(it)) }
+    }
+    state.chosenOption?.let { option ->
+        TourButton(stringResource(R.string.finder_set_up, datesText(option, short)), primary = true, modifier = Modifier.fillMaxWidth()) {
+            app.finder.dispatch(FinderAction.SetUp)
+        }
     }
 }
 
@@ -365,3 +412,4 @@ private const val HALF = 0.5f
 private const val MORE_COLUMNS = 2
 private const val PILL_PROBE = "preview_pill"
 private const val CARD_PROBE = "preview_card"
+private const val PICKS_GAP = " · "

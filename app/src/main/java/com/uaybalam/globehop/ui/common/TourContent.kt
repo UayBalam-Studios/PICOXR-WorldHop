@@ -72,10 +72,19 @@ fun rememberTourCopy(app: AppContainer): TourCopy {
 /**
  * A walk-through card's content (D51, boards 34–38, `docs/prompts/companion_lines.md`), in Chupi's box over its perch
  * ([chupi]) or in the card beside the globe: the welcome and its three stages; then, under the stage bar, where you'd
- * like to go, where you fly from, the dates and Search; what came of the search; and the trip saved.
+ * like to go, where you fly from, the dates and Search; what came of the search; and the trip saved. In Chupi's box,
+ * where you'd like to go is Chupi's trip finder ([finder], D56); the card beside the globe keeps the walk-through's words.
  */
 @Composable
-fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onShowMe: () -> Unit, onSkip: () -> Unit, onDone: () -> Unit) {
+fun ColumnScope.TourContent(
+    card: TourCard,
+    chupi: Boolean,
+    copy: TourCopy,
+    onShowMe: () -> Unit,
+    onSkip: () -> Unit,
+    onDone: () -> Unit,
+    finder: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val city = copy.city.orEmpty()
     when (card) {
         TourCard.Welcome -> {
@@ -97,10 +106,13 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
         is TourCard.Step -> {
             StageBar(card.step.stage, onSkip)
             when (card.step) {
-                TourStep.TO -> {
-                    TourTitle(stringResource(R.string.tour_to_title))
-                    TourBody(stringResource(R.string.tour_to_body))
-                }
+                TourStep.TO ->
+                    if (finder != null) {
+                        finder()
+                    } else {
+                        TourTitle(stringResource(R.string.tour_to_title))
+                        TourBody(stringResource(R.string.tour_to_body))
+                    }
                 TourStep.FROM -> {
                     TourTitle(stringResource(R.string.tour_from_title, city))
                     TourBody(stringResource(R.string.tour_from_body))
@@ -195,7 +207,7 @@ private fun Stages() {
  * their names under them; all done when [current] is null. Skip at its end while [onSkip] is given.
  */
 @Composable
-private fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
+internal fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
     val now = current ?: TourStage.DAYS
     val description = stringResource(R.string.tour_step, now.number, TourStage.COUNT, stringResource(now.label()))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
@@ -248,17 +260,17 @@ private fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
 
 /** The card's title, read out when it changes (a polite live region). */
 @Composable
-private fun TourTitle(text: String) {
+internal fun TourTitle(text: String) {
     Text(text = text, style = PicoTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 @Composable
-private fun TourBody(text: String) {
+internal fun TourBody(text: String) {
     Text(text = text, style = PicoTheme.typography.bodyLargeMultiline, color = PicoTheme.colorScheme.labelSecondary)
 }
 
 @Composable
-private fun TourNote(text: String) {
+internal fun TourNote(text: String) {
     Text(text = text, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
 }
 
@@ -281,10 +293,11 @@ private fun TalkNote() {
 
 /** Let's plan a trip and Done in Jaguar Cobalt; Not now and the quiet Done in the panel's fill. Round, MIN_TARGET tall. */
 @Composable
-private fun TourButton(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun TourButton(label: String, primary: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
         shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
         colors =

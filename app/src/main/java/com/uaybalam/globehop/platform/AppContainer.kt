@@ -9,6 +9,7 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.companion.quota.GateUrl
 import com.uaybalam.globehop.core.companion.quota.HeadsetId
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
@@ -27,6 +28,7 @@ import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
 import com.uaybalam.globehop.data.destination.WikivoyageSource
 import com.uaybalam.globehop.data.fares.LogoCache
+import com.uaybalam.globehop.data.finder.AssetFinderGuide
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
 import com.uaybalam.globehop.data.itinerary.ClaudePlanner
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
@@ -51,6 +53,7 @@ import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.DatesSession
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
+import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.domain.ItineraryRepository
 import com.uaybalam.globehop.domain.LandmarkDirector
@@ -295,7 +298,38 @@ class AppContainer(val app: Application) {
      * prompt in PromptLayer, 3 questions in any 24 hours by [chupiGate]'s count. Debug builds swap in fakes that make no
      * request (DBG `chupi_chat_source`, `chupi_gate`).
      */
-    val chupiChat = ChupiChat(source = companionChat(), gate = chupiGate(), clock = clock, scope = mainScope)
+    val chupiChat =
+        ChupiChat(
+            source = if (ChupiChatConfig.CHAT_ON) companionChat() else null,
+            gate = if (ChupiChatConfig.CHAT_ON) chupiGate() else null,
+            clock = clock,
+            scope = mainScope,
+        )
+
+    /** Chupi's built-in guide (D56): `assets/finder/places.json`, checked against the airports and the shelf. */
+    val finderGuide = AssetFinderGuide(LandmarkSource { app.assets.open(it) }, airports.state, landmarks.shelf, landmarks.loaded, mainScope, clock)
+
+    /** Chupi's offline trip finder (D56): the questionnaire in Chupi's box, the picks window, Set up this trip. */
+    val finder =
+        FinderSession(
+            guide = finderGuide.guide,
+            airports = airports.state,
+            airportSearch = { airports.search },
+            landmarks = landmarks.shelf,
+            shelf = shelf,
+            trip = tripRepository,
+            recents = recents,
+            containers = containers,
+            globeSession = globeSession,
+            search = searchCoordinator,
+            chat = chupiChat,
+            tourCard = tour.card,
+            walkthrough = tour.running,
+            dates = dates,
+            clock = clock,
+            debugCommands = debugCommands,
+            scope = mainScope,
+        )
 
     /** Chupi, the hummingbird companion (D50, C3; its chat, C4): in the room Stage while Settings' switch is on. */
     val companion =
@@ -310,7 +344,8 @@ class AppContainer(val app: Application) {
             savedTripAdded = tripsSession.newId,
             previewShown = shelf.preview.map { it?.landmarkId },
             tourShowing = tour.card.map { it != null },
-            tourDone = { tour.endedByDone },
+            // After the walk-through's Done the box stays open as the chat, or (offline, D56) only with picks to see again.
+            tourDone = { tour.endedByDone && (ChupiChatConfig.CHAT_ON || finder.state.value.hasPicks) },
             walkthrough = tour.running,
             debugCommands = debugCommands,
             audio = companionAudio,
@@ -338,6 +373,9 @@ class AppContainer(val app: Application) {
         shelf.start()
         tour.start()
         companion.start()
+        finder.openBox = { companion.openBox(FinderSession.REASON_FINDER) }
+        finder.searchNow = { searchCoordinator.search(app) }
+        finder.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())

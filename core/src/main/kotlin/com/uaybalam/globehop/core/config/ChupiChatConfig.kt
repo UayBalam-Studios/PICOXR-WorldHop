@@ -7,6 +7,13 @@ package com.uaybalam.globehop.core.config
  */
 object ChupiChatConfig {
     /**
+     * Chupi's AI chat is switched off (D56, the human's choice 2026-11-28): Chupi works offline with its trip finder, and
+     * the box shows the finder in place of the chat. Nothing of the chat shows or runs: no gate, count or Claude call.
+     * Its code stays for the signed-in chat a later step brings back (a Convex gate).
+     */
+    const val CHAT_ON = false
+
+    /**
      * Chupi's PromptLayer template and label. Since D53 the app never fetches it: the gate (server/chupi-gate) will, with
      * its own key, when questions open; these and the rules below are the contract it follows.
      */

@@ -1,0 +1,275 @@
+# D56 step 2 on the emulator (2026-11-28): World Hop's events, filtered (no Chupi clip, sound, flight or input lines).
+# Fake fares (DBG fares fake). The app restarted at 14:18:01 with the rebuilt APK for the walk-through.
+11-28 14:01:47.825 EVT app_started
+11-28 14:01:47.874 EVT debug_probe_results count=0
+11-28 14:01:47.874 EVT debug_settings link_opener=real today=-
+11-28 14:01:47.883 EVT airport_selected field=FROM iata=SAN source=restore
+11-28 14:01:47.883 EVT airport_selected field=TO iata=TIJ source=restore
+11-28 14:01:47.884 EVT trip_restored from=SAN to=TIJ dep=2026-12-10 ret=2026-12-24 cleared=false
+11-28 14:01:47.885 EVT chupi_reaction reaction=from result=away
+11-28 14:01:47.885 EVT chupi_reaction reaction=to result=away
+11-28 14:01:47.896 EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=47
+11-28 14:01:48.092 EVT saved_trips_loaded count=0 ms=252
+11-28 14:01:48.094 EVT tour_record value=done reason=stored
+11-28 14:01:48.226 EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=395
+11-28 14:01:48.239 EVT globe_focus lat=32.734 lon=-117.190 reason=default
+11-28 14:01:48.275 EVT route_shown from=SAN to=TIJ km=29.71
+11-28 14:01:48.275 EVT globe_focus lat=32.637 lon=-117.080 reason=route
+11-28 14:01:48.336 EVT finder_guide_loaded places=60 ms=110
+11-28 14:01:48.454 EVT globe_opened ms=37
+11-28 14:01:48.511 EVT launch_window_shown elapsed_ms=776
+11-28 14:01:48.514 EVT trip_title city=Tijuana
+11-28 14:01:48.567 EVT terrain_loaded ms=46 width=2048 height=1024
+11-28 14:01:48.883 EVT chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-28 14:01:49.371 EVT sharp_texture_loaded name=relief ms=1216 bytes=44739624 thread=io attempts=1
+11-28 14:01:49.371 EVT sharp_texture_loaded name=imagery ms=1216 bytes=79604888 thread=io attempts=1
+11-28 14:01:49.373 EVT fade_material_loaded ms=1498 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-28 14:01:49.983 EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-28 14:01:50.349 EVT shelf_window state=open reason=launch
+11-28 14:01:50.409 EVT surface_material_loaded ms=2315 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,warp_amount,polar_bias_offset,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,polar_bias_min,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,data_srgb,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,slope_max,ramp,relief,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-28 14:01:51.277 EVT hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-28 14:01:51.318 EVT probe_mesh_thread main_ms=16.65 mesh_ms=854.51 texture_ms=0.00 resources_thread=default off_main_error=-
+11-28 14:01:51.322 EVT chupi_sounds_loaded sounds=26 files=70
+11-28 14:01:53.266 EVT chupi_loaded ms=1944 thread=io clips=18 missing=-
+11-28 14:01:54.276 EVT globe_ready level=0 ms=5859 tris=84828 textures=2 imagery=sharp relief=sharp
+11-28 14:01:54.276 EVT ocean_motion state=on reason=ready
+11-28 14:01:54.281 EVT chupi_shown x=-1.38 y=4.02 z=-1.06
+11-28 14:01:55.282 EVT chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.33
+11-28 14:02:18.287 EVT plane_loaded ms=22037 thread=io
+11-28 14:02:19.236 EVT plane_started
+11-28 14:02:56.312 EVT perch_window_spot side=left gap_m=0.16 volume_m=1.42
+11-28 14:02:57.243 EVT perch_window state=open reason=chupi
+11-28 14:03:00.245 EVT chupi_loaded ms=1970 thread=io clips=18 missing=-
+11-28 14:03:00.245 EVT perch_loaded ms=2986 thread=io feet=0.000,-0.037,0.000 node=0.000,-0.037,0.000
+11-28 14:04:03.755 EVT debug_cmd cmd=fares arg=fake
+11-28 14:04:03.755 EVT debug_fares action=fake
+11-28 14:04:03.776 EVT debug_cmd cmd=volume arg=0.25
+11-28 14:04:03.776 EVT debug_volume m=0.25
+11-28 14:04:10.267 EVT debug_cmd cmd=perch_spot arg=right
+11-28 14:04:11.265 EVT debug_cmd cmd=picks_spot arg=above
+11-28 14:04:12.258 EVT debug_cmd cmd=preview_spot arg=above
+11-28 14:04:12.280 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 14:04:12.280 EVT chupi_tap source=debug
+11-28 14:04:12.288 EVT chupi_chat state=open reason=perch_tap guide=false
+11-28 14:04:12.289 EVT finder_state state=offer step=- tour=false reason=box
+11-28 14:04:31.869 EVT debug_cmd cmd=finder arg=start
+11-28 14:04:31.869 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-28 14:04:45.398 EVT debug_cmd cmd=finder_answers arg="SAN couple anywhere cities,food,history mild mar,apr week"
+11-28 14:04:45.399 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-28 14:04:45.399 EVT finder_answer step=1 value=SAN
+11-28 14:04:45.399 EVT airport_selected field=FROM iata=SAN source=chupi
+11-28 14:04:45.399 EVT finder_state state=ask step=2 tour=false reason=next
+11-28 14:04:45.399 EVT finder_answer step=2 value=couple
+11-28 14:04:45.399 EVT finder_answer step=2 value=anywhere
+11-28 14:04:45.399 EVT finder_state state=ask step=3 tour=false reason=next
+11-28 14:04:45.399 EVT finder_answer step=3 value=cities
+11-28 14:04:45.399 EVT finder_answer step=3 value=food
+11-28 14:04:45.399 EVT finder_answer step=3 value=history
+11-28 14:04:45.399 EVT finder_answer step=3 value=mild
+11-28 14:04:45.399 EVT finder_state state=ask step=4 tour=false reason=next
+11-28 14:04:45.399 EVT finder_answer step=4 value=march
+11-28 14:04:45.399 EVT finder_answer step=4 value=april
+11-28 14:04:45.399 EVT finder_answer step=4 value=week
+11-28 14:04:45.402 EVT finder_state state=picks step=- tour=false reason=next
+11-28 14:04:45.402 EVT finder_picks ids=lisbon,madrid,rome count=58 limit_h=- relaxed=false
+11-28 14:04:46.284 EVT picks_window state=open reason=finder
+11-28 14:04:47.269 EVT shelf_window state=closed reason=picks
+11-28 14:05:58.190 EVT debug_cmd cmd=dump_state arg=-
+11-28 14:05:58.193 EVT state from=SAN to=TIJ active=TO trip=ROUND_TRIP pax=1 dep=2026-12-10 ret=2026-12-24 status=READY level=0 lat=32.637 lon=-117.080 anim=false transitioning=false spin=false coast=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=2 today=2026-11-28 frame_probe=false hover=false blend=false probe_fade=false probe_network=false fade=true relief=on imagery=sharp relief_source=sharp ocean=on ocean_preset=today fares=idle fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_presence=on_scene chupi_absence=- walkthrough=false chupi_dismissed=false chupi_shown=true chupi_at=perch chupi_pose=perched chupi_loop=perch_idle chupi_guiding=false chupi_in_perch=true chupi_chat=open chupi_chat_source=off chupi_turns=0 chupi_answering=false chupi_gate=none chupi_quota=opens_soon chupi_quota_left=-1 chupi_can_ask=false perch_window=open landmarks_shown=- shelf=closed shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=- finder=picks finder_step=4 finder_picks=lisbon,madrid,rome finder_guide=60 picks_window=open plan=network plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=done tour_card=-
+11-28 14:07:04.152 EVT debug_cmd cmd=volume arg=1.42
+11-28 14:07:04.153 EVT debug_volume m=1.42
+11-28 14:07:06.633 EVT chupi_chat state=closed reason=left_perch guide=false
+11-28 14:08:22.158 EVT debug_cmd cmd=volume arg=0.25
+11-28 14:08:22.159 EVT debug_volume m=0.25
+11-28 14:08:30.233 EVT debug_cmd cmd=chupi_perch arg=close
+11-28 14:08:31.061 EVT perch_window state=closed reason=debug
+11-28 14:08:37.168 EVT debug_cmd cmd=perch_spot arg=below
+11-28 14:08:37.188 EVT debug_cmd cmd=picks_spot arg=right
+11-28 14:08:37.206 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 14:08:37.206 EVT chupi_tap source=debug
+11-28 14:08:37.239 EVT perch_window state=open reason=chupi
+11-28 14:08:40.243 EVT chupi_loaded ms=1979 thread=io clips=18 missing=-
+11-28 14:08:40.243 EVT perch_loaded ms=2985 thread=io feet=0.000,-0.037,0.000 node=0.000,-0.037,0.000
+11-28 14:08:44.241 EVT finder_state state=picks step=- tour=false reason=box
+11-28 14:08:44.241 EVT chupi_chat state=open reason=pinch guide=false
+11-28 14:11:00.788 EVT debug_cmd cmd=finder arg=edit
+11-28 14:11:00.789 EVT finder_state state=ask step=1 tour=false reason=edit
+11-28 14:11:02.276 EVT picks_window state=closed reason=finder
+11-28 14:11:17.337 EVT debug_cmd cmd=finder arg=next
+11-28 14:11:17.337 EVT finder_state state=ask step=2 tour=false reason=next
+11-28 14:11:33.882 EVT debug_cmd cmd=finder arg=next
+11-28 14:11:33.883 EVT finder_state state=ask step=3 tour=false reason=next
+11-28 14:11:50.454 EVT debug_cmd cmd=finder arg=next
+11-28 14:11:50.455 EVT finder_state state=ask step=4 tour=false reason=next
+11-28 14:12:07.037 EVT debug_cmd cmd=finder arg=next
+11-28 14:12:07.040 EVT finder_state state=picks step=- tour=false reason=next
+11-28 14:12:07.040 EVT finder_picks ids=lisbon,madrid,rome count=58 limit_h=- relaxed=false
+11-28 14:12:07.274 EVT picks_window state=open reason=finder
+11-28 14:12:30.878 EVT debug_cmd cmd=finder arg=others
+11-28 14:12:30.878 EVT finder_more kind=others ids=new-orleans,tokyo,kyoto-osaka
+11-28 14:12:48.411 EVT debug_cmd cmd=finder arg=closer
+11-28 14:12:48.413 EVT finder_more kind=closer ids=san-francisco,los-cabos,denver
+11-28 14:15:05.124 EVT debug_cmd cmd=finder_tell arg=1
+11-28 14:15:05.127 EVT finder_state state=detail step=- tour=false reason=tell
+11-28 14:15:05.127 EVT finder_tell id=san-francisco view=panel options=2
+11-28 14:15:05.128 EVT globe_ring iata=SFO
+11-28 14:15:06.263 EVT globe_focus lat=37.620 lon=-122.375 reason=chupi
+11-28 14:15:26.707 EVT debug_cmd cmd=dump_state arg=-
+11-28 14:15:26.708 EVT state from=SAN to=TIJ active=TO trip=ROUND_TRIP pax=1 dep=2026-12-10 ret=2026-12-24 status=READY level=0 lat=37.620 lon=-122.375 anim=false transitioning=false spin=false coast=false route=true candidates=0 toolbar_mode=AUGMENT suggest_mode=POPUP provider=GOOGLE_FLIGHTS auto_rotate=true reduce_motion=false label_scale=1.0 units=MI recents=2 today=2026-11-28 frame_probe=false hover=false blend=false probe_fade=false probe_network=false fade=true relief=on imagery=sharp relief_source=sharp ocean=on ocean_preset=today fares=idle fare_lowest=- fares_window=closed saved_trips=0 trips_window=closed trip_selected=- trip_new=- trip_tab=overview destination=network landmarks=true room_stage=open room_wanted=chupi chupi=true chupi_sounds=true chupi_presence=on_scene chupi_absence=- walkthrough=false chupi_dismissed=false chupi_shown=true chupi_at=perch chupi_pose=perched chupi_loop=perch_idle chupi_guiding=false chupi_in_perch=true chupi_chat=open chupi_chat_source=off chupi_turns=0 chupi_answering=false chupi_gate=none chupi_quota=opens_soon chupi_quota_left=-1 chupi_can_ask=false perch_window=open landmarks_shown=- shelf=closed shelf_region=all shelf_query=0 shelf_scroll=1 preview=closed preview_landmark=- preview_airport=- ring=SFO finder=detail finder_step=4 finder_picks=san-francisco,los-cabos,denver finder_guide=60 picks_window=open plan=network plan_state=- plan_days=- plan_stops=- plan_edited=- tour_record=done tour_card=-
+11-28 14:15:26.731 EVT debug_cmd cmd=finder_date arg=2
+11-28 14:15:26.731 EVT finder_dates id=san-francisco option=2 dep=2027-03-13 ret=2027-03-20
+11-28 14:15:26.752 EVT debug_cmd cmd=finder arg=setup
+11-28 14:15:26.752 EVT finder_state state=ready step=- tour=false reason=set_up
+11-28 14:15:26.752 EVT finder_set_up id=san-francisco from=SAN to=SFO dep=2027-03-13 ret=2027-03-20
+11-28 14:15:26.753 EVT airport_selected field=FROM iata=SAN source=chupi
+11-28 14:15:26.753 EVT airport_selected field=TO iata=SFO source=chupi
+11-28 14:15:26.753 EVT trip_type value=ROUND_TRIP
+11-28 14:15:26.753 EVT dates_set dep=2027-03-13 ret=2027-03-20
+11-28 14:15:26.753 EVT chupi_reaction reaction=to result=perched
+11-28 14:15:26.757 EVT route_shown from=SAN to=SFO km=718.94
+11-28 14:15:26.758 EVT globe_ring iata=none
+11-28 14:15:27.340 EVT globe_focus lat=35.204 lon=-119.704 reason=route
+11-28 14:15:27.346 EVT trip_title city="San Francisco"
+11-28 14:15:27.354 EVT trip_saved
+11-28 14:15:28.251 EVT plane_started
+11-28 14:15:44.286 EVT debug_cmd cmd=finder_ready arg=search
+11-28 14:15:44.287 EVT search_started mode=fares provider=GOOGLE_FLIGHTS from=SAN to=SFO type=ROUND_TRIP pax=1 dep=2027-03-13 ret=2027-03-20
+11-28 14:15:44.303 EVT chupi_chat state=closed reason=search guide=false
+11-28 14:15:44.304 EVT fares_requested from=SAN to=SFO dep=2027-03-13 ret=2027-03-20 pax=1 type=ROUND_TRIP currency=USD
+11-28 14:15:44.304 EVT finder_state state=offer step=- tour=false reason=searched
+11-28 14:15:44.343 EVT chupi_reaction reaction=fares_low result=ok
+11-28 14:15:44.347 EVT fares_ready ms=39 count=4 lowest=142 level=low currency=USD cached=false
+11-28 14:15:44.347 EVT recents_saved count=3
+11-28 14:15:45.261 EVT fares_window state=open reason=search
+11-28 14:15:46.288 EVT picks_window state=closed reason=search
+11-28 14:16:03.075 EVT debug_cmd cmd=preview_spot arg=right
+11-28 14:16:03.094 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 14:16:03.094 EVT chupi_tap source=debug
+11-28 14:16:04.239 EVT finder_state state=offer step=- tour=false reason=box
+11-28 14:16:04.239 EVT chupi_chat state=open reason=pinch guide=false
+11-28 14:16:23.818 EVT debug_cmd cmd=finder arg=see
+11-28 14:16:23.818 EVT finder_state state=picks step=- tour=false reason=see_picks
+11-28 14:16:24.264 EVT picks_window state=open reason=finder
+11-28 14:16:25.266 EVT fares_window state=closed reason=picks
+11-28 14:16:32.461 EVT debug_cmd cmd=finder_tell arg=3
+11-28 14:16:32.463 EVT finder_state state=detail step=- tour=false reason=tell
+11-28 14:16:32.463 EVT finder_tell id=denver view=preview options=2
+11-28 14:16:32.463 EVT landmark_previewed city=denver id=colorado-state-capitol airport=DEN source=chupi
+11-28 14:16:32.471 EVT chupi_reaction reaction=preview result=perched
+11-28 14:16:32.476 EVT globe_ring iata=DEN
+11-28 14:16:33.252 EVT preview_window state=open reason=picks
+11-28 14:16:33.305 EVT globe_focus lat=39.860 lon=-104.674 reason=landmark
+11-28 14:16:34.286 EVT picks_window state=closed reason=preview
+11-28 14:16:36.265 EVT landmark_loaded iata=DEN id=colorado-state-capitol ms=2023 thread=io
+11-28 14:16:36.266 EVT preview_ready id=colorado-state-capitol ms=2024 cached=false
+11-28 14:16:58.932 EVT debug_cmd cmd=preview_back arg=-
+11-28 14:16:58.934 EVT finder_state state=picks step=- tour=false reason=preview_back
+11-28 14:16:59.266 EVT picks_window state=open reason=finder
+11-28 14:17:00.290 EVT preview_window state=closed reason=back
+11-28 14:17:00.290 EVT globe_ring iata=none
+11-28 14:18:01.509 EVT app_started
+11-28 14:18:01.546 EVT debug_probe_results count=0
+11-28 14:18:01.546 EVT debug_settings link_opener=real today=-
+11-28 14:18:01.560 EVT airport_selected field=FROM iata=SAN source=restore
+11-28 14:18:01.560 EVT airport_selected field=TO iata=SFO source=restore
+11-28 14:18:01.560 EVT trip_restored from=SAN to=SFO dep=2027-03-13 ret=2027-03-20 cleared=false
+11-28 14:18:01.561 EVT chupi_reaction reaction=from result=away
+11-28 14:18:01.562 EVT chupi_reaction reaction=to result=away
+11-28 14:18:01.582 EVT landmarks_loaded destinations=28 landmarks=70 cities=22 ms=57
+11-28 14:18:01.680 EVT saved_trips_loaded count=0 ms=160
+11-28 14:18:01.682 EVT tour_record value=done reason=stored
+11-28 14:18:01.749 EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 ms=234
+11-28 14:18:01.759 EVT globe_focus lat=32.734 lon=-117.190 reason=default
+11-28 14:18:01.760 EVT route_shown from=SAN to=SFO km=718.94
+11-28 14:18:01.760 EVT globe_focus lat=35.204 lon=-119.704 reason=route
+11-28 14:18:01.777 EVT finder_guide_loaded places=60 ms=24
+11-28 14:18:02.310 EVT globe_opened ms=24
+11-28 14:18:02.349 EVT launch_window_shown elapsed_ms=918
+11-28 14:18:02.352 EVT trip_title city="San Francisco"
+11-28 14:18:02.354 EVT sharp_texture_loaded name=relief ms=625 bytes=44739624 thread=io attempts=1
+11-28 14:18:02.355 EVT fade_material_loaded ms=809 thread=io attempts=2 params=focus_dir,cos_outer,cos_inner,atlas
+11-28 14:18:02.355 EVT sharp_texture_loaded name=imagery ms=626 bytes=79604888 thread=io attempts=1
+11-28 14:18:02.402 EVT terrain_loaded ms=46 width=2048 height=1024
+11-28 14:18:02.558 EVT chupi_presence state=waiting was=off absence=- gone_ms=- believed=away in_perch=false drawn_m=-
+11-28 14:18:03.827 EVT room_stage state=open result=allowed by=chupi wanted=chupi
+11-28 14:18:04.340 EVT shelf_window state=open reason=launch
+11-28 14:18:04.403 EVT surface_material_loaded ms=2721 thread=io attempts=1 params=wave_slope,wave_gain,glint_color,light_dir,view_dir,north_axis,warp_freq,warp_offset,limb_cos_outer,limb_cos_inner,warp_amount,polar_bias_offset,wave_u0,wave_u1,wave_u2,wave_u3,wave_u4,wave_u5,wave_u6,wave_u7,wave_v0,wave_v1,wave_v2,wave_v3,wave_v4,wave_v5,wave_v6,wave_v7,polar_bias_min,aa_k,wave_phase0,wave_phase1,wave_phase2,wave_phase3,wave_phase4,wave_phase5,wave_phase6,wave_phase7,data_srgb,wave_g0,wave_g1,wave_g2,wave_g3,wave_g4,wave_g5,wave_g6,wave_g7,slope_max,ramp,relief,relief_gain,shade_gain,glint_power,glint_strength,ocean_mode,albedo,terrain,ocean_ramp instances=1 ramp=12
+11-28 14:18:05.308 EVT hmd_tracking state=start result=SUCCESS support=SUPPORTED
+11-28 14:18:05.352 EVT probe_mesh_thread main_ms=13.67 mesh_ms=855.11 texture_ms=0.00 resources_thread=default off_main_error=-
+11-28 14:18:05.355 EVT chupi_sounds_loaded sounds=26 files=70
+11-28 14:18:08.296 EVT chupi_loaded ms=2941 thread=io clips=18 missing=-
+11-28 14:18:09.265 EVT globe_ready level=0 ms=6979 tris=84828 textures=2 imagery=sharp relief=sharp
+11-28 14:18:09.265 EVT ocean_motion state=on reason=ready
+11-28 14:18:09.268 EVT chupi_shown x=-1.38 y=4.02 z=-1.06
+11-28 14:18:10.271 EVT chupi_presence state=on_scene was=waiting absence=- gone_ms=- believed=home in_perch=false drawn_m=0.33
+11-28 14:18:32.277 EVT plane_loaded ms=21033 thread=io
+11-28 14:18:32.827 EVT debug_cmd cmd=fares arg=fake
+11-28 14:18:32.827 EVT debug_fares action=fake
+11-28 14:18:32.847 EVT debug_cmd cmd=volume arg=0.25
+11-28 14:18:32.847 EVT debug_volume m=0.25
+11-28 14:18:33.271 EVT plane_started
+11-28 14:18:39.253 EVT debug_cmd cmd=perch_spot arg=below
+11-28 14:18:40.245 EVT debug_cmd cmd=picks_spot arg=right
+11-28 14:18:41.234 EVT debug_cmd cmd=preview_spot arg=right
+11-28 14:18:41.256 EVT debug_cmd cmd=tour arg=replay
+11-28 14:18:41.258 EVT tour_shown card=welcome result=- source=debug
+11-28 14:18:42.256 EVT perch_window state=open reason=chupi
+11-28 14:18:43.263 EVT shelf_window state=closed reason=tour
+11-28 14:18:44.309 EVT chupi_loaded ms=1037 thread=io clips=18 missing=-
+11-28 14:18:44.309 EVT perch_loaded ms=2030 thread=io feet=0.000,-0.037,0.000 node=0.000,-0.037,0.000
+11-28 14:18:48.239 EVT chupi_chat state=open reason=guide guide=true
+11-28 14:19:07.897 EVT debug_cmd cmd=tour arg=show_me
+11-28 14:19:07.899 EVT trip_cleared reason=tour
+11-28 14:19:07.899 EVT tour_started source=debug cleared=true recent=true
+11-28 14:19:07.900 EVT route_hidden reason=cleared
+11-28 14:19:07.905 EVT tour_shown card=to result=- source=debug
+11-28 14:19:07.905 EVT finder_state state=offer step=- tour=true reason=walkthrough
+11-28 14:19:07.917 EVT recents_saved count=3
+11-28 14:19:08.315 EVT shelf_window state=open reason=tour
+11-28 14:19:08.434 EVT trip_title city=-
+11-28 14:19:08.452 EVT trip_saved
+11-28 14:19:29.518 EVT debug_cmd cmd=finder arg=start
+11-28 14:19:29.519 EVT finder_state state=ask step=1 tour=true reason=help_me
+11-28 14:19:47.030 EVT debug_cmd cmd=finder_answers arg="SAN family under_4h beaches,nature warm dec,jan long_weekend"
+11-28 14:19:47.030 EVT finder_state state=ask step=1 tour=true reason=help_me
+11-28 14:19:47.031 EVT finder_answer step=1 value=SAN
+11-28 14:19:47.031 EVT airport_selected field=FROM iata=SAN source=chupi
+11-28 14:19:47.031 EVT field_active field=TO reason=auto
+11-28 14:19:47.031 EVT finder_state state=ask step=2 tour=true reason=next
+11-28 14:19:47.031 EVT finder_answer step=2 value=family
+11-28 14:19:47.031 EVT finder_answer step=2 value=under_4h
+11-28 14:19:47.031 EVT finder_state state=ask step=3 tour=true reason=next
+11-28 14:19:47.031 EVT finder_answer step=3 value=beaches
+11-28 14:19:47.031 EVT finder_answer step=3 value=nature
+11-28 14:19:47.031 EVT finder_answer step=3 value=warm
+11-28 14:19:47.031 EVT finder_state state=ask step=4 tour=true reason=next
+11-28 14:19:47.031 EVT finder_answer step=4 value=december
+11-28 14:19:47.031 EVT finder_answer step=4 value=january
+11-28 14:19:47.031 EVT finder_answer step=4 value=long_weekend
+11-28 14:19:47.032 EVT finder_state state=picks step=- tour=true reason=next
+11-28 14:19:47.033 EVT finder_picks ids=puerto-vallarta,los-cabos,lake-tahoe count=13 limit_h=4.00 relaxed=false
+11-28 14:19:47.044 EVT chupi_reaction reaction=from result=perched
+11-28 14:19:47.284 EVT picks_window state=open reason=finder
+11-28 14:19:47.553 EVT trip_saved
+11-28 14:19:48.304 EVT shelf_window state=closed reason=picks
+11-28 14:20:10.899 EVT debug_cmd cmd=finder_tell arg=1
+11-28 14:20:10.901 EVT finder_state state=detail step=- tour=true reason=tell
+11-28 14:20:10.901 EVT finder_tell id=puerto-vallarta view=panel options=2
+11-28 14:20:10.902 EVT globe_ring iata=PVR
+11-28 14:20:12.244 EVT globe_focus lat=20.680 lon=-105.254 reason=chupi
+11-28 14:20:32.411 EVT debug_cmd cmd=finder arg=setup
+11-28 14:20:32.411 EVT finder_state state=ready step=- tour=true reason=set_up
+11-28 14:20:32.412 EVT finder_set_up id=puerto-vallarta from=SAN to=PVR dep=2026-12-18 ret=2026-12-21
+11-28 14:20:32.412 EVT airport_selected field=FROM iata=SAN source=chupi
+11-28 14:20:32.412 EVT airport_selected field=TO iata=PVR source=chupi
+11-28 14:20:32.412 EVT trip_type value=ROUND_TRIP
+11-28 14:20:32.412 EVT dates_set dep=2026-12-18 ret=2026-12-21
+11-28 14:20:32.412 EVT chupi_reaction reaction=to result=perched
+11-28 14:20:32.417 EVT route_shown from=SAN to=PVR km=1786.59
+11-28 14:20:32.418 EVT globe_ring iata=none
+11-28 14:20:32.418 EVT tour_shown card=search result=- source=debug
+11-28 14:20:32.923 EVT trip_saved
+11-28 14:20:33.352 EVT globe_focus lat=26.832 lon=-110.904 reason=route
+11-28 14:20:33.354 EVT trip_title city="Puerto Vallarta"
+11-28 14:20:55.254 EVT plane_loaded ms=21898 thread=io
+11-28 14:20:56.235 EVT plane_started

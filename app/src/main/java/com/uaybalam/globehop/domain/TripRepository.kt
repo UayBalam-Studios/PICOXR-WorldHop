@@ -61,7 +61,7 @@ class TripRepository(
         val result = TripReducer.reduce(_state.value, action)
         _state.value = result.draft
         result.events.forEach(GhLog::evt)
-        if (action is TripAction.SetDates || action is TripAction.Restore) _datesPassed.value = false
+        if (action is TripAction.SetDates || action is TripAction.Restore || action is TripAction.SetUp) _datesPassed.value = false
         if (action !is TripAction.Restore) changed = true
         scheduleSave()
     }

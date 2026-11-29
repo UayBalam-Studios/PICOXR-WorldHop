@@ -16,6 +16,7 @@ import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.FinderContent
 import com.uaybalam.globehop.ui.common.TourContent
 import com.uaybalam.globehop.ui.common.rememberTourCopy
 import com.uaybalam.globehop.ui.common.probeContainerSize
@@ -63,9 +64,21 @@ fun PerchVolume(modifier: Modifier = Modifier) {
     }
     // Chupi's chat box, above the window while it's open (C4); the first-launch walk-through's card while it guides (D51).
     val card by app.tour.card.collectAsStateWithLifecycle()
+    val finderReady by app.finder.available.collectAsStateWithLifecycle()
     val copy = rememberTourCopy(app)
     ChatBubbleAugment(app.chupiChat) {
-        card?.let { TourContent(it, chupi = true, copy = copy, onShowMe = app.tour::showMe, onSkip = app.tour::skip, onDone = app.tour::finish) }
+        card?.let {
+            TourContent(
+                card = it,
+                chupi = true,
+                copy = copy,
+                onShowMe = app.tour::showMe,
+                onSkip = app.tour::skip,
+                onDone = app.tour::finish,
+                // The place step is Chupi's trip finder (D56) while its guide loaded.
+                finder = if (finderReady) ({ FinderContent(inTour = true) }) else null,
+            )
+        }
     }
 }
 

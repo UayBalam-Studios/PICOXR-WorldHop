@@ -22,6 +22,8 @@ import com.uaybalam.globehop.core.globe.OrientationAnimator
 import com.uaybalam.globehop.core.globe.Route
 import com.uaybalam.globehop.core.globe.ZoomGeometry
 import com.uaybalam.globehop.core.landmarks.GlobeRing
+import com.uaybalam.globehop.core.landmarks.PreviewSelection
+import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.GlobeMath
@@ -471,8 +473,8 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
      */
     private fun ringMarkers(airports: Flow<Pair<String?, String?>>): Flow<RingMarker?> {
         var logged: GlobeRing? = null
-        return combine(app.shelf.preview, app.landmarks.shelf, airports) { selection, catalog, (from, to) ->
-            GlobeRing.of(selection, catalog, from, to)
+        return combine(app.shelf.preview, app.landmarks.shelf, airports, app.finder.ring) { selection, catalog, (from, to), finder ->
+            ring(selection, catalog, from, to, finder)
         }.distinctUntilChanged()
             .onEach { ring ->
                 if (ring != logged) {
@@ -484,8 +486,15 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
 
     private fun currentRing(): RingMarker? {
         val trip = app.tripRepository.state.value
-        return GlobeRing.of(app.shelf.preview.value, app.landmarks.shelf.value, trip.from, trip.to)?.let(::ringMarker)
+        return ring(app.shelf.preview.value, app.landmarks.shelf.value, trip.from, trip.to, app.finder.ring.value)?.let(::ringMarker)
     }
+
+    /**
+     * The landmark preview's ring, else Chupi's for a pick without a landmark (D56); neither on the trip's From or To,
+     * whose pins mark them.
+     */
+    private fun ring(selection: PreviewSelection?, catalog: ShelfCatalog?, from: String?, to: String?, finder: GlobeRing?): GlobeRing? =
+        GlobeRing.of(selection, catalog, from, to) ?: finder?.takeIf { it.iata != from && it.iata != to }
 
     /** The ring's chip (boards 22–23): "Seattle · SEA", or "Los Angeles · 5 airports" for a city with several. */
     private fun ringMarker(ring: GlobeRing): RingMarker {

@@ -399,4 +399,50 @@ object UiConfig {
 
     /** FR-20: two taps on Clear recent searches within this window (Phase 3). */
     const val CONFIRM_ARM_MS = 3000L
+
+    // Chupi's offline trip finder (D56, the canvas's "Chupi — offline trip finder" row). In Chupi's box everything is
+    // drawn at DOCK_SCALE, so a FINDER_CHIP_HEIGHT chip is about MIN_TARGET there.
+    val FINDER_CHIP_HEIGHT = 44.dp
+    val FINDER_CHIP_GAP = 8.dp
+    val FINDER_GROUP_GAP = 6.dp
+    const val FINDER_STYLE_COLUMNS = 2
+    const val FINDER_MONTH_COLUMNS = 6
+
+    /**
+     * The picks window: right of the globe in the shelf's place, as wide as the shelf. Its height follows its content
+     * (the human, 2026-11-29; `fitWindowHeight`), from PICKS_MIN_HEIGHT to PICKS_HEIGHT, past which its list scrolls; it
+     * opens at PICKS_HEIGHT. While it resizes its content hides, and shows anyway after PICKS_FIT_WAIT_MS. Heights
+     * within FIT_TOLERANCE count as the same.
+     */
+    val PICKS_WIDTH = 520.dp
+    val PICKS_HEIGHT = 780.dp
+    val PICKS_MIN_HEIGHT = 240.dp
+    const val PICKS_FIT_WAIT_MS = 1500L
+    val FIT_TOLERANCE = 2.dp
+    val PICKS_PADDING = 20.dp
+    val PICKS_GAP = 12.dp
+    val PICKS_HEADER_INSET = 4.dp
+    val PICKS_ANSWER_HEIGHT = 28.dp
+    val PICKS_ANSWER_CORNER = 14.dp
+    val PICKS_ANSWER_PADDING = 10.dp
+    val PICKS_CARD_HEIGHT = 168.dp
+    val PICKS_CARD_CORNER = 22.dp
+    val PICKS_CARD_PADDING = 12.dp
+    val PICKS_CARD_GAP = 10.dp
+    val PICKS_PICTURE_WIDTH = 100.dp
+    val PICKS_PICTURE_CORNER = 16.dp
+    val PICKS_GLOBE_ICON = 40.dp
+    val PICKS_CODE_HEIGHT = 26.dp
+    val PICKS_CODE_PADDING = 9.dp
+    val PICKS_FADE = 40.dp
+    val PICKS_DATE_ROW_HEIGHT = 64.dp
+    val PICKS_DATE_CORNER = 18.dp
+
+    /** A pick's 12 months as bars (boards 6–7): a column per month, the bar's height by how good the month is (0–3). */
+    val MONTH_COLUMN_HEIGHT = 42.dp
+    val MONTH_COLUMN_CORNER = 7.dp
+    val MONTH_BAR_WIDTH = 12.dp
+    val MONTH_BAR_CORNER = 3.dp
+    val MONTH_BAR_GAP = 2.dp
+    val MONTH_BARS = listOf(5.dp, 10.dp, 17.dp, 24.dp)
 }

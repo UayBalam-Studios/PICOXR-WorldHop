@@ -23,6 +23,8 @@ class DebugHooksImpl(app: Application) : DebugHooks {
 
     override val previewSpot: WindowSpot = WindowSpot.RIGHT
 
+    override val picksSpot: WindowSpot = WindowSpot.RIGHT
+
     override val perchSpot: WindowSpot = WindowSpot.LEFT
 
     override fun declareContainers(scope: SpatialAppScope) = Unit

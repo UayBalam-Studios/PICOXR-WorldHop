@@ -1,0 +1,106 @@
+# D56 follow-up on the emulator (2026-11-28): typing your airport in Chupi's box (Somewhere else). Filtered events.
+# Real keys through the system keyboard (input text, keyevent ENTER); fake fares. The app restarted at 15:24:55 with the placeholder fix.
+11-28 15:17:57.455 EVT airport_selected field=FROM iata=SAN source=restore
+11-28 15:17:57.456 EVT airport_selected field=TO iata=TIJ source=restore
+11-28 15:17:58.580 EVT finder_guide_loaded places=60 ms=71
+11-28 15:18:11.644 EVT debug_cmd cmd=perch_spot arg=below
+11-28 15:18:12.645 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 15:18:14.639 EVT perch_window state=open reason=chupi
+11-28 15:18:21.625 EVT finder_state state=offer step=- tour=false reason=box
+11-28 15:18:21.625 EVT chupi_chat state=open reason=pinch guide=false
+11-28 15:18:27.829 EVT debug_cmd cmd=finder arg=start
+11-28 15:18:27.830 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-28 15:18:33.858 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:18:33.858 EVT finder_from_field state=open
+11-28 15:18:56.648 EVT debug_cmd cmd=finder_field_focus arg=-
+11-28 15:19:00.887 EVT finder_from_search chars=4 count=1 ms=39
+11-28 15:19:23.627 EVT debug_cmd cmd=finder_from_pick arg=1
+11-28 15:19:23.628 EVT finder_answer step=1 value=TIJ
+11-28 15:19:23.628 EVT finder_from_field state=closed reason=pick
+11-28 15:19:23.629 EVT airport_selected field=FROM iata=TIJ source=chupi
+11-28 15:19:24.686 EVT keyboard_closed reason=finder_field
+11-28 15:19:45.821 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:19:45.823 EVT finder_from_field state=open
+11-28 15:19:52.626 EVT debug_cmd cmd=finder_field_focus arg=-
+11-28 15:19:56.821 EVT finder_from_search chars=1 count=3 ms=11
+11-28 15:19:57.831 EVT finder_from_search chars=3 count=1 ms=18
+11-28 15:20:01.624 EVT finder_answer step=1 value=LAX
+11-28 15:20:01.624 EVT finder_from_field state=closed reason=pick
+11-28 15:20:01.644 EVT airport_selected field=FROM iata=LAX source=chupi
+11-28 15:20:02.652 EVT keyboard_closed reason=finder_field
+11-28 15:20:20.096 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:20:20.098 EVT finder_from_field state=open
+11-28 15:20:24.633 EVT debug_cmd cmd=finder_from arg=zzqx
+11-28 15:20:24.767 EVT finder_from_search chars=4 count=0 ms=11
+11-28 15:20:43.619 EVT debug_cmd cmd=finder arg=close_from
+11-28 15:20:43.621 EVT finder_from_field state=closed reason=close
+11-28 15:20:44.664 EVT keyboard_closed reason=finder_field
+11-28 15:20:47.675 EVT debug_cmd cmd=tour arg=replay
+11-28 15:20:47.677 EVT tour_shown card=welcome result=- source=debug
+11-28 15:20:47.678 EVT chupi_chat state=open reason=guide guide=true
+11-28 15:20:55.752 EVT debug_cmd cmd=tour arg=show_me
+11-28 15:20:55.754 EVT trip_cleared reason=tour
+11-28 15:20:55.755 EVT tour_started source=debug cleared=true recent=true
+11-28 15:20:55.766 EVT tour_shown card=to result=- source=debug
+11-28 15:20:55.767 EVT finder_state state=ask step=1 tour=true reason=walkthrough
+11-28 15:21:39.116 EVT debug_cmd cmd=tour arg=skip
+11-28 15:21:39.119 EVT tour_skipped card=to source=debug
+11-28 15:21:39.124 EVT chupi_chat state=closed reason=guide_skip guide=false
+11-28 15:21:45.691 EVT perch_window state=closed reason=debug
+11-28 15:21:51.859 EVT debug_cmd cmd=perch_spot arg=left
+11-28 15:21:51.878 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 15:21:52.622 EVT perch_window state=open reason=chupi
+11-28 15:21:59.623 EVT finder_state state=ask step=1 tour=false reason=box
+11-28 15:21:59.623 EVT chupi_chat state=open reason=pinch guide=false
+11-28 15:22:07.858 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:22:07.859 EVT finder_from_field state=open
+11-28 15:22:31.628 EVT debug_cmd cmd=finder_field_focus arg=-
+11-28 15:22:35.846 EVT finder_from_search chars=4 count=1 ms=14
+11-28 15:22:59.631 EVT debug_cmd cmd=finder_from_pick arg=1
+11-28 15:22:59.633 EVT finder_answer step=1 value=TIJ
+11-28 15:22:59.633 EVT finder_from_field state=closed reason=pick
+11-28 15:22:59.633 EVT airport_selected field=FROM iata=TIJ source=chupi
+11-28 15:23:00.650 EVT keyboard_closed reason=finder_field
+11-28 15:23:22.857 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:23:22.858 EVT finder_from_field state=open
+11-28 15:23:27.643 EVT debug_cmd cmd=finder_from arg=zzqx
+11-28 15:23:27.774 EVT finder_from_search chars=4 count=0 ms=9
+11-28 15:23:49.626 EVT debug_cmd cmd=finder arg=close_from
+11-28 15:23:49.627 EVT finder_from_field state=closed reason=close
+11-28 15:23:50.659 EVT keyboard_closed reason=finder_field
+11-28 15:23:53.687 EVT debug_cmd cmd=tour arg=replay
+11-28 15:23:53.691 EVT tour_shown card=welcome result=- source=debug
+11-28 15:23:53.692 EVT chupi_chat state=open reason=guide guide=true
+11-28 15:24:01.750 EVT debug_cmd cmd=tour arg=show_me
+11-28 15:24:01.750 EVT trip_cleared reason=tour
+11-28 15:24:01.751 EVT tour_started source=debug cleared=true recent=false
+11-28 15:24:01.755 EVT tour_shown card=to result=- source=debug
+11-28 15:24:01.755 EVT finder_state state=ask step=1 tour=true reason=walkthrough
+11-28 15:24:09.809 EVT debug_cmd cmd=finder arg=start
+11-28 15:24:09.810 EVT finder_state state=ask step=1 tour=true reason=help_me
+11-28 15:24:13.848 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:24:13.849 EVT finder_from_field state=open
+11-28 15:24:56.151 EVT finder_guide_loaded places=60 ms=84
+11-28 15:25:08.653 EVT debug_cmd cmd=perch_spot arg=left
+11-28 15:25:09.629 EVT debug_cmd cmd=chupi_tap arg=-
+11-28 15:25:11.635 EVT perch_window state=open reason=chupi
+11-28 15:25:16.643 EVT finder_state state=offer step=- tour=false reason=box
+11-28 15:25:16.644 EVT chupi_chat state=open reason=pinch guide=false
+11-28 15:25:24.727 EVT debug_cmd cmd=finder arg=start
+11-28 15:25:24.728 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-28 15:25:28.761 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:25:28.761 EVT finder_from_field state=open
+11-28 15:25:52.633 EVT debug_cmd cmd=finder arg=close_from
+11-28 15:25:52.635 EVT finder_from_field state=closed reason=close
+11-28 15:25:53.672 EVT keyboard_closed reason=finder_field
+11-28 15:25:56.700 EVT debug_cmd cmd=tour arg=replay
+11-28 15:25:56.707 EVT tour_shown card=welcome result=- source=debug
+11-28 15:25:56.709 EVT chupi_chat state=open reason=guide guide=true
+11-28 15:26:04.784 EVT debug_cmd cmd=tour arg=show_me
+11-28 15:26:04.786 EVT tour_started source=debug cleared=false recent=false
+11-28 15:26:04.788 EVT tour_shown card=to result=- source=debug
+11-28 15:26:04.788 EVT finder_state state=ask step=1 tour=true reason=walkthrough
+11-28 15:26:12.860 EVT debug_cmd cmd=finder arg=start
+11-28 15:26:12.861 EVT finder_state state=ask step=1 tour=true reason=help_me
+11-28 15:26:16.924 EVT debug_cmd cmd=finder arg=somewhere
+11-28 15:26:16.925 EVT finder_from_field state=open

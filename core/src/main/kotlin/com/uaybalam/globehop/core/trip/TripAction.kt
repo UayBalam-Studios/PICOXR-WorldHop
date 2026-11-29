@@ -12,6 +12,9 @@ enum class SelectSource(val code: String) {
 
     /** A landmark preview's Set as destination (D43). */
     LANDMARK("landmark"),
+
+    /** Chupi's trip finder: its From answer and Set up this trip (D56). */
+    CHUPI("chupi"),
 }
 
 /** Changes to the trip draft (FR-03). */
@@ -37,6 +40,12 @@ sealed interface TripAction {
      * ([SelectSource.RESTORE]) or a recent search ([SelectSource.RECENT]).
      */
     data class Restore(val draft: TripDraft, val source: SelectSource) : TripAction
+
+    /**
+     * Chupi's Set up this trip (D56): From, To, round trip and the dates in one change, so the walk-through and the
+     * globe's route see the finished trip, not the new From with the old To in between. The passengers stay.
+     */
+    data class SetUp(val from: String, val to: String, val departure: LocalDate, val returnDate: LocalDate, val source: SelectSource) : TripAction
 
     /**
      * A fresh search (D44, the first-flight tour's replay): From, To and the dates go, the trip type and passengers
