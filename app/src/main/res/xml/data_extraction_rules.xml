@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
+   What a backup or a device transfer may take (API 31+). D60: the user's API keys stay on this headset; a restored
+   copy couldn't be decrypted anyway, since the Keystore key that encrypts them never leaves it.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!--
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="globehop_keys.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="globehop_keys.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

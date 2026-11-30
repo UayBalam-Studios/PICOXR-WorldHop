@@ -22,8 +22,8 @@ import kotlin.math.roundToInt
 
 /**
  * What a plan is made from (D38): the trip's destination and dates, the travellers, the local landing time, and the
- * Things to do places, which the AI cites by id ("p1" is the first). [variables] fill PromptLayer's template, and
- * [factsJson] is the user message when the template has none. Nothing here names the traveller.
+ * Things to do places, which the AI cites by id ("p1" is the first). [variables] fill the prompt's template
+ * (BundledPlanPrompt since D60), and [factsJson] is the user message when it has none. Nothing here names the traveller.
  */
 data class PlanFacts(
     val tripId: String,

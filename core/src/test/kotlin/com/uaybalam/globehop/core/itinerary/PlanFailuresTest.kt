@@ -30,15 +30,6 @@ class PlanFailuresTest {
     }
 
     @Test
-    fun promptLayerErrors() {
-        assertEquals(PlanFailure.PROMPT, PlanFailures.promptLayer(404))
-        assertEquals(PlanFailure.HTTP_401, PlanFailures.promptLayer(401))
-        assertEquals(PlanFailure.HTTP_401, PlanFailures.promptLayer(403))
-        assertEquals(PlanFailure.HTTP_429, PlanFailures.promptLayer(429))
-        assertEquals(PlanFailure.HTTP, PlanFailures.promptLayer(500))
-    }
-
-    @Test
     fun oneRetryForAnOverloadBeforeAnyText() {
         assertTrue(PlanRetry.shouldRetry(PlanFailure.OVERLOADED, attempt = 0, textSeen = false))
         assertFalse(PlanRetry.shouldRetry(PlanFailure.OVERLOADED, attempt = 1, textSeen = false))

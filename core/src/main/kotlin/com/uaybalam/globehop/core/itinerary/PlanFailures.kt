@@ -58,15 +58,6 @@ object PlanFailures {
             else -> byStatus(status)
         }
 
-    /** A PromptLayer error: a 404 is a missing template or label. */
-    fun promptLayer(status: Int): PlanFailure =
-        when (status) {
-            NOT_FOUND -> PlanFailure.PROMPT
-            UNAUTHORIZED, FORBIDDEN -> PlanFailure.HTTP_401
-            TOO_MANY_REQUESTS -> PlanFailure.HTTP_429
-            else -> PlanFailure.HTTP
-        }
-
     /**
      * How a stream that answered HTTP 200 ended: null when it finished its turn (`end_turn`), so the text is the plan.
      * An in-band error goes by its type; a refusal is [PlanFailure.DECLINED], whatever text came before it; `max_tokens`
@@ -99,7 +90,6 @@ object PlanFailures {
 
     private const val UNAUTHORIZED = 401
     private const val FORBIDDEN = 403
-    private const val NOT_FOUND = 404
     private const val TOO_MANY_REQUESTS = 429
     private const val SERVER_ERROR = 500
 

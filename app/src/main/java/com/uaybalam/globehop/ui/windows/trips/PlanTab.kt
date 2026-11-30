@@ -73,15 +73,19 @@ internal fun PlanTab(
     val chosenDays by viewModel.planDays.collectAsStateWithLifecycle()
     val state = plans[trip.id] ?: PlanState.Loading
     val days = chosenDays[trip.id] ?: state.days() ?: PlanDays.default(trip)
-    val withPlaces = !viewModel.placesOff()
+    val placesOff by viewModel.placesOff.collectAsStateWithLifecycle()
+    val withPlaces = !placesOff
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    // D60: Chupi's guide while Live services is on means there's no Anthropic key, so the copy says where to add one.
+    val noKey = live && guide
     Box(modifier = modifier) {
         when {
             off -> Centered { Notice(stringResource(R.string.plan_off)) }
             state == PlanState.Loading -> Centered { CircularProgressIndicator() }
             state == PlanState.Empty ->
-                PlanAsk(trip, days, failure = null, withPlaces, guide, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
+                PlanAsk(trip, days, failure = null, withPlaces, guide, noKey, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
             state is PlanState.Failed ->
-                PlanAsk(trip, days, state.failure to state.stage, withPlaces, guide, locale, { viewModel.onPlanDays(trip, it) }) {
+                PlanAsk(trip, days, state.failure to state.stage, withPlaces, guide, noKey, locale, { viewModel.onPlanDays(trip, it) }) {
                     viewModel.onPlan(trip, days)
                 }
             state is PlanState.Planning -> PlanProgress(state.days) { viewModel.onCancelPlan(trip) }
@@ -138,8 +142,8 @@ private fun PlanCard(content: @Composable ColumnScope.() -> Unit) {
 /**
  * "How many days are you staying?" (board 4b): the stepper, from Day 1 (the landing) through the return date, and Plan
  * my trip. After a first plan failed, [failure] replaces the explanation, and the button says Try again. Without places
- * (no fares key), the copy says the plan comes from the flights; a plan saved without flights (D57) says its dates, and
- * one from Chupi's guide ([guide]) says so.
+ * (no SerpApi key), the copy says the plan comes from the flights; a plan saved without flights (D57) says its dates,
+ * and one from Chupi's guide ([guide]) says so, and where to add an Anthropic key while Live services is on ([noKey], D60).
  */
 @Composable
 private fun PlanAsk(
@@ -148,6 +152,7 @@ private fun PlanAsk(
     failure: Pair<PlanFailure, PlanStage>?,
     withPlaces: Boolean,
     guide: Boolean,
+    noKey: Boolean,
     locale: Locale,
     onDays: (Int) -> Unit,
     onPlan: () -> Unit,
@@ -156,9 +161,10 @@ private fun PlanAsk(
         IconCircle(R.drawable.ic_gh_calendar, UiConfig.PLAN_ASK_ICON_CIRCLE, UiConfig.PLAN_ASK_ICON, GlobeHopColors.planIconFill)
         Text(text = stringResource(R.string.plan_ask_title), style = PicoTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            text = failure?.let { failureText(it.first, it.second) }
+            text = failure?.let { failureText(it.first, noKey) }
                 ?: stringResource(
                     when {
+                        noKey -> R.string.plan_ask_body_guide_key
                         guide -> R.string.plan_ask_body_guide
                         withPlaces -> if (trip.isPlan) R.string.plan_ask_body_dates else R.string.plan_ask_body
                         else -> if (trip.isPlan) R.string.plan_ask_body_dates_only else R.string.plan_ask_body_flights
@@ -193,6 +199,7 @@ private fun PlanAsk(
             text =
                 stringResource(
                     when {
+                        noKey -> R.string.plan_guide_note_key
                         guide -> R.string.plan_guide_note
                         withPlaces -> R.string.plan_ai_note
                         else -> R.string.plan_ai_note_flights
@@ -349,12 +356,12 @@ internal fun mealLabel(meal: Meal): String =
         },
     )
 
-/** One line per reason a plan failed; a refused key names the service that refused it. */
+/** One line per reason a plan failed; Chupi's guide without an Anthropic key while Live services is on says where to add one ([noKey], D60). */
 @Composable
-internal fun failureText(failure: PlanFailure, stage: PlanStage?): String =
+internal fun failureText(failure: PlanFailure, noKey: Boolean = false): String =
     stringResource(
         when (failure) {
-            PlanFailure.HTTP_401 -> if (stage == PlanStage.PROMPT) R.string.plan_failed_http_401_prompt else R.string.plan_failed_http_401
+            PlanFailure.HTTP_401 -> R.string.plan_failed_http_401
             PlanFailure.HTTP_429 -> R.string.plan_failed_http_429
             PlanFailure.OVERLOADED -> R.string.plan_failed_overloaded
             PlanFailure.HTTP -> R.string.plan_failed_http
@@ -364,6 +371,6 @@ internal fun failureText(failure: PlanFailure, stage: PlanStage?): String =
             PlanFailure.DECLINED -> R.string.plan_failed_declined
             PlanFailure.TOO_LONG -> R.string.plan_failed_too_long
             PlanFailure.PARSE -> R.string.plan_failed_parse
-            PlanFailure.NO_GUIDE -> R.string.plan_no_guide
+            PlanFailure.NO_GUIDE -> if (noKey) R.string.plan_no_guide_key else R.string.plan_no_guide
         },
     )

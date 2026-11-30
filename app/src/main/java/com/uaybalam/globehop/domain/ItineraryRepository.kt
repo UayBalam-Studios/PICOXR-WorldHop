@@ -348,7 +348,14 @@ class ItineraryRepository(
         val startMs = clock.uptimeMs()
         val places = if (source.usesPlaces) places(trip, to) else emptyList()
         val facts = PlanFacts.of(trip, from, to, places, days, language())
-        GhLog.evt("plan_requested", "trip" to trip.id, "iata" to facts.airport, "days" to facts.days, "places" to facts.places.size)
+        GhLog.evt(
+            "plan_requested",
+            "trip" to trip.id,
+            "iata" to facts.airport,
+            "days" to facts.days,
+            "places" to facts.places.size,
+            "prompt" to (source.promptVersion ?: "-"),
+        )
         when (val response = source.plan(facts)) {
             is ItineraryResponse.Ok -> {
                 val itinerary =

@@ -2,7 +2,7 @@
 
 Drafted for the human's review. A translator's doubt is marked ⚑ and listed first in each section.
 
-## Strings (549, 13 flagged)
+## Strings (585, 13 flagged)
 
 | Key | English | Chinese |
 | --- | --- | --- |
@@ -101,8 +101,42 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|language_restart` | Restart | 重新启动 |
 | `string\|settings_live` | Live services | 在线服务 |
 | `string\|live_switch` | Live services | 在线服务 |
-| `string\|live_switch_detail` | Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet. | 实时机票价格、旅行指南、地点推荐，以及用 AI 规划行程。需要联网。 |
+| `string\|live_switch_detail` | Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet and your own API keys. | 实时机票价格、旅行指南、地点推荐，以及用 AI 规划行程。需要联网和你自己的 API 密钥。 |
 | `string\|live_footnote` | Off: World Hop works offline. Chupi's guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser. | 关闭时：World Hop 离线运行。Chupi 的指南、保存的计划和每日安排都留在这台头显上，“预订”会在浏览器中打开 Google 航班。 |
+| `string\|settings_keys` | Your API keys | 你的 API 密钥 |
+| `string\|keys_footnote` | Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts. | 在线服务使用你自己的密钥。密钥加密保存在这台头显上，且每个密钥只会发送给它自己的服务。搜索和规划会计入你的账户用量。 |
+| `string\|key_serpapi_detail` | Flight prices and Things to do | 机票价格和游玩推荐 |
+| `string\|key_anthropic_detail` | Plan my trip with AI (Claude) | 用 AI 规划行程（Claude） |
+| `string\|key_not_added` | Not added | 未添加 |
+| `string\|key_works` | Works | 可用 |
+| `plural\|key_searches_left` | Works · %d searches left | 可用 · 剩余 %d 次搜索 |
+| `string\|key_no_searches` | No searches left this month | 本月搜索次数已用完 |
+| `string\|key_rejected` | Not accepted | 未被接受 |
+| `string\|key_refused_access` | Access refused | 访问被拒绝 |
+| `string\|key_unchecked` | Not checked yet | 尚未验证 |
+| `string\|key_check_failed` | Couldn't check | 无法验证 |
+| `string\|key_unreadable` | Enter it again | 请重新输入 |
+| `string\|key_sheet_title` | %1$s key | %1$s 密钥 |
+| `string\|key_sheet_serpapi_note` | Flight prices and Things to do use your SerpApi key. Its free plan has 250 searches a month: each flight search and each new list of places uses one. | 机票价格和游玩推荐使用你的 SerpApi 密钥。它的免费套餐每月有 250 次搜索：每次航班搜索和每个新的地点列表各用一次。 |
+| `string\|key_sheet_anthropic_note` | Plan my trip uses your Anthropic key: each plan is one request to Claude on your account. | 规划行程使用你的 Anthropic 密钥：每次规划都会用你的账户向 Claude 发送一次请求。 |
+| `string\|key_field` | Paste or type your key | 粘贴或输入你的密钥 |
+| `string\|key_show` | Show | 显示 |
+| `string\|key_hide` | Hide | 隐藏 |
+| `string\|key_paste` | Paste | 粘贴 |
+| `string\|key_get` | Get a key | 获取密钥 |
+| `string\|key_save` | Save | 保存 |
+| `string\|key_checking` | Checking… | 正在验证… |
+| `string\|key_remove` | Remove key | 移除密钥 |
+| `string\|key_remove_armed` | Tap again to remove | 再点一次即可移除 |
+| `string\|key_sheet_offline` | Live services is off, so World Hop checks the key when you turn it on. | “在线服务”已关闭，开启后 World Hop 会验证这个密钥。 |
+| `string\|key_warn_prefix` | Anthropic keys usually start with sk-ant-. | Anthropic 密钥通常以 sk-ant- 开头。 |
+| `string\|key_msg_empty` | Paste or type a key first. | 请先粘贴或输入密钥。 |
+| `string\|key_msg_chars` | A key has no spaces or line breaks. Check what you pasted. | 密钥里不能有空格或换行。请检查粘贴的内容。 |
+| `string\|key_msg_short` | That's too short to be a key. | 这太短了，不像是密钥。 |
+| `string\|key_msg_long` | That's too long to be a key. | 这太长了，不像是密钥。 |
+| `string\|key_msg_rejected` | %1$s didn't accept this key. Check it and try again. | %1$s 未接受这个密钥。请检查后重试。 |
+| `string\|key_msg_failed` | World Hop couldn't store the key on this headset. Try again. | World Hop 无法在这台头显上保存密钥。请重试。 |
+| `string\|key_msg_nothing_to_paste` | There's nothing to paste. | 没有可粘贴的内容。 |
 | `string\|chupi_switch` | Chupi | Chupi |
 | `string\|chupi_switch_detail` | A hummingbird who helps you explore | 陪你一起探索的蜂鸟 |
 | `string\|chupi_sounds` | Chupi's sounds | Chupi 的声音 |
@@ -140,7 +174,7 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|about` | About | 关于 |
 | `string\|credit_airports` | Airport data: OurAirports (public domain), snapshot %1$s | 机场数据：OurAirports（公有领域），快照日期 %1$s |
 | `string\|credit_airport_names` | Airport names in Chinese: Wikidata (CC0) and Chinese Wikipedia | 机场中文名称：Wikidata（CC0）与中文维基百科 |
-| `string\|about_privacy` | World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip's airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google's servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip's destination, dates, flight times and those places to Anthropic's Claude to write the plan, with a prompt World Hop loads from PromptLayer. Chupi's trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn't see or store anything you do there. | 除非开启“在线服务”，World Hop 都会离线运行。开启后，当你搜索时，World Hop 会把行程的机场、日期和乘客人数发送给 SerpApi，以获取 Google 航班的票价，并从 Google 的服务器加载航空公司标志。对于已保存的行程，它会向 SerpApi 查询目的地机场附近的地点，向维基导游获取该城市的旅行指南，并加载相关照片。“规划行程”会把行程的目的地、日期、航班时间和这些地点发送给 Anthropic 的 Claude 来撰写计划，所用的提示词由 World Hop 从 PromptLayer 加载。Chupi 的旅行推荐在这台头显上运行，不会发送任何内容。这些内容都只保存在这台设备上。航班、预订和地点会在第三方网站上打开，World Hop 看不到也不会存储你在那里的任何操作。 |
+| `string\|about_privacy` | World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip's airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google's servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip's destination, dates, flight times and those places to Anthropic's Claude to write the plan. SerpApi and Anthropic are reached with the API keys you enter in Settings: World Hop keeps them encrypted on this headset and sends each only to its own service. Chupi's trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn't see or store anything you do there. | 除非开启“在线服务”，World Hop 都会离线运行。开启后，当你搜索时，World Hop 会把行程的机场、日期和乘客人数发送给 SerpApi，以获取 Google 航班的票价，并从 Google 的服务器加载航空公司标志。对于已保存的行程，它会向 SerpApi 查询目的地机场附近的地点，向维基导游获取该城市的旅行指南，并加载相关照片。“规划行程”会把行程的目的地、日期、航班时间和这些地点发送给 Anthropic 的 Claude 来撰写计划。访问 SerpApi 和 Anthropic 时使用你在设置中输入的 API 密钥：World Hop 会把它们加密保存在这台头显上，且每个密钥只发送给它自己的服务。Chupi 的旅行推荐在这台头显上运行，不会发送任何内容。这些内容都只保存在这台设备上。航班、预订和地点会在第三方网站上打开，World Hop 看不到也不会存储你在那里的任何操作。 |
 | `string\|units` | Units | 单位 |
 | `string\|units_km` | km | 公里 |
 | `string\|units_mi` | mi | 英里 |
@@ -168,8 +202,8 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|fares_none` | No fares found | 未找到票价 |
 | `string\|fares_none_detail` | Google Flights has no fares for this trip right now. | Google 航班目前没有这趟行程的票价。 |
 | `string\|fares_failed` | Couldn't load fares | 无法加载票价 |
-| `string\|fares_failed_key` | The fares service didn't accept World Hop's key. | 票价服务未接受 World Hop 的密钥。 |
-| `string\|fares_failed_limit` | World Hop has used up its fare searches for now. | World Hop 暂时用完了票价搜索次数。 |
+| `string\|fares_failed_key` | SerpApi didn't accept your key. Check it in Settings. | SerpApi 未接受你的密钥。请在设置中检查。 |
+| `string\|fares_failed_limit` | Your SerpApi account has no searches left for now. | 你的 SerpApi 账户暂时没有可用的搜索次数了。 |
 | `string\|fares_failed_network` | Couldn't reach the fares service. Check the connection. | 无法连接票价服务。请检查网络连接。 |
 | `string\|fares_failed_service` | The fares service didn't answer as expected. | 票价服务未按预期响应。 |
 | `string\|fares_open_provider` | Open %1$s | 打开 %1$s |
@@ -223,6 +257,7 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|guide_unit_f` | F | F |
 | `string\|guide_peak` | %1$s peak %2$s | %1$s最佳时期 %2$s |
 | `string\|plan_no_guide` | Chupi's guide doesn't cover this place yet. Turn on Live services in Settings to plan it with AI. | Chupi 的指南还没有收录这个地方。前往设置打开“在线服务”，即可用 AI 规划。 |
+| `string\|plan_no_guide_key` | Chupi's guide doesn't cover this place yet. Add your Anthropic key in Settings to plan it with AI. | Chupi 的指南还没有收录这个地方。在设置中添加你的 Anthropic 密钥，即可用 AI 规划。 |
 | `string\|plan_add_ideas` | Chupi's ideas | Chupi 的点子 |
 | `string\|plan_add_no_ideas` | Chupi's guide has no ideas for this place yet. | Chupi 的指南里还没有这个地方的点子。 |
 | `string\|trip_title` | %1$s → %2$s | %1$s → %2$s |
@@ -292,7 +327,7 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|place_open` | Open on Google Maps | 在 Google 地图中打开 |
 | `string\|places_footer` | Distances from %1$s · places, photos and ratings from Google Maps, through SerpApi | 距离从 %1$s 算起 · 地点、照片和评分来自 Google 地图，经由 SerpApi 获取 |
 | `string\|places_failed` | Couldn't load places. They'll load the next time you open this trip. | 无法加载地点。下次打开这个行程时会再加载。 |
-| `string\|places_off` | Places use World Hop's fares service, which is off in this build. | 地点功能依赖 World Hop 的票价服务，该服务在此版本中已关闭。 |
+| `string\|places_off` | Add your SerpApi key in Settings to see places here. | 在设置中添加你的 SerpApi 密钥，即可在这里查看地点。 |
 | `string\|places_none` | No places found near %1$s. | %1$s 附近没有找到地点。 |
 | `string\|credit_guides` | Travel guides: Wikivoyage (CC BY-SA 4.0) | 旅行指南：维基导游（CC BY-SA 4.0） |
 | `string\|credit_places` | Places, photos and ratings: Google Maps, through SerpApi | 地点、照片和评分：Google 地图，经由 SerpApi |
@@ -304,6 +339,8 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|plan_ask_body_dates_only` | World Hop drafts a day-by-day plan from your dates. You can move anything around afterwards. | World Hop 会根据你的日期起草一份逐日行程。之后你可以随意调整。 |
 | `string\|plan_ask_body_guide` | Chupi lays out your days from its built-in guide. You can move anything around afterwards. | Chupi 会用它的内置指南为你安排每一天。之后你可以随意调整。 |
 | `string\|plan_guide_note` | Planned on this headset from Chupi's guide. Works offline. | 根据 Chupi 的指南在这台头显上规划。离线可用。 |
+| `string\|plan_ask_body_guide_key` | Chupi lays out your days from its built-in guide. Add your Anthropic key in Settings to plan with AI instead. | Chupi 会用它的内置指南为你安排每一天。在设置中添加你的 Anthropic 密钥，即可改用 AI 规划。 |
+| `string\|plan_guide_note_key` | Planned on this headset from Chupi's guide. Add your Anthropic key in Settings to plan with AI. | 根据 Chupi 的指南在这台头显上规划。在设置中添加你的 Anthropic 密钥，即可用 AI 规划。 |
 | `string\|plan_dates_round` | Your dates: %1$s – %2$s | 你的日期：%1$s – %2$s |
 | `string\|plan_dates_oneway` | Leaving %1$s | 出发日期：%1$s |
 | `string\|plan_range_round_dates` | %1$s – %2$s · from your dates | %1$s – %2$s · 根据你的日期 |
@@ -369,18 +406,17 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|plan_add_places` | From Things to do | 来自“游玩推荐” |
 | `string\|plan_add_in_plan` | In your plan · Day %1$d | 已在行程中 · 第 %1$d 天 |
 | `string\|plan_add_places_loading` | Loading places… | 正在加载地点… |
-| `string\|plan_failed_http_401_prompt` | PromptLayer didn't accept World Hop's key. | PromptLayer 未接受 World Hop 的密钥。 |
-| `string\|plan_failed_http_401` | Claude didn't accept World Hop's key. | Claude 未接受 World Hop 的密钥。 |
+| `string\|plan_failed_http_401` | Claude didn't accept your key. Check it in Settings. | Claude 未接受你的密钥。请在设置中检查。 |
 | `string\|plan_failed_http_429` | Too many plans at once. Try again in a minute. | 同时进行的规划太多，请一分钟后重试。 |
 | `string\|plan_failed_overloaded` | Claude is busy right now. Try again in a minute. | Claude 现在很忙，请一分钟后重试。 |
 | `string\|plan_failed_http` | Couldn't reach the planner. Try again. | 无法连接规划服务，请重试。 |
 | `string\|plan_failed_timeout` | The planner took too long to answer. Try again. | 规划服务响应超时，请重试。 |
 | `string\|plan_failed_offline` | You seem to be offline. Check the connection and try again. | 你似乎已离线。请检查网络连接后重试。 |
-| `string\|plan_failed_prompt` | World Hop's planning prompt isn't ready. Check it in PromptLayer. | World Hop 的规划提示词尚未就绪。请在 PromptLayer 中检查。 |
+| `string\|plan_failed_prompt` | World Hop's planning prompt couldn't be used. Try updating World Hop. | World Hop 的规划提示词无法使用。请尝试更新 World Hop。 |
 | `string\|plan_failed_declined` | Claude couldn't plan this trip. Try different days. | Claude 没能规划这趟旅行。换几天再试试。 |
 | `string\|plan_failed_too_long` | That plan ran too long. Try fewer days. | 这份计划太长了。试试减少天数。 |
 | `string\|plan_failed_parse` | The plan came back in a form World Hop can't read. Try again. | World Hop 无法读取返回的计划格式。请重试。 |
-| `string\|credit_plans` | Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer | 行程规划：Anthropic 的 Claude，所用提示词保存在 PromptLayer |
+| `string\|credit_plans` | Trip plans: Claude, by Anthropic, with your own key | 行程规划：Anthropic 的 Claude，使用你自己的密钥 |
 | `string\|landmarks_button` | Landmarks | 地标 |
 | `string\|shelf_title` | Pick a destination | 选择目的地 |
 | `plural\|shelf_count` | %1$d landmarks in %2$d cities · pinch one to see it in 3D | %2$d 座城市的 %1$d 个地标 · 捏合一个即可查看 3D 模型 |
@@ -1089,7 +1125,7 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `idea\|bangkok\|Grilled pork and sticky rice from a cart\|note` | Moo ping, a street favorite | ⚑ the Thai name moo ping left out<br>泰式烤猪肉串，街头人气小吃 |
 | `idea\|bangkok\|Moo kratha, a Thai grill and hot pot\|title` | Moo kratha, a Thai grill and hot pot | ⚑ the name moo kratha left out; translated as what it is<br>泰式烤肉火锅 |
 | `idea\|kyoto-osaka\|A morning set at a kissaten\|title` | A morning set at a kissaten | ⚑ kissaten is 喫茶店, but 喫 isn't in GB2312; wrote 吃茶店<br>吃茶店的早晨套餐 |
-| `idea\|hong-kong\|Day trip to Macau\|note` | Bring your passport; about an hour away | ⚑ "passport" made 证件: visitors from the mainland use the 港澳通行证<br>带好证件，约一小时路程 |
+| `idea\|hong-kong\|Day trip to Macau\|note` | Bring your passport; about an hour away | ⚑ passport made 证件: visitors from the mainland use the 港澳通行证<br>带好证件，约一小时路程 |
 | `idea\|new-orleans\|Sunrise on the riverfront Moonwalk\|title` | Sunrise on the riverfront Moonwalk | ⚑ Moonwalk translated as 月光步道<br>在河滨“月光步道”看日出 |
 | `idea\|new-orleans\|Mardi Gras World\|title` | Mardi Gras World | ⚑ Mardi Gras World (the float workshop) translated<br>狂欢节世界 |
 | `idea\|new-orleans\|Preservation Hall jazz\|title` | Preservation Hall jazz | ⚑ Preservation Hall translated as 保存厅; Chinese sources vary<br>保存厅的爵士乐 |

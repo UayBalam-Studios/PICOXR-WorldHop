@@ -13,9 +13,9 @@ import kotlinx.coroutines.coroutineScope
 internal class PlannerReply(val code: Int, val body: String)
 
 /**
- * Plan my trip's HTTPS requests (D38): one POST with ItineraryConfig's timeouts and no redirects. Cancelling the caller
- * disconnects, so a blocked read ends at once; the IOException that causes is the cancellation's, never a failure.
- * Headers and bodies are never logged: they carry the keys and the trip.
+ * Plan my trip's HTTPS requests (D38): one POST with ItineraryConfig's timeouts and no redirects, and the keys' free
+ * checks (D60): one GET. Cancelling the caller disconnects, so a blocked read ends at once; the IOException that causes
+ * is the cancellation's, never a failure. URLs, headers and bodies are never logged: they carry the keys and the trip.
  */
 internal object PlannerHttp {
     val OK_RANGE = 200..299
@@ -60,6 +60,29 @@ internal object PlannerHttp {
     }
 
     /**
+     * GETs [url] with [headers] and these timeouts (D60's key checks), and returns the answer whole, error or not. The
+     * blocking work runs on Dispatchers.IO. Network errors throw, a closed NetworkGate included.
+     */
+    suspend fun get(url: URL, headers: Map<String, String>, kind: String, connectTimeoutMs: Int, readTimeoutMs: Int): PlannerReply {
+        NetworkGate.open(kind, url)
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            return cancellable(connection) {
+                connection.connectTimeout = connectTimeoutMs
+                connection.readTimeout = readTimeoutMs
+                connection.instanceFollowRedirects = false
+                connection.requestMethod = GET
+                headers.forEach(connection::setRequestProperty)
+                val code = connection.responseCode
+                val stream = if (code in OK_RANGE) connection.inputStream else connection.errorStream
+                PlannerReply(code, stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty())
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /**
      * [block] on Dispatchers.IO, given up at once when the caller is cancelled: the connection is closed under it. Its
      * own exceptions come back through the Result, so a cancellation is the only one the await sees.
      */
@@ -75,4 +98,5 @@ internal object PlannerHttp {
         }.getOrThrow()
 
     private const val POST = "POST"
+    private const val GET = "GET"
 }

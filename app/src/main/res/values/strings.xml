@@ -123,8 +123,51 @@
     <string name="language_restart">Restart</string>
     <string name="settings_live">Live services</string>
     <string name="live_switch">Live services</string>
-    <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet.</string>
+    <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet and your own API keys.</string>
     <string name="live_footnote">Off: World Hop works offline. Chupi\'s guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser.</string>
+    <!-- Settings → Your API keys (D60): live services use the user's own keys, encrypted on the headset. -->
+    <string name="settings_keys">Your API keys</string>
+    <string name="keys_footnote">Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts.</string>
+    <string name="key_serpapi" translatable="false">SerpApi</string>
+    <string name="key_serpapi_detail">Flight prices and Things to do</string>
+    <string name="key_anthropic" translatable="false">Anthropic</string>
+    <string name="key_anthropic_detail">Plan my trip with AI (Claude)</string>
+    <!-- A key's state at its row's end. -->
+    <string name="key_not_added">Not added</string>
+    <string name="key_masked" translatable="false">•••• %1$s</string>
+    <string name="key_works">Works</string>
+    <plurals name="key_searches_left">
+        <item quantity="one">Works · %d search left</item>
+        <item quantity="other">Works · %d searches left</item>
+    </plurals>
+    <string name="key_no_searches">No searches left this month</string>
+    <string name="key_rejected">Not accepted</string>
+    <string name="key_refused_access">Access refused</string>
+    <string name="key_unchecked">Not checked yet</string>
+    <string name="key_check_failed">Couldn\'t check</string>
+    <string name="key_unreadable">Enter it again</string>
+    <!-- The key sheet. %1$s is SerpApi or Anthropic. -->
+    <string name="key_sheet_title">%1$s key</string>
+    <string name="key_sheet_serpapi_note">Flight prices and Things to do use your SerpApi key. Its free plan has 250 searches a month: each flight search and each new list of places uses one.</string>
+    <string name="key_sheet_anthropic_note">Plan my trip uses your Anthropic key: each plan is one request to Claude on your account.</string>
+    <string name="key_field">Paste or type your key</string>
+    <string name="key_show">Show</string>
+    <string name="key_hide">Hide</string>
+    <string name="key_paste">Paste</string>
+    <string name="key_get">Get a key</string>
+    <string name="key_save">Save</string>
+    <string name="key_checking">Checking…</string>
+    <string name="key_remove">Remove key</string>
+    <string name="key_remove_armed">Tap again to remove</string>
+    <string name="key_sheet_offline">Live services is off, so World Hop checks the key when you turn it on.</string>
+    <string name="key_warn_prefix">Anthropic keys usually start with sk-ant-.</string>
+    <string name="key_msg_empty">Paste or type a key first.</string>
+    <string name="key_msg_chars">A key has no spaces or line breaks. Check what you pasted.</string>
+    <string name="key_msg_short">That\'s too short to be a key.</string>
+    <string name="key_msg_long">That\'s too long to be a key.</string>
+    <string name="key_msg_rejected">%1$s didn\'t accept this key. Check it and try again.</string>
+    <string name="key_msg_failed">World Hop couldn\'t store the key on this headset. Try again.</string>
+    <string name="key_msg_nothing_to_paste">There\'s nothing to paste.</string>
     <string name="chupi_switch">Chupi</string>
     <string name="chupi_switch_detail">A hummingbird who helps you explore</string>
     <string name="chupi_sounds">Chupi\'s sounds</string>
@@ -178,7 +221,7 @@
     <!-- D59: where the airports' Chinese names come from. -->
     <string name="credit_airport_names">Airport names in Chinese: Wikidata (CC0) and Chinese Wikipedia</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation. Relief and ocean depths: GEBCO, by the British Oceanographic Data Centre</string>
-    <string name="about_privacy">World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan. SerpApi and Anthropic are reached with the API keys you enter in Settings: World Hop keeps them encrypted on this headset and sends each only to its own service. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. World Hop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -212,8 +255,8 @@
     <string name="fares_none">No fares found</string>
     <string name="fares_none_detail">Google Flights has no fares for this trip right now.</string>
     <string name="fares_failed">Couldn\'t load fares</string>
-    <string name="fares_failed_key">The fares service didn\'t accept World Hop\'s key.</string>
-    <string name="fares_failed_limit">World Hop has used up its fare searches for now.</string>
+    <string name="fares_failed_key">SerpApi didn\'t accept your key. Check it in Settings.</string>
+    <string name="fares_failed_limit">Your SerpApi account has no searches left for now.</string>
     <string name="fares_failed_network">Couldn\'t reach the fares service. Check the connection.</string>
     <string name="fares_failed_service">The fares service didn\'t answer as expected.</string>
     <string name="fares_open_provider">Open %1$s</string>
@@ -281,6 +324,8 @@
     <string name="guide_unit_f">F</string>
     <string name="guide_peak">%1$s peak %2$s</string>
     <string name="plan_no_guide">Chupi\'s guide doesn\'t cover this place yet. Turn on Live services in Settings to plan it with AI.</string>
+    <!-- D60: Live services is on, but there's no Anthropic key. -->
+    <string name="plan_no_guide_key">Chupi\'s guide doesn\'t cover this place yet. Add your Anthropic key in Settings to plan it with AI.</string>
     <string name="plan_add_ideas">Chupi\'s ideas</string>
     <string name="plan_add_no_ideas">Chupi\'s guide has no ideas for this place yet.</string>
     <string name="trip_title">%1$s → %2$s</string>
@@ -371,7 +416,7 @@
     <string name="place_open">Open on Google Maps</string>
     <string name="places_footer">Distances from %1$s · places, photos and ratings from Google Maps, through SerpApi</string>
     <string name="places_failed">Couldn\'t load places. They\'ll load the next time you open this trip.</string>
-    <string name="places_off">Places use World Hop\'s fares service, which is off in this build.</string>
+    <string name="places_off">Add your SerpApi key in Settings to see places here.</string>
     <string name="places_none">No places found near %1$s.</string>
     <string name="credit_guides">Travel guides: Wikivoyage (CC BY-SA 4.0)</string>
     <string name="credit_places">Places, photos and ratings: Google Maps, through SerpApi</string>
@@ -387,6 +432,9 @@
     <string name="plan_ask_body_dates_only">World Hop drafts a day-by-day plan from your dates. You can move anything around afterwards.</string>
     <string name="plan_ask_body_guide">Chupi lays out your days from its built-in guide. You can move anything around afterwards.</string>
     <string name="plan_guide_note">Planned on this headset from Chupi\'s guide. Works offline.</string>
+    <!-- D60: Live services is on, but there's no Anthropic key, so Chupi's guide plans. -->
+    <string name="plan_ask_body_guide_key">Chupi lays out your days from its built-in guide. Add your Anthropic key in Settings to plan with AI instead.</string>
+    <string name="plan_guide_note_key">Planned on this headset from Chupi\'s guide. Add your Anthropic key in Settings to plan with AI.</string>
     <string name="plan_dates_round">Your dates: %1$s – %2$s</string>
     <string name="plan_dates_oneway">Leaving %1$s</string>
     <string name="plan_range_round_dates">%1$s – %2$s · from your dates</string>
@@ -464,18 +512,17 @@
     <string name="plan_add_places">From Things to do</string>
     <string name="plan_add_in_plan">In your plan · Day %1$d</string>
     <string name="plan_add_places_loading">Loading places…</string>
-    <string name="plan_failed_http_401_prompt">PromptLayer didn\'t accept World Hop\'s key.</string>
-    <string name="plan_failed_http_401">Claude didn\'t accept World Hop\'s key.</string>
+    <string name="plan_failed_http_401">Claude didn\'t accept your key. Check it in Settings.</string>
     <string name="plan_failed_http_429">Too many plans at once. Try again in a minute.</string>
     <string name="plan_failed_overloaded">Claude is busy right now. Try again in a minute.</string>
     <string name="plan_failed_http">Couldn\'t reach the planner. Try again.</string>
     <string name="plan_failed_timeout">The planner took too long to answer. Try again.</string>
     <string name="plan_failed_offline">You seem to be offline. Check the connection and try again.</string>
-    <string name="plan_failed_prompt">World Hop\'s planning prompt isn\'t ready. Check it in PromptLayer.</string>
+    <string name="plan_failed_prompt">World Hop\'s planning prompt couldn\'t be used. Try updating World Hop.</string>
     <string name="plan_failed_declined">Claude couldn\'t plan this trip. Try different days.</string>
     <string name="plan_failed_too_long">That plan ran too long. Try fewer days.</string>
     <string name="plan_failed_parse">The plan came back in a form World Hop can\'t read. Try again.</string>
-    <string name="credit_plans">Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer</string>
+    <string name="credit_plans">Trip plans: Claude, by Anthropic, with your own key</string>
     <!-- The landmark shelf (D43, docs/ui/21–24; "Pick a destination" in two columns, D51, docs/ui/39) -->
     <string name="landmarks_button">Landmarks</string>
     <string name="shelf_title">Pick a destination</string>

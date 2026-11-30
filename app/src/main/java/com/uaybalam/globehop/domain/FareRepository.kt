@@ -75,7 +75,6 @@ class FareRepository(
     val cleared: SharedFlow<String> = _cleared
 
     fun start() {
-        if (source == null) GhLog.evt("fares_skipped", "reason" to "no_key")
         scope.launch {
             trip.state.map(::queryFor).distinctUntilChanged().collect { current ->
                 val searched = searched() ?: return@collect
@@ -114,11 +113,14 @@ class FareRepository(
         searched()?.let { begin(it, source, force = true) }
     }
 
-    /** Debug builds: searches go to [source] from now on (null turns the fares off), with an empty cache. */
-    fun use(source: FareSource?) {
+    /**
+     * Searches go to [source] from now on (null turns the fares off), with an empty cache: a new SerpApi key (D60,
+     * [reason] `key`) or debug builds. Fares on show are cleared with [reason], which closes the fares window.
+     */
+    fun use(source: FareSource?, reason: String = REASON_DEBUG) {
         cache.clear()
         this.source = source
-        if (searched() != null) clear(REASON_DEBUG) else _state.value = idle()
+        if (searched() != null) clear(reason) else _state.value = idle()
     }
 
     private fun begin(query: FareQuery, source: FareSource, force: Boolean) {

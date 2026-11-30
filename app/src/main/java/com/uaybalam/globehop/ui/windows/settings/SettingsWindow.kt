@@ -23,10 +23,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -55,10 +58,14 @@ import com.pico.spatial.ui.design.windows.AlertDialog
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.L10nConfig
+import com.uaybalam.globehop.core.keys.ApiKind
+import com.uaybalam.globehop.core.keys.KeyCheckResult
+import com.uaybalam.globehop.core.keys.KeySlot
 import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.domain.KeysState
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
@@ -85,6 +92,10 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingLanguage by viewModel.pendingLanguage.collectAsStateWithLifecycle()
+    val keys by viewModel.keys.collectAsStateWithLifecycle()
+    val keySheet by viewModel.keySheet.collectAsStateWithLifecycle()
+    val keyDraft by viewModel.keyDraft.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scroll = rememberScrollState()
     LaunchedEffect(viewModel) {
         viewModel.scroll.collect { target -> scroll.scrollTo(if (target == SettingsScroll.TOP) 0 else scroll.maxValue) }
@@ -116,6 +127,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
             ) {
                 LiveGroup(state, viewModel::onLiveServices)
+                KeysGroup(keys, viewModel::onOpenKey)
                 if (L10nConfig.ZH_ENABLED) LanguageGroup(viewModel.language, viewModel::onLanguage)
                 ProviderGroup(state, viewModel::onProvider)
                 GlobeGroup(state, viewModel)
@@ -130,6 +142,21 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
         }
     }
     pendingLanguage?.let { LanguageDialog(it, viewModel::onLanguageCancel, viewModel::onLanguageConfirm) }
+    keySheet?.let { sheet ->
+        KeySheet(
+            sheet = sheet,
+            draft = keyDraft,
+            slot = keys.slot(sheet.kind),
+            live = state.settings.liveServices,
+            onDraft = viewModel::onKeyDraft,
+            onReveal = viewModel::onKeyReveal,
+            onPaste = viewModel::onKeyPaste,
+            onSave = viewModel::onKeySave,
+            onRemove = viewModel::onKeyRemove,
+            onGetKey = { viewModel.onGetKey(context, sheet.kind) },
+            onDismiss = viewModel::onKeyDismiss,
+        )
+    }
 }
 
 /**
@@ -320,6 +347,59 @@ private fun LiveGroup(state: SettingsUiState, onLive: (Boolean) -> Unit) {
         SwitchRow(R.string.live_switch, state.settings.liveServices, onLive, detail = R.string.live_switch_detail)
     }
 }
+
+/**
+ * "Your API keys" (D60): live services use the user's own SerpApi and Anthropic keys. Each row shows its service, what
+ * it's for and the key's state (never more of it than its last characters); a row opens the key sheet.
+ */
+@Composable
+private fun KeysGroup(keys: KeysState, onOpen: (ApiKind) -> Unit) {
+    Group(R.string.settings_keys, footnote = R.string.keys_footnote) {
+        KeyRow(keys.slot(ApiKind.SERPAPI), R.string.key_serpapi_detail, keys.loaded, onOpen)
+        HorizontalDivider()
+        KeyRow(keys.slot(ApiKind.ANTHROPIC), R.string.key_anthropic_detail, keys.loaded, onOpen)
+    }
+}
+
+@Composable
+private fun KeyRow(slot: KeySlot, detail: Int, loaded: Boolean, onOpen: (ApiKind) -> Unit) {
+    ListItem(
+        headlineContent = { Text(text = stringResource(serviceName(slot.kind))) },
+        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable(enabled = loaded) { onOpen(slot.kind) },
+        supportingContent = { Text(text = stringResource(detail)) },
+        leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_lock), contentDescription = null) },
+        trailingContent = { if (loaded) KeyStatus(slot) },
+    )
+}
+
+/** A key's state at the row's end: "•••• 1a2b" over its check ("Works · 212 searches left"), or "Not added". */
+@Composable
+private fun KeyStatus(slot: KeySlot) {
+    val (main, note) =
+        when {
+            slot.unreadable -> stringResource(R.string.key_unreadable) to null
+            !slot.set -> stringResource(R.string.key_not_added) to null
+            else -> stringResource(R.string.key_masked, slot.shown.orEmpty()) to checkText(slot)
+        }
+    val trouble = slot.unreadable || slot.check == KeyCheckResult.REJECTED || slot.check == KeyCheckResult.REFUSED_ACCESS
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(UiConfig.KEY_STATUS_GAP)) {
+        Text(text = main, style = PicoTheme.typography.labelLarge, color = if (slot.unreadable) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelPrimary)
+        note?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = if (trouble) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelSecondary) }
+    }
+}
+
+@Composable
+private fun checkText(slot: KeySlot): String =
+    when (slot.check) {
+        null -> stringResource(R.string.key_unchecked)
+        KeyCheckResult.VALID ->
+            slot.searchesLeft?.let { pluralStringResource(R.plurals.key_searches_left, it, it) } ?: stringResource(R.string.key_works)
+        KeyCheckResult.NO_SEARCHES_LEFT -> stringResource(R.string.key_no_searches)
+        KeyCheckResult.REJECTED -> stringResource(R.string.key_rejected)
+        KeyCheckResult.REFUSED_ACCESS -> stringResource(R.string.key_refused_access)
+        KeyCheckResult.BUSY, KeyCheckResult.UNREADABLE -> stringResource(R.string.key_check_failed)
+        KeyCheckResult.OFFLINE -> stringResource(R.string.key_unchecked)
+    }
 
 /**
  * "Chupi" (D50, board 33): the hummingbird in the room, and its chirps and wing sounds, with the privacy footnote for

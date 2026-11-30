@@ -411,8 +411,13 @@ object UiConfig {
     val SETTINGS_SEGMENT_WIDTH = 88.dp
     val SETTINGS_ABOUT_GAP = 8.dp
 
-    /** FR-20: two taps on Clear recent searches within this window (Phase 3). */
+    /** FR-20: two taps on Clear recent searches within this window (Phase 3); also Remove in the key sheet (D60). */
     const val CONFIRM_ARM_MS = 3000L
+
+    /** Settings' key sheet (D60): as wide as Add a stop's, its parts PLAN_SHEET_GAP apart; a key row's status column. */
+    val KEY_SHEET_WIDTH = 560.dp
+    val KEY_SHEET_GAP = 16.dp
+    val KEY_STATUS_GAP = 2.dp
 
     // Chupi's offline trip finder (D56, the canvas's "Chupi — offline trip finder" row). In Chupi's box everything is
     // drawn at DOCK_SCALE, so a FINDER_CHIP_HEIGHT chip is about MIN_TARGET there.

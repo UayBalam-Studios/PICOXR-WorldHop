@@ -37,5 +37,8 @@ object NetworkGate {
     const val PHOTO = "photo"
     const val PLANNER = "planner"
     const val CHUPI = "chupi"
+
+    /** A key's free check when it's saved in Settings (D60). */
+    const val KEY_CHECK = "key_check"
     const val OFFLINE_MODE = "offline_mode"
 }

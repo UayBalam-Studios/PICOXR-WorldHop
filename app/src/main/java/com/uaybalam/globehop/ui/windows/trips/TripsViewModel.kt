@@ -37,12 +37,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -98,7 +100,7 @@ class TripsViewModel(private val app: AppContainer) {
     val planPages: Flow<Int> = _planPages.receiveAsFlow()
 
     /** D39: the plan's edits (the drag, Add a stop's sheet, Plan again's arm and the edit toasts). */
-    val planEditor = PlanEditor(app, scope, ::placesOff)
+    val planEditor = PlanEditor(app, scope) { placesOff.value }
 
     private val _filter = MutableStateFlow(PlaceFilter.ALL)
     val filter: StateFlow<PlaceFilter> = _filter.asStateFlow()
@@ -318,8 +320,13 @@ class TripsViewModel(private val app: AppContainer) {
             ?: PlanDays.default(trip)
     }
 
-    /** Things to do without the fares' key (UI-40). */
-    fun placesOff(): Boolean = app.destinations.placesOff()
+    /**
+     * Things to do without the user's SerpApi key (D60) or offline (D57): follows the key, Live services and the
+     * destination source, which a new key replaces.
+     */
+    val placesOff: StateFlow<Boolean> =
+        combine(app.live, app.apiKeys.state, app.destinations.revision) { _, _, _ -> app.destinations.placesOff() }
+            .stateIn(scope, SharingStarted.Eagerly, app.destinations.placesOff())
 
     private fun select(id: String, source: String) {
         flushNote()

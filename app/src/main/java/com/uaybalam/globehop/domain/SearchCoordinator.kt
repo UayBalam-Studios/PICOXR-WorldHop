@@ -1,9 +1,11 @@
 package com.uaybalam.globehop.domain
 
 import android.content.Context
+import com.uaybalam.globehop.core.config.ApiKeyConfig
 import com.uaybalam.globehop.core.config.SavedTripsConfig
 import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.fares.FareQuery
+import com.uaybalam.globehop.core.keys.ApiKind
 import com.uaybalam.globehop.core.links.FlightLinkBuilder
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.links.GoogleFlightsItinerary
@@ -302,6 +304,21 @@ class SearchCoordinator(
             "handler" to result.handler,
             "reason" to result.reason,
         )
+        if (!result.ok) _failedUrl.value = url
+    }
+
+    /**
+     * Settings' Get a key (D60): [kind]'s key page in the browser, a link out that works offline too. When no app takes
+     * it, the bar's dialog offers to copy it, as for Book.
+     */
+    fun openKeyPage(context: Context, kind: ApiKind) {
+        val url =
+            when (kind) {
+                ApiKind.SERPAPI -> ApiKeyConfig.SERPAPI_KEY_PAGE
+                ApiKind.ANTHROPIC -> ApiKeyConfig.ANTHROPIC_KEY_PAGE
+            }
+        val result = opener().open(context, url)
+        GhLog.evt("key_page_opened", "kind" to kind.code, "ok" to result.ok, "handler" to result.handler, "reason" to result.reason)
         if (!result.ok) _failedUrl.value = url
     }
 

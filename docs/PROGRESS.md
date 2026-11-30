@@ -27,6 +27,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Offline mode and live mode (D57, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29, step 2): Settings' Live services switch, off on a fresh install, with no network request while it's off. Offline, Save plan (the dock, Chupi's box) saves the trip as a plan with Book on Google Flights, Plan my trip lays out the days from Chupi's ideas (799, for the human's review), and the walk-through runs. Boards 52–54. The headset checks are open |
 | A fuller offline day (D58, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): offline Plan my trip lays out breakfast, a morning sight, lunch, an afternoon sight and dinner, with check-in and check-out, Day 1 after the landing, and meals near the day's sights. 869 sights and 1,007 meal picks in 454 areas, drafted for the human's review. Board 54 redrawn. The headset checks are open |
 | World Hop in Simplified Chinese (D59, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): every screen, Chupi's guide, its 1,876 ideas and meals, the shelf and 3,109 airports' names in Simplified Chinese, with Settings → Language (System · English · 简体中文) and a restart to switch. Chinese search finds airports (东京 lists Haneda and Narita). Drafted for the human's review; the headset checks are open |
+| Your own API keys, and Plan my trip's prompt in the app (D60, branch `sergio/chupi-offline`) | Built and checked on the emulator with made-up keys (2026-11-30): no key in the APK; Settings → Your API keys takes the user's SerpApi and Anthropic keys, encrypted on the headset and checked for free when saved; Plan my trip's prompt is in the app, and World Hop asks PromptLayer for nothing. Real keys and the headset are the human's checks |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -5114,4 +5115,64 @@ What's built, in CLAUDE.md's "World Hop in Simplified Chinese (D59)":
   - Chupi's box, the picks, Trips and an offline plan in Chinese;
   - typing Chinese with the PICO keyboard in the dock and in Chupi's Somewhere else.
 - [ ] **One live zh-CN fare search,** if you want it checked.
+
+
+
+## D60. Your own API keys, and Plan my trip's prompt in the app (2026-11-30)
+The human: "I want to start removing the .env api keys, we'll now require the keys to be local and having the user be the one to provide it in the settings menu for this initial release to get the live services to work, we can keep the current system prompts we added locally in the app instead of relying on prompt layer."
+
+#### D60: the human's choices (2026-11-30)
+- **Storage:** the keys are encrypted on the headset with an Android Keystore key, kept out of backups and never logged; Settings shows only their last 4 characters.
+- **A free check** when a key is saved: SerpApi's account page and Anthropic's model list.
+- **Only Plan my trip's prompt** moves into the app: "we'll keep chupi offline". Chupi's chat (off since D56) and its gate are untouched.
+
+#### The build (2026-11-30)
+What's built, in CLAUDE.md's "Your own API keys, and Plan my trip's prompt in the app (D60)":
+- **No key in the APK.** The build reads only `CHUPI_GATE_URL` from `.env` (not a key). Your own `.env` is untouched, but its keys are no longer read: enter them in Settings once.
+- **Plan my trip's prompt** is `BundledPlanPrompt` in `:core`: PromptLayer's live version 3 with only "GlobeHop" made "World Hop", Sonnet 5.5 at medium effort as before, version 4. The fetch, its cache and its keys are gone.
+- **Settings → Your API keys,** under Live services:
+  - a row each for SerpApi ("Flight prices and Things to do") and Anthropic ("Plan my trip with AI (Claude)"), showing "•••• 1a2b" and the check;
+  - a sheet with a masked field, Show, Paste, Get a key (the service's key page in the browser), Remove (two taps) and Save.
+- **The checks:** a key saved while Live services is on is checked first, and a wrong one isn't saved. One saved offline is checked when Live services comes on. A busy or unreachable service leaves it "Not checked yet" or "Couldn't check", never "Not accepted".
+- **The keys take effect at once:** the fares and Things to do follow the SerpApi key, and Plan my trip follows the Anthropic key (Claude with a key, Chupi's guide without one, which then says where to add it).
+- **Logs:** no key material is logged, not even the last 4 characters. The debug command that takes a key works only from the shell, and is logged as `<redacted>`.
+- **The wording** for a missing or wrong key, the privacy text and the credits, in English and Chinese (43 entries; `sk-ant-` joins the protected tokens).
+- **What changed from the plan:**
+  - **A Keystore key that stops working** is made again at the next save, and the other service's key is stored again with it, so one renewal doesn't lose the other key.
+  - **A debug fake checker** (DBG `key_check fake`) lets Settings' "Works · 212 searches left" show without real keys.
+
+**Checks:** 930 unit tests pass (71 app, 859 core).
+- **New tests:**
+  - BundledPlanPromptTest (the request is the live one but for the name and the version);
+  - ApiKeyTextTest, KeyBlobTest, KeyCheckTest and KeySlotTest;
+  - ApiKeysOffTheApkTest (no key in BuildConfig, and the keys file left out of backups).
+- **Also passing:** lint (no errors), the release build's compile, the design verifier (only D34's R1b) and `build_l10n.py --self-test`.
+
+**The emulator run** (`docs/evidence/d60-keys/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after, with made-up keys only:
+1. **No keys:** the fares off, Plan my trip on Chupi's guide.
+2. **Saved offline:** a made-up SerpApi key saved with Live services off was stored unchecked, and the fares took it at once.
+3. **An unreachable service:** with the emulator's DNS down, turning Live services on gave an OFFLINE check, not a rejection.
+4. **The real checks:** after an emulator restart (DNS back), the key decrypted, and SerpApi's account page rejected it (614 ms). A made-up Anthropic key was rejected by Anthropic's model list (243 ms) and wasn't saved.
+5. **With the fake checker:** an Anthropic key turned Plan my trip to Claude, and the SerpApi row read 212 searches left (`03_key_sheet.png`).
+6. **A restart:** both keys decrypted.
+7. **Removal:** Remove and DBG `api_key_clear` emptied `globehop_keys.xml`.
+8. **No leaks:** no made-up key sent through the provider or a broadcast appears in any log buffer.
+
+**Not checked:**
+- the headset (the Keystore there, Paste in a spatial window, the password keyboard);
+- your real keys;
+- a fare search or a plan with them, which would spend your SerpApi searches and Anthropic credits.
+
+#### Open
+- **The app's language.** When the D60 run began it was set to English (`[en-US]`), though I'd left it on System after D59. If you didn't set it, something else did; I put it back to English as I found it.
+
+### Human checklist
+- [ ] **Enter your keys** in Settings → Your API keys (copy them from your `.env` first, then you can delete those lines). Check that each row reads "Works", and SerpApi's searches left.
+- [ ] **On the headset:**
+  - Paste from PICO Browser after Get a key;
+  - the password keyboard (no suggestions) and Show;
+  - Remove's two taps;
+  - a restart keeping the keys.
+- [ ] **One fare search and one plan with your keys,** when you're ready to spend them.
+- [ ] **Read the reworded texts:** the privacy text in Settings → About, the keys footnote, and the "Add your … key in Settings" lines (and their Chinese, now on `docs/evidence/d59-zh/03_review.md`).
 

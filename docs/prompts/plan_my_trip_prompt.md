@@ -1,19 +1,16 @@
-# Plan my trip: the PromptLayer prompt (D38)
+# Plan my trip: the prompt (D38; in the app since D60)
 
-GlobeHop's Plan my trip tab asks Claude for a day-by-day plan. The prompt lives in PromptLayer's Prompt Registry, so it can change without a new build. This page is the contract between that template and the app. It also has a starter prompt to paste into PromptLayer.
+World Hop's Plan my trip tab asks Claude for a day-by-day plan. Until D60 the prompt lived in PromptLayer's Prompt Registry (`globehop-itinerary` at `prod`). Since D60 (the human's choice, 2026-11-30) it's kept in the app, and World Hop asks PromptLayer for nothing. This page is the contract between that prompt and the app.
 
-## Where the app looks
-- **The template:** `globehop-itinerary`, at the release label `prod`.
-  - `.env` can name others: `PROMPTLAYER_PROMPT_NAME` and `PROMPTLAYER_PROMPT_LABEL`. Empty means these defaults.
-- **The fetch:** one request, `POST https://api.promptlayer.com/prompt-templates/globehop-itinerary`.
-  - Its body is `{"label":"prod","provider":"anthropic"}`.
-  - It sends no trip data: the app fills the variables on the device.
-- **The cache:** a fetched template serves plans for 10 minutes (`TEMPLATE_TTL_MS`). The free plan has 2,500 requests a month.
-  - After the template breaks a rule (below), the next plan fetches it again, so a fix shows at once.
-- **The key:** `PROMPTLAYER_API_KEY` opens the whole workspace, so use a workspace that holds only this prompt.
+## Where the prompt lives
+- **The text:** `BundledPlanPrompt.SYSTEM` in `core/src/main/kotlin/com/uaybalam/globehop/core/itinerary/BundledPlanPrompt.kt`. It's PromptLayer's live version 3 (2026-11-06, fixture `core/src/test/resources/promptlayer/template_live_v3.json`), with only "GlobeHop" made "World Hop".
+- **Its version:** `ItineraryConfig.PLAN_PROMPT_VERSION` (4), saved with each plan, and logged as `plan_requested … prompt=4`.
+- **Changing it:** edit the text, bump the version, rebuild. `BundledPlanPromptTest` checks that it still prepares, and that the request matches the live one but for the name and the version.
+- **The model settings:** the prompt names none, so the app's defaults apply: `claude-sonnet-5-5` at medium effort, with 32,000 max tokens.
+- **The key:** Claude is called with the Anthropic key the user enters in Settings (D60).
 
-## What the template must be
-Each breach fails the plan with the reason `prompt`, and the tab says "GlobeHop's planning prompt isn't ready. Check it in PromptLayer." Logcat's `plan_failed … detail` names the rule.
+## What the prompt must be
+`PromptLayerTemplates.prepare` still checks the prompt against the rules below, as it checked PromptLayer's template. A breach fails the plan with the reason `prompt`, and the tab says "World Hop's planning prompt couldn't be used. Try updating World Hop." Logcat's `plan_failed … detail` names the rule; `BundledPlanPromptTest` catches a breach before a build ships.
 
 | Rule | `detail` |
 | --- | --- |
@@ -28,10 +25,10 @@ Each breach fails the plan with the reason `prompt`, and the tab says "GlobeHop'
 | jinja2 only as plain `{{ name }}`: no `{% %}`, `{# #}` or filters | `jinja` |
 | Text blocks only (no images) | `content` |
 
-A user or assistant message that's empty once filled in is skipped. PromptLayer starts every chat template with an empty user message, so it can stay; without another user message, the facts go as JSON.
+A user or assistant message that's empty once filled in is skipped. Without a user message (the app's prompt has none), the facts go as JSON.
 
 The app also adjusts three settings:
-- **The model** is the template's when it's `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-opus-5` or `claude-fable-5-1`, the models that take structured outputs, effort and the default fallback. Any other, or none, gets `claude-sonnet-5-5`, GlobeHop's choice (2026-11-06), and a replaced model is logged as `plan_model_substituted from to`.
+- **The model** is the template's when it's `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-opus-5` or `claude-fable-5-1`, the models that take structured outputs, effort and the default fallback. Any other, or none, gets `claude-sonnet-5-5`, the human's choice (2026-11-06), and a replaced model is logged as `plan_model_substituted from to`.
 - **`max_tokens`** is raised to at least 8,000, since thinking counts against it, and capped at 64,000. Without one it's 32,000.
 - **Other parameters** (temperature, top_p, …) are dropped. API version 2026-10-21 rejects sampling parameters, and these models think on their own.
 
@@ -64,17 +61,11 @@ Fill them with f-string's `{name}`. Write a literal brace as `{{` or `}}`; any o
   - A `place_id` that wasn't sent is dropped. A place stop shows the place's photo and distance and opens it on Google Maps.
 - **Stop reasons:** `max_tokens` fails as "That plan ran too long. Try fewer days.", and a refusal, after Anthropic's default fallback model also declines, as "Claude couldn't plan this trip."
 
-## The starter prompt
-Paste this as the template's **system** message. Set the model to Anthropic `claude-sonnet-5-5`, GlobeHop's choice (2026-11-06), and `max_tokens` to 32000, then release it as `prod`.
-
-**PromptLayer's defaults** (seen in the first live run, 2026-11-06):
-- **The model** starts as `claude-sonnet-4-6`, which the app replaces with `claude-sonnet-5-5`. On 2026-11-06 PromptLayer kept serving `claude-sonnet-4-6` (version 3) after the model was set to Sonnet 5.5, so the app's substitution is what runs Sonnet 5.5.
-- **The system message** starts with "You are a helpful assistant." Replace it with the prompt rather than adding the prompt after it.
-- **The format** is jinja2, which works: the starter prompt has no braces.
-- **The empty user message** can stay; the app skips it.
+## The prompt
+The text of `BundledPlanPrompt.SYSTEM` (D60):
 
 ```text
-You plan relaxed, realistic trips for GlobeHop, a flight-search app. The user message is a JSON object with the trip's facts:
+You plan relaxed, realistic trips for World Hop, a flight-search app. The user message is a JSON object with the trip's facts:
 - destination: the city and country.
 - airport: the airport the flight lands at.
 - start_date and end_date: the plan's first and last days; Day 1 is start_date.
@@ -96,14 +87,13 @@ Write a day-by-day plan:
 - Don't state opening hours, prices or availability as facts. Where they matter, a note can suggest checking or booking ahead.
 ```
 
-**To put the facts in the prompt yourself,** add a user message with the variables, for example `Plan {days} days in {destination} from {start_date}, landing at {arrival_time}. Places: {places}`. The app then sends that message instead of the JSON.
+**To put the facts in the prompt yourself,** add a user message with the variables to `BundledPlanPrompt.template`, for example `Plan {days} days in {destination} from {start_date}, landing at {arrival_time}. Places: {places}`. The app then sends that message instead of the JSON.
 
 ## Privacy and cost
-- **What leaves the device.** Anthropic receives the filled-in prompt: the destination, dates, travellers, landing time and Things to do's places. PromptLayer receives only the template's name, label and provider.
-- **Nothing is logged on PromptLayer:** the app doesn't use its request logging.
-- **Settings → About** says so (`about_privacy`) and credits Claude and PromptLayer (`credit_plans`).
-- **Cost.** Each Plan my trip, Plan again or Try again is one streamed Claude request, plus a PromptLayer fetch at most every 10 minutes.
+- **What leaves the device.** Anthropic receives the filled-in prompt: the destination, dates, travellers, landing time and Things to do's places. Nothing goes to PromptLayer (D60).
+- **Settings → About** says so (`about_privacy`) and credits Claude (`credit_plans`).
+- **Cost.** Each Plan my trip, Plan again or Try again is one streamed Claude request, on the user's own Anthropic account (D60).
   - The first live plan (TIJ → SEA, 6 days, 12 places, Sonnet 5.5 at medium effort, 2026-11-06) used 2,223 input and 849 output tokens and took 6.7 s.
   - An overload before any text is retried once, after 2 seconds.
   - A trip's plan is kept in its file, so opening the trip again costs nothing.
-- **The keys** are compiled into the APK. That's fine for personal builds; a build that leaves the machine needs a server in front (as with D27's SerpApi key).
+- **The key** is the user's, entered in Settings and kept encrypted on the headset (D60); none is compiled into the APK.

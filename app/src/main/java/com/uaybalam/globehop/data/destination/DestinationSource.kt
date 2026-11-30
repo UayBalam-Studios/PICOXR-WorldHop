@@ -34,6 +34,9 @@ interface DestinationSource {
     /** Whether its answers are kept on disk; the fake's aren't, so switching back to the network finds none. */
     val cached: Boolean
 
+    /** Whether it can find places at all: the network's needs the user's SerpApi key (D60). */
+    val placesOn: Boolean get() = true
+
     /** About [iata]'s city: the first of [titles] with a standard Wikivoyage article in [language], or `Ok(null)`. */
     fun about(iata: String, language: String, titles: List<String>): DestinationResponse<About?>
 

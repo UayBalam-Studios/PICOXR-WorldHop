@@ -71,6 +71,7 @@ internal fun AddStopSheet(
 ) {
     val editor = viewModel.planEditor
     val live by viewModel.live.collectAsStateWithLifecycle()
+    val placesOff by viewModel.placesOff.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
     // Offline (D57): Chupi's ideas for the place take Things to do's places' place.
     val ideas = remember(guide, trip.query.link.to) { guide?.let { g -> g.placeAt(trip.query.link.to)?.let(g::ideasFor) }.orEmpty() }
@@ -125,7 +126,7 @@ internal fun AddStopSheet(
                         !live -> Notice(stringResource(R.string.plan_add_no_ideas))
                         places.isNotEmpty() ->
                             PlaceRows(places, planned, airport, units, locale, viewModel) { editor.onAddPlace(trip, it) }
-                        viewModel.placesOff() -> Notice(stringResource(R.string.places_off))
+                        placesOff -> Notice(stringResource(R.string.places_off))
                         state?.placesFailed == true -> Notice(stringResource(R.string.places_failed))
                         state?.placesLoaded == true -> Notice(stringResource(R.string.places_none, trip.query.link.to))
                         else ->

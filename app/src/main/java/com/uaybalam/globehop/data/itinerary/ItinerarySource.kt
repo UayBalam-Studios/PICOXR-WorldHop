@@ -20,8 +20,8 @@ sealed interface ItineraryResponse {
 }
 
 /**
- * Where plans come from (D38): PromptLayer's template and Claude, or a fake in debug builds. [plan] can be cancelled at
- * any time; its network work runs on Dispatchers.IO.
+ * Where plans come from (D38): Claude with the prompt kept in the app (D60), Chupi's guide (D57), or a fake in debug
+ * builds. [plan] can be cancelled at any time; its network work runs on Dispatchers.IO.
  */
 interface ItinerarySource {
     /** `plan_ready source`: `network` or `fake`. */
@@ -35,6 +35,9 @@ interface ItinerarySource {
 
     /** Whether its plans are made on the headset from Chupi's guide (D57), not by AI: the Plan tab says so. */
     val guide: Boolean get() = false
+
+    /** The prompt's version its plans are written from (`plan_requested prompt`, D60); none for Chupi's guide. */
+    val promptVersion: Int? get() = null
 
     suspend fun plan(facts: PlanFacts): ItineraryResponse
 }

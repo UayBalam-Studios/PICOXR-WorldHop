@@ -7,8 +7,8 @@ import java.time.LocalTime
 
 /**
  * A trip's day-by-day plan (D38, board 4b): one [ItineraryDay] per day from the arrival date, written by [model] from
- * PromptLayer's prompt [promptVersion], in [language] (a BCP 47 tag). [editedAtEpochMs] is the human's last edit (D39),
- * or null while the plan is the AI's as it came.
+ * prompt version [promptVersion] (PromptLayer's until D60, BundledPlanPrompt's since), in [language] (a BCP 47 tag).
+ * [editedAtEpochMs] is the human's last edit (D39), or null while the plan is the AI's as it came.
  */
 data class Itinerary(
     val tripId: String,

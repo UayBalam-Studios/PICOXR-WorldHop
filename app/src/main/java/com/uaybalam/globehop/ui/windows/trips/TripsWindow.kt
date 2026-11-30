@@ -423,6 +423,7 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
     val live by viewModel.live.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
     val shelf by viewModel.shelf.collectAsStateWithLifecycle()
+    val placesOff by viewModel.placesOff.collectAsStateWithLifecycle()
     val guidePlace = guide?.placeAt(link.to)
     // Offline (D57): Things to do is a live service, so its tab goes, and a chosen one shows Overview.
     val tabs = if (live) TripsTab.entries else OFFLINE_TABS
@@ -514,7 +515,7 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
                             airport = airport,
                             state = destination,
                             filter = shown,
-                            placesOff = viewModel.placesOff(),
+                            placesOff = placesOff,
                             units = units,
                             locale = locale,
                             photos = viewModel.photos,

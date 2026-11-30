@@ -85,6 +85,8 @@ LIMITS = {
 PROTECTED = [
     "World Hop", "Chupi", "PICO", "Claude", "Google", "SerpApi", "PromptLayer", "Wikidata", "OurAirports", "NASA",
     "GEBCO", "Wikivoyage", "CC BY-SA", "CC0", "Blue Marble", "OpenStreetMap", "Wi-Fi", "AI", "IATA", "Anthropic",
+    # D60: how Anthropic's API keys start, quoted in the key sheet.
+    "sk-ant-",
 ]
 LATIN_ALLOWED = {
     "km", "mi", "C", "F", "AM", "PM", "UTC", "USD", "MXN", "CNY", "EUR", "OK", "3D", "2D", "GPS", "VR", "XR", "App", "BY",

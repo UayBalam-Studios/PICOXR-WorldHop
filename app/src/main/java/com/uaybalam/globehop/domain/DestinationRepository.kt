@@ -44,7 +44,7 @@ data class DestinationState(
 /**
  * Destination details (D31, FR-44), app-scoped. Each destination's About and places are kept in
  * `filesDir/destinations/<IATA>_<lang>.json`, each fresh for DESTINATION_TTL_DAYS. [load] asks only for what isn't
- * fresh: About at once, the places only for the Things to do tab, and never the places without the fares' key. One
+ * fresh: About at once, the places only for the Things to do tab, and never the places without the user's SerpApi key (D60). One
  * load per destination runs at a time. A part that fails isn't stored, and isn't asked again until the Trips window
  * opens again ([onWindowOpened]). The fake source's answers aren't stored. Logs `destination_requested`,
  * `destination_failed`, and `destination_loaded` when a load reads the file or gets an answer. Main thread; reads,
@@ -54,7 +54,6 @@ class DestinationRepository(
     private val store: FileDestinationStore,
     private val scope: CoroutineScope,
     private val clock: Clock,
-    private val fares: FareRepository,
     source: DestinationSource?,
     /** Live services (D57): off, nothing loads (About and the places are live services). */
     private val live: () -> Boolean = { true },
@@ -82,8 +81,8 @@ class DestinationRepository(
     fun key(trip: SavedTrip): DestinationKey =
         DestinationKey(trip.query.link.to, WikivoyageSummary.language(trip.query.language))
 
-    /** Places need a source, the fares' key (UI-40) and Live services (D57). */
-    fun placesOff(): Boolean = source == null || fares.source == null || !live()
+    /** Places need a source that can find them (the user's SerpApi key, D60) and Live services (D57). */
+    fun placesOff(): Boolean = source?.placesOn != true || !live()
 
     /** The Trips window opened: parts that failed may be asked again. */
     fun onWindowOpened() = failed.clear()
@@ -107,7 +106,7 @@ class DestinationRepository(
         return job
     }
 
-    /** Debug builds: [source] from now on (null turns the details off), with nothing kept in memory. */
+    /** A new SerpApi key (D60), or debug builds: [source] from now on (null turns the details off), with nothing kept in memory. */
     fun use(source: DestinationSource?) {
         this.source = source
         forget()

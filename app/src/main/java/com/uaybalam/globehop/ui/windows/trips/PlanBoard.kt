@@ -116,6 +116,8 @@ internal fun PlanBoard(
     val drag by editor.drag.collectAsStateWithLifecycle()
     val armed by editor.planAgainArmed.collectAsStateWithLifecycle()
     val sheet by editor.addSheet.collectAsStateWithLifecycle()
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    val guide by viewModel.planGuide.collectAsStateWithLifecycle()
     val lifted = drag?.takeIf { it.tripId == trip.id }
     val row = remember { ScrollState(0) }
     val dayScrolls = remember(total) { List(total) { ScrollState(0) } }
@@ -195,7 +197,7 @@ internal fun PlanBoard(
         }
         ready.failure?.let { failure ->
             Notice(
-                text = stringResource(R.string.plan_failed_again, failureText(failure, ready.stage)),
+                text = stringResource(R.string.plan_failed_again, failureText(failure, noKey = live && guide)),
                 modifier = Modifier.padding(side).padding(top = UiConfig.ITEM_GAP),
             )
         }

@@ -36,8 +36,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` and `tools/app_icon/build_app_icon.py` (D40) need it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
-| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
-| Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
+| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). Since D60 the key is the user's, entered in Settings → Your API keys and kept encrypted on the headset; without one the fares are off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
+| Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt kept in the app since D60 (`BundledPlanPrompt`; PromptLayer's Prompt Registry until then), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Since D60 the Anthropic key is the user's, entered in Settings; without one, Plan my trip uses Chupi's guide |
 | Chupi's chat (D50 C4, 2026-11-23) | The Claude Messages API with the system prompt from PromptLayer's `globehop-companion` (label `prod`), streamed, Sonnet 5.5 by default (Haiku 5.5 allowed; thinking off), and no SDK: D38's `ClaudePlanner` and `PlannerHttp` and `:core`'s kotlinx-serialization-json. The keys Plan my trip uses; `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template. Without both keys the box says it can't chat. **Since D54 the gate makes this request** with its own keys (`server/chupi-gate/src/chat.js`, checked against `contract/claude_body.json`), and the app makes none for Chupi. **Since D56 the chat is off** (`ChupiChatConfig.CHAT_ON`): Chupi's box holds the offline trip finder, and nothing of the chat runs |
 | Chupi's daily limit and answers (D53, 2026-11-26; D54, 2026-11-27) | World Hop's gate, `server/chupi-gate/`: a Cloudflare Worker (JavaScript, no dependencies) with one SQLite-backed Durable Object class, tested with Node 20+'s built-in runner (`npm test`; Node 24.21 on the Windows PC). It counts the questions and, since D54, asks Claude with its own `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` (Worker secrets). It's deployed by the human with `npx wrangler deploy` and their Cloudflare account; Wrangler isn't a repo dependency. The app reaches it at `.env`'s `CHUPI_GATE_URL` (https only; empty means Chupi can't chat) with the JDK's `HttpURLConnection`, D38's `PlannerHttp` and `ClaudeStream`, and `:core`'s kotlinx-serialization-json. No new app dependency or permission |
 | Marker fade (D42, 2026-11-17) | The Shader Graph material MarkerFade in the prebuilt `app/src/main/assets/globe_materials.bundle` (`globe_markers.bundle` until D45; 168 KB with GlobeSurface and its oceans, D47; 171 KB with D52's polar mip bias), authored with Spatial Editor 6.1.7's MCP material tools and packed by `pico-cli editor pack` from `tools/globe_materials/`. No Gradle plugin and no new dependency; the app's build doesn't need Spatial Editor |
@@ -45,9 +45,10 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Living oceans (D47, 2026-11-20) | GlobeSurface's water branch in the same bundle: the Water Lab's "Today", eight wind-driven wave trains that shade the water and break up a soft glint, switched by `ocean_mode`; `tools/globe_materials/ocean_branch.py` writes it. The motion comes from `:core`'s OceanClock, not the graph's Time node. No new dependency, data or image |
 | Sharp globe (D48, 2026-11-20) | The whole globe at one detail: `assets/basemap/sharp/earth.ktx` (16384 × 8192, sRGB ASTC 6×6 in Display P3, 79.6 MB) and `relief.ktx` (8192 × 4096, ASTC 4×4, 44.7 MB), full mip chains, compressed at build time by Xcode's TextureConverter 4.0 (`/Applications/Xcode.app/Contents/Developer/usr/bin/TextureConverter`, ARM ASTC; the human's choice, 2026-11-20) through `tools/build_basemap.py --sharp-ktx`. Loaded with the SDK's `TextureResource.load(FROM_ASSETS)`. In git since 2026-11-23 (the human's choice, ahead of the headset check: the Windows PC's headset builds lacked them and drew t0); `binary` in .gitattributes. No app dependency |
 | Chupi's assets (D50 C2, 2026-11-21) | Blender 5.2 (headless; on the Windows PC at `C:\Program Files\Blender Foundation\Blender 5.2`) builds `models/chupi.glb` with `tools/companion_model/build_chupi.py`, and Chupi's perch `models/PH_chupi_perch.glb` with `build_perch.py` (C3; since 2026-11-23 its look is baked from procedural materials into a 1024 px color map and normal map with Blender's Cycles); the app's build doesn't need it. The sounds come from `tools/companion_audio/build_chirps.py`, standard library only. No new dependency |
-| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
+| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the user's SerpApi key (D60), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 | Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (version 2 since D58: 869 sights and 1,007 meal picks in 454 areas for the guide's 60 places, drafted by Claude for the human's review; `tools/finder_ideas/build_ideas.py`) and `:core`'s GuidePlanner. No new dependency or permission |
 | Simplified Chinese (D59, 2026-11-29) | `res/values-b+zh+Hans` and `res/xml/locales_config.xml` (en, zh-Hans), the per-app language through `LocaleManager`. Chupi's guide, its ideas and the shelf get Chinese overlays beside the English (`*.zh-Hans.json`); 3,109 airports get Chinese names in `assets/data/airports.zh-Hans.tsv`, built offline by `tools/build_airports.py --zh-names` from a committed snapshot of Wikidata (CC0) and Chinese Wikipedia (`tools/l10n/data/wikidata_airports_zh.jsonl`). `tools/l10n/build_l10n.py` (standard library) checks and merges the translations. Han draws in the system's PICO Sans SC; no font is bundled. No new dependency or permission |
+| Your API keys (D60, 2026-11-30) | The Android Keystore (AES-256-GCM through `javax.crypto`; no new dependency or permission) encrypts the user's SerpApi and Anthropic keys into the private prefs file `globehop_keys`, which the backup rules leave out. Each key gets a free check: SerpApi's `account.json` and Anthropic's `GET /v1/models`. Plan my trip's prompt is `:core`'s `BundledPlanPrompt`; the app asks PromptLayer for nothing |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -147,7 +148,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - With fares on, `SearchCoordinator` logs `search_started mode=fares`, and `FareRepository.search(draft)` serves the query from `FareCache` (1 h) or searches through `data/fares/SerpApiFareSource` on `Dispatchers.IO`. The query is `core/fares/FareQuery`: the trip plus the locale's currency, `hl` and `gl`.
   - `ContainerController.openFares` opens the fares window.
   - When the trip changes after a search, the fares go back to Idle (`fares_cleared reason=trip_changed`) and the window closes.
-  - Without a key, Search opens the browser as before (`mode=browser`).
+  - Without a key (the user's, in Settings, since D60), Search opens the browser as before (`mode=browser`).
   - `core/fares/SerpApiFlights` builds the URL and parses the response, now with each segment's airports, local departure, carrier and number (`FareSegment`) and the itinerary's `airline_logo`.
 - **UI.**
   - **Status line** (the dock's hint pill since D41). Before Search: "Ready. Search shows fares from Google Flights.". Then "Finding fares…", then "From $X, a low price. Choose a flight to open it.". With fares off it names the provider, as before. Search flights shows its open-outside arrow only then.
@@ -261,7 +262,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
     - Titles are tried in order: the fares' city, then the To airport's `displayCity`. Only a `standard` page with an extract counts; a 404 tries the next title.
     - The language is the device's when it's in `WIKIVOYAGE_LANGUAGES`, else `en`.
     - Redirects are followed only within the same host, at most 3.
-  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
+  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key, the user's since D60 (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
     - Results without coordinates or beyond 60 km are dropped; 12 are kept, in the API's order.
     - "No results" is an empty answer, not a failure.
   - Both sit behind `DestinationSource` (`NetworkDestinationSource`), so debug builds swap in a fake.
@@ -340,6 +341,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - **Installing:** it's installed by uploading its `.skill` package to the Claude account. The Desktop app's local skill folder is a cache of the account, so copying into it doesn't last.
 
 **Plan my trip (D38, 2026-11-05; board 4b, docs/ui/15_trips_plan.png; the prompt's contract: docs/prompts/plan_my_trip_prompt.md).**
+- **Since D60:** the prompt is `BundledPlanPrompt`, kept in the app, and the Anthropic key is the user's (Settings → Your API keys). The PromptLayer fetch and the `.env` keys below are the record.
 - **The human's choices (2026-11-05):**
   - raw HTTPS to Claude, like SerpApi and Wikivoyage;
   - plan and show first; moving stops and Add a stop came in step 2 (D39, below);
@@ -1279,6 +1281,97 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - the system's `cmd locale set-app-locales com.uaybalam.globehop --locales <tags>` is a change from outside.
 - **Captures:** Chupi's box, the picks window and Trips open outside the emulator camera's view; D56's captures have the DBG spots that bring them in.
 
+**Your own API keys, and Plan my trip's prompt in the app (D60, 2026-11-30; the human: "start removing the .env api keys … having the user be the one to provide it in the settings menu … keep the current system prompts we added locally in the app instead of relying on prompt layer").**
+- **The human's choices:**
+  - the keys are encrypted on the headset with an Android Keystore key, kept out of backups and never logged, and Settings shows only their last 4 characters;
+  - each key gets a free check when it's saved;
+  - only Plan my trip's prompt moves into the app. Chupi stays offline: its chat (off since D56) and its gate, which still reads PromptLayer server-side, are untouched.
+- **No key in the APK.** `app/build.gradle.kts` reads only `CHUPI_GATE_URL` from `.env`, which isn't a key. ApiKeysOffTheApkTest fails if a `*_API_KEY` or `PROMPTLAYER*` BuildConfig field comes back. A developer's own `.env` keys are simply no longer read.
+- **Plan my trip's prompt** is `:core`'s `itinerary/BundledPlanPrompt`.
+  - **The text:** PromptLayer's live version 3 (fixture `promptlayer/template_live_v3.json`), with only "GlobeHop" made "World Hop".
+  - **The settings:** none, so `prepare` applies DEFAULT_MODEL, DEFAULT_EFFORT and DEFAULT_MAX_TOKENS, as the live template got. The version, `ItineraryConfig.PLAN_PROMPT_VERSION` (4), is saved with each plan and logged as `plan_requested prompt`.
+  - **The request:** `NetworkItinerarySource(template, claude)` prepares it and calls Claude. BundledPlanPromptTest checks that the request is the live one but for the name and the version.
+  - **Gone:** PromptLayerSource, `PromptLayerTemplates.url`, `headers` and `body`, `PlanFailures.promptLayer`, `PlanCapture.onTemplate`, and ItineraryConfig's PromptLayer URL, name, label and cache. `parse`, `render`, `prepare` and PROMPTLAYER_PROVIDER stay for Chupi's gate contract (ChatTemplates, GateAskTest).
+  - **The docs:** `docs/prompts/plan_my_trip_prompt.md` is the prompt's contract.
+- **The keys** (`:core`'s `keys/`, `config/ApiKeyConfig`):
+  - **`ApiKind`:** SERPAPI (fares and Things to do) and ANTHROPIC (Plan my trip).
+  - **`ApiKeyText.normalize`:**
+    - strips the whitespace around a key and one pair of quotes;
+    - refuses it when empty, when any character left is outside ASCII 0x21–0x7E, or outside 20–200 characters. A CR, LF or non-ASCII character in an HTTP header makes HttpURLConnection throw with the key in its message;
+    - an Anthropic key without `sk-ant-` gets a warning only.
+  - **`KeyBlob`:** the stored form, `v1:<iv>:<ciphertext>` in Base64.
+  - **`KeySlot`:** per service, what Settings shows (set, the last 4, the check, the searches left, unreadable), never the key. Its generation counts saves and removals, so a slow check of an old key can't overwrite a new one's state; its `toString` leaves out the last 4.
+- **Storage** (`data/store/`):
+  - **`KeystoreCipher`:**
+    - AndroidKeyStore alias `worldhop_api_keys_v1`, AES-256-GCM;
+    - no StrongBox and no user authentication;
+    - the Keystore picks the IV, and the AAD is the service's code, so a blob opens only in its own slot;
+    - the key is made on the first save, so an install with no keys never touches the Keystore.
+  - **`PrefsApiKeyStore`:** its own prefs file, `globehop_keys`, holding the blobs and each check's result, time and searches left.
+  - **Backups:** `res/xml/data_extraction_rules.xml` (cloud-backup and device-transfer) and `backup_rules.xml` exclude it.
+  - **An unreadable blob** (after a restore or Clear data, or an invalidated key) is deleted, logs `api_key_unreadable`, and Settings says "Enter it again". A Keystore key that stops working at a save is made again, and the other service's key, still in memory, is stored again with it.
+- **`domain/ApiKeysRepository`** (app-scoped):
+  - It reads and decrypts the keys once at startup on IO, and holds them only in a private map. `secret(kind)` serves the services that send them.
+  - Its `state` (KeysState) is what Settings shows. Keys never enter AppSettings or SettingsRepository, which log values.
+  - **`save`:** with NetworkGate open it checks first, and a wrong key (401) isn't saved. Offline it saves unchecked.
+  - **Rechecks:** a key saved offline, or whose check didn't answer, is checked once Live services turns on, once per process (`onLiveChanged`).
+  - **`remove` and `check`.**
+- **The free checks** (`data/fares/SerpApiAccountCheck`, `data/itinerary/ClaudeKeyCheck`, through `PlannerHttp.get` on `NetworkGate.KEY_CHECK`):
+  - **SerpApi's `account.json`:** free, and it gives `total_searches_left`. Its answer also holds the key and the account's email, so only the counts are read.
+  - **Anthropic's `GET /v1/models?limit=1`:** no tokens, with `anthropic-version` and no beta header.
+  - **`:core`'s `KeyCheckResult`:**
+    - VALID, or NO_SEARCHES_LEFT at 0;
+    - REJECTED for a 401 or `authentication_error`; it isn't saved;
+    - REFUSED_ACCESS for a 403;
+    - BUSY for a 429, a 5xx, a 529 or a timeout;
+    - OFFLINE when there's no connection or the gate is closed;
+    - UNREADABLE for an answer it can't read.
+
+    BUSY, OFFLINE and UNREADABLE are checked again later.
+- **Wiring** (`platform/AppContainer`):
+  - **Fares and places:** the fares start with no source. Each change of the SerpApi key's generation, once the keys are read, runs `fares.use(serpFareSource(), "key")` (`fares_cleared reason=key` closes the fares window) and `destinations.use(destinationSource())`. A first read without a key logs `fares_skipped reason=no_key`.
+  - **`placesOff()`:** `NetworkDestinationSource(wikivoyage, serpApi: SerpApiPlacesSource?)` has `placesOn = serpApi != null`, and `DestinationRepository.placesOff()` is `source?.placesOn != true || !live()`, no longer the fares' source. TripsViewModel's `placesOff` is a StateFlow of live, the keys and the destinations' revision.
+  - **The planner** follows `combine(live, the Anthropic key's generation)`: Claude with both, else Chupi's guide. A new key cancels a plan in progress.
+  - **`onLiveChanged`** opens NetworkGate first, then calls `apiKeys.onLiveChanged`.
+- **Settings → Your API keys** (KeysGroup, right under Live services):
+  - **The rows:** SerpApi ("Flight prices and Things to do") and Anthropic ("Plan my trip with AI (Claude)"). Each shows "•••• 1a2b" over its check ("Works · 212 searches left", "Not checked yet", "Not accepted", "Couldn't check"), or "Not added", or "Enter it again".
+  - **The footnote:** "Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts."
+  - **KeySheet** is PICO's `Sheet` in `OnSystemGlass`, like Add a stop (no input in an AlertDialog):
+    - what the key is for;
+    - a masked TextField (`PasswordVisualTransformation`, `KeyboardType.Password`, Done saves), with Show and Paste;
+    - the line under it: a refusal, the `sk-ant-` warning, or "Live services is off, so World Hop checks the key when you turn it on";
+    - Get a key, which opens `ApiKeyConfig`'s key page in the browser through `SearchCoordinator.openKeyPage` (a link out, so it works offline);
+    - Remove, which arms on the first tap and removes on the second;
+    - Save, which reads Checking… while it runs.
+  - **The typed key** lives only in SettingsViewModel's `keyDraft`: not saveable, not in a data class, never prefilled, and wiped when the sheet or the window goes. Paste reads ClipboardManager and logs only whether there was text.
+- **Without a key, with Live services on:**
+  - **No SerpApi key:** Search opens the browser, as without fares; Things to do says "Add your SerpApi key in Settings to see places here."
+  - **No Anthropic key:** Chupi's guide plans, and the Plan tab says to add the key (`plan_guide_note_key`, `plan_ask_body_guide_key`, `plan_no_guide_key`; `live && planGuide`).
+  - **A wrong key:** "SerpApi didn't accept your key. Check it in Settings." and "Claude didn't accept your key. Check it in Settings."
+  - **Reworded:** `about_privacy`, `credit_plans` and `live_switch_detail`.
+  - **Chinese:** all of it through `build_l10n.py`; `sk-ant-` is a protected token.
+- **On the emulator,** with made-up keys only (`docs/evidence/d60-keys/`):
+  - the Keystore round trip across an app restart and an emulator restart;
+  - SerpApi and Anthropic rejecting made-up keys (614 and 243 ms);
+  - an OFFLINE check while the emulator's DNS was down;
+  - no key in any log buffer.
+- **Not yet seen:**
+  - real keys in the app;
+  - Paste and the password keyboard on the headset;
+  - the Keystore on the headset.
+- **EVT** (no key material, not even the last 4):
+  - `api_keys_loaded serpapi anthropic ms` (set, none or unreadable), `api_key_unreadable kind reason` and `api_key_store_failed kind reason`;
+  - `api_key_checked kind result ms searches_left`;
+  - `api_key_saved kind checked warnings`, `api_key_refused kind reason` and `api_key_removed kind`;
+  - `key_sheet state kind`, `key_paste result` and `key_page_opened kind ok handler reason`;
+  - `fares_cleared reason=key`, `fares_skipped reason=no_key` (after the keys are read), `plan_requested … prompt`, and `network_blocked kind=key_check`.
+- **DBG:**
+  - **`api_key serpapi|anthropic <key>`:** only as a provider call from the shell or root (`adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg 'serpapi <key>'`). It goes straight to ApiKeysRepository, and is logged `arg=<redacted>`. The broadcast receiver and the command flow refuse it, since both entry points are exported.
+  - **`api_key_clear <kind>` and `api_key_check <kind>`.**
+  - **`key_check fake|real`:** FakeKeyChecker answers without a request. A key containing "reject" is wrong, "busy" busy, and "none" a SerpApi account with no searches left; any other works, with 212 searches.
+  - **While Settings is open:** `key_sheet serpapi|anthropic|close`, `key_draft "<text>"` (made-up keys only: the argument is logged), `key_save`, `key_remove` and `key_reveal`.
+  - **`dump_state`** adds `key_serpapi`, `key_anthropic`, `key_check_serpapi`, `key_check_anthropic` and `key_check_source`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37), the tour's `tour` (D44, its own PrefsTourStore) and `live_services` (D57, absent → off). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -1424,7 +1517,7 @@ Log tag: GlobeHop
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
 
-**Keys.** Copy `.env.example` to the git-ignored `.env` and fill in the keys you use (D27, D38); a rebuild picks them up.
+**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
 
 **Gradle.** Prefix each Gradle command with `JAVA_HOME="$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home"`.
 - Build: `./gradlew :app:assembleDebug`
@@ -1553,7 +1646,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Every acceptance-relevant state change logs "GlobeHop EVT <event_name> key=value" through the Log wrapper: `log/GhLog.kt` over `:core`'s `EvtFormat`.
 - Never hand-edit PICO Spatial Editor scene files unless the PICO docs mark the format as text-editable.
 - Placeholder assets use the PH_ prefix.
-- Secrets go in local.properties or environment variables, never in source.
+- Secrets go in local.properties or environment variables, never in source. API keys are the user's (D60): entered in Settings, encrypted on the headset by ApiKeysRepository, and never in source, `.env`, BuildConfig, a log, an EVT or a logged URL.
 - **Project-specific:**
   - **No request while Live services is off** (D57, the default on a fresh install): every connection the app opens goes through `platform/NetworkGate`, and a new one must too. Only the debug WebView probe (DBG `probe_webview`) is outside it.
   - **Every text on screen comes from strings or an overlay** (D59): no English in code that reaches the screen.
@@ -1561,14 +1654,14 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
     - Formatting reads `LocalAppLocale.current.locale` or `AppContainer.locale`, never `Locale.getDefault()`.
     - A new or changed English string, guide, idea or shelf text needs its Chinese (`build_l10n.py --export --stale`, then `--merge`), or the tests fail.
   - Network code lives only in `data/fares`, `data/destination` (D31), `data/itinerary` (D38) and `data/companion` (D50 C4), and the debug WebView probe. Hosts:
-    - `serpapi.com` (D27, D31);
+    - `serpapi.com` (D27, D31; D60's free key check, `account.json`);
     - `www.gstatic.com/flights/airline_logos/` (D28);
     - `<lang>.wikivoyage.org` (D31);
     - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31);
-    - `api.promptlayer.com` and `api.anthropic.com` (D38, Plan my trip only; Chupi's chat used them from D50 C4 until D53);
+    - `api.anthropic.com` (D38, Plan my trip; D60's free key check, `/v1/models`). The app asks `api.promptlayer.com` nothing since D60 (Chupi's chat used both from D50 C4 until D53);
     - World Hop's gate for Chupi, the host of `.env`'s `CHUPI_GATE_URL` (D53, D54; `data/companion/ChupiGate` and `GateChatSource`): the count and Chupi's questions, with HeadsetId. Never a Claude or PromptLayer request for Chupi from the app: Chupi's AI keys live on the gate. Since D56 the chat is off, so the app asks the gate nothing; Chupi's trip finder sends nothing.
 
-    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic, PromptLayer) goes in source, a log, an EVT or a URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; D38's keys travel only in headers, and `PlannerHttp` logs no headers or bodies).
+    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic) goes in source, a log, an EVT or a logged URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; the Anthropic key travels only in headers, and `PlannerHttp` logs no URLs, headers or bodies). The user's keys live only in ApiKeysRepository (D60).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
   - Airport data comes only from `tools/build_airports.py` at the pinned commit (their Chinese names only from its `--zh-names`, the committed snapshot and the reviewed overrides, D59), and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
