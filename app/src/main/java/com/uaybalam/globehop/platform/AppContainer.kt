@@ -117,12 +117,6 @@ class AppContainer(val app: Application) {
     /** Phase 3's memory (FR-19, FR-20, DATA-03–DATA-06): each starts reading its file or prefs on Dispatchers.IO. */
     val settings = SettingsRepository(PrefsSettingsStore(app), mainScope)
 
-    /**
-     * Live services (D57): off (offline mode, the default) the app makes no network request at all; NetworkGate follows
-     * it, and so do Search (Save plan), the Trips window and Plan my trip. False until the settings are read.
-     */
-    val live: StateFlow<Boolean> = settings.state.map { it.liveServices }.stateIn(mainScope, SharingStarted.Eagerly, false)
-
     /** Debug builds (DBG `key_check fake`): answers the keys' checks without a request. Null in release builds. */
     @Volatile var keyCheckOverride: KeyChecker? = null
 
@@ -147,6 +141,16 @@ class AppContainer(val app: Application) {
             clock = clock,
             online = { NetworkGate.allowed },
         )
+
+    /**
+     * Live services (D57): off (offline mode, the default) the app makes no network request at all; NetworkGate follows
+     * it, and so do Search (Save plan), the Trips window and Plan my trip. Since D60 it's on only with both API keys
+     * added (KeysState.liveReady), so nothing goes out while one is missing, even before the keys are read; [start]
+     * switches the setting off then. False until the settings and the keys are read.
+     */
+    val live: StateFlow<Boolean> =
+        combine(settings.state, apiKeys.state) { settings, keys -> settings.liveServices && keys.liveReady }
+            .stateIn(mainScope, SharingStarted.Eagerly, false)
     val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
     val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
 
@@ -458,6 +462,18 @@ class AppContainer(val app: Application) {
             "system" to restart.systemLocales().joinToString(",").ifEmpty { "-" },
         )
         mainScope.launch { live.collect(::onLiveChanged) }
+        // D60: Live services needs both API keys. On without them (an install from before D60, or a key removed), the
+        // setting goes off, and the user turns it on again once both are added.
+        mainScope.launch {
+            combine(settings.state, apiKeys.state) { settings, keys -> settings.liveServices && keys.loaded && !keys.liveReady }
+                .distinctUntilChanged()
+                .collect { blocked ->
+                    if (blocked) {
+                        GhLog.evt("live_services_off", "reason" to REASON_NO_KEYS)
+                        settings.setLiveServices(false)
+                    }
+                }
+        }
         // D60: the fares and the places follow the SerpApi key (each save or removal, once the keys are read).
         mainScope.launch {
             apiKeys.state.filter { it.loaded }.map { it.slot(ApiKind.SERPAPI).generation }.distinctUntilChanged().collect { onSerpApiKey() }
@@ -529,6 +545,7 @@ class AppContainer(val app: Application) {
         const val REASON_OFFLINE = "offline"
         const val REASON_KEY = "key"
         const val REASON_NO_KEY = "no_key"
+        const val REASON_NO_KEYS = "no_keys"
 
         /** No planner over the network: Live services off, or the keys not read yet. */
         const val NO_PLANNER = -1

@@ -1,5 +1,7 @@
 package com.uaybalam.globehop.core.config
 
+import com.uaybalam.globehop.core.keys.ApiKind
+
 /**
  * Your own API keys (D60, the human's choice 2026-11-30): live services use the keys the user enters in Settings, kept
  * encrypted on the headset, instead of keys compiled into the APK. Each key gets a free check when it's saved.
@@ -37,4 +39,7 @@ object ApiKeyConfig {
 
     /** How many characters of a key Settings shows (never logged). */
     const val SHOWN_CHARS = 4
+
+    /** The keys Live services needs before it can be turned on (the human's choice, 2026-11-30): both. */
+    val LIVE_NEEDS = setOf(ApiKind.SERPAPI, ApiKind.ANTHROPIC)
 }

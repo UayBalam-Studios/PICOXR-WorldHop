@@ -2,7 +2,7 @@
 
 Drafted for the human's review. A translator's doubt is marked ⚑ and listed first in each section.
 
-## Strings (585, 13 flagged)
+## Strings (586, 13 flagged)
 
 | Key | English | Chinese |
 | --- | --- | --- |
@@ -102,6 +102,7 @@ Drafted for the human's review. A translator's doubt is marked ⚑ and listed fi
 | `string\|settings_live` | Live services | 在线服务 |
 | `string\|live_switch` | Live services | 在线服务 |
 | `string\|live_switch_detail` | Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet and your own API keys. | 实时机票价格、旅行指南、地点推荐，以及用 AI 规划行程。需要联网和你自己的 API 密钥。 |
+| `string\|live_switch_needs_keys` | Add your SerpApi and Anthropic keys below to turn this on. | 在下方添加你的 SerpApi 和 Anthropic 密钥后即可开启。 |
 | `string\|live_footnote` | Off: World Hop works offline. Chupi's guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser. | 关闭时：World Hop 离线运行。Chupi 的指南、保存的计划和每日安排都留在这台头显上，“预订”会在浏览器中打开 Google 航班。 |
 | `string\|settings_keys` | Your API keys | 你的 API 密钥 |
 | `string\|keys_footnote` | Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts. | 在线服务使用你自己的密钥。密钥加密保存在这台头显上，且每个密钥只会发送给它自己的服务。搜索和规划会计入你的账户用量。 |

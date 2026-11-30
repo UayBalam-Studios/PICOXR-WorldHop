@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -126,7 +127,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                         .padding(start = UiConfig.SETTINGS_PADDING, end = UiConfig.SETTINGS_PADDING, bottom = UiConfig.SETTINGS_PADDING),
                 verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
             ) {
-                LiveGroup(state, viewModel::onLiveServices)
+                LiveGroup(state, keys.liveReady, viewModel::onLiveServices)
                 KeysGroup(keys, viewModel::onOpenKey)
                 if (L10nConfig.ZH_ENABLED) LanguageGroup(viewModel.language, viewModel::onLanguage)
                 ProviderGroup(state, viewModel::onProvider)
@@ -339,12 +340,19 @@ private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
 
 /**
  * "Live services" (D57): off on a fresh install, so the app makes no network request at all; on, the live fares,
- * travel guides, places and Plan my trip with AI come back.
+ * travel guides, places and Plan my trip with AI come back. It turns on only with both API keys added ([keysReady],
+ * D60): until then it's grayed out, and its line says to add them below.
  */
 @Composable
-private fun LiveGroup(state: SettingsUiState, onLive: (Boolean) -> Unit) {
+private fun LiveGroup(state: SettingsUiState, keysReady: Boolean, onLive: (Boolean) -> Unit) {
     Group(R.string.settings_live, footnote = R.string.live_footnote) {
-        SwitchRow(R.string.live_switch, state.settings.liveServices, onLive, detail = R.string.live_switch_detail)
+        SwitchRow(
+            R.string.live_switch,
+            checked = state.settings.liveServices && keysReady,
+            onChange = onLive,
+            detail = if (keysReady) R.string.live_switch_detail else R.string.live_switch_needs_keys,
+            enabled = keysReady,
+        )
     }
 }
 
@@ -365,7 +373,7 @@ private fun KeysGroup(keys: KeysState, onOpen: (ApiKind) -> Unit) {
 private fun KeyRow(slot: KeySlot, detail: Int, loaded: Boolean, onOpen: (ApiKind) -> Unit) {
     ListItem(
         headlineContent = { Text(text = stringResource(serviceName(slot.kind))) },
-        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable(enabled = loaded) { onOpen(slot.kind) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT).clickable(enabled = loaded) { onOpen(slot.kind) },
         supportingContent = { Text(text = stringResource(detail)) },
         leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_lock), contentDescription = null) },
         trailingContent = { if (loaded) KeyStatus(slot) },
@@ -382,7 +390,11 @@ private fun KeyStatus(slot: KeySlot) {
             else -> stringResource(R.string.key_masked, slot.shown.orEmpty()) to checkText(slot)
         }
     val trouble = slot.unreadable || slot.check == KeyCheckResult.REJECTED || slot.check == KeyCheckResult.REFUSED_ACCESS
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(UiConfig.KEY_STATUS_GAP)) {
+    Column(
+        modifier = Modifier.padding(end = UiConfig.KEY_STATUS_END),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(UiConfig.KEY_STATUS_GAP),
+    ) {
         Text(text = main, style = PicoTheme.typography.labelLarge, color = if (slot.unreadable) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelPrimary)
         note?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = if (trouble) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelSecondary) }
     }
@@ -449,7 +461,7 @@ private fun HelpGroup(onReplay: () -> Unit) {
     Group(R.string.settings_help) {
         ListItem(
             headlineContent = { Text(text = stringResource(R.string.settings_replay_tour)) },
-            modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable(onClick = onReplay),
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT).clickable(onClick = onReplay),
             supportingContent = { Text(text = stringResource(R.string.settings_replay_tour_detail)) },
             leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_pinch), contentDescription = null) },
         )
@@ -499,15 +511,21 @@ private fun AboutLine(text: String) {
 
 /** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the brand's action when on. */
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null) {
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null, enabled: Boolean = true) {
     ListItem(
         headlineContent = { Text(text = stringResource(label)) },
-        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable { onChange(!checked) },
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT)
+                // Disabled, the row is grayed out as Clear recent searches is with no recents (D60's Live services).
+                .alpha(if (enabled) 1f else LocalDisableAlpha.current)
+                .clickable(enabled = enabled) { onChange(!checked) },
         supportingContent = detail?.let { { Text(text = stringResource(it)) } },
         trailingContent = {
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
+                enabled = enabled,
                 colors = SwitchDefaults.switchColors(checkedTrackColor = GlobeHopColors.action),
             )
         },

@@ -124,6 +124,8 @@
     <string name="settings_live">Live services</string>
     <string name="live_switch">Live services</string>
     <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet and your own API keys.</string>
+    <!-- D60: Live services stays grayed out until both API keys are added. -->
+    <string name="live_switch_needs_keys">Add your SerpApi and Anthropic keys below to turn this on.</string>
     <string name="live_footnote">Off: World Hop works offline. Chupi\'s guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser.</string>
     <!-- Settings → Your API keys (D60): live services use the user's own keys, encrypted on the headset. -->
     <string name="settings_keys">Your API keys</string>

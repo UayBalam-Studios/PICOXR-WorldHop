@@ -84,6 +84,7 @@ string|language_restart	6b983a81
 string|settings_live	b0d10eb9
 string|live_switch	b0d10eb9
 string|live_switch_detail	7c8ec27f
+string|live_switch_needs_keys	0d10747a
 string|live_footnote	9e0d1cd1
 string|settings_keys	e9bf62cd
 string|keys_footnote	c2551526

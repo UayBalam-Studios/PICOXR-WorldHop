@@ -7,6 +7,7 @@ import com.uaybalam.globehop.core.keys.KeyCheckOutcome
 import com.uaybalam.globehop.core.keys.KeyCheckResult
 import com.uaybalam.globehop.core.keys.KeyRefusal
 import com.uaybalam.globehop.core.keys.KeySlot
+import com.uaybalam.globehop.core.keys.LiveGate
 import com.uaybalam.globehop.data.store.KeyCipher
 import com.uaybalam.globehop.data.store.PrefsApiKeyStore
 import com.uaybalam.globehop.data.store.StoredKey
@@ -31,6 +32,9 @@ data class KeysState(
     val slots: Map<ApiKind, KeySlot> = ApiKind.entries.associateWith { KeySlot(it) },
 ) {
     fun slot(kind: ApiKind): KeySlot = slots.getValue(kind)
+
+    /** Whether Live services may be on: the keys are read and both are added (LiveGate). */
+    val liveReady: Boolean get() = loaded && LiveGate.ready(slots)
 }
 
 /** How saving a key went (D60). */

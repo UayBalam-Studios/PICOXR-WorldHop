@@ -1065,7 +1065,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
 
 **Offline mode and live mode (D57, 2026-11-29; boards 52–54; docs/PROGRESS.md D57).** The human: "I worry about Serp API requests and want to ensure I can still offer an offline experience", and "lets remember that it's part of the offline mode, there should be another mode where the live services can still work".
 - **The human's choices:** a Live services switch in Settings, off on a fresh install (offline by default); the walk-through keeps its three steps, with "an offline version of "Plan your Days" with some premade plans of any suggestions chupy can provide"; boards first.
-- **The switch:** Settings → Live services, the first group ("Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet."), `AppSettings.liveServices` (prefs `live_services`, default false), `SettingsRepository.setLiveServices`. `AppContainer.live` (a StateFlow of the setting) drives the rest: `onLiveChanged` sets `NetworkGate.allowed`, closes the fares window going offline (`reason=offline`) and picks Plan my trip's source.
+- **The switch:** Settings → Live services, the first group ("Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet."), `AppSettings.liveServices` (prefs `live_services`, default false), `SettingsRepository.setLiveServices`. `AppContainer.live` (a StateFlow of the setting) drives the rest: `onLiveChanged` sets `NetworkGate.allowed`, closes the fares window going offline (`reason=offline`) and picks Plan my trip's source. Since D60 it turns on only with both API keys added (the D60 section).
 - **No request while it's off** (Rules, project-specific):
   - `platform/NetworkGate` is checked right before every `openConnection`: SerpApiFareSource, LogoCache, DestinationHttp (Wikivoyage and SerpApi's places), PhotoCache, PlannerHttp (PromptLayer and Claude), ChupiGate and GateChatSource. Closed, the call fails as OFFLINE without connecting and logs `network_blocked kind host`.
   - The quiet paths keep the UI from getting that far: FareRepository's search and lookup return at once (`fares_skipped reason=offline`), DestinationRepository loads nothing and `placesOff()` is true, and LogoCache and PhotoCache serve memory and disk only, so cached logos, photos and destinations still show.
@@ -1344,8 +1344,14 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
     - Remove, which arms on the first tap and removes on the second;
     - Save, which reads Checking… while it runs.
   - **The typed key** lives only in SettingsViewModel's `keyDraft`: not saveable, not in a data class, never prefilled, and wiped when the sheet or the window goes. Paste reads ClipboardManager and logs only whether there was text.
-- **Without a key, with Live services on:**
-  - **No SerpApi key:** Search opens the browser, as without fares; Things to do says "Add your SerpApi key in Settings to see places here."
+- **Live services needs both keys** (the human's choice, 2026-11-30):
+  - **The rule:** `KeysState.liveReady` (`:core`'s `LiveGate`, `ApiKeyConfig.LIVE_NEEDS`) means both keys added, checked or not: a check can't run while Live services is off.
+  - **`AppContainer.live`** is the setting and `liveReady` together, so nothing goes out while a key is missing, even before the keys are read.
+  - **Switching off:** a collector in `start()` turns the setting off when it's on without both keys (an install from before D60, or a key removed; `live_services_off reason=no_keys`). The user turns it on again once both are added.
+  - **Settings:** the switch is grayed out (`LocalDisableAlpha`, not clickable, `Switch(enabled = false)`) with `live_switch_needs_keys`, "Add your SerpApi and Anthropic keys below to turn this on.", until both are added.
+  - **Refusals:** `onLiveServices(true)` refuses without both keys (`live_services_refused reason=no_keys`), and so does DBG `live on`.
+- **Missing and wrong keys:**
+  - **No SerpApi key:** Search opens the browser, as without fares; Things to do says "Add your SerpApi key in Settings to see places here." Since the gate above, this shows only when a debug build swaps sources.
   - **No Anthropic key:** Chupi's guide plans, and the Plan tab says to add the key (`plan_guide_note_key`, `plan_ask_body_guide_key`, `plan_no_guide_key`; `live && planGuide`).
   - **A wrong key:** "SerpApi didn't accept your key. Check it in Settings." and "Claude didn't accept your key. Check it in Settings."
   - **Reworded:** `about_privacy`, `credit_plans` and `live_switch_detail`.
@@ -1364,10 +1370,12 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - `api_key_checked kind result ms searches_left`;
   - `api_key_saved kind checked warnings`, `api_key_refused kind reason` and `api_key_removed kind`;
   - `key_sheet state kind`, `key_paste result` and `key_page_opened kind ok handler reason`;
-  - `fares_cleared reason=key`, `fares_skipped reason=no_key` (after the keys are read), `plan_requested … prompt`, and `network_blocked kind=key_check`.
+  - `fares_cleared reason=key`, `fares_skipped reason=no_key` (after the keys are read), `plan_requested … prompt`, and `network_blocked kind=key_check`;
+  - `live_services_off reason=no_keys` and `live_services_refused reason=no_keys`.
 - **DBG:**
   - **`api_key serpapi|anthropic <key>`:** only as a provider call from the shell or root (`adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg 'serpapi <key>'`). It goes straight to ApiKeysRepository, and is logged `arg=<redacted>`. The broadcast receiver and the command flow refuse it, since both entry points are exported.
   - **`api_key_clear <kind>` and `api_key_check <kind>`.**
+  - **`live on`** needs both keys, as Settings' switch does (`debug_cmd_refused cmd=live reason=no_keys`). To test live mode with fakes, add made-up keys with `api_key` (and `key_check fake`) first.
   - **`key_check fake|real`:** FakeKeyChecker answers without a request. A key containing "reject" is wrong, "busy" busy, and "none" a SerpApi account with no searches left; any other works, with 212 searches.
   - **While Settings is open:** `key_sheet serpapi|anthropic|close`, `key_draft "<text>"` (made-up keys only: the argument is logged), `key_save`, `key_remove` and `key_reveal`.
   - **`dump_state`** adds `key_serpapi`, `key_anthropic`, `key_check_serpapi`, `key_check_anthropic` and `key_check_source`.
@@ -1517,7 +1525,7 @@ Log tag: GlobeHop
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
 
-**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
+**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. Live services turns on only with both keys, so add made-up ones that way before DBG `live on`. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
 
 **Gradle.** Prefix each Gradle command with `JAVA_HOME="$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home"`.
 - Build: `./gradlew :app:assembleDebug`

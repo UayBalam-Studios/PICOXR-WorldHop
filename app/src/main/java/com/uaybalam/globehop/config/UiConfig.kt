@@ -405,6 +405,7 @@ object UiConfig {
     val SETTINGS_CAPTION_GAP = 8.dp
     val SETTINGS_CAPTION_INSET = 4.dp
     val SETTINGS_GROUP_CORNER = 20.dp
+    /** A row's height; a row with a line under its label (a switch's detail, a key row, Help) grows past it. */
     val SETTINGS_ROW_HEIGHT = 60.dp
     val SETTINGS_SEGMENT_ROW_HEIGHT = 72.dp
     val SETTINGS_ROW_PADDING = 18.dp
@@ -418,6 +419,7 @@ object UiConfig {
     val KEY_SHEET_WIDTH = 560.dp
     val KEY_SHEET_GAP = 16.dp
     val KEY_STATUS_GAP = 2.dp
+    val KEY_STATUS_END = 8.dp
 
     // Chupi's offline trip finder (D56, the canvas's "Chupi — offline trip finder" row). In Chupi's box everything is
     // drawn at DOCK_SCALE, so a FINDER_CHIP_HEIGHT chip is about MIN_TARGET there.

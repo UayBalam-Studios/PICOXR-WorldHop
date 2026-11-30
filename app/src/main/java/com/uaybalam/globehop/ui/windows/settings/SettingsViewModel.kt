@@ -109,7 +109,11 @@ class SettingsViewModel(private val app: AppContainer) {
 
     fun onChupiSounds(on: Boolean) = app.settings.setChupiSounds(on)
 
-    fun onLiveServices(on: Boolean) = app.settings.setLiveServices(on)
+    /** Live services (D57) turns on only with both API keys added (D60); the switch is grayed out until then. */
+    fun onLiveServices(on: Boolean) {
+        if (on && !app.apiKeys.state.value.liveReady) return GhLog.evt("live_services_refused", "reason" to REASON_NO_KEYS)
+        app.settings.setLiveServices(on)
+    }
 
     fun onLabelScale(scale: LabelScale) = app.settings.setLabelScale(scale)
 
@@ -315,5 +319,8 @@ class SettingsViewModel(private val app: AppContainer) {
 
         /** A pasted key may carry a little whitespace or quotes past MAX_LENGTH before ApiKeyText trims them. */
         const val DRAFT_SLACK = 16
+
+        /** `live_services_refused reason`: Live services needs both API keys (D60). */
+        const val REASON_NO_KEYS = "no_keys"
     }
 }

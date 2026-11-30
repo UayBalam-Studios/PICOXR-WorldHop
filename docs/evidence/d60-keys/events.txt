@@ -67,9 +67,55 @@ D60: your own API keys and Plan my trip's prompt in the app. Events on the emula
     and the device's files and shared_prefs finds no difference. The app's language was put back to [en-US], as it was
     when the tests began. The app is left stopped.
 
+Follow-up (2026-11-30): Live services needs both keys. Your data was backed up first to build/emulator-backup/
+human_data_2026-11-30_gate.tar; made-up keys only.
+
+12. The launch over your data (Live services on, no keys): switched off and saved off, with no moment of it on.
+   EVT live_services on=false
+   EVT fares_skipped reason=no_key
+   EVT api_keys_loaded serpapi=none anthropic=none ms=661
+   EVT live_services_off reason=no_keys
+   EVT settings_changed key=live_services value=false
+
+13. DBG live on with no keys, then with only a made-up SerpApi key (DBG key_check fake, the key through the provider):
+    refused both times.
+   EVT debug_cmd_refused cmd=live arg=on reason=no_keys
+   dump_state: fares=off live=false key_serpapi=none key_anthropic=none plan=guide
+   EVT api_key_saved kind=serpapi checked=no warnings=-
+   EVT debug_cmd_refused cmd=live arg=on reason=no_keys
+   dump_state: fares=idle live=false key_serpapi=set key_anthropic=none plan=guide
+
+14. A made-up Anthropic key too, then DBG live on: on, and both keys checked by the fake checker.
+   EVT api_key_saved kind=anthropic checked=no warnings=-
+   EVT settings_changed key=live_services value=true
+   EVT live_services on=true
+   EVT api_key_checked kind=serpapi result=valid ms=0 searches_left=212
+   EVT api_key_checked kind=anthropic result=valid ms=0 searches_left=-
+   dump_state: fares=idle live=true key_serpapi=set key_anthropic=set key_check_serpapi=valid key_check_anthropic=valid
+               key_check_source=fake plan=network
+
+15. DBG api_key_clear serpapi: Live services off, and saved off.
+   EVT live_services on=false
+   EVT live_services_off reason=no_keys
+   EVT settings_changed key=live_services value=false
+   EVT api_key_removed kind=serpapi
+   dump_state: fares=off live=false key_serpapi=none key_anthropic=set key_check_serpapi=- key_check_anthropic=valid
+               key_check_source=fake plan=guide
+   From here through the capture 05 below: no network_blocked, and no fare, place, plan, logo or photo request.
+
+16. Afterwards: your data restored from human_data_2026-11-30_gate.tar: the tests added only
+    shared_prefs/globehop_keys.xml (deleted); diff -r of the backup and the device's files and shared_prefs finds no
+    difference (9 files). Your Live services is on again with no keys, so the next launch turns it off (item 12). The
+    app's language is still [en-US]. The app is left stopped.
+
 Captures (the emulator ran at 2–3 FPS, so some frames lag an action):
    01_live_with_serpapi_key.png: Live services on with a SerpApi key: the dock's Search, "Ready. Search shows fares from
                                  Google Flights."
    02_settings_keys_above.png:   Settings above the globe: the Anthropic row (•••• xxxx, Works) and the keys footnote.
    03_key_sheet.png:             Settings below: Live services, Your API keys (SerpApi •••• 0000 · searches left,
                                  Anthropic •••• xxxx · Works) and the SerpApi key sheet over it.
+   04_settings_rows.png:         after the fix (2026-11-30): rows with a line under the label grow to fit it (Live services,
+                                 SerpApi, Anthropic), and the key status sits KEY_STATUS_END in from the edge.
+   05_live_needs_keys.png:       Settings below the globe with only the Anthropic key (after item 15): Live services grayed
+                                 out and off, "Add your SerpApi and Anthropic keys below to turn this on.", and SerpApi
+                                 "Not added".

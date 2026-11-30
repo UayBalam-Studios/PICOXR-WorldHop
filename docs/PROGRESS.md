@@ -5163,11 +5163,40 @@ What's built, in CLAUDE.md's "Your own API keys, and Plan my trip's prompt in th
 - your real keys;
 - a fare search or a plan with them, which would spend your SerpApi searches and Anthropic credits.
 
+#### Follow-up: Settings' rows (2026-11-30)
+The human, with a Settings screenshot: "Fix the artifacts below the labels on the settings page (Is there subtext?) also increase the padding a bit on the Not Added labels."
+- **Yes, there's subtext:** Live services, SerpApi, Anthropic, Chupi, Chupi's sounds and Help's Plan a trip with Chupi have a line under their label. Their rows had a fixed 60 dp height, too short for two lines, so the second was cut off. They now start at 60 dp and grow to fit (`heightIn(min = SETTINGS_ROW_HEIGHT)`).
+- **The key status** ("Not added", "•••• 1a2b" and its check) sits `KEY_STATUS_END` (8 dp) further in from the row's edge.
+- **Evidence:** `04_settings_rows.png`.
+
+#### Follow-up: Live services needs both keys (2026-11-30)
+The human, with a Settings screenshot: "Only allow the user to enable live services if the API keys are added, otherwise gray the option out and keep it disabled."
+- **The human's answers:**
+  - both keys, SerpApi's and Anthropic's;
+  - a Live services that's on without them is switched off, and stays off until it's turned on again;
+  - the keys are still checked only once Live services is on, so nothing goes out while it's off (D57).
+- **What's built** (CLAUDE.md's D60 section, "Live services needs both keys"):
+  - **"Added" means stored,** checked or not, since a key added while Live services is off can't be checked yet (`:core`'s `LiveGate`, `ApiKeyConfig.LIVE_NEEDS`).
+  - **Nothing goes out without both,** even before the keys are read at startup: what the app follows (`AppContainer.live`) is the setting and both keys together.
+  - **Switched off:** a Live services that's on without both keys (an install from before D60, or a key removed) is turned off and saved off (`live_services_off reason=no_keys`).
+  - **Settings:** until both keys are added, the switch is grayed out and off, and its line reads "Add your SerpApi and Anthropic keys below to turn this on." (with its Chinese).
+  - **Refused:** turning it on without both keys is refused in Settings (`live_services_refused`) and through DBG `live on` (`debug_cmd_refused … reason=no_keys`).
+- **Checks:** 934 unit tests pass (71 app, 863 core, with LiveGateTest's 4). Also passing: lint (no errors), the release build's compile, the design verifier (only D34's R1b) and `build_l10n.py --self-test`.
+- **The emulator run** (items 12–16 in `events.txt`; made-up keys and the fake checker). Your data was backed up first and restored byte for byte after.
+  1. **The launch:** your Live services was on with no keys, so it was switched off and saved off, with no moment of it on.
+  2. **No keys, then one:** DBG `live on` was refused, and still was with only a SerpApi key.
+  3. **Both keys:** `live on` worked, both keys were checked, and Plan my trip turned to Claude.
+  4. **A key removed:** removing the SerpApi key turned Live services off, the fares off and Plan my trip back to Chupi's guide. From there to the capture, nothing was requested or blocked.
+  5. **Settings** with only the Anthropic key: the switch grayed out with its line, and SerpApi "Not added" (`05_live_needs_keys.png`).
+- **Your emulator** is restored as it was: Live services on, no keys. So its next launch turns Live services off; that's the gate, not a lost setting.
+
 #### Open
 - **The app's language.** When the D60 run began it was set to English (`[en-US]`), though I'd left it on System after D59. If you didn't set it, something else did; I put it back to English as I found it.
 
 ### Human checklist
-- [ ] **Enter your keys** in Settings → Your API keys (copy them from your `.env` first, then you can delete those lines). Check that each row reads "Works", and SerpApi's searches left.
+- [ ] **Enter your keys** in Settings → Your API keys (copy them from your `.env` first, then you can delete those lines). Live services stays grayed out until both are in; then turn it on, and check that each row reads "Works", and SerpApi's searches left.
+- [ ] **Live services without both keys:** grayed out and off, with "Add your SerpApi and Anthropic keys below to turn this on."; removing a key turns it off.
+- [ ] **Settings' rows:** the line under Live services, SerpApi, Anthropic, Chupi, Chupi's sounds and Plan a trip with Chupi shows whole, and "Not added" sits a little in from the edge.
 - [ ] **On the headset:**
   - Paste from PICO Browser after Get a key;
   - the password keyboard (no suggestions) and Show;

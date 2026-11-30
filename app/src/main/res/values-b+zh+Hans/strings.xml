@@ -93,6 +93,7 @@
     <string name="settings_live">在线服务</string>
     <string name="live_switch">在线服务</string>
     <string name="live_switch_detail">实时机票价格、旅行指南、地点推荐，以及用 AI 规划行程。需要联网和你自己的 API 密钥。</string>
+    <string name="live_switch_needs_keys">在下方添加你的 SerpApi 和 Anthropic 密钥后即可开启。</string>
     <string name="live_footnote">关闭时：World Hop 离线运行。Chupi 的指南、保存的计划和每日安排都留在这台头显上，“预订”会在浏览器中打开 Google 航班。</string>
     <string name="settings_keys">你的 API 密钥</string>
     <string name="keys_footnote">在线服务使用你自己的密钥。密钥加密保存在这台头显上，且每个密钥只会发送给它自己的服务。搜索和规划会计入你的账户用量。</string>

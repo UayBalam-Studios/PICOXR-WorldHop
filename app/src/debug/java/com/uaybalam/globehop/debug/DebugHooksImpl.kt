@@ -229,7 +229,18 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
-            "live" -> onOff(arg)?.let(c.settings::setLiveServices) ?: ignored(command)
+            // D60: like Settings' switch, `live on` needs both API keys (add made-up ones with the provider's `api_key`).
+            "live" ->
+                when (val on = onOff(arg)) {
+                    null -> ignored(command)
+                    true ->
+                        if (c.apiKeys.state.value.liveReady) {
+                            c.settings.setLiveServices(true)
+                        } else {
+                            GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg, "reason" to "no_keys")
+                        }
+                    false -> c.settings.setLiveServices(on)
+                }
             // D59: Settings → Language without its dialog; World Hop restarts in the choice.
             "language" ->
                 when (val choice = LanguageChoice.fromCode(arg.orEmpty())) {
