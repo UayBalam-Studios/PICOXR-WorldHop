@@ -14,7 +14,7 @@ data class GlobeRing(val iata: String, val city: String, val airports: Int) {
             val shown = selection ?: return null
             if (shown.airport == from || shown.airport == to) return null
             val city = catalog?.city(shown.cityId) ?: return null
-            return GlobeRing(shown.airport, city.name, city.airports.size)
+            return GlobeRing(shown.airport, city.shownName, city.airports.size)
         }
     }
 }

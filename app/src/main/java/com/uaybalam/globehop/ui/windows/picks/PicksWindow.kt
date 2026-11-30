@@ -43,19 +43,20 @@ import com.uaybalam.globehop.core.finder.FinderAction
 import com.uaybalam.globehop.core.finder.FinderAnswers
 import com.uaybalam.globehop.core.finder.FinderStage
 import com.uaybalam.globehop.core.finder.FinderState
+import com.uaybalam.globehop.core.finder.RangeStyle
 import com.uaybalam.globehop.core.finder.Scored
 import com.uaybalam.globehop.core.finder.TripLength
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.math.DistanceUnit
-import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
 import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.platform.RightSpot
+import com.uaybalam.globehop.ui.common.BestTimeLine
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.DateChoices
-import com.uaybalam.globehop.ui.common.BestTimeLine
 import com.uaybalam.globehop.ui.common.MonthBars
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.TourButton
@@ -72,6 +73,8 @@ import com.uaybalam.globehop.ui.windows.trips.Notice
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_DAY
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
 import com.uaybalam.globehop.ui.windows.trips.Photo
+import com.uaybalam.globehop.ui.windows.trips.distanceText
+import com.uaybalam.globehop.ui.windows.trips.dotSeparator
 import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
 import java.time.Month
 import java.util.Locale
@@ -98,8 +101,9 @@ fun PicksWindow(onHeight: (Dp) -> Unit, modifier: Modifier = Modifier) {
     val settings by app.settings.state.collectAsStateWithLifecycle()
     ContainerLifecycle(container = ContainerIds.PICKS, onShown = app.containers::onPicksShown, onGone = app.containers::onPicksGone)
     DatesOverWindow(RightSpot.PICKS)
-    val locale = Locale.getDefault()
-    val units = settings.effectiveUnits(locale.country)
+    val appLocale = LocalAppLocale.current
+    val locale = appLocale.locale
+    val units = settings.effectiveUnits(appLocale.region)
     val from = (airports as? AirportsState.Ready)?.index?.get(state.answers.from.orEmpty())
     val northern = (from?.lat ?: 0.0) >= 0.0
     val detail = state.detail?.takeIf { state.stage == FinderStage.DETAIL && it.place.shelf == null }
@@ -151,7 +155,7 @@ private fun ColumnScope.PicksContent(
 private fun Header(title: String, onEdit: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(start = UiConfig.PICKS_HEADER_INSET), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.picks_label).uppercase(Locale.getDefault()), style = PicoTheme.typography.labelMedium, color = GlobeHopColors.tourLabel)
+            Text(text = stringResource(R.string.picks_label).uppercase(LocalAppLocale.current.locale), style = PicoTheme.typography.labelMedium, color = GlobeHopColors.tourLabel)
             Text(text = title, style = PicoTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TourButton(stringResource(R.string.picks_edit), primary = false, onClick = onEdit)
@@ -166,12 +170,12 @@ private fun Answers(answers: FinderAnswers, locale: Locale) {
             answers.from?.let { add(stringResource(R.string.picks_from, it)) }
             answers.company?.let { add(stringResource(it.label())) }
             answers.reach?.let { add(stringResource(it.label())) }
-            if (answers.styles.isNotEmpty()) add(answers.styles.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString(LIST_GAP))
+            if (answers.styles.isNotEmpty()) add(answers.styles.sortedBy { it.ordinal }.map { stringResource(it.label()) }.joinToString(dotSeparator()))
             answers.weather?.let { add(stringResource(it.label())) }
             if (answers.anyTime) {
                 add(stringResource(R.string.finder_any_time))
             } else if (answers.months.isNotEmpty()) {
-                add(BestTime.text(List(Month.entries.size) { if (Month.of(it + 1) in answers.months) FinderConfig.MAX_SCORE else 0 }, locale))
+                add(BestTime.text(List(Month.entries.size) { if (Month.of(it + 1) in answers.months) FinderConfig.MAX_SCORE else 0 }, locale, RangeStyle.of(LocalAppLocale.current.ui)))
             }
             answers.length?.let { add(stringResource(it.label())) }
         }
@@ -252,7 +256,7 @@ private fun PickCard(pick: Scored, best: Boolean, yours: Set<Month>, shelf: Shel
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = place.name, style = PicoTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        text = stringResource(R.string.picks_place_line, place.country, Geo.format(pick.km, units, locale)),
+                        text = stringResource(R.string.picks_place_line, place.country, distanceText(pick.km, units, locale)),
                         style = PicoTheme.typography.bodySmall,
                         color = PicoTheme.colorScheme.labelSecondary,
                         maxLines = 1,
@@ -279,7 +283,7 @@ private fun ColumnScope.Detail(pick: Scored, state: FinderState, finder: FinderS
         Column(modifier = Modifier.weight(1f)) {
             Text(text = place.name, style = PicoTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = stringResource(R.string.picks_place_line, place.country, Geo.format(pick.km, units, locale)),
+                text = stringResource(R.string.picks_place_line, place.country, distanceText(pick.km, units, locale)),
                 style = PicoTheme.typography.bodySmall,
                 color = PicoTheme.colorScheme.labelSecondary,
             )
@@ -294,7 +298,7 @@ private fun ColumnScope.Detail(pick: Scored, state: FinderState, finder: FinderS
         BestTimeLine(place.months, locale)
         MonthBars(place.months, yourMonths(state.answers), place.name, locale)
         Text(
-            text = stringResource(R.string.picks_dates_title) + LIST_GAP + pluralStringResource(R.plurals.picks_nights, length.nights, length.nights),
+            text = stringResource(R.string.picks_dates_title) + dotSeparator() + pluralStringResource(R.plurals.picks_nights, length.nights, length.nights),
             style = PicoTheme.typography.titleSmall,
         )
         DateChoices(state.options, state.option, days) { finder.dispatch(FinderAction.PickOption(it)) }
@@ -323,4 +327,3 @@ private fun Code(iata: String) {
 /** The months to light: none for any time. */
 private fun yourMonths(answers: FinderAnswers): Set<Month> = if (answers.anyTime) emptySet() else answers.months
 
-private const val LIST_GAP = " · "

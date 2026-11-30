@@ -15,6 +15,9 @@ import java.time.Month
  * [note]) at a time of day ([slot]), the trip style it suits, and for a seasonal one the [months] it's in. Since D58 a
  * sight has its [area] (a neighborhood, or a day trip's town) and may be a [dayTrip]; a [meal] pick has the meal's slot
  * and an area only when it's tied to one (else it works anywhere).
+ *
+ * In Chinese (D59) [title], [note] and [areaLabel] are the translation's, while [key] keeps the English title and
+ * [area] the English area: the planner matches areas by it, and a plan made in English still finds its ideas by [key].
  */
 data class Idea(
     val title: String,
@@ -25,9 +28,17 @@ data class Idea(
     val area: String? = null,
     val meal: Meal? = null,
     val dayTrip: Boolean = false,
+    val key: String = title,
+    val areaLabel: String? = null,
 ) {
     /** Whether it can happen in [month]: an idea without months can happen in any. */
     fun inSeason(month: Month): Boolean = months == null || month in months
+
+    /** The area as it's written for the reader: the translation's label, else the English area. */
+    val shownArea: String? get() = areaLabel ?: area
+
+    /** Whether [text] is this idea's title in either language. */
+    fun isTitled(text: String): Boolean = text == title || text == key
 }
 
 /** The ideas that decoded, by place id in the file's order, or every rule they break, each with its path. */

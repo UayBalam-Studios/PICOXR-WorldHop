@@ -2,6 +2,9 @@ package com.uaybalam.globehop.data.landmarks
 
 import com.uaybalam.globehop.core.config.LandmarkConfig
 import com.uaybalam.globehop.core.config.ShelfConfig
+import com.uaybalam.globehop.core.l10n.OverlayFile
+import com.uaybalam.globehop.core.l10n.Overlays
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.landmarks.LandmarkCatalog
 import com.uaybalam.globehop.core.landmarks.LandmarkCodec
 import com.uaybalam.globehop.core.landmarks.LandmarkManifest
@@ -10,6 +13,8 @@ import com.uaybalam.globehop.core.landmarks.ShelfCodec
 import com.uaybalam.globehop.core.landmarks.ShelfManifest
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.io.InputStream
 
 /** Opens a file under the app's assets. */
 fun interface LandmarkSource {
@@ -32,7 +35,13 @@ fun interface LandmarkSource {
  * first broken rule), after which [catalog] stays null and no landmarks show. A shelf file that's missing or breaks a
  * rule logs `shelf_failed reason errors` and leaves only [shelf] null: the shelf is off, trip landmarks still show.
  */
-class AssetLandmarkRepository(private val source: LandmarkSource, scope: CoroutineScope, private val clock: Clock) {
+class AssetLandmarkRepository(
+    private val source: LandmarkSource,
+    scope: CoroutineScope,
+    private val clock: Clock,
+    /** In Chinese (D59) the shelf's Chinese (`shelf.zh-Hans.json`) is laid over it. */
+    private val language: UiLanguage = UiLanguage.EN,
+) {
     private val _catalog = MutableStateFlow<LandmarkCatalog?>(null)
     val catalog: StateFlow<LandmarkCatalog?> = _catalog.asStateFlow()
 
@@ -96,7 +105,35 @@ class AssetLandmarkRepository(private val source: LandmarkSource, scope: Corouti
                 GhLog.evt("shelf_failed", "reason" to shelf.errors.first(), "errors" to shelf.errors.size)
                 null
             }
-            is ShelfManifest.Ok -> shelf.catalog
+            is ShelfManifest.Ok -> if (language.cjk) inChinese(shelf.catalog) else shelf.catalog
+        }
+    }
+
+    /** [catalog] with the shelf's Simplified Chinese beside its English (D59); English alone when that file fails. */
+    private fun inChinese(catalog: ShelfCatalog): ShelfCatalog {
+        val start = clock.elapsedRealtimeMs()
+        val text =
+            read(ShelfConfig.ZH_FILE) ?: run {
+                GhLog.evt("l10n_failed", "file" to ShelfConfig.ZH_FILE, "reason" to "missing")
+                return catalog
+            }
+        return when (val overlay = Overlays.decodeShelf(text)) {
+            is OverlayFile.Invalid -> {
+                GhLog.evt("l10n_failed", "file" to ShelfConfig.ZH_FILE, "reason" to overlay.errors.first(), "errors" to overlay.errors.size)
+                catalog
+            }
+            is OverlayFile.Ok -> {
+                val (applied, report) = Overlays.applyShelf(catalog, overlay.value)
+                GhLog.evt(
+                    "l10n_loaded",
+                    "file" to ShelfConfig.ZH_FILE,
+                    "entries" to report.applied,
+                    "missing" to report.missing.size,
+                    "stale" to report.stale.size,
+                    "ms" to clock.elapsedRealtimeMs() - start,
+                )
+                applied
+            }
         }
     }
 

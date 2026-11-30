@@ -319,5 +319,7 @@ private fun PlacementContext.settingsSpot(spot: WindowSpot, perchSpot: WindowSpo
  */
 @Composable
 fun AppRoot(container: AppContainer, dark: Boolean = true, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAppContainer provides container) { GlobeHopTheme(dark = dark, content = content) }
+    CompositionLocalProvider(LocalAppContainer provides container, LocalAppLocale provides container.locale) {
+        GlobeHopTheme(dark = dark, content = content)
+    }
 }

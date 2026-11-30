@@ -24,7 +24,10 @@ enum class ShelfRegion(val code: String) {
 fun thumbFor(model: String): String = ShelfConfig.THUMB_DIR + "/" + model.substringAfterLast('/').removeSuffix(".glb") + ".png"
 
 /** One of a city's airports: its code and its short name for "Fly into" ([label]; blank means the airport's own name). */
-data class CityAirport(val iata: String, val label: String)
+data class CityAirport(val iata: String, val label: String, val labelZh: String? = null) {
+    /** The label as the UI shows it: Chinese when the shelf's Chinese is loaded (D59, the UI in Chinese). */
+    val shownLabel: String get() = labelZh ?: label
+}
 
 /**
  * A landmark city (D43): its display [name] (the airport data's cities aren't display names: KUL is "Sepang"), the
@@ -38,7 +41,13 @@ data class ShelfCity(
     val region: ShelfRegion,
     val airports: List<CityAirport>,
     val landmarks: List<Landmark>,
+    val nameZh: String? = null,
+    val placeZh: String? = null,
 ) {
+    /** The name and place line as the UI shows them: Chinese when the shelf's Chinese is loaded (D59). */
+    val shownName: String get() = nameZh ?: name
+    val shownPlace: String get() = placeZh ?: place
+
     val primary: CityAirport get() = airports.first()
     val lead: Landmark get() = landmarks.first()
 

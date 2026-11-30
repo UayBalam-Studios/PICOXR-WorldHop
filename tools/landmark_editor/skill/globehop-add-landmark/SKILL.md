@@ -64,6 +64,8 @@ That gives the standard setup, the same as the Space Needle (SEA) and the Tijuan
 
 **The fact.** Draft one line for the preview's card in the shelf's style, at most 60 characters, and confirm it with the user: what it is or when it was built, and its height for a tower ("Built for the 1962 World's Fair · 184 m tall", "Opened in 1935 on Mount Hollywood"). Pass it as `--fact "…"`. Say if you're not sure of a date or a height.
 
+**In Chinese too.** World Hop also runs in Simplified Chinese, and the app's tests fail while a shelf text has no Chinese. Draft the landmark's established Chinese name and the fact in mainland Simplified Chinese (the fact in about 28 characters) and pass them as `--name-zh "大本钟"` and `--fact-zh "…"`; for a new city also `--city-zh`, `--place-zh` and `--label-zh LHR=希思罗机场`. Confirm them with the user, and say if a name has no established Chinese form. Without them, the command lists what's missing; `python3 -I tools/l10n/build_l10n.py --export --stale` then exports it to translate.
+
 Change these only when the user asks:
 - `--name "Eiffel Tower"` and `--id eiffel-tower`.
 - `--height 3`: meters, from 0.05 to 500.
@@ -106,6 +108,7 @@ If it fails, show the failure rather than editing around it.
 Tell the user, in plain words:
 
 - **What was added:** the airports (codes and names) and their city on the shelf, new or not, the fact line, the landmark's height and spot, and the model's size and triangle count.
+- **The Chinese:** what went into `shelf.zh-Hans.json`, or what the command says is still missing.
 - **The warnings the command printed.** They don't block anything, but they show on the headset:
   - an unsupported glTF extension is ignored (for example `KHR_materials_specular` on glass);
   - more than 100,000 triangles is heavy for the headset;

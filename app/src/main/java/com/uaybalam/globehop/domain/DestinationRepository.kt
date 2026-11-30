@@ -56,7 +56,6 @@ class DestinationRepository(
     private val clock: Clock,
     private val fares: FareRepository,
     source: DestinationSource?,
-    private val placesQuery: () -> String,
     /** Live services (D57): off, nothing loads (About and the places are live services). */
     private val live: () -> Boolean = { true },
 ) {
@@ -131,6 +130,17 @@ class DestinationRepository(
         _revision.value += 1
     }
 
+    /**
+     * About in the trip's language, else (D59) from English Wikivoyage under the airport's English city, so a Chinese
+     * trip to a place Chinese Wikivoyage lacks still has one. Blocking.
+     */
+    private fun about(source: DestinationSource, key: DestinationKey, titles: List<String>, airport: Airport?): DestinationResponse<About?> {
+        val first = source.about(key.iata, key.language, titles)
+        val english = listOfNotNull(airport?.displayCity)
+        if (key.language == DestinationConfig.WIKIVOYAGE_FALLBACK || first !is DestinationResponse.Ok || first.value != null || english.isEmpty()) return first
+        return source.about(key.iata, DestinationConfig.WIKIVOYAGE_FALLBACK, english)
+    }
+
     private suspend fun refresh(key: DestinationKey, trip: SavedTrip, airport: Airport?, withPlaces: Boolean) {
         val source = source ?: return
         val startMs = clock.uptimeMs()
@@ -138,7 +148,13 @@ class DestinationRepository(
         val fromDisk = source.cached && readKeys.add(key) && readFile(key)
         var record = records[key] ?: Destination(key.iata, key.language)
         val now = clock.nowEpochMs()
-        val titles = listOfNotNull(trip.destination?.city, airport?.displayCity)
+        // A Chinese trip (D59) tries the airport's Chinese city, Google's city (Chinese for it) and the Chinese aliases.
+        val titles =
+            if (key.language == ZH) {
+                listOfNotNull(airport?.local?.displayCity, trip.destination?.city) + airport?.local?.aliases.orEmpty()
+            } else {
+                listOfNotNull(trip.destination?.city, airport?.displayCity)
+            }
         val location = airport?.let { LatLon(it.lat, it.lon) }
         val wantAbout =
             titles.isNotEmpty() && !DestinationFreshness.isFresh(record.aboutFetchedAtEpochMs, now) &&
@@ -156,7 +172,7 @@ class DestinationRepository(
         GhLog.evt("destination_requested", "iata" to key.iata, "lang" to key.language, "parts" to parts.joinToString(",") { it.code })
         var fetched = false
         if (wantAbout) {
-            when (val response = withContext(Dispatchers.IO) { source.about(key.iata, key.language, titles) }) {
+            when (val response = withContext(Dispatchers.IO) { about(source, key, titles, airport) }) {
                 is DestinationResponse.Ok -> {
                     record = record.copy(about = response.value, aboutFetchedAtEpochMs = now)
                     fetched = true
@@ -165,8 +181,9 @@ class DestinationRepository(
             }
         }
         if (wantPlaces) {
-            val query = placesQuery()
-            when (val response = withContext(Dispatchers.IO) { source.places(key.iata, location, query, trip.query.language) }) {
+            // In English whatever the UI's language: the categories read Google's English place types (D59).
+            val query = DestinationConfig.PLACES_QUERY
+            when (val response = withContext(Dispatchers.IO) { source.places(key.iata, location, query, DestinationConfig.PLACES_LANGUAGE) }) {
                 is DestinationResponse.Ok -> {
                     record = record.copy(places = SerpApiPlaces.nearby(response.value, location), placesFetchedAtEpochMs = now)
                     fetched = true
@@ -241,6 +258,8 @@ class DestinationRepository(
     }
 
     private companion object {
+        /** The language code of a trip saved in Chinese (D59). */
+        const val ZH = "zh"
         const val SOURCE_DISK = "disk"
     }
 }

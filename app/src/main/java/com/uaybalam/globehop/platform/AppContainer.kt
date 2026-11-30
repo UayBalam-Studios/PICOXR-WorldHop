@@ -13,6 +13,7 @@ import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.ItineraryConfig
+import com.uaybalam.globehop.core.finder.GuideLines
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
 import com.uaybalam.globehop.data.airports.AirportSource
@@ -75,6 +76,7 @@ import com.uaybalam.globehop.ecs.ReliefTuning
 import com.uaybalam.globehop.ecs.SharpTextures
 import com.uaybalam.globehop.ecs.SurfaceMaterial
 import com.uaybalam.globehop.log.GhLog
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,12 +89,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /** App-scoped dependencies, created in [GlobeHopApp.onCreate] (§5.3, constructor injection). */
 class AppContainer(val app: Application) {
     val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clock = AppClock()
+
+    /** The UI's language and the headset's region (D59), read once: a change of either restarts World Hop. */
+    val locale: AppLocale = AppLocale.read(app)
     val activities = ActivityTracker().also { app.registerActivityLifecycleCallbacks(it) }
 
     /** Starts loading the bundled airports at once, on Dispatchers.IO (FR-01). */
@@ -112,8 +116,11 @@ class AppContainer(val app: Application) {
     /** The date panel (UI-04), shown over the window on the globe's right. */
     val dates = DatesSession(tripRepository)
 
-    val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
+    val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope, region = { locale.region })
     val containers = ContainerController(app, activities, globeSession, clock)
+
+    /** Settings → Language and a change of the headset's language restart World Hop (D59). */
+    val restart = AppRestart(this)
 
     /** The sharp globe when bundled, else NASA's t0, else the placeholder (FR-18, D48); DBG `basemap` switches it. */
     val basemapSource = SelectedBasemap(app.assets)
@@ -141,6 +148,7 @@ class AppContainer(val app: Application) {
             clock = clock,
             scope = mainScope,
             source = BuildConfig.SERPAPI_API_KEY.takeIf { it.isNotEmpty() }?.let(::SerpApiFareSource),
+            locale = { locale.locale },
             live = { live.value },
         )
 
@@ -166,7 +174,6 @@ class AppContainer(val app: Application) {
                     WikivoyageSource(String.format(Locale.ROOT, DestinationConfig.USER_AGENT_FORMAT, BuildConfig.VERSION_NAME)),
                     SerpApiPlacesSource(BuildConfig.SERPAPI_API_KEY),
                 ),
-            placesQuery = { app.getString(R.string.places_query) },
             live = { live.value },
         )
 
@@ -177,7 +184,21 @@ class AppContainer(val app: Application) {
      * Offline Plan my trip (D57): plans from Chupi's ideas for the guide's place, made on the headset. The planner while
      * Live services is off, or on without the Claude keys.
      */
-    val guidePlanner = GuideItinerarySource { finderGuide.guide.value }
+    val guidePlanner = GuideItinerarySource(currentGuide = { finderGuide.guide.value }, lines = { guideLines })
+
+    /** The offline planner's own lines in the UI's language (D59). */
+    private val guideLines: GuideLines by lazy {
+        GuideLines(
+            freeDay = app.getString(R.string.guide_free_day),
+            checkIn = app.getString(R.string.guide_check_in),
+            checkOut = app.getString(R.string.guide_check_out),
+            checkOutNote = app.getString(R.string.guide_check_out_note),
+            breakfastAnywhere = app.getString(R.string.guide_breakfast_anywhere),
+            lunchIn = app.getString(R.string.guide_lunch_in),
+            lunchAnywhere = app.getString(R.string.guide_lunch_anywhere),
+            dinnerIn = app.getString(R.string.guide_dinner_in),
+        )
+    }
 
     /**
      * Plan my trip (D38): Claude writes a saved trip's plan from a prompt kept in PromptLayer, and the plans are kept in
@@ -191,7 +212,7 @@ class AppContainer(val app: Application) {
             scope = mainScope,
             clock = clock,
             source = guidePlanner,
-            language = { Locale.getDefault().toLanguageTag() },
+            language = { locale.tag },
         )
 
     /** The planner over the network, when the build has both keys (D38); DBG `plan real` asks for a new one. */
@@ -255,6 +276,7 @@ class AppContainer(val app: Application) {
             mainScope,
             opener = { linkOpener },
             live = { live.value },
+            locale = { locale.locale },
         )
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
@@ -276,7 +298,7 @@ class AppContainer(val app: Application) {
     val relief = ReliefTuning()
 
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
-    val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
+    val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock, locale.ui)
 
     /** The shelf's landmark pictures (D43), bundled beside the manifest. */
     val thumbnails: PhotoLoader = LandmarkThumbnails(LandmarkSource { app.assets.open(it) })
@@ -329,7 +351,8 @@ class AppContainer(val app: Application) {
         )
 
     /** Chupi's built-in guide (D56): `assets/finder/places.json`, checked against the airports and the shelf. */
-    val finderGuide = AssetFinderGuide(LandmarkSource { app.assets.open(it) }, airports.state, landmarks.shelf, landmarks.loaded, mainScope, clock)
+    val finderGuide =
+        AssetFinderGuide(LandmarkSource { app.assets.open(it) }, airports.state, landmarks.shelf, landmarks.loaded, mainScope, clock, locale.ui)
 
     /** Chupi's offline trip finder (D56): the questionnaire in Chupi's box, the picks window, Set up this trip. */
     val finder =
@@ -351,6 +374,8 @@ class AppContainer(val app: Application) {
             clock = clock,
             debugCommands = debugCommands,
             scope = mainScope,
+            region = { locale.region },
+            ui = { locale.ui },
         )
 
     /** Chupi, the hummingbird companion (D50, C3; its chat, C4): in the room Stage while Settings' switch is on. */
@@ -387,6 +412,14 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        GhLog.evt(
+            "app_locale",
+            "ui" to locale.ui.code,
+            "region" to (locale.region ?: "-"),
+            "tag" to locale.tag,
+            "choice" to restart.choice().code,
+            "system" to restart.systemLocales().joinToString(",").ifEmpty { "-" },
+        )
         mainScope.launch { live.collect(::onLiveChanged) }
         sharpTextures.start(mainScope)
         mainScope.launch { fade.load() }
@@ -409,6 +442,14 @@ class AppContainer(val app: Application) {
             tripRepository.dropUnknownAirports(ready.index)
             globeSession.onAirportsReady(ready.index)
         }
+    }
+
+    /** What the stores still have to write, written (D59): World Hop is about to restart. */
+    suspend fun flushStores() {
+        tripRepository.flush()
+        savedTrips.flush()
+        recents.flush()
+        itineraries.flush()
     }
 
     /** Live services turned [on] or off (D57), and at startup once the settings are read: the gate, then the windows. */

@@ -17,6 +17,7 @@ import com.pico.spatial.ui.foundation.window.AugmentContentAlignment
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.probeContainerSize
 
 /**
@@ -54,9 +55,10 @@ fun DockPanels(
     val suggestions = editing?.suggestions?.takeIf { editing.query.isNotBlank() }
     val recentsField = editing?.field?.takeIf { editing.query.isBlank() && recents.isNotEmpty() && !datesOpen }
     // A landmark city's name is the shelf's (D43): the airport data's isn't a display name (KUL is "Sepang").
+    val language = LocalAppLocale.current.ui
     val hint =
         statusHint(viewModel.status(trip, airports, datesPassed, shelfOpen), settings.effectiveProvider(), fares, live) { iata ->
-            shelf?.cityOf(iata)?.name ?: viewModel.airport(iata)?.displayCity ?: iata
+            shelf?.cityOf(iata)?.shownName ?: viewModel.airport(iata)?.cityIn(language) ?: iata
         }?.takeIf { it.shownWithTour(touring) }
     val messageText = message?.let { stringResource(if (it == DockMessage.LINK_COPIED) R.string.link_copied else R.string.no_airports_here) }
 

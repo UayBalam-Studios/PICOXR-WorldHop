@@ -1,18 +1,19 @@
 package com.uaybalam.globehop.core.fares
 
 import com.uaybalam.globehop.core.config.FareConfig
+import com.uaybalam.globehop.core.config.L10nConfig
 import com.uaybalam.globehop.core.trip.TripType
+import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
-import java.net.URLEncoder
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.Locale
 
 /**
  * SerpApi's Google Flights API (D27, serpapi.com/google-flights-api): the search URL for a [FareQuery], and the
@@ -38,7 +39,7 @@ object SerpApiFlights {
                 add("type" to if (trip.tripType == TripType.ROUND_TRIP) ROUND_TRIP else ONE_WAY)
                 add("adults" to trip.passengers.toString())
                 add("currency" to query.currency)
-                add("hl" to query.language)
+                add("hl" to L10nConfig.googleHl(query.language))
                 if (query.country.isNotEmpty()) add("gl" to query.country)
                 add("api_key" to apiKey)
             }

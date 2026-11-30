@@ -105,6 +105,8 @@ internal fun PlanBoard(
     units: DistanceUnit,
     locale: Locale,
     viewModel: TripsViewModel,
+    /** The trip's home city in Chinese (D59), for the pinned flights: the plan keeps the city it was made with. */
+    homeCity: String? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -255,6 +257,7 @@ internal fun PlanBoard(
                                 photos = viewModel.photos,
                                 onOpen = { stop -> viewModel.onOpenStop(context, trip, stop) },
                                 onAdd = { viewModel.onAddStop(trip, index) },
+                                homeCity = homeCity,
                             )
                         }
                     }
@@ -348,6 +351,7 @@ private fun DayColumn(
     photos: PhotoLoader,
     onOpen: (ItineraryStop) -> Unit,
     onAdd: () -> Unit,
+    homeCity: String? = null,
 ) {
     val date = rememberDatePattern(locale, PATTERN_DAY)
     val over = (drag?.over as? DropSpot.InDay)?.takeIf { it.day == index }
@@ -397,7 +401,7 @@ private fun DayColumn(
                             val ref = StopRef(index, stopIndex)
                             val placed = Modifier.onGloballyPositioned { layout.cards[ref] = it }
                             if (stop.pinned) {
-                                PinnedStopCard(stop, locale, placed)
+                                PinnedStopCard(stop, locale, placed, homeCity)
                             } else {
                                 StopCard(stop, airport, units, locale, photos, placed, PicoTheme.colorScheme.fillSecondary, onOpen)
                             }
@@ -619,12 +623,13 @@ private fun StopCard(
  * put", or the trip home on the return date's day, with the plane and the lock. It can't be lifted.
  */
 @Composable
-private fun PinnedStopCard(stop: ItineraryStop, locale: Locale, modifier: Modifier) {
+private fun PinnedStopCard(stop: ItineraryStop, locale: Locale, modifier: Modifier, homeCity: String? = null) {
     val flight = stop.flight
     val clock = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     val airportCode = flight?.airport.orEmpty()
-    val otherCity = flight?.otherCity
-    val airlines = flight?.airlines.orEmpty().joinToString(", ")
+    // Both flights' other end is the trip's home: its Chinese name when the UI is Chinese (D59).
+    val otherCity = flight?.otherCity?.let { homeCity ?: it }
+    val airlines = flight?.airlines.orEmpty().joinToString(listSeparator())
     val time: String
     val title: String
     val detail: String

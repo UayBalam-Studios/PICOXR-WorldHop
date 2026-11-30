@@ -56,11 +56,25 @@ internal fun Notice(text: String, modifier: Modifier = Modifier) {
 }
 
 /** "36 km": [place]'s distance from [airport] in [units], or null when either has no coordinates. */
+@Composable
 internal fun placeDistance(place: Place, airport: Airport?, units: DistanceUnit, locale: Locale): String? {
     val location = place.location ?: return null
     val from = airport ?: return null
-    return Geo.format(Geo.distanceKm(LatLon(from.lat, from.lon), location), units, locale)
+    return distanceText(Geo.distanceKm(LatLon(from.lat, from.lon), location), units, locale)
 }
+
+/** "36 km", "22 mi", "36 公里": the number in [locale]'s digits and the unit from the strings (D59). */
+@Composable
+internal fun distanceText(km: Double, units: DistanceUnit, locale: Locale): String =
+    stringResource(if (units == DistanceUnit.MI) R.string.mi else R.string.km, Geo.formatNumber(km, units, locale))
+
+/** How names are joined in the UI's language: ", " or "、" (D59). */
+@Composable
+internal fun listSeparator(): String = stringResource(R.string.list_separator)
+
+/** The dot between a line's parts: " · " (D59). */
+@Composable
+internal fun dotSeparator(): String = stringResource(R.string.dot_separator)
 
 /** "Landmark · 36 km", or whichever part is known; blank with neither. */
 @Composable
@@ -74,3 +88,6 @@ internal fun rememberDatePattern(locale: Locale, skeleton: String): DateTimeForm
 
 internal const val PATTERN_DAY = "EEEMMMd"
 internal const val PATTERN_SHORT_DAY = "MMMd"
+
+/** A day of the month alone: "17", "17日" (D59). */
+internal const val PATTERN_DATE = "d"

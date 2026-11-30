@@ -13,6 +13,13 @@ object DestinationConfig {
     /** The map zoom of the places search around the airport. */
     const val PLACES_ZOOM = 11
 
+    /**
+     * Things to do's search, always in English (D59, the human's choice): PlaceCategory reads Google's English place
+     * types, so a Chinese UI still searches "Things to do" with `hl=en`, and the places keep their English names.
+     */
+    const val PLACES_QUERY = "Things to do"
+    const val PLACES_LANGUAGE = "en"
+
     /** Places kept, in the API's order, after those without coordinates or beyond PLACES_MAX_KM are dropped. */
     const val PLACES_MAX = 12
     const val PLACES_MAX_KM = 60.0
@@ -24,6 +31,12 @@ object DestinationConfig {
     /** Wikivoyage editions asked in the device's language; any other language asks English. */
     val WIKIVOYAGE_LANGUAGES = setOf("en", "es", "de", "fr", "it", "pt", "nl", "pl", "ru", "zh", "ja", "sv", "fi")
     const val WIKIVOYAGE_FALLBACK = "en"
+
+    /**
+     * The script or region an edition is asked to write in (D59): Chinese Wikivoyage converts to the mainland's
+     * Simplified Chinese for `Accept-Language: zh-cn`.
+     */
+    val WIKIVOYAGE_VARIANTS = mapOf("zh" to "zh-cn")
 
     /**
      * Wikivoyage's REST page summary, `https://<lang>.wikivoyage.org/api/rest_v1/page/summary/<title>`, which answered

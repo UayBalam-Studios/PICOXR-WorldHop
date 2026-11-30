@@ -1,6 +1,8 @@
 package com.uaybalam.globehop.data.airports
 
 import com.uaybalam.globehop.core.airports.AirportCodec
+import com.uaybalam.globehop.core.airports.AirportNamesCodec
+import com.uaybalam.globehop.core.airports.LocalName
 import com.uaybalam.globehop.core.airports.AirportSearch
 import com.uaybalam.globehop.core.airports.AirportsFailure
 import com.uaybalam.globehop.core.airports.AirportsState
@@ -61,24 +63,40 @@ class AssetAirportRepository(private val source: AirportSource, scope: Coroutine
             } catch (e: JSONException) {
                 AirportsState.Failed(AirportsFailure.READ_ERROR)
             }
-        if (result is AirportsState.Ready) search = AirportSearch(result.index)
+        val named = if (result is AirportsState.Ready) AirportsState.Ready(AirportNamesCodec.apply(result.index, zhNames()), result.skipped) else result
+        if (named is AirportsState.Ready) search = AirportSearch(named.index)
         val ms = clock.elapsedRealtimeMs() - start
-        when (result) {
+        when (named) {
             is AirportsState.Ready ->
                 GhLog.evt(
                     "airports_loaded",
-                    "count" to result.index.size,
-                    "t1" to result.index.tier(Tier.T1).size,
-                    "t2" to result.index.tier(Tier.T2).size,
-                    "t3" to result.index.tier(Tier.T3).size,
-                    "skipped" to result.skipped,
+                    "count" to named.index.size,
+                    "t1" to named.index.tier(Tier.T1).size,
+                    "t2" to named.index.tier(Tier.T2).size,
+                    "t3" to named.index.tier(Tier.T3).size,
+                    "skipped" to named.skipped,
+                    "zh" to named.index.airports.count { it.local != null },
                     "ms" to ms,
                 )
-            is AirportsState.Failed -> GhLog.evt("airports_failed", "reason" to result.reason, "ms" to ms)
+            is AirportsState.Failed -> GhLog.evt("airports_failed", "reason" to named.reason, "ms" to ms)
             AirportsState.Loading -> Unit
         }
-        return result
+        return named
     }
+
+    /**
+     * The airports' Chinese names (D59), searched in either language and shown in Chinese; none when the file is missing
+     * or broken (`airport_names_failed`), and the airports load without them.
+     */
+    private fun zhNames(): Map<String, LocalName> =
+        try {
+            val decoded = AirportNamesCodec.decode(read(AirportConfig.ZH_NAMES_ASSET))
+            if (decoded == null) GhLog.evt("airport_names_failed", "reason" to "header")
+            decoded?.names.orEmpty().also { if (decoded != null && decoded.skipped > 0) GhLog.evt("airport_names_skipped", "count" to decoded.skipped) }
+        } catch (e: IOException) {
+            GhLog.evt("airport_names_failed", "reason" to e.javaClass.simpleName)
+            emptyMap()
+        }
 
     private fun read(path: String): String = source.open(path).use { it.readBytes().toString(Charsets.UTF_8) }
 }

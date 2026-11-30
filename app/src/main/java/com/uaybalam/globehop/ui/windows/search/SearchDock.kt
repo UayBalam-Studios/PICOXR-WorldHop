@@ -29,11 +29,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -62,6 +62,7 @@ import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.common.tourHalo
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
@@ -135,7 +136,7 @@ fun SearchDock(
                             DockField(
                                 caption = stringResource(if (field == Field.FROM) R.string.from else R.string.to),
                                 iata = airport?.iata,
-                                text = editing?.query ?: airport?.displayCity ?: "",
+                                text = editing?.query ?: airport?.cityIn(LocalAppLocale.current.ui) ?: "",
                                 hint = stringResource(if (!loaded && airports is AirportsState.Loading) R.string.loading_airports else R.string.dock_city_hint),
                                 active = trip.active == field,
                                 highlighted = tour.target == control,

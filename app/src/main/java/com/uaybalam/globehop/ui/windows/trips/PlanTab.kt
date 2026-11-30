@@ -39,15 +39,16 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.ItineraryConfig
+import com.uaybalam.globehop.core.itinerary.Meal
 import com.uaybalam.globehop.core.itinerary.PlanDays
 import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.itinerary.PlanStage
-import com.uaybalam.globehop.core.itinerary.Meal
 import com.uaybalam.globehop.core.itinerary.TimeOfDay
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.domain.PlanState
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import java.util.Locale
 
@@ -84,9 +85,12 @@ internal fun PlanTab(
                     viewModel.onPlan(trip, days)
                 }
             state is PlanState.Planning -> PlanProgress(state.days) { viewModel.onCancelPlan(trip) }
-            state is PlanState.Ready ->
+            state is PlanState.Ready -> {
                 // Keyed by trip: its scrolling and drag state start over for each one.
-                key(trip.id) { PlanBoard(trip, state, days, index?.get(trip.query.link.to), units, locale, viewModel) }
+                val language = LocalAppLocale.current.ui
+                val homeCity = index?.get(trip.query.link.from)?.local?.displayCity?.takeIf { language.cjk }
+                key(trip.id) { PlanBoard(trip, state, days, index?.get(trip.query.link.to), units, locale, viewModel, homeCity) }
+            }
         }
     }
 }

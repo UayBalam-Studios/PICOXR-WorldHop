@@ -1,5 +1,6 @@
 package com.uaybalam.globehop.core.finder
 
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,5 +36,13 @@ class BestTimeTest {
         assertEquals(Season.WINTER, Season.of(setOf(Month.DECEMBER, Month.JANUARY), northern = true))
         assertNull(Season.of(setOf(Month.FEBRUARY, Month.MARCH), northern = true))
         assertNull(Season.of(Month.entries.toSet(), northern = true))
+    }
+
+    @Test
+    fun chineseWritesItsRangesItsOwnWay() {
+        val zh = Locale.forLanguageTag("zh-Hans-US")
+        assertEquals("3月–5月、10月–11月", BestTime.text(listOf(1, 1, 3, 3, 3, 0, 0, 0, 1, 3, 3, 1), zh, RangeStyle.ZH))
+        assertEquals("12月–2月", BestTime.text(listOf(3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 1, 3), zh, RangeStyle.of(UiLanguage.ZH_HANS)))
+        assertEquals(RangeStyle.EN, RangeStyle.of(UiLanguage.EN))
     }
 }

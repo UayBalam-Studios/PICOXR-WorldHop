@@ -8,6 +8,7 @@ import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.StoreRead
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
+import kotlinx.coroutines.yield
 
 /**
  * The recent searches (FR-19, UI-10), app-scoped: newest first, at most MAX_RECENTS. recents.json is read on
@@ -66,6 +67,12 @@ class RecentsRepository(
             _items.value = emptyList()
             if (write(emptyList())) GhLog.evt("recents_cleared")
         }
+    }
+
+    /** Waits for the writes already asked for: World Hop is about to restart (D59). */
+    suspend fun flush() {
+        yield()
+        writes.withLock {}
     }
 
     private suspend fun write(items: List<RecentSearch>): Boolean =

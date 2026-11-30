@@ -16,8 +16,8 @@ internal object DestinationHttp {
     val REDIRECT_RANGE = 300..399
     const val TOO_MANY_REQUESTS = 429
 
-    /** One GET, sent with [userAgent] when given. Network errors throw; [guarded] turns them into failures. */
-    fun get(url: URL, userAgent: String?): Reply {
+    /** One GET, sent with [userAgent] and [acceptLanguage] when given. Network errors throw; [guarded] turns them into failures. */
+    fun get(url: URL, userAgent: String?, acceptLanguage: String? = null): Reply {
         NetworkGate.open(NetworkGate.DESTINATION, url)
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -26,6 +26,7 @@ internal object DestinationHttp {
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
             userAgent?.let { connection.setRequestProperty("User-Agent", it) }
+            acceptLanguage?.let { connection.setRequestProperty("Accept-Language", it) }
             val code = connection.responseCode
             val stream = if (code in OK_RANGE) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()

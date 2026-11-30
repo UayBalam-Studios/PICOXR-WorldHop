@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.config.LabelConfig
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.mesh.AtlasCell
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -19,10 +20,10 @@ import kotlin.math.roundToInt
  * so it's TRIP_ATLAS_HEIGHT_PX tall. [widthEm] measures with the same paint, so LabelPlanner's quad and the drawn cell
  * share one aspect ratio. Thread-safe use: one atlas per caller; it runs on Dispatchers.Default.
  */
-class LabelAtlas(context: Context, private val heightPx: Int = LabelConfig.TRIP_ATLAS_HEIGHT_PX) {
+class LabelAtlas(context: Context, language: UiLanguage, private val heightPx: Int = LabelConfig.TRIP_ATLAS_HEIGHT_PX) {
     private val text =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = context.resources.getFont(R.font.inter_bold)
+            typeface = LabelTypeface.of(context, language)
             textSize = LabelConfig.TEXT_PX.toFloat()
             color = Color.WHITE
         }

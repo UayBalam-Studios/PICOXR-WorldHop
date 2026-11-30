@@ -1,0 +1,28 @@
+{
+  "count": 3109,
+  "date": "2026-11-29",
+  "flagged": 2843,
+  "license": "Wikidata CC0; titles from Chinese Wikipedia",
+  "snapshot_sha256": "42186fc076cb3d14021ba8743200f067b741441e59b947d47079e9445d7f135e",
+  "sources": [
+    "Wikidata (CC0): labels, Chinese Wikipedia sitelinks, P931 (place served by transport hub), P238, P239, P625",
+    "Chinese Wikipedia: mainland (zh-cn) titles through the API's varianttitles"
+  ],
+  "tiers": {
+    "1": {
+      "airports": 1151,
+      "named": 1128,
+      "with_city": 1096
+    },
+    "2": {
+      "airports": 2093,
+      "named": 1632,
+      "with_city": 1441
+    },
+    "3": {
+      "airports": 889,
+      "named": 349,
+      "with_city": 235
+    }
+  }
+}

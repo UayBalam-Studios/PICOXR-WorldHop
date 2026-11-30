@@ -237,6 +237,58 @@ class GuidePlannerTest {
         assertEquals(Meal.LUNCH, parsed.days[1].stops[2].shownMeal)
     }
 
+    @Test
+    fun aTranslatedPlaceGivesTheSamePlanInItsOwnWords() {
+        // D59: titles, notes and area labels in Chinese, the keys and areas in English, and the planner's own lines.
+        val labels = mapOf(OLD to "老城", HARBOR to "港口", HILLS to "山丘", ABBEY to "修道院")
+        val translated = place.map { it.copy(title = "「${it.title}」", key = it.title, areaLabel = it.area?.let(labels::getValue)) }
+        val lines =
+            GuideLines(
+                freeDay = "在%s自由漫步",
+                checkIn = "入住，稍作休整",
+                checkOut = "退房",
+                checkOutNote = "可请酒店寄存行李",
+                breakfastAnywhere = "住处附近的咖啡馆",
+                lunchIn = "在%s随便吃点",
+                lunchAnywhere = "附近随便吃点",
+                dinnerIn = "在%s找家馆子",
+            )
+        val titles = place.map { it.title }.toSet()
+        fun expected(stop: GuidePlanner.Stop): Pair<String, String?> {
+            val en = GuideLines.EN
+            val title =
+                when {
+                    stop.title in titles -> "「${stop.title}」"
+                    stop.title == en.checkIn -> lines.checkIn
+                    stop.title == en.checkOut -> lines.checkOut
+                    stop.title == en.breakfastAnywhere -> lines.breakfastAnywhere
+                    stop.title == en.lunchAnywhere -> lines.lunchAnywhere
+                    stop.title == en.freeDay.format(CITY) -> lines.freeDay.format("里斯本")
+                    stop.title == en.dinnerIn.format(CITY) -> lines.dinnerIn.format("里斯本")
+                    else ->
+                        labels.entries.firstNotNullOfOrNull { (area, label) ->
+                            when (stop.title) {
+                                en.lunchIn.format(area) -> lines.lunchIn.format(label)
+                                en.dinnerIn.format(area) -> lines.dinnerIn.format(label)
+                                else -> null
+                            }
+                        } ?: error("unexpected ${stop.title}")
+                }
+            return title to stop.note?.let { if (it == en.checkOutNote) lines.checkOutNote else it }
+        }
+        for (days in 1..9) {
+            for (landing in listOf<TimeOfDay?>(null) + TimeOfDay.entries) {
+                for (seed in 0..2) {
+                    val english = plan(days, landing = landing, seed = seed)
+                    val chinese = GuidePlanner.days("里斯本", translated, july3, days, days, landing, seed, lines)
+                    val label = "$days days, landing $landing, seed $seed"
+                    assertEquals(label, english.map { day -> day.map { it.slot to it.meal } }, chinese.map { day -> day.map { it.slot to it.meal } })
+                    assertEquals(label, english.map { day -> day.map(::expected) }, chinese.map { day -> day.map { it.title to it.note } })
+                }
+            }
+        }
+    }
+
     private fun facts(days: Int, departure: Int?, landing: TimeOfDay?) =
         PlanFacts(
             tripId = "plan",

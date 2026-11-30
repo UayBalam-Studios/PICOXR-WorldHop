@@ -2,12 +2,17 @@ package com.uaybalam.globehop.ui.windows.settings
 
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.config.AirportConfig
+import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.DebugCommand
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,14 +24,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /** What SettingsWindow shows (UI-09). [units] is the effective unit: the stored one or the locale's (D-22). */
 data class SettingsUiState(
@@ -87,6 +88,30 @@ class SettingsViewModel(private val app: AppContainer) {
 
     fun onUnits(units: DistanceUnit) = app.settings.setUnits(units)
 
+    /** Settings → Language's choice (D59): Android keeps it, and only a restart changes it. */
+    val language: LanguageChoice = app.restart.choice()
+
+    private val _pendingLanguage = MutableStateFlow<LanguageChoice?>(null)
+
+    /** The language waiting for the restart's confirmation, or null. */
+    val pendingLanguage: StateFlow<LanguageChoice?> = _pendingLanguage.asStateFlow()
+
+    /** A segment of Language: another choice asks first, since it restarts World Hop. */
+    fun onLanguage(choice: LanguageChoice) {
+        if (choice != language) _pendingLanguage.value = choice
+    }
+
+    fun onLanguageCancel() {
+        _pendingLanguage.value = null
+    }
+
+    /** Restart: the choice is set and World Hop opens again in it. */
+    fun onLanguageConfirm() {
+        val choice = _pendingLanguage.value ?: return
+        _pendingLanguage.value = null
+        app.restart.choose(choice, SOURCE_SETTINGS)
+    }
+
     /** Help's Replay the tour (D44): Settings closes and the tour's welcome shows beside the globe. */
     fun onReplayTour() = app.tour.replay()
 
@@ -110,7 +135,7 @@ class SettingsViewModel(private val app: AppContainer) {
         SettingsUiState(
             settings = settings,
             providers = FlightProvider.enabled(),
-            units = settings.effectiveUnits(Locale.getDefault().country),
+            units = settings.effectiveUnits(app.locale.region),
             hasRecents = hasRecents,
             clearArmed = armed && hasRecents,
             snapshotDate = snapshotDate(),
@@ -124,7 +149,7 @@ class SettingsViewModel(private val app: AppContainer) {
     private fun snapshotDate(): String {
         val iso = app.airports.snapshotDate ?: AirportConfig.SNAPSHOT_DATE
         return try {
-            LocalDate.parse(iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
+            LocalDate.parse(iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(app.locale.locale))
         } catch (e: DateTimeParseException) {
             iso
         }
@@ -144,5 +169,9 @@ class SettingsViewModel(private val app: AppContainer) {
             "settings_clear" -> onClearRecents()
             "settings_replay_tour" -> onReplayTour()
         }
+    }
+
+    private companion object {
+        const val SOURCE_SETTINGS = "settings"
     }
 }

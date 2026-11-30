@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -26,13 +27,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.CheckBoxDefaults
 import com.pico.spatial.ui.design.Checkbox
 import com.pico.spatial.ui.design.HorizontalDivider
@@ -48,8 +51,11 @@ import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.SwitchDefaults
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.AlertDialog
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.config.L10nConfig
+import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.settings.LabelScale
@@ -59,6 +65,7 @@ import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
 
 /**
@@ -77,6 +84,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
         onDispose { viewModel.dispose() }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingLanguage by viewModel.pendingLanguage.collectAsStateWithLifecycle()
     val scroll = rememberScrollState()
     LaunchedEffect(viewModel) {
         viewModel.scroll.collect { target -> scroll.scrollTo(if (target == SettingsScroll.TOP) 0 else scroll.maxValue) }
@@ -108,6 +116,7 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
             ) {
                 LiveGroup(state, viewModel::onLiveServices)
+                if (L10nConfig.ZH_ENABLED) LanguageGroup(viewModel.language, viewModel::onLanguage)
                 ProviderGroup(state, viewModel::onProvider)
                 GlobeGroup(state, viewModel)
                 DistanceGroup(state.units, viewModel::onUnits)
@@ -119,6 +128,76 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
             }
             ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
         }
+    }
+    pendingLanguage?.let { LanguageDialog(it, viewModel::onLanguageCancel, viewModel::onLanguageConfirm) }
+}
+
+/**
+ * "Language" (D59): System (the headset's languages), English or 简体中文, each named in itself. Another choice asks
+ * first ([LanguageDialog]), since World Hop restarts in it.
+ */
+@Composable
+private fun LanguageGroup(choice: LanguageChoice, onChoose: (LanguageChoice) -> Unit) {
+    Group(R.string.settings_language, footnote = R.string.language_footnote) {
+        SegmentRow(R.string.language_row, count = LanguageChoice.entries.size) {
+            for (option in LanguageChoice.entries) {
+                Segment(selected = choice == option, label = languageName(option), onClick = { onChoose(option) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun languageName(choice: LanguageChoice): String =
+    stringResource(
+        when (choice) {
+            LanguageChoice.SYSTEM -> R.string.language_system
+            LanguageChoice.EN -> R.string.language_en
+            LanguageChoice.ZH_HANS -> R.string.language_zh
+        },
+    )
+
+/**
+ * "Restart in 简体中文?" (D59), PICO's AlertDialog: Cancel, or Restart, which closes World Hop and opens it again in
+ * [choice]. Its glass can't be darkened, so it's on the system's light glass (OnSystemGlass, D34).
+ */
+@Composable
+private fun LanguageDialog(choice: LanguageChoice, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val title =
+        if (choice == LanguageChoice.SYSTEM) {
+            stringResource(R.string.language_confirm_system)
+        } else {
+            stringResource(R.string.language_confirm_title, languageName(choice))
+        }
+    OnSystemGlass {
+        AlertDialog(
+            onDismissRequest = onCancel,
+            title = { Text(text = title) },
+            content = { Text(text = stringResource(R.string.language_confirm_body)) },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
+                    Button(
+                        onClick = onCancel,
+                        size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
+                        shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
+                    ) {
+                        Text(text = stringResource(R.string.cancel))
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
+                        shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = GlobeHopColors.action,
+                                contentColor = PicoTheme.colorScheme.labelPrimaryLight,
+                            ),
+                    ) {
+                        Text(text = stringResource(R.string.language_restart))
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -321,6 +400,7 @@ private fun AboutGroup(state: SettingsUiState) {
                 color = PicoTheme.colorScheme.labelPrimary,
             )
             AboutLine(stringResource(R.string.credit_airports, state.snapshotDate))
+            AboutLine(stringResource(R.string.credit_airport_names))
             AboutLine(stringResource(R.string.credit_imagery))
             AboutLine(stringResource(R.string.credit_fares))
             AboutLine(stringResource(R.string.credit_guides))

@@ -2,6 +2,7 @@ package com.uaybalam.globehop.data.itinerary
 
 import com.uaybalam.globehop.core.config.FinderConfig
 import com.uaybalam.globehop.core.finder.Guide
+import com.uaybalam.globehop.core.finder.GuideLines
 import com.uaybalam.globehop.core.finder.GuidePlanner
 import com.uaybalam.globehop.core.itinerary.PlanFacts
 import com.uaybalam.globehop.core.itinerary.PlanFailure
@@ -14,7 +15,11 @@ import com.uaybalam.globehop.core.itinerary.PlanStage
  * Claude's. No network. Each plan for a trip takes the next seed, so Plan again rearranges the days. While the guide
  * hasn't loaded, or for a place it doesn't have ideas for, it fails with NO_GUIDE.
  */
-class GuideItinerarySource(private val currentGuide: () -> Guide?) : ItinerarySource {
+class GuideItinerarySource(
+    private val currentGuide: () -> Guide?,
+    /** The planner's own lines in the UI's language (D59): the app's strings. */
+    private val lines: () -> GuideLines = { GuideLines.EN },
+) : ItinerarySource {
     override val name = NAME
     override val saved = true
 
@@ -30,7 +35,7 @@ class GuideItinerarySource(private val currentGuide: () -> Guide?) : ItinerarySo
         val place = guide.placeAt(facts.airport) ?: return noGuide(DETAIL_NO_PLACE)
         val ideas = guide.ideasFor(place).ifEmpty { return noGuide(DETAIL_NO_IDEAS) }
         val seed = synchronized(seeds) { (seeds[facts.tripId] ?: 0).also { seeds[facts.tripId] = it + 1 } }
-        val days = GuidePlanner.days(place.name, ideas, facts.start, facts.days, facts.departureDay, facts.landing, seed)
+        val days = GuidePlanner.days(place.name, ideas, facts.start, facts.days, facts.departureDay, facts.landing, seed, lines())
         return ItineraryResponse.Ok(GuidePlanner.json(days), FinderConfig.GUIDE_MODEL, promptVersion = null)
     }
 

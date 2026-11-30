@@ -15,15 +15,17 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
 import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.L10nConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
-import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
 import com.uaybalam.globehop.core.itinerary.PlanFailure
+import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
@@ -232,6 +234,18 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
             "live" -> onOff(arg)?.let(c.settings::setLiveServices) ?: ignored(command)
+            // D59: Settings → Language without its dialog; World Hop restarts in the choice.
+            "language" ->
+                when (val choice = LanguageChoice.fromCode(arg.orEmpty())) {
+                    null -> ignored(command)
+                    LanguageChoice.ZH_HANS ->
+                        if (L10nConfig.ZH_ENABLED) {
+                            c.restart.choose(choice, "debug")
+                        } else {
+                            GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg.orEmpty(), "reason" to "zh_off")
+                        }
+                    else -> c.restart.choose(choice, "debug")
+                }
             // D56: the AI chat is switched off; a debug build can't turn its source or its gate back on.
             "chupi_chat_source", "chupi_gate" ->
                 if (!ChupiChatConfig.CHAT_ON) {
@@ -471,6 +485,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "chupi" to prefs.chupi,
             "chupi_sounds" to prefs.chupiSounds,
             "live" to prefs.liveServices,
+            "lang" to c.locale.ui.code,
+            "region" to (c.locale.region ?: "-"),
+            "app_locales" to c.restart.appLocales().joinToString(",").ifEmpty { "-" },
+            "system_locales" to c.restart.systemLocales().joinToString(",").ifEmpty { "-" },
             "chupi_presence" to c.companion.presence.value.presence.code,
             "chupi_absence" to (c.companion.presence.value.absence?.code ?: "-"),
             "walkthrough" to c.tour.running.value,

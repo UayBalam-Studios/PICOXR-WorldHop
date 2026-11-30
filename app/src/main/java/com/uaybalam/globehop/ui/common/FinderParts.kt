@@ -38,11 +38,13 @@ import com.uaybalam.globehop.core.finder.Company
 import com.uaybalam.globehop.core.finder.DateOption
 import com.uaybalam.globehop.core.finder.FinderAnswers
 import com.uaybalam.globehop.core.finder.MonthPart
+import com.uaybalam.globehop.core.finder.RangeStyle
 import com.uaybalam.globehop.core.finder.Reach
 import com.uaybalam.globehop.core.finder.Season
 import com.uaybalam.globehop.core.finder.TripLength
 import com.uaybalam.globehop.core.finder.TripStyle
 import com.uaybalam.globehop.core.finder.WeatherWish
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import java.time.Month
 import java.time.format.DateTimeFormatter
@@ -54,7 +56,7 @@ import java.util.Locale
 fun BestTimeLine(months: List<Int>, locale: Locale) {
     Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
         Text(text = stringResource(R.string.picks_best_time).uppercase(locale), style = PicoTheme.typography.labelSmall, color = GlobeHopColors.tourLabel)
-        Text(text = BestTime.text(months, locale), style = PicoTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = BestTime.text(months, locale, RangeStyle.of(LocalAppLocale.current.ui)), style = PicoTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -64,7 +66,7 @@ fun BestTimeLine(months: List<Int>, locale: Locale) {
  */
 @Composable
 fun MonthBars(months: List<Int>, yours: Set<Month>, name: String, locale: Locale, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.picks_months_label, name, BestTime.text(months, locale))
+    val label = stringResource(R.string.picks_months_label, name, BestTime.text(months, locale, RangeStyle.of(LocalAppLocale.current.ui)))
     Row(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(UiConfig.MONTH_BAR_GAP),
@@ -130,7 +132,7 @@ fun DateChoices(options: List<DateOption>, chosen: Int, days: DateTimeFormatter,
         options.forEachIndexed { i, option ->
             val selected = i == chosen
             val why =
-                option.peak?.let { stringResource(R.string.picks_dates_peak, it.what.replaceFirstChar { c -> c.titlecase(Locale.getDefault()) }) }
+                option.peak?.let { stringResource(R.string.picks_dates_peak, it.what.replaceFirstChar { c -> c.titlecase(LocalAppLocale.current.locale) }) }
                     ?: when {
                         i > 0 -> stringResource(R.string.picks_dates_other)
                         option.outsideMonths -> stringResource(R.string.picks_dates_next)
@@ -237,5 +239,5 @@ fun picksTitle(answers: FinderAnswers, northern: Boolean, locale: Locale): Strin
     val season = Season.of(answers.months, northern)
     if (season != null) return stringResource(R.string.picks_title_season, stringResource(season.label()))
     val months = List(Month.entries.size) { if (Month.of(it + 1) in answers.months) FinderConfig.MAX_SCORE else 0 }
-    return stringResource(R.string.picks_title_months, BestTime.text(months, locale))
+    return stringResource(R.string.picks_title_months, BestTime.text(months, locale, RangeStyle.of(LocalAppLocale.current.ui)))
 }

@@ -1,0 +1,834 @@
+{
+  "version": 1,
+  "language": "zh-Hans",
+  "cities": {
+    "seattle": {
+      "name": {
+        "zh": "西雅图",
+        "src": "52235717"
+      },
+      "place": {
+        "zh": "美国华盛顿州西雅图",
+        "src": "058ba060"
+      },
+      "labels": {
+        "SEA": {
+          "zh": "西雅图–塔科马机场",
+          "src": "21714145"
+        }
+      }
+    },
+    "tijuana": {
+      "name": {
+        "zh": "蒂华纳",
+        "src": "3b86ec66"
+      },
+      "place": {
+        "zh": "墨西哥下加利福尼亚州蒂华纳",
+        "src": "985f2647"
+      },
+      "labels": {
+        "TIJ": {
+          "zh": "蒂华纳国际机场",
+          "src": "07cf75bb"
+        }
+      }
+    },
+    "los-angeles": {
+      "name": {
+        "zh": "洛杉矶",
+        "src": "8b6e0494"
+      },
+      "place": {
+        "zh": "美国加利福尼亚州洛杉矶",
+        "src": "382c0774"
+      },
+      "labels": {
+        "LAX": {
+          "zh": "洛杉矶国际机场",
+          "src": "db46e5ca"
+        },
+        "BUR": {
+          "zh": "伯班克机场",
+          "src": "b37d4977"
+        },
+        "LGB": {
+          "zh": "长滩机场",
+          "src": "c7302978"
+        },
+        "SNA": {
+          "zh": "橙县机场",
+          "src": "98c48608"
+        },
+        "ONT": {
+          "zh": "安大略机场",
+          "src": "eedbe6d9"
+        }
+      }
+    },
+    "paris": {
+      "name": {
+        "zh": "巴黎",
+        "src": "5dd272b4"
+      },
+      "place": {
+        "zh": "法国巴黎",
+        "src": "3e43c656"
+      },
+      "labels": {
+        "CDG": {
+          "zh": "戴高乐机场",
+          "src": "4d439c9b"
+        },
+        "ORY": {
+          "zh": "奥利机场",
+          "src": "ae82e32f"
+        }
+      }
+    },
+    "london": {
+      "name": {
+        "zh": "伦敦",
+        "src": "ecc0e7dc"
+      },
+      "place": {
+        "zh": "英国伦敦",
+        "src": "1c743d3d"
+      },
+      "labels": {
+        "LHR": {
+          "zh": "希思罗机场",
+          "src": "7df35525"
+        }
+      }
+    },
+    "dubai": {
+      "name": {
+        "zh": "迪拜",
+        "src": "6c425048"
+      },
+      "place": {
+        "zh": "阿拉伯联合酋长国迪拜",
+        "src": "05e53b86"
+      },
+      "labels": {
+        "DXB": {
+          "zh": "迪拜国际机场",
+          "src": "c7b0c933"
+        }
+      }
+    },
+    "tokyo": {
+      "name": {
+        "zh": "东京",
+        "src": "ec2d1916"
+      },
+      "place": {
+        "zh": "日本东京",
+        "src": "c4eb3331"
+      },
+      "labels": {
+        "HND": {
+          "zh": "羽田机场",
+          "src": "8da331f3"
+        }
+      }
+    },
+    "kuala-lumpur": {
+      "name": {
+        "zh": "吉隆坡",
+        "src": "11c3146b"
+      },
+      "place": {
+        "zh": "马来西亚吉隆坡",
+        "src": "7c62155b"
+      },
+      "labels": {
+        "KUL": {
+          "zh": "吉隆坡国际机场",
+          "src": "ef2f6990"
+        }
+      }
+    },
+    "istanbul": {
+      "name": {
+        "zh": "伊斯坦布尔",
+        "src": "70af65c9"
+      },
+      "place": {
+        "zh": "土耳其伊斯坦布尔",
+        "src": "24e38881"
+      },
+      "labels": {
+        "IST": {
+          "zh": "伊斯坦布尔机场",
+          "src": "70af65c9"
+        }
+      }
+    },
+    "singapore": {
+      "name": {
+        "zh": "新加坡",
+        "src": "c96dd81d"
+      },
+      "place": {
+        "zh": "新加坡",
+        "src": "c96dd81d"
+      },
+      "labels": {
+        "SIN": {
+          "zh": "樟宜机场",
+          "src": "8479b867"
+        }
+      }
+    },
+    "chicago": {
+      "name": {
+        "zh": "芝加哥",
+        "src": "0f5d983d"
+      },
+      "place": {
+        "zh": "美国伊利诺伊州芝加哥",
+        "src": "80811887"
+      },
+      "labels": {
+        "ORD": {
+          "zh": "奥黑尔机场",
+          "src": "fdb58403"
+        }
+      }
+    },
+    "beijing": {
+      "name": {
+        "zh": "北京",
+        "src": "65bb46ed"
+      },
+      "place": {
+        "zh": "中国北京",
+        "src": "3f2f0317"
+      },
+      "labels": {
+        "PEK": {
+          "zh": "首都机场",
+          "src": "1a1cf792"
+        }
+      }
+    },
+    "amsterdam": {
+      "name": {
+        "zh": "阿姆斯特丹",
+        "src": "0013c01f"
+      },
+      "place": {
+        "zh": "荷兰阿姆斯特丹",
+        "src": "bd5af443"
+      },
+      "labels": {
+        "AMS": {
+          "zh": "史基浦机场",
+          "src": "a9cc2fef"
+        }
+      }
+    },
+    "atlanta": {
+      "name": {
+        "zh": "亚特兰大",
+        "src": "a6c22215"
+      },
+      "place": {
+        "zh": "美国佐治亚州亚特兰大",
+        "src": "ea632975"
+      },
+      "labels": {
+        "ATL": {
+          "zh": "哈茨菲尔德–杰克逊机场",
+          "src": "1c352612"
+        }
+      }
+    },
+    "dallas-fort-worth": {
+      "name": {
+        "zh": "达拉斯–沃思堡",
+        "src": "119fe480"
+      },
+      "place": {
+        "zh": "美国得克萨斯州达拉斯–沃思堡",
+        "src": "0a5e91cb"
+      },
+      "labels": {
+        "DFW": {
+          "zh": "达拉斯–沃思堡国际机场",
+          "src": "8d966a4d"
+        }
+      }
+    },
+    "delhi": {
+      "name": {
+        "zh": "德里",
+        "src": "7d1550b8"
+      },
+      "place": {
+        "zh": "印度德里",
+        "src": "9690feb5"
+      },
+      "labels": {
+        "DEL": {
+          "zh": "英迪拉·甘地国际机场",
+          "src": "46c56c9e"
+        }
+      }
+    },
+    "denver": {
+      "name": {
+        "zh": "丹佛",
+        "src": "fcdeb8c0"
+      },
+      "place": {
+        "zh": "美国科罗拉多州丹佛",
+        "src": "25dd5cee"
+      },
+      "labels": {
+        "DEN": {
+          "zh": "丹佛国际机场",
+          "src": "1f243c6d"
+        }
+      }
+    },
+    "guangzhou": {
+      "name": {
+        "zh": "广州",
+        "src": "494d7879"
+      },
+      "place": {
+        "zh": "中国广州",
+        "src": "5ec30f07"
+      },
+      "labels": {
+        "CAN": {
+          "zh": "白云机场",
+          "src": "3057f665"
+        }
+      }
+    },
+    "madrid": {
+      "name": {
+        "zh": "马德里",
+        "src": "e9c722cb"
+      },
+      "place": {
+        "zh": "西班牙马德里",
+        "src": "05de1fed"
+      },
+      "labels": {
+        "MAD": {
+          "zh": "巴拉哈斯机场",
+          "src": "0f3683ad"
+        }
+      }
+    },
+    "seoul": {
+      "name": {
+        "zh": "首尔",
+        "src": "32b634b8"
+      },
+      "place": {
+        "zh": "韩国首尔",
+        "src": "30ecfd9f"
+      },
+      "labels": {
+        "ICN": {
+          "zh": "仁川机场",
+          "src": "8a7c5ea8"
+        }
+      }
+    },
+    "shanghai": {
+      "name": {
+        "zh": "上海",
+        "src": "303b1fa9"
+      },
+      "place": {
+        "zh": "中国上海",
+        "src": "175fd3e5"
+      },
+      "labels": {
+        "PVG": {
+          "zh": "浦东机场",
+          "src": "7a56645f"
+        },
+        "SHA": {
+          "zh": "虹桥机场",
+          "src": "f5465db6"
+        }
+      }
+    },
+    "shenzhen": {
+      "name": {
+        "zh": "深圳",
+        "src": "e461ee6c"
+      },
+      "place": {
+        "zh": "中国深圳",
+        "src": "ef8f34ea"
+      },
+      "labels": {
+        "SZX": {
+          "zh": "宝安机场",
+          "src": "46ff4a78"
+        }
+      }
+    }
+  },
+  "landmarks": {
+    "space-needle": {
+      "zh": "太空针塔",
+      "src": "a05f7998"
+    },
+    "tijuana-arch": {
+      "zh": "蒂华纳拱门",
+      "src": "8d7fd437"
+    },
+    "griffith-observatory": {
+      "zh": "格里菲斯天文台",
+      "src": "2650fc76"
+    },
+    "walt-disney-concert-hall": {
+      "zh": "华特·迪士尼音乐厅",
+      "src": "65690696"
+    },
+    "eiffel-tower": {
+      "zh": "埃菲尔铁塔",
+      "src": "ca5f05f1"
+    },
+    "arc-de-triomphe": {
+      "zh": "凯旋门",
+      "src": "f7c84ff4"
+    },
+    "notre-dame": {
+      "zh": "巴黎圣母院",
+      "src": "37ce067e"
+    },
+    "elizabeth-tower": {
+      "zh": "伊丽莎白塔",
+      "src": "4fa2228d"
+    },
+    "tower-bridge": {
+      "zh": "伦敦塔桥",
+      "src": "9eb9b3f4"
+    },
+    "london-eye": {
+      "zh": "伦敦眼",
+      "src": "00779b21"
+    },
+    "burj-khalifa": {
+      "zh": "哈利法塔",
+      "src": "8de514ce"
+    },
+    "burj-al-arab": {
+      "zh": "阿拉伯塔酒店",
+      "src": "617d1df9"
+    },
+    "museum-of-the-future": {
+      "zh": "未来博物馆",
+      "src": "071b7902"
+    },
+    "tokyo-tower": {
+      "zh": "东京塔",
+      "src": "c6dfc092"
+    },
+    "tokyo-skytree": {
+      "zh": "东京晴空塔",
+      "src": "c6919532"
+    },
+    "sensoji-hondo": {
+      "zh": "浅草寺本堂",
+      "src": "46be54ce"
+    },
+    "petronas-towers": {
+      "zh": "吉隆坡石油双塔",
+      "src": "bbcfc562"
+    },
+    "batu-caves": {
+      "zh": "黑风洞",
+      "src": "0765b3b4"
+    },
+    "merdeka-118": {
+      "zh": "默迪卡 118 大楼",
+      "src": "7dc818c8"
+    },
+    "hagia-sophia": {
+      "zh": "圣索菲亚大教堂",
+      "src": "48955aed"
+    },
+    "blue-mosque": {
+      "zh": "蓝色清真寺",
+      "src": "2a550f89"
+    },
+    "galata-tower": {
+      "zh": "加拉塔塔",
+      "src": "24097ae1"
+    },
+    "marina-bay-sands": {
+      "zh": "滨海湾金沙酒店",
+      "src": "c157ac0c"
+    },
+    "gardens-by-the-bay": {
+      "zh": "滨海湾花园",
+      "src": "466735ea"
+    },
+    "willis-tower": {
+      "zh": "威利斯大厦",
+      "src": "b8921045"
+    },
+    "buckingham-fountain": {
+      "zh": "白金汉喷泉",
+      "src": "12de274e"
+    },
+    "temple-of-heaven": {
+      "zh": "天坛",
+      "src": "5cca8017"
+    },
+    "forbidden-city": {
+      "zh": "故宫",
+      "src": "433db1c3"
+    },
+    "great-wall": {
+      "zh": "长城",
+      "src": "135ae0cd"
+    },
+    "rijksmuseum": {
+      "zh": "荷兰国家博物馆",
+      "src": "5aea2f3f"
+    },
+    "canal-ring": {
+      "zh": "运河环带",
+      "src": "84062a9a"
+    },
+    "anne-frank-house": {
+      "zh": "安妮之家",
+      "src": "d11fede0"
+    },
+    "georgia-state-capitol": {
+      "zh": "佐治亚州议会大厦",
+      "src": "2c8ef460"
+    },
+    "mercedes-benz-stadium": {
+      "zh": "梅赛德斯-奔驰体育场",
+      "src": "aca66f1b"
+    },
+    "fox-theatre": {
+      "zh": "福克斯剧院",
+      "src": "52803dbb"
+    },
+    "reunion-tower": {
+      "zh": "重聚塔",
+      "src": "4bda5e21"
+    },
+    "sixth-floor-museum": {
+      "zh": "六楼博物馆",
+      "src": "2dbb8655"
+    },
+    "fort-worth-stockyards": {
+      "zh": "沃思堡牲畜交易场",
+      "src": "476b72c0"
+    },
+    "india-gate": {
+      "zh": "印度门",
+      "src": "a4439609"
+    },
+    "qutub-minar": {
+      "zh": "顾特卜塔",
+      "src": "45b76666"
+    },
+    "lotus-temple": {
+      "zh": "莲花寺",
+      "src": "bd9581aa"
+    },
+    "colorado-state-capitol": {
+      "zh": "科罗拉多州议会大厦",
+      "src": "27f3b66f"
+    },
+    "red-rocks-amphitheatre": {
+      "zh": "红石露天剧场",
+      "src": "099d5e70"
+    },
+    "canton-tower": {
+      "zh": "广州塔",
+      "src": "c82ab64e"
+    },
+    "chen-clan-ancestral-hall": {
+      "zh": "陈家祠",
+      "src": "5a6969d7"
+    },
+    "royal-palace-of-madrid": {
+      "zh": "马德里王宫",
+      "src": "bfb3cc75"
+    },
+    "puerta-de-alcala": {
+      "zh": "阿尔卡拉门",
+      "src": "eccf86f5"
+    },
+    "cibeles-fountain": {
+      "zh": "西贝莱斯喷泉",
+      "src": "c4c71384"
+    },
+    "gwanghwamun": {
+      "zh": "光化门",
+      "src": "24b7e0f3"
+    },
+    "n-seoul-tower": {
+      "zh": "N 首尔塔",
+      "src": "e245f970"
+    },
+    "lotte-world-tower": {
+      "zh": "乐天世界大厦",
+      "src": "6acedcd0"
+    },
+    "the-bund": {
+      "zh": "外滩",
+      "src": "23270392"
+    },
+    "oriental-pearl-tower": {
+      "zh": "东方明珠塔",
+      "src": "c3d8eaee"
+    },
+    "shanghai-tower": {
+      "zh": "上海中心大厦",
+      "src": "4246e1d5"
+    },
+    "ping-an-finance-centre": {
+      "zh": "平安金融中心",
+      "src": "b8ea0c0a"
+    },
+    "window-of-the-world": {
+      "zh": "世界之窗",
+      "src": "0cd5684e"
+    }
+  },
+  "facts": {
+    "space-needle": {
+      "zh": "为 1962 年世博会而建 · 高 184 米",
+      "src": "ab33da21"
+    },
+    "tijuana-arch": {
+      "zh": "为迎接 2000 年而建于革命大道",
+      "src": "4bcaa3e8"
+    },
+    "griffith-observatory": {
+      "zh": "1935 年开放，坐落在好莱坞山上",
+      "src": "4f37f417"
+    },
+    "walt-disney-concert-hall": {
+      "zh": "弗兰克·盖里设计的不锈钢外墙音乐厅，2003 年启用",
+      "src": "d443f079"
+    },
+    "eiffel-tower": {
+      "zh": "为 1889 年世博会而建 · 高 330 米",
+      "src": "3db7591d"
+    },
+    "arc-de-triomphe": {
+      "zh": "拿破仑于 1806 年下令修建 · 高 50 米",
+      "src": "6a8660e7"
+    },
+    "notre-dame": {
+      "zh": "1163 年始建的哥特式大教堂，2024 年重新开放",
+      "src": "ce822423"
+    },
+    "elizabeth-tower": {
+      "zh": "大本钟自 1859 年起悬挂于此 · 高 96 米",
+      "src": "e028150b"
+    },
+    "tower-bridge": {
+      "zh": "横跨泰晤士河的维多利亚式开合桥，1894 年建成",
+      "src": "2126e1a3"
+    },
+    "london-eye": {
+      "zh": "为迎接千禧年于 2000 年开放 · 高 135 米",
+      "src": "c1258b33"
+    },
+    "burj-khalifa": {
+      "zh": "自 2010 年起为世界最高建筑 · 828 米",
+      "src": "1f7a85a4"
+    },
+    "burj-al-arab": {
+      "zh": "独占一座人工岛的帆船造型酒店，1999 年开业",
+      "src": "594f87d8"
+    },
+    "museum-of-the-future": {
+      "zh": "外覆阿拉伯书法的环形建筑，2022 年开馆",
+      "src": "1bffadf4"
+    },
+    "tokyo-tower": {
+      "zh": "1958 年开放 · 高 333 米",
+      "src": "ffebdbc4"
+    },
+    "tokyo-skytree": {
+      "zh": "日本最高的建筑物，2012 年开放 · 634 米",
+      "src": "468d23d4"
+    },
+    "sensoji-hondo": {
+      "zh": "东京最古老寺院浅草寺的正殿",
+      "src": "fc35cf59"
+    },
+    "petronas-towers": {
+      "zh": "1998 至 2004 年间的世界最高建筑 · 452 米",
+      "src": "5b631e3c"
+    },
+    "batu-caves": {
+      "zh": "由 43 米高神像守护的石灰岩洞穴神庙",
+      "src": "25cc3a60"
+    },
+    "merdeka-118": {
+      "zh": "世界第二高楼 · 679 米",
+      "src": "af9cd31d"
+    },
+    "hagia-sophia": {
+      "zh": "537 年查士丁尼在位时作为大教堂建成",
+      "src": "0f7834b0"
+    },
+    "blue-mosque": {
+      "zh": "即苏丹艾哈迈德清真寺，1616 年完工",
+      "src": "f979c15c"
+    },
+    "galata-tower": {
+      "zh": "俯瞰金角湾的热那亚石塔，1348 年建成",
+      "src": "2b65f5a6"
+    },
+    "marina-bay-sands": {
+      "zh": "三座塔楼共顶一座空中花园，2010 年开业",
+      "src": "534eb711"
+    },
+    "gardens-by-the-bay": {
+      "zh": "由垂直花园构成的擎天大树，2012 年开放",
+      "src": "5f9d84ae"
+    },
+    "willis-tower": {
+      "zh": "1973 至 1998 年间的世界最高建筑 · 442 米",
+      "src": "f53dd078"
+    },
+    "buckingham-fountain": {
+      "zh": "世界最大的喷泉之一，1927 年建成",
+      "src": "391b8744"
+    },
+    "temple-of-heaven": {
+      "zh": "明朝皇帝祈求五谷丰登之处，1420 年建成",
+      "src": "67696891"
+    },
+    "forbidden-city": {
+      "zh": "明清两代的皇宫，1420 年建成",
+      "src": "24baa4dc"
+    },
+    "great-wall": {
+      "zh": "历经两千多年修筑，横贯中国北方",
+      "src": "ab661835"
+    },
+    "rijksmuseum": {
+      "zh": "荷兰的国家博物馆，珍藏名画《夜巡》",
+      "src": "6e337e84"
+    },
+    "canal-ring": {
+      "zh": "阿姆斯特丹 17 世纪的运河环带，世界文化遗产",
+      "src": "ff7e5d14"
+    },
+    "anne-frank-house": {
+      "zh": "安妮·弗兰克 1942 至 1944 年的藏身之处",
+      "src": "54e34bb3"
+    },
+    "georgia-state-capitol": {
+      "zh": "金色圆顶的州议会大厦，1889 年落成",
+      "src": "960277c4"
+    },
+    "mercedes-benz-stadium": {
+      "zh": "2017 年启用，顶部是风车状的开合屋顶",
+      "src": "d9f4ec6a"
+    },
+    "fox-theatre": {
+      "zh": "摩尔风格的豪华电影院，1929 年开业",
+      "src": "39358b3f"
+    },
+    "reunion-tower": {
+      "zh": "达拉斯的发光球顶塔，1978 年开放 · 171 米",
+      "src": "50e6fcf1"
+    },
+    "sixth-floor-museum": {
+      "zh": "讲述约翰·F·肯尼迪的生平、遇刺与遗产",
+      "src": "82a13453"
+    },
+    "fort-worth-stockyards": {
+      "zh": "历史悠久的牲畜市场，每天两场赶牛巡游",
+      "src": "c5ec0d74"
+    },
+    "india-gate": {
+      "zh": "1931 年落成的战争纪念拱门 · 高 42 米",
+      "src": "1b88a414"
+    },
+    "qutub-minar": {
+      "zh": "约 1200 年始建的砖砌宣礼塔 · 高 73 米",
+      "src": "fe9603e1"
+    },
+    "lotus-temple": {
+      "zh": "形似莲花的巴哈伊教礼拜堂，1986 年落成",
+      "src": "3070eff6"
+    },
+    "colorado-state-capitol": {
+      "zh": "金色圆顶的州议会大厦，有一级台阶恰好海拔一英里",
+      "src": "bd02c20e"
+    },
+    "red-rocks-amphitheatre": {
+      "zh": "红色砂岩巨石之间的露天音乐会场",
+      "src": "66f8b5d6"
+    },
+    "canton-tower": {
+      "zh": "扭转造型的电视塔，2010 年开放 · 高 600 米",
+      "src": "316b1b9b"
+    },
+    "chen-clan-ancestral-hall": {
+      "zh": "雕饰精美的宗族书院，1894 年落成",
+      "src": "cf4536e2"
+    },
+    "royal-palace-of-madrid": {
+      "zh": "西班牙王室的官方宅邸，1755 年完工",
+      "src": "87a01a60"
+    },
+    "puerta-de-alcala": {
+      "zh": "1778 年为卡洛斯三世修建的新古典主义城门",
+      "src": "adb76e2e"
+    },
+    "cibeles-fountain": {
+      "zh": "西贝莱斯女神驾车的喷泉，1782 年落成",
+      "src": "13962b32"
+    },
+    "gwanghwamun": {
+      "zh": "景福宫正门，始建于 1395 年",
+      "src": "c263e366"
+    },
+    "n-seoul-tower": {
+      "zh": "矗立在南山之巅的高塔 · 高 236 米",
+      "src": "5ca24375"
+    },
+    "lotte-world-tower": {
+      "zh": "韩国最高建筑，2017 年开放 · 555 米",
+      "src": "da314714"
+    },
+    "the-bund": {
+      "zh": "上海黄浦江畔的万国建筑博览群",
+      "src": "26cb55d9"
+    },
+    "oriental-pearl-tower": {
+      "zh": "由粉色球体串起的电视塔，1994 年开放 · 468 米",
+      "src": "321bf7da"
+    },
+    "shanghai-tower": {
+      "zh": "中国最高建筑，2015 年建成 · 632 米",
+      "src": "e6408b1a"
+    },
+    "ping-an-finance-centre": {
+      "zh": "深圳最高楼，2017 年建成 · 599 米",
+      "src": "e00dbd77"
+    },
+    "window-of-the-world": {
+      "zh": "汇集世界名胜微缩景观的主题公园，1994 年开园",
+      "src": "d65634d6"
+    }
+  }
+}

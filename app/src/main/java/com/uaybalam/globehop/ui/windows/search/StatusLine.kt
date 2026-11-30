@@ -21,6 +21,7 @@ import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.trip.BlockReason
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
@@ -139,11 +140,11 @@ private fun readyLine(provider: String, fares: FareState): String =
             val level = fares.result.priceLevel
             when {
                 cheapest == null -> stringResource(R.string.status_fares_none)
-                level == null -> stringResource(R.string.status_fares, FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()))
+                level == null -> stringResource(R.string.status_fares, FareFormat.money(cheapest, fares.query.currency, LocalAppLocale.current.locale))
                 else ->
                     stringResource(
                         R.string.status_fares_level,
-                        FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()),
+                        FareFormat.money(cheapest, fares.query.currency, LocalAppLocale.current.locale),
                         stringResource(level.nameRes()),
                     )
             }

@@ -24,6 +24,7 @@ import com.uaybalam.globehop.data.store.FileItineraryStore
 import com.uaybalam.globehop.data.store.StoreRead
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,7 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
+import kotlinx.coroutines.yield
 
 /** Plan my trip for one trip (D38). */
 sealed interface PlanState {
@@ -415,6 +416,12 @@ class ItineraryRepository(
                 }
             }
         }
+    }
+
+    /** Waits for the plans' writes already asked for: World Hop is about to restart (D59). */
+    suspend fun flush() {
+        yield()
+        writes.withLock {}
     }
 
     private fun publish(tripId: String, state: PlanState) {

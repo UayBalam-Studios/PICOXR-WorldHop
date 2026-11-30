@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -17,15 +16,17 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
-import com.uaybalam.globehop.ui.common.tourHalo
-import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
+import com.uaybalam.globehop.platform.LocalAppLocale
+import com.uaybalam.globehop.ui.common.tourHalo
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
+import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The picker's millisecond values are UTC midnights: 6.1.9's CalendarModelImpl builds them with `ZoneOffset.UTC` and
@@ -63,7 +64,7 @@ internal fun dockDatesValue(
  */
 @Composable
 fun DockDatesButton(trip: TripDraft, enabled: Boolean, onOpen: () -> Unit, highlighted: Boolean = false, modifier: Modifier = Modifier) {
-    val format = remember { DateTimeFormatter.ofPattern(DOCK_DATE_PATTERN, Locale.getDefault()) }
+    val format = rememberDatePattern(LocalAppLocale.current.locale, PATTERN_SHORT_DAY)
     val oneWay = trip.tripType == TripType.ONE_WAY
     val caption =
         stringResource(
@@ -112,8 +113,4 @@ fun DockDatesButton(trip: TripDraft, enabled: Boolean, onOpen: () -> Unit, highl
     }
 }
 
-/** A date in the date panel's headline: "Thu, Dec 10". */
-internal const val DATE_PATTERN = "EEE, MMM d"
 
-/** A date on the dock's dates button (D41): "Dec 10". */
-internal const val DOCK_DATE_PATTERN = "MMM d"

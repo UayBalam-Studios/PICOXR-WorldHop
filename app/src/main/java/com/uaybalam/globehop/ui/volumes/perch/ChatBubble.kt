@@ -77,6 +77,7 @@ import com.uaybalam.globehop.domain.ChatUi
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.Speaker
 import com.uaybalam.globehop.log.GhLog
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.FinderContent
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.probeContainerSize
@@ -84,7 +85,6 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.windows.search.DockScaled
 import com.uaybalam.globehop.ui.windows.search.scaled
-import java.util.Locale
 
 /**
  * Chupi's chat box (D50 C4, boards 30 and 32 without the suggestion chips): an Augment of the perch window, above
@@ -284,7 +284,7 @@ private fun GuideBox(content: @Composable ColumnScope.() -> Unit) {
 private fun Header(onClose: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
         Text(
-            text = stringResource(R.string.chupi_chat_title).uppercase(Locale.getDefault()),
+            text = stringResource(R.string.chupi_chat_title).uppercase(LocalAppLocale.current.locale),
             style = PicoTheme.typography.labelLarge,
             color = GlobeHopColors.chatLabel,
         )

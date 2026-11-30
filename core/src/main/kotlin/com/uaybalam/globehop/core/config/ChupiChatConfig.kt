@@ -55,6 +55,9 @@ object ChupiChatConfig {
     const val SHORT_WORDS = 6
     const val MEDIUM_WORDS = 14
 
+    /** Chinese has no spaces between words: every this many Han characters count a word (D59). */
+    const val CJK_CHARS_PER_WORD = 2
+
     /** The pause between two chirp phrases. */
     const val PHRASE_GAP_MS = 120L
 

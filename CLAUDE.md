@@ -8,7 +8,7 @@
 
 # GlobeHop
 
-GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
+GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. Since D59 it speaks English and Simplified Chinese. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
 - Full spec: docs/PRD.md
 - Progress: docs/PROGRESS.md
 - Evidence: docs/evidence/
@@ -47,6 +47,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Chupi's assets (D50 C2, 2026-11-21) | Blender 5.2 (headless; on the Windows PC at `C:\Program Files\Blender Foundation\Blender 5.2`) builds `models/chupi.glb` with `tools/companion_model/build_chupi.py`, and Chupi's perch `models/PH_chupi_perch.glb` with `build_perch.py` (C3; since 2026-11-23 its look is baked from procedural materials into a 1024 px color map and normal map with Blender's Cycles); the app's build doesn't need it. The sounds come from `tools/companion_audio/build_chirps.py`, standard library only. No new dependency |
 | Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
 | Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (version 2 since D58: 869 sights and 1,007 meal picks in 454 areas for the guide's 60 places, drafted by Claude for the human's review; `tools/finder_ideas/build_ideas.py`) and `:core`'s GuidePlanner. No new dependency or permission |
+| Simplified Chinese (D59, 2026-11-29) | `res/values-b+zh+Hans` and `res/xml/locales_config.xml` (en, zh-Hans), the per-app language through `LocaleManager`. Chupi's guide, its ideas and the shelf get Chinese overlays beside the English (`*.zh-Hans.json`); 3,109 airports get Chinese names in `assets/data/airports.zh-Hans.tsv`, built offline by `tools/build_airports.py --zh-names` from a committed snapshot of Wikidata (CC0) and Chinese Wikipedia (`tools/l10n/data/wikidata_airports_zh.jsonl`). `tools/l10n/build_l10n.py` (standard library) checks and merges the translations. Han draws in the system's PICO Sans SC; no font is bundled. No new dependency or permission |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -75,6 +76,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | body | `bodyLarge` | Status line, Settings text |
 | label | `labelLarge` (the ButtonChip default) | Chips, "Pick", button labels |
 | caption | `bodySmall` | Field captions from Phase 2 |
+
+In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCjk()`): up to 17 sp each is Medium, larger SemiBold is Bold, none is under 12 sp, and bodyLarge and bodyMedium take their multiline line heights.
 
 **Phase 1 probe answers** (emulator, 2026-10-25; headset answers replace them when the human records them).
 
@@ -1142,6 +1145,140 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **EVT:** `ideas_loaded places sights meals ms`; `plan_stop_added … kind=idea meal`; `plan_edit_refused … reason=no_idea`.
 - **DBG:** `plan_add D idea:<n>` (the trip's nth idea in Chupi's guide, as Add a stop lists them).
 
+**World Hop in Simplified Chinese (D59, 2026-11-29; the human: "Help me translate the app to Chinese").**
+- **The human's choices:**
+  - Simplified Chinese only (zh-Hans), with 你;
+  - everything, airports too: every screen, Chupi's guide and its ideas, and Chinese airport and city names on the globe and in search;
+  - the headset's language, plus Settings → Language (System · English · 简体中文);
+  - World Hop and Chupi keep their names, and Taiwan, Hong Kong and Macau, named as places, are 中国台湾, 中国香港 and 中国澳门;
+  - Things to do (live mode) stays English: its categories read Google's English place types;
+  - a changed English text fails the tests until its Chinese is updated.
+- **Defaults in the approved plan:** Google 航班, Google 地图 and 维基导游; Chinese airport names are searchable in the English app too, but shown only in Chinese; a system language change restarts World Hop.
+- **What stays English or Traditional:**
+  - a Traditional-Chinese headset (zh-TW, zh-HK) gets English;
+  - the PICO keyboard, the window bars, system dialogs and SpatialUI's own few strings follow the headset;
+  - a plan, and what a saved fare got from Google (its city, its airlines), keep the language they were made in;
+  - text only sent to services (the Google Flights `q=` query, Claude's prompt) stays English.
+- **Language and region apart** (`platform/AppLocale`, `LocalAppLocale`, read once per process):
+  - **The UI's language** is the resources Android chose. `ui_language` reads `en`, or `zh-Hans` in `values-b+zh+Hans`, which matches zh-CN, zh-SG, a bare zh and a per-app zh-Hans (`res/xml/locales_config.xml` lists en and zh-Hans, through `android:localeConfig`).
+  - **The region** is the headset's first system locale's country (`LocaleManager.systemLocales`), else its time zone's (android.icu).
+  - **Formatting** uses `AppLocale.locale`, the UI's language in the headset's region ("zh-Hans-US"). Currencies, Google's `gl`, the km or mi default and the globe's first focus follow the region, so 简体中文 on a US headset keeps dollars and miles. UI code reads `LocalAppLocale.current.locale` (or `AppContainer.locale`), never `Locale.getDefault()`.
+  - **`:core`'s `l10n/`:**
+    - `UiLanguage` (EN, ZH_HANS): `resolve` walks a locale list as Android's resources do, so [ja, zh-Hans] is Chinese and zh-TW is English (L10nConfig.HANT_REGIONS);
+    - `LanguageChoice` (SYSTEM, EN, ZH_HANS): `tags(region)` is LocaleManager's list with the region kept ("zh-Hans-US"), so code that reads `Locale.getDefault().country` (SpatialUI's date picker, `Currency`) still gets it.
+  - **No prefs key:** LocaleManager's per-app locales hold the choice, so Settings and the system agree.
+- **Settings → Language** (`SettingsWindow`'s LanguageGroup, after Live services; shown while `L10nConfig.ZH_ENABLED`):
+  - a SegmentRow, System · English · 简体中文 (the two languages named in themselves);
+  - another choice asks first: `LanguageDialog`, PICO's AlertDialog on `OnSystemGlass`, "Restart in 简体中文?" with Cancel and Restart.
+- **The restart** (`platform/AppRestart`, `platform/RestartActivity`). PICO's shell, found on the emulator:
+  - a launch started from the dying process is attached to it and removed with it ("Already Exists in BG", then "app died, no saved state");
+  - an app's tasks go when its main process dies;
+  - a window opened from an Activity closes when that Activity's process dies.
+
+  So the restart runs in four steps:
+  1. **The globe closes** (`closeGlobe(restart)`, which closes the other windows).
+  2. **The stores flush,** RESTART_CLOSE_WAIT_MS later (`AppContainer.flushStores()`: trip.json's debounce, saved trips, recents and plans; each store has `flush()`), for at most RESTART_FLUSH_TIMEOUT_MS.
+  3. **The locales are set and the helper starts,** in one main-thread step. `RestartActivity` runs in its own `:restart` process (Theme.NoDisplay, not exported, no history, not in recents); GlobeHopApp skips its startup there.
+  4. **The helper relaunches.** It kills the old process and polls `runningAppProcesses` every RESTART_POLL_MS (at most RESTART_DEATH_WAIT_MS) until it's gone. Then it starts LaunchActivity from `applicationContext` (`Intent.makeRestartActivityTask`), finishes, and leaves its process for the system to reclaim. If the helper never runs, the old process kills itself RESTART_DEATH_WAIT_MS + RESTART_HELPER_WAIT_MS after starting it (`step=helper_missing`).
+
+  `GlobeHopApp.onConfigurationChanged` restarts the same way (`reason=system`) when the language or region World Hop would show changes: a per-app language set from outside (`cmd locale set-app-locales`, or a system App languages page) or a new headset language. On the emulator, the new process started within a second each time (the helper waited about 50 ms), and the globe was ready about 7 s later, as at any launch.
+- **English that was built into code is now parameters:**
+  - **The offline planner:** GuidePlanner takes `GuideLines`, its eight fixed lines, which the app builds from the `guide_*` strings (English by default). Ideas keep their English title as `Idea.key` and their English `area` as the match key, and show `areaLabel` (`shownArea`).
+  - **Months:** BestTime takes a `RangeStyle`: EN's " – " and ", ", ZH's "–" and "、" (3月–5月、10月–11月).
+  - **Separators and distances:** `list_separator` (", ", in Chinese "、") and `dot_separator` (" · ") are strings, read through TripsParts' `listSeparator()` and `dotSeparator()`; IATA and flight-number lists keep ", ". Distances go through `distanceText()`.
+  - **Dates:** the dock (PATTERN_SHORT_DAY), the date panel (PATTERN_DAY) and the recents (PATTERN_DATE) take the locale's own patterns from skeletons.
+  - **Chupi's chirps:** TalkPhrases counts ChupiChatConfig.CJK_CHARS_PER_WORD (2) Han characters a word, and Chinese closing marks.
+  - **Fares:** `FareQuery.of(draft, language, region)`; `L10nConfig.googleHl` turns zh into Google's zh-CN in SerpApiFlights and GoogleFlightsItinerary.
+  - **The places search:** DestinationConfig's PLACES_QUERY ("Things to do") and PLACES_LANGUAGE ("en"), no longer a string.
+- **Search keeps Chinese** (`:core`'s TextNorm and AirportSearch). PRD FR-02's normalization changed; the PRD itself stays unchanged, as with every decision since D1.
+  - **TextNorm** is NFKD with marks and modifier letters dropped, a fold map (ø ł ı æ œ đ ð þ ß ħ), and every letter and digit kept, so Han survives and ＳＥＡ reads "sea". TextNormGoldenTest holds the 85 reviewed Latin names whose form changed (`core/src/test/resources/textnorm_changes.tsv`).
+  - **A query with a Han character** (`TextColumns.hasHan`) searches the Chinese in either UI language, in this order:
+    1. the city exactly;
+    2. an alias exactly;
+    3. a city or alias prefix;
+    4. the name's prefix;
+    5. the country's prefix;
+    6. the query inside the name or city, from SearchConfig.MIN_HAN_SUBSTRING (2) characters.
+
+    Ties go by tier, the city's length, then IATA. LandmarkShelf matches a Han query against the shelf's Chinese.
+- **The airports' Chinese names** (`assets/data/airports.zh-Hans.tsv`):
+  - **The file:** `iata city name aliases`, aliases separated by `|`; `:core`'s `airports/LocalName` and `AirportNamesCodec`; `Airport.local` with `cityIn`, `nameIn` and `countryIn(language)`.
+  - **Built by** `tools/build_airports.py --zh-names` (`tools/airport_names_zh.py`), offline, from two committed sources:
+    - the snapshot `tools/l10n/data/wikidata_airports_zh.jsonl`: Wikidata (CC0) labels, the places each airport serves (P931), ICAO and IATA, coordinates and Chinese Wikipedia sitelinks; Chinese Wikipedia's mainland titles (`varianttitles`); and each Traditional label's mainland form from Chinese Wikipedia's converter (parse, `variant=zh-cn`; 3,089 labels in 39 requests);
+    - the reviewed overrides `tools/l10n/data/airport_names_overrides.zh-Hans.tsv` (NRT, TPE, SJD and IBR).
+  - **The join:** an airport is joined through OurAirports' Wikipedia link (4,083), then ICAO (19), then IATA (9); 22 have none.
+  - **The name** is the first that passes the script check (GB2312 plus `tools/l10n/data/rare_hans.txt`, and none of `mainland_names.tsv`'s Taiwan or Hong Kong forms), in this order: the zh-cn label, zh-hans, the mainland title, zh-sg or zh-my, a converted label, then the zh label (flagged). A bare place name gets 机场.
+  - **The city** is the served place whose English matches OurAirports' town, else the first (flagged), with CITY_FIXES (东京都 is 东京). The other served places become aliases (at most MAX_ALIASES, 3).
+  - **Counts:** 3,109 of 4,133 airports named, 1,128 of the 1,151 large ones.
+  - **The review page** is `docs/evidence/d59-zh/02_airports.md`: the flagged rows by kind, the large airports first in each, then every T1 airport with Chinese Wikipedia's title where it isn't the name chosen. The meta is `airports.zh-Hans_meta.json`. About credits it (`credit_airport_names`).
+  - **Countries:** ICU's zh-Hans names (`l10n/CountryNames`), with L10nConfig.COUNTRY_NAMES_ZH for TW, HK and MO.
+  - **Shown when drawn:** a name that comes from an IATA code (the Trips header, the pinned flights, rows) is looked up when shown, so a saved trip reads Chinese too.
+- **Chupi's content in Chinese** (`:core`'s `l10n/Overlays`, `Translation`, `OverlayReport`, `SourceHash`):
+  - **The files:** `finder/places.zh-Hans.json` (name, country, pitch, what peaks), `finder/ideas.zh-Hans.json` (each idea's title and note by place and English title, and the areas' labels) and `landmarks/shelf.zh-Hans.json` (cities' names, place lines and airport labels, landmarks' names, facts).
+  - **The format:** each is `{"version": 1, "language": "zh-Hans", …}` with every text as `{"zh", "src"}`, `src` being the first 8 hex digits of SHA-256 over the English.
+  - **Laid over the English only in Chinese,** by AssetFinderGuide and AssetLandmarkRepository. A text an overlay lacks stays English, and a broken overlay leaves its content English (`l10n_failed`).
+  - **The English stays the key** wherever code matches text: the planner's areas, HomeAirports, Wikivoyage titles, and Add a stop's "In your plan" (through `Idea.key`). The shelf's model carries `nameZh`, `placeZh` and `labelZh`, read through `shownName`, `shownPlace` and `shownLabel`.
+- **Live mode in Chinese:**
+  - **Fares** ask with `hl=zh-CN`; the currency and `gl` come from the region.
+  - **Wikivoyage** tries zh.wikivoyage.org with `Accept-Language: zh-cn` (WIKIVOYAGE_VARIANTS), under the airport's Chinese city, Google's city and the Chinese aliases, then English Wikivoyage under the English city.
+  - **Things to do** stays `hl=en`.
+  - **Plan my trip's** `language` is the tag (zh-Hans-US), so Claude writes the plan in Chinese.
+- **The looks** (`GlobeHopTheme`'s `Typography.forCjk()`, UiConfig.CJK_*):
+  - **The fonts:** Inter stays for Latin, and Han falls back to the system's PICO Sans SC. No PICO font is bundled.
+  - **In Chinese:**
+    - every role up to CJK_MEDIUM_MAX_SP (17 sp) is Medium, so Han draws in PICO Sans SC Medium, not a heavy or faked bold;
+    - larger SemiBold is Bold;
+    - no role is under CJK_MIN_SP (12 sp);
+    - bodyLarge and bodyMedium take their multiline line heights.
+  - **The globe's labels** (`ecs/LabelTypeface`) are Inter Medium in Chinese, Bold otherwise; LabelAtlas and MarkerAtlas measure and draw with it, so a planned label's width is its drawn one.
+- **The strings:**
+  - **The file:** `values-b+zh+Hans/strings.xml` is written by `tools/l10n/build_l10n.py`: 531 strings and 18 plurals, `other` only.
+  - **Not translated:** `app_name`, the languages' names and format-only strings are `translatable="false"`; the debug strings carry `tools:ignore="MissingTranslation"`.
+  - **Hashes:** each string's English hash is in `tools/l10n/data/strings.zh-Hans.src.tsv`.
+- **The translation tool** (`tools/l10n/build_l10n.py`, standard library; its README has the translator's rules; Commands, Tools):
+  - **What it does:** it exports drafts, checks them and merges them over the committed Chinese. Seven agents drafted 3,919 entries, and the review page is `docs/evidence/d59-zh/03_review.md`, ⚑ first.
+  - **Its rules:**
+    - one entry per key, with a fresh hash;
+    - the same placeholders and every digit run;
+    - plurals in `other` only;
+    - Simplified only: GB2312 or `rare_hans.txt`, no kana, no full-width Latin, none of `mainland_names.tsv`'s Taiwan or Hong Kong forms;
+    - protected tokens kept (World Hop, Chupi, IATA codes, credits);
+    - no leftover English in a string;
+    - the overlays' column limits (a Han character is two columns);
+    - unique idea titles per place, and no meal's name in a meal pick's title;
+    - the glossary's `must` terms (`tools/l10n/glossary.zh-Hans.tsv`).
+- **Tests:**
+  - **The app's:**
+    - BundledChineseTest checks, among other things:
+      - every string complete and fresh, with its placeholders, digits, GB2312 characters and one plural form;
+      - locales_config;
+      - the overlays complete, fresh and within their limits;
+      - the shelf agreeing with the guide;
+      - an offline Chinese plan with Han on every stop for all 60 places;
+      - T1 names at 90% or more, with HND 东京 and PEK 北京;
+    - GuideLinesStringsTest;
+    - `l10n/StringsXml` decodes strings.xml as the tool does.
+  - **`:core`'s:** OverlaysTest, AirportNamesCodecTest, AirportSearchHanTest and TextNormGoldenTest, and additions to GuidePlannerTest, BestTimeTest, TalkPhrasesTest, FareQueryTest, GoogleFlightsItineraryTest and LandmarkShelfTest.
+- **The landmark editor:** `add` takes `--name-zh` and `--fact-zh`, and for a new city `--city-zh`, `--place-zh` and `--label-zh`. It writes them to `shelf.zh-Hans.json` with their English's hashes and lists what's left untranslated. The `globehop-add-landmark` skill asks for the Chinese.
+- **`:core` additions:**
+  - `l10n/`: UiLanguage, LanguageChoice, TextColumns, SourceHash, CountryNames and Overlays;
+  - `airports/LocalName` (AirportNamesCodec) and `config/L10nConfig`;
+  - GuideLines, RangeStyle, `Idea.key` and `areaLabel`;
+  - SearchConfig.MIN_HAN_SUBSTRING, AirportConfig.ZH_NAMES_ASSET, FinderConfig's and ShelfConfig's ZH files, and DestinationConfig's PLACES_QUERY, PLACES_LANGUAGE and WIKIVOYAGE_VARIANTS.
+
+  This is an addition to §5.3's packages.
+- **EVT:**
+  - `app_locale ui region tag choice system` (each start) and `app_locale_changed ui region was_ui`;
+  - `language_set from to tags source=settings|debug` (`result=unchanged` when it changes nothing);
+  - `app_restart reason=language|system step=close|relaunch flushed`, `step=helper_missing`, and the helper's `app_restart step=launch waited_ms`;
+  - `l10n_loaded file entries missing stale ms` and `l10n_failed file reason errors`;
+  - `airports_loaded … zh` (the airports with a Chinese name), `airport_names_failed reason` and `airport_names_skipped count`.
+- **DBG:**
+  - `language system|en|zh` is Settings' choice without the dialog (`zh` is refused while ZH_ENABLED is false: `debug_cmd_refused reason=zh_off`);
+  - `dump_state` adds `lang region app_locales system_locales`;
+  - the system's `cmd locale set-app-locales com.uaybalam.globehop --locales <tags>` is a change from outside.
+- **Captures:** Chupi's box, the picks window and Trips open outside the emulator camera's view; D56's captures have the DBG spots that bring them in.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
 - **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37), the tour's `tour` (D44, its own PrefsTourStore) and `live_services` (D57, absent → off). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
@@ -1268,6 +1405,7 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
+  - `platform/RestartActivity.kt` (D59) runs in its own `:restart` process, only to open World Hop again after a language change.
   - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer`, the globe since D41 (`ui/volumes/globe/GlobeRoot`: GlobeVolume plus its Augments, the search dock, the panels above it and the controls column), plus the `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers, and the `landmarks` Stage (D37). `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
 - **Launcher window meta-data** (the globe since D41):
@@ -1300,6 +1438,10 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 
 **Tools.** Python 3 is `python3`.
 - Airport data: `python3 -I tools/build_airports.py --commit b529623d2a0b09a9be78d37fc7a7a5e1e16e3451 --out app/src/main/assets/data --self-test`. It downloads OurAirports' airports.csv and countries.csv into the git-ignored `tools/input/ourairports/<commit>/` (reused on later runs) and self-tests the output; `--self-test` alone checks the committed files. `-I` keeps Python from importing anything from the working directory next to the downloaded data.
+  - **Their Chinese names (D59):** `python3 -I tools/build_airports.py --zh-names --out app/src/main/assets/data` rebuilds `airports.zh-Hans.tsv`, its meta and the review page `docs/evidence/d59-zh/02_airports.md` offline, from the snapshot and the overrides; `--self-test` checks them too.
+    - `--zh-refresh` queries Wikidata and Chinese Wikipedia again into `tools/l10n/data/wikidata_airports_zh.jsonl` (with a generic User-Agent; it reads the Wikipedia links from the pinned commit's OurAirports download, fetched when missing), then converts.
+    - `--zh-convert` only converts the snapshot's Traditional labels.
+    - A fix goes in `tools/l10n/data/airport_names_overrides.zh-Hans.tsv`, with its reason.
 - Basemap (Phase 5; the relief, D45): `tools/.venv/bin/python -I tools/build_basemap.py --src tools/input/basemap/world.200412.3x21600x10800.jpg --elevation tools/input/basemap/gebco_08_rev_elev_21600x10800.tif --depth tools/input/basemap/gebco_08_rev_bath_21600x10800.tif --ocean-from tools/input/basemap/world.topo.bathy.200412.3x21600x10800.jpg --out app/src/main/assets/basemap --self-test`.
   - It writes t0, `terrain/t0.png` and manifest.json (version 3, with the terrain and the ocean ramp, keeping the sharp section) in about 6 s; `--self-test` alone checks the committed files (the terrain's codes at Everest, Titicaca, Kansas, the mid-Pacific, the Challenger Deep and the Grand Banks, a water share of 69–73%, the sharp textures' headers, bytes and SHA-256, and the 130 MB total). D48 dropped t1, t2 and terrain/t1.
   - **The sharp globe (D48)**, three steps, about 30 s in all:
@@ -1333,6 +1475,9 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Chupi's ideas (D57, D58): `python3 -I tools/finder_ideas/build_ideas.py --self-test` checks the committed `app/src/main/assets/finder/ideas.json` against every content rule and the tool's format.
   - Drafting new ones: `--export-v1 <dir>` writes a v1 file's places as line files; `--check <files> [--v1 <v1.json>]` checks drafted place files one at a time; `--merge <dir> [--v1 <v1.json>]` checks all 60, then writes `ideas.json` and the review page `docs/evidence/d57-offline/01_ideas.md`.
   - The line format and rules are in the tool's docstring; they mirror `:core`'s IdeasCodec and BundledIdeasTest, so change them together.
+- Translations (D59): `python3 -I tools/l10n/build_l10n.py --self-test` checks the committed Chinese (the strings, the guide's, the ideas' and the shelf's) against the English and every rule.
+  - Updating: `--export --stale` writes the missing and stale entries as drafts into the git-ignored `tools/input/l10n/zh-Hans/` (`--export` alone writes all of them, `--batches N` splits them). Fill each `zh:` line, run `--check <drafts>` until it's clean, then `--merge <drafts>`, which also writes the review page `docs/evidence/d59-zh/03_review.md`.
+  - The draft format is in the tool's docstring and the translator's rules in `tools/l10n/README.md`; they mirror BundledChineseTest and `:core`'s Overlays, so change them together.
 - UI boards 34–40 (D51, D53): `python -I tools/ui_boards/build_onboarding_boards.py --render [--only V2ChupiLimit]` (headless Edge on Windows).
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.
@@ -1411,6 +1556,10 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Secrets go in local.properties or environment variables, never in source.
 - **Project-specific:**
   - **No request while Live services is off** (D57, the default on a fresh install): every connection the app opens goes through `platform/NetworkGate`, and a new one must too. Only the debug WebView probe (DBG `probe_webview`) is outside it.
+  - **Every text on screen comes from strings or an overlay** (D59): no English in code that reaches the screen.
+    - Separators (`list_separator`, `dot_separator`), units, distances, dates (skeletons) and the planner's lines (`GuideLines`) are strings.
+    - Formatting reads `LocalAppLocale.current.locale` or `AppContainer.locale`, never `Locale.getDefault()`.
+    - A new or changed English string, guide, idea or shelf text needs its Chinese (`build_l10n.py --export --stale`, then `--merge`), or the tests fail.
   - Network code lives only in `data/fares`, `data/destination` (D31), `data/itinerary` (D38) and `data/companion` (D50 C4), and the debug WebView probe. Hosts:
     - `serpapi.com` (D27, D31);
     - `www.gstatic.com/flights/airline_logos/` (D28);
@@ -1421,7 +1570,7 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 
     Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic, PromptLayer) goes in source, a log, an EVT or a URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; D38's keys travel only in headers, and `PlannerHttp` logs no headers or bodies).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
-  - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
+  - Airport data comes only from `tools/build_airports.py` at the pinned commit (their Chinese names only from its `--zh-names`, the committed snapshot and the reviewed overrides, D59), and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
   - Picking is lat/lon math in `:core`, never per-airport entities.
   - All globe meter values scale with `GlobeConfig.VOLUME_M`.

@@ -1,0 +1,211 @@
+key	note
+area|amsterdam|Leidseplein	Leidseplein: 莱兹广场; some guides write 莱顿广场
+area|athens|Exarchia	Exarchia transliterated
+area|atlanta|Little Five Points	Little Five Points: translated; no settled Chinese name found
+area|buenos-aires|Microcentro	Microcentro (the downtown core) translated as 中心区
+area|cape-town|City Bowl	City Bowl rendered literally; no established Chinese name
+area|cape-town|V&A Waterfront	V&A kept in Latin, as Chinese guides write it (in full 维多利亚和阿尔弗雷德码头)
+area|chicago|Wrigleyville	Wrigleyville: transliterated after 瑞格利球场 (Wrigley Field)
+area|dallas-fort-worth|Deep Ellum	Deep Ellum: transliterated
+area|delhi|INA	INA: the code stays in Latin (the Dilli Haat INA area, named after its market)
+area|delhi|Kalkaji	Kalkaji: transliterated
+area|denver|Cheesman Park	Cheesman Park: transliterated
+area|denver|RiNo	RiNo (River North Art District): transliterated as 里诺
+area|dubai|Deira	Deira: 德拉 as Chinese travel guides write it; some sources write 德伊勒
+area|kuala-lumpur|Robson Heights	Robson Heights: translated and transliterated; no settled Chinese name found
+area|kyoto-osaka|Minami	Minami: Osaka's south side (Namba, Shinsaibashi), also called 难波
+area|lima|Pueblo Libre	Pueblo Libre transliterated
+area|london|Kew	Kew: named after 邱园 (Kew Gardens); the district itself has no common Chinese name
+area|london|Tower Hill	Tower Hill: 塔丘 as on Chinese Tube maps; some sources write 塔山
+area|madrid|La Latina	La Latina: transliterated; Chinese guides vary (拉蒂纳, 拉丁区)
+area|new-orleans|Tremé	Tremé transliterated
+area|rome|Trastevere	Trastevere: travel writing's 特拉斯提弗列 (Xinhua would be 特拉斯泰韦雷)
+area|salt-lake-city|Capitol Hill	Capitol Hill: 议会山, to match 州议会大厦 (Washington's is 国会山)
+area|salt-lake-city|Cottonwood Canyons	Cottonwood Canyons: Chinese ski sites vary (棉木/棉白杨)
+area|salt-lake-city|East Bench	East Bench translated (a foothill terrace); no established Chinese name
+area|salt-lake-city|Sugar House	Sugar House translated; no established Chinese name
+area|san-francisco|Lands End	Lands End as 天涯海角, as some Chinese guides call it; others keep the English
+area|seattle|Magnolia	Magnolia: translated as 木兰 (magnolia); no settled Chinese name found
+area|seoul|DMZ	DMZ: the code stays in Latin beside 非军事区, as Chinese tour listings write it
+area|tijuana|Zona Río	Zona Río: translated (river zone); Chinese sources vary
+area|tokyo|Komagome	Komagome: written 驹込 in Japanese, but 込 isn't in GB2312; 驹入 is a reviewer's call
+area|vancouver|Kitsilano	Kitsilano: the local Chinese name 基斯兰奴; also seen as 基茨兰诺
+area|vancouver|UBC	the check needs the code UBC (University of British Columbia, 不列颠哥伦比亚大学)
+area|vienna|Landstraße	Landstraße transliterated (Vienna's 3rd district)
+area|vienna|Naschmarkt	Naschmarkt: Chinese sources vary (纳旭/纳什市场)
+area|zurich|Flumserberg	Flumserberg transliterated
+area|zurich|Uetliberg	Uetliberg: Chinese sources vary (于特利山/玉特利山)
+city|amsterdam|label:AMS	也作“斯希普霍尔机场”；用了内地航空公司常用的“史基浦”
+idea|amsterdam|De Hallen's shops and the Ten Katemarkt|title	De Hallen and Ten Katemarkt: transliterated
+idea|amsterdam|Dim sum on the Zeedijk|title	Zeedijk: transliterated (the name means sea dyke)
+idea|amsterdam|Jazz at the Bimhuis|note	IJ: 艾河; Chinese guides often write IJ 河
+idea|amsterdam|Jazz at the Bimhuis|title	Bimhuis: transliterated and translated (huis = house)
+idea|amsterdam|Live music at Paradiso or Melkweg|title	Paradiso and Melkweg: translated (paradise, Milky Way)
+idea|amsterdam|NDSM wharf by free ferry|title	NDSM: kept in Latin, as Chinese guides write it
+idea|athens|Anafiotika's island-style lanes|title	Anafiotika transliterated
+idea|athens|Bougatsa, a filo pie|title	bougatsa transliterated as 布加查
+idea|atlanta|Chili dogs at The Varsity|title	The Varsity: transliterated
+idea|atlanta|Morning walk on the BeltLine Eastside Trail|title	BeltLine: translated as 环城绿道 (a belt of trails); no settled Chinese name found
+idea|bangkok|Grilled pork and sticky rice from a cart|note	the Thai name moo ping left out
+idea|bangkok|Moo kratha, a Thai grill and hot pot|title	the name moo kratha left out; translated as what it is
+idea|barcelona|Churros and thick hot chocolate on Carrer de Petritxol|title	Carrer de Petritxol transliterated
+idea|buenos-aires|A riverside parrilla on Tigre's Paseo Victorica|title	Paseo Victorica transliterated as 维多利卡步道
+idea|buenos-aires|Bife de chorizo at a parrilla|note	jugoso kept in Latin: it's what you say when ordering
+idea|buenos-aires|Coffee and medialunas at La Biela in Recoleta|title	La Biela transliterated as 拉比耶拉
+idea|buenos-aires|Fugazzeta at Pizzería Güerrín on Corrientes|title	Güerrín transliterated as 圭林; fugazzeta rendered as 洋葱芝士披萨
+idea|buenos-aires|Medialunas and café con leche at a café|note	de manteca kept in Latin: it's what you say when ordering
+idea|buenos-aires|Milanesa with fries at a bodegón|note	bodegón transliterated as 博德贡; the title says 老派小馆
+idea|buenos-aires|Sorrentinos or ñoquis at a bodegón|title	sorrentinos (big round stuffed pasta) transliterated as 索伦蒂诺
+idea|cairo|Fatta with lamb, rice and garlic vinegar|title	fatta transliterated as 法塔
+idea|cairo|Ful and falafel at Felfela, since 1959|title	Felfela transliterated as 费尔费拉
+idea|cairo|Ful medames and taameya from a street cart|title	taameya transliterated as 塔米亚; the note explains it
+idea|cairo|Koshari at Abou Tarek|title	Abou Tarek transliterated
+idea|cairo|Mint tea at El Fishawy, Khan el-Khalili's old café|title	El Fishawy transliterated as 菲沙维
+idea|cairo|Stuffed pigeon near Al-Azhar|note	the Arabic name hamam mahshi left out
+idea|cairo|Tanoura dancers at the Wikala of al-Ghuri|title	Wikala of al-Ghuri as 古里商馆; tanoura as 苏菲旋转舞
+idea|cancun|Huevos motuleños at a Yucatecan café|title	huevos motuleños (Motul-style eggs) have no established Chinese name
+idea|cancun|Panuchos and salbutes at a cenaduría|title	panuchos and salbutes, two Yucatecan fried tortillas, described rather than transliterated
+idea|cancun|Swim with whale sharks|note	Holbox transliterated as English reads it; Spanish gives 奥尔博克斯岛
+idea|cancun|Tikin xic grilled fish on Isla Mujeres|title	tikin xic, described as Maya grilled fish
+idea|cape-town|Bobotie at a Cape Malay restaurant in Bo-Kaap|title	bobotie transliterated 博博蒂; the note explains it
+idea|chicago|Blues or jazz at a club|note	Halsted Street: transliterated
+idea|chicago|Pączki from a Polish bakery|title	Pączki: transliterated as 庞奇基
+idea|cusco|Andean folk dances at the Centro Qosqo de Arte Nativo|title	Centro Qosqo de Arte Nativo translated (科斯科 = Qosqo)
+idea|cusco|Chiriuchu, the Corpus Christi feast dish|title	chiriuchu described, not transliterated
+idea|cusco|Tamales and api from a street vendor|title	api transliterated 阿皮; the note explains it
+idea|dallas-fort-worth|Kolaches from a Czech bakery|title	Kolache: transliterated as 科拉奇
+idea|dallas-fort-worth|Two-stepping at Billy Bob's Texas|title	Billy Bob's Texas: transliterated
+idea|delhi|Coffee and pastries at Khan Market|title	Khan Market: transliterated
+idea|delhi|Dilli Haat's crafts and food|title	Dilli Haat: transliterated
+idea|delhi|India Gate and Kartavya Path|title	Kartavya Path: translated (duty path); Chinese media vary
+idea|delhi|Mutton korma and kebabs at Karim's|title	Karim's: transliterated
+idea|delhi|The National Museum on Janpath|title	Janpath: transliterated (the name means people's path)
+idea|dubai|Souk Madinat Jumeirah by night|title	Madinat Jumeirah: 卓美亚古城, the resort's Chinese brand name (the district is 朱美拉)
+idea|hong-kong|Day trip to Macau|note	"passport" made 证件: visitors from the mainland use the 港澳通行证
+idea|honolulu|Bishop Museum|title	Bishop Museum: Xinhua's 毕晓普; also seen as 毕夏普博物馆
+idea|honolulu|Loco moco at a local diner|title	loco moco transliterated (also called 夏威夷汉堡排饭)
+idea|honolulu|Pearl Harbor and the USS Arizona Memorial|title	the check needs the code USS; usually written 亚利桑那号战舰纪念馆
+idea|honolulu|Spam musubi from a corner store|title	the usual name 午餐肉饭团 holds the meal word 午餐, so the brand Spam stays in Latin
+idea|istanbul|Day trip to the Princes' Islands|note	Büyükada: transliterated (the name means 大岛, big island)
+idea|kuala-lumpur|Bars along Changkat Bukit Bintang|title	Changkat Bukit Bintang: changkat (small hill) translated as 坡
+idea|kyoto-osaka|A morning set at a kissaten|title	kissaten is 喫茶店, but 喫 isn't in GB2312; wrote 吃茶店
+idea|lake-tahoe|Skiing at Palisades Tahoe|title	Palisades Tahoe transliterated
+idea|lake-tahoe|Stateline's casinos and shows|title	Stateline transliterated as 斯泰特莱恩
+idea|lake-tahoe|Vikingsholm and the Emerald Bay trail|title	Vikingsholm as 维京城堡, as Chinese travel blogs call it
+idea|lima|Coffee and alfajores at a Miraflores café|title	alfajores rendered as what they are (焦糖夹心饼)
+idea|lima|Huaca Pucllana's adobe pyramid|title	Huaca Pucllana transliterated; Chinese sources vary
+idea|lima|Pachamanca at a country restaurant near Pachacamac|title	Pachamanca transliterated as 帕查曼卡; the note explains it
+idea|lima|The Magic Water Circuit's fountains|title	Circuito Mágico del Agua: Chinese names vary
+idea|lisbon|A galão and a tosta mista at a pastelaria|title	galão transliterated 加朗 (a milky coffee)
+idea|los-angeles|Martinis and steaks at an old Hollywood grill|note	Musso & Frank: transliterated
+idea|los-angeles|Pancakes at a classic Googie coffee shop|title	Googie (architecture style): transliterated as 古奇
+idea|los-cabos|Camel or ATV ride on the desert coast|title	the check needs the code ATV; 沙滩车 says what it is
+idea|madrid|Churros and chocolate at San Ginés|title	San Ginés: transliterated
+idea|madrid|Roast suckling pig at Botín|title	Botín: transliterated
+idea|madrid|The taverns of Calle Cava Baja|title	Calle Cava Baja: transliterated
+idea|marrakech|Harira soup with dates and chebakia|title	chebakia rendered as what it is (芝麻蜜糖花)
+idea|marrakech|Pastilla, a sweet and savory pie|title	pastilla transliterated as 帕斯蒂拉
+idea|marrakech|Tanjia and mechoui in Mechoui Alley|title	tanjia transliterated as 坦吉亚; Mechoui Alley translated as 烤羊肉巷
+idea|mexico-city|Barbacoa and pulque by the pyramids|title	pulque as 普逵酒 (Chinese wiki's name)
+idea|mexico-city|Chilaquiles at a fonda|title	Chilaquiles rendered as what they are (辣酱玉米片)
+idea|mexico-city|Churros and hot chocolate at El Moro|title	El Moro transliterated as 埃尔莫罗
+idea|mexico-city|Pozole at a pozolería|title	pozole transliterated as 波索莱
+idea|mexico-city|Tacos al pastor at a street stand|note	con todo kept in Latin: it's what you say when ordering ("with everything")
+idea|mexico-city|Tacos al pastor at a street stand|title	al pastor as 牧羊人烤肉 (literal "shepherd style"); Chinese menus vary
+idea|mexico-city|Tamales and atole from a street cart|note	guajolota transliterated as 瓜霍洛塔
+idea|mexico-city|Tuna tostadas at Contramar in Roma Norte|title	Contramar transliterated as 康特拉马尔
+idea|nairobi|Mandazi and chai at a local café|title	mandazi transliterated 曼达兹
+idea|new-orleans|A muffuletta from a French Quarter deli|title	muffuletta transliterated as 穆夫莱塔
+idea|new-orleans|Biscuits and grits at a neighborhood café|title	biscuits as 比司吉 (the American kind, close to a scone)
+idea|new-orleans|Fried chicken at Willie Mae's in Tremé|title	Willie Mae's transliterated
+idea|new-orleans|Mardi Gras World|title	Mardi Gras World (the float workshop) translated
+idea|new-orleans|Preservation Hall jazz|title	Preservation Hall translated as 保存厅; Chinese sources vary
+idea|new-orleans|Sunrise on the riverfront Moonwalk|title	Moonwalk translated as 月光步道
+idea|new-orleans|Turtle soup at Commander's Palace|title	Commander's Palace translated as 指挥官宫殿
+idea|new-york|A bagel with lox and cream cheese|note	schmear kept in Latin: it's what you say when ordering
+idea|new-york|A mutton chop at Keens Steakhouse, since 1885|title	Keens transliterated as 基恩斯
+idea|new-york|Pizza at John's of Bleecker Street, since 1929|title	John's of Bleecker Street translated as 布利克街的约翰披萨店
+idea|new-york|The River Café's skyline view under the bridge|title	The River Café translated as 河畔咖啡馆
+idea|paris|Cafés and market stalls on Rue Cler|title	Rue Cler: transliterated
+idea|prague|Czech food and dark lager at U Fleků|title	U Fleků transliterated as 弗莱库啤酒馆
+idea|prague|Svíčková at a Czech pub|title	svíčková transliterated; the note explains it
+idea|prague|The polední menu at an Old Town pub|title	polední menu ("noon menu") as 每日套餐, to keep the meal out of the title
+idea|puerto-vallarta|Bars and live music on Calle Olas Altas|title	Calle Olas Altas transliterated
+idea|puerto-vallarta|Las Caletas or Majahuitas beaches by boat|title	Las Caletas and Majahuitas transliterated
+idea|queenstown|Lake cruise on the TSS Earnslaw|title	the check needs the code TSS; the ship is usually 厄恩斯劳号
+idea|reykjavik|A hot dog from Bæjarins Beztu Pylsur|title	the stand Bæjarins Beztu Pylsur, given by its meaning, "the town's best hot dogs"
+idea|rio-de-janeiro|Parque Lage's mansion and gardens|title	Parque Lage transliterated (Portuguese Lage); also seen as 拉吉公园
+idea|rio-de-janeiro|Sunrise at Arpoador rock|title	Arpoador transliterated
+idea|rome|Amatriciana at a Roman trattoria|title	Amatriciana transliterated
+idea|rome|Coffee at Sant'Eustachio by the Pantheon|title	Sant'Eustachio transliterated
+idea|rome|Maritozzo with whipped cream at a pasticceria|title	maritozzo transliterated; the note explains it
+idea|salt-lake-city|An Italian sub at Caputo's by Pioneer Park|title	Caputo's transliterated as 卡普托熟食店
+idea|salt-lake-city|Biscuits and gravy at a neighborhood diner|title	biscuits as 比司吉 (the American kind, close to a scone)
+idea|salt-lake-city|Cathedral of the Madeleine|title	transliterated; Chinese sources vary
+idea|salt-lake-city|Ensign Peak sunrise hike|title	Ensign Peak transliterated; no established Chinese name
+idea|salt-lake-city|Great Salt Lake's shore at Saltair|title	Saltair transliterated
+idea|salt-lake-city|Kalua pork and rice at a Hawaiian grill|title	Kalua transliterated as 卡鲁瓦
+idea|salt-lake-city|Mole at Red Iguana|title	Red Iguana translated as 红鬣蜥餐厅
+idea|salt-lake-city|Red Butte Garden|title	Red Butte translated; no established Chinese name
+idea|salt-lake-city|Tacos al pastor at a taqueria|title	al pastor as 牧羊人烤肉 (literal "shepherd style"); Chinese menus vary
+idea|san-francisco|A Mission-style burrito at a taquería|note	super kept in Latin: it's what you say when ordering
+idea|san-francisco|Sourdough at Boudin Bakery, since 1849|title	Boudin transliterated as 博丹
+idea|san-jose-costa-rica|Chifrijo and a cold Imperial at a bar|title	chifrijo transliterated; Imperial is the beer brand, kept in Latin
+idea|san-jose-costa-rica|Gallo pinto with eggs and natilla|title	gallo pinto (rice and beans) rendered literally as 花斑公鸡饭
+idea|sapporo|A morning set at a kissaten|title	kissaten is 喫茶店, but 喫 isn't in GB2312; wrote 吃茶店
+idea|sapporo|Zangi, Hokkaido's fried chicken, with rice|title	Zangi transliterated as 赞吉
+idea|seattle|Cafés along Winslow Way|title	Winslow Way: transliterated
+idea|shanghai|Scallion oil noodles at a noodle shop|note	the English note is the dish's pinyin, so it gives the full Chinese name
+idea|shenzhen|OCT Loft's galleries and cafés|title	OCT Loft kept as the brand (signs write OCT-LOFT, 华侨城创意文化园); the check needs the code OCT; same for the two other OCT Loft entries
+idea|singapore|Hawker stalls at Satay by the Bay|title	Satay by the Bay: 沙爹坊 translated; the official Chinese name wasn't checked
+idea|sydney|Bircher muesli and a flat white|title	Bircher muesli transliterated (隔夜燕麦 is the closest common term)
+idea|sydney|The Gap's cliff walk at Watsons Bay|title	The Gap rendered 峡口; no established Chinese name
+idea|tijuana|Chilaquiles at a fonda|title	Chilaquiles: described (玉米片 in chili salsa), no settled Chinese name
+idea|tijuana|Craft beer tasting in Plaza Fiesta|title	Plaza Fiesta: transliterated
+idea|tijuana|Day trip to Rosarito Beach|note	Puerto Nuevo: translated as 新港镇 (new port)
+idea|tijuana|Food trucks at Telefónica Gastro Park|title	Telefónica Gastro Park: transliterated
+idea|tijuana|Pasaje Rodríguez's murals and small galleries|title	Pasaje Rodríguez: transliterated
+idea|tokyo|Thick toast and coffee at a kissaten|title	kissaten: 吃茶店 (Japanese 喫茶店; 喫 isn't in GB2312)
+idea|toronto|A double-double at Tim Hortons|title	Tim Hortons kept in Latin, as its signs read (in China it brands as Tims 天好咖啡)
+idea|toronto|A peameal bacon sandwich at St. Lawrence Market|note	Carousel Bakery translated as 旋转木马面包店
+idea|vancouver|Craft beer in Brewery Creek|title	Brewery Creek translated literally
+idea|vienna|A plate-sized schnitzel at Figlmüller|title	Figlmüller transliterated as 菲格穆勒
+idea|vienna|Coffee and pastries at Demel, since 1786|title	Demel transliterated as 德梅尔
+idea|vienna|Goulash and a beer at a Beisl|note	Beisl transliterated as 拜斯尔; the title says 小酒馆
+idea|vienna|Pork knuckle and Budvar at the Prater's Schweizerhaus|title	Budvar (the Czech beer, not Budweiser) transliterated as 布德瓦; Schweizerhaus as 瑞士之家
+idea|zurich|Birchermüesli at a café|title	Birchermüesli transliterated as 比歇尔麦片
+idea|zurich|Coffee and pastries at Sprüngli on Paradeplatz|note	Luxemburgerli rendered as what they are (mini macarons)
+idea|zurich|Coffee and pastries at Sprüngli on Paradeplatz|title	Sprüngli transliterated as 斯普林利
+idea|zurich|Gipfeli and a café crème at a bakery|title	Gipfeli transliterated; the note explains it
+idea|zurich|Im Viadukt's railway-arch shops|title	the name Im Viadukt left out; translated as what it is
+idea|zurich|Lake boat cruise|note	Bürkliplatz transliterated
+idea|zurich|Lake perch fillets with tartar sauce|note	Eglifilets kept in Latin, as the menus write it
+idea|zurich|Lucerne's Chügelipastete, a puff-pastry pie|title	the name Chügelipastete left out; translated as what it is
+idea|zurich|Swiss classics at Kronenhalle, among Chagalls|title	Kronenhalle transliterated as 克罗嫩哈勒
+idea|zurich|The vegetarian buffet at Hiltl, since 1898|title	Hiltl transliterated as 希尔特尔
+idea|zurich|Wurstsalat with cheese at a Beiz|note	Beiz transliterated as 拜茨; the title says 小酒馆
+landmark|burj-al-arab	俗称“帆船酒店”，也可直接用这个名字
+landmark|canal-ring	无统一中文名，也作“运河带”“运河区”
+landmark|fort-worth-stockyards	无通行中文名，按意译；也作“沃思堡牲畜市场”
+landmark|lotus-temple	也作“莲花庙”，巴哈伊教称“灵曦堂”
+landmark|petronas-towers	又称“双子塔”；马来西亚华文作“国油双峰塔”
+landmark|reunion-tower	中文名不统一，也作“团聚塔”
+landmark|tijuana-arch	无通行中文名（Arco Monumental），按意译
+landmark|walt-disney-concert-hall	“华特”是迪士尼公司在内地的官方用字；也有人写“沃尔特”
+place|dallas-fort-worth|pitch	Stockyards 译作“牲畜交易场”，与地标 fort-worth-stockyards 一致；无通行中文名
+place|hong-kong|name	城市名用“香港”，国家和地区一行用“中国香港”
+place|honolulu|name	新华标准译名为“火奴鲁鲁”，这里用更常见的“檀香山”
+place|shenzhen|pitch	句中的 Hong Kong 写作“香港”（内地行文惯例），未写“中国香港”
+plural|stops_in	经停 for a stop, as Google Flights says; batch 1's fare_stops and fare_nonstop should match. Chinese OTAs say 中转 for a change of plane
+string|about_trademarks	the brands' Chinese names (客涯 KAYAK, 天巡 Skyscanner): the check refuses Kayak and Skyscanner in Latin
+string|credit_imagery	Blue Marble kept, Next Generation as 新一代 (the check refuses Latin words outside its list); BODC as 英国海洋学数据中心
+string|filter_tours	Tours = tour agencies, tour operators and excursions; 当地游 (local tours, as Chinese travel apps say). Alternatives: 导览, 旅游团
+string|finder_picks_peak	reordered %4$s%3$s: the full month name is 三月, so it reads 三月下旬; 进入最佳时节 fits every peak (blossoms, whales, markets)
+string|finder_set_up	安排 = set up the trip on these dates; finder_ready_title follows (行程安排好啦)
+string|finder_who_couple	两人世界 (time for two) rather than 情侣, which leaves out married couples
+string|guide_temp	no space before the unit: Chinese writes 14°C (guide_temp_range likewise)
+string|level_2	zoom levels 全球/区域/局部/近景 read as a progression; 地区 for Area would read like 区域
+string|plan_arrival_detail	added a · between the airline and 从…起飞 (Volaris · 从蒂华纳起飞 · 位置固定), since the airline name may be Latin or Chinese
+string|plan_title	你的行程安排 (your itinerary), not 你的计划, so the day plan isn't confused with a saved plan (保存计划, 已保存为计划)
+string|provider_kayak	KAYAK's Chinese name (zh Wikipedia's title); its Chinese site writes KAYAK in Latin, which the check refuses here
+string|tour_search_body	UI names are quoted throughout this batch: 捏合“搜索”, “规划行程”, “行程”, “出发地”

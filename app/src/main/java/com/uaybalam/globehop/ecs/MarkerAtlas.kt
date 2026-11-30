@@ -14,6 +14,7 @@ import com.uaybalam.globehop.config.GlobeVisualConfig
 import com.uaybalam.globehop.core.airports.Tier
 import com.uaybalam.globehop.core.config.GlobeConfig
 import com.uaybalam.globehop.core.config.LabelConfig
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.mesh.AtlasCell
 import com.uaybalam.globehop.core.mesh.GlyphCell
 import com.uaybalam.globehop.core.mesh.GlyphCells
@@ -65,10 +66,10 @@ class MarkerAtlas private constructor(
         private const val OPAQUE = 255
 
         /** Draws the atlas for [chars], every character of the airports' IATA codes. Off the main thread. */
-        fun build(context: Context, chars: Set<Char>): MarkerAtlas {
+        fun build(context: Context, chars: Set<Char>, language: UiLanguage = UiLanguage.EN): MarkerAtlas {
             val text =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    typeface = context.resources.getFont(R.font.inter_bold)
+                    typeface = LabelTypeface.of(context, language)
                     textSize = LabelConfig.TEXT_PX.toFloat()
                     color = Color.WHITE
                 }

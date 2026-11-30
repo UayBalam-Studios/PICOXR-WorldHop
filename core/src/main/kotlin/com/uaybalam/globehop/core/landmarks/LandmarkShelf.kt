@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.core.landmarks
 
 import com.uaybalam.globehop.core.airports.TextNorm
+import com.uaybalam.globehop.core.l10n.TextColumns
 
 /**
  * One card of the shelf's grid (board 39): [landmark] in [city]. A pinch opens it in the preview. Its foot reads "SEA",
@@ -20,7 +21,8 @@ data class ShelfCard(val city: ShelfCity, val landmark: Landmark) {
  * The shelf's grid, pure (D43). Without a search there's a card per city, its first landmark, in the file's order,
  * for the chosen [ShelfRegion] (null is All). A search looks at every region and gives a card per landmark whose name,
  * city, place line or airports match: every word typed must start a word of them, accents and case aside (TextNorm,
- * the airport search's), so "alcala" finds the Puerta de Alcalá and "sea" the Space Needle.
+ * the airport search's), so "alcala" finds the Puerta de Alcalá and "sea" the Space Needle. A query with a Han
+ * character (D59) is found anywhere in the Chinese names and place lines, spaces aside, so "东京" finds 东京塔.
  */
 object LandmarkShelf {
     /** The regions that have cities, in the filter's order. */
@@ -34,10 +36,17 @@ object LandmarkShelf {
         if (words.isEmpty()) {
             return catalog.cities.filter { region == null || it.region == region }.map { ShelfCard(it, it.lead) }
         }
+        val han = TextColumns.hasHan(query)
+        val compact = TextNorm.compact(query)
         return catalog.cities.flatMap { city ->
-            city.landmarks.filter { matches(words, city, it) }.map { ShelfCard(city, it) }
+            city.landmarks.filter { if (han) matchesHan(compact, city, it) else matches(words, city, it) }.map { ShelfCard(city, it) }
         }
     }
+
+    private fun matchesHan(query: String, city: ShelfCity, landmark: Landmark): Boolean =
+        listOfNotNull(landmark.nameZh, city.nameZh, city.placeZh)
+            .plus(city.airports.mapNotNull { it.labelZh })
+            .any { TextNorm.compact(it).contains(query) }
 
     private fun matches(words: List<String>, city: ShelfCity, landmark: Landmark): Boolean {
         val haystack =

@@ -22,6 +22,7 @@ import com.uaybalam.globehop.core.finder.TripStyle
 import com.uaybalam.globehop.core.finder.WeatherWish
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.tour.TourCard
@@ -30,17 +31,20 @@ import com.uaybalam.globehop.core.trip.Field
 import com.uaybalam.globehop.core.trip.SelectSource
 import com.uaybalam.globehop.core.trip.TripAction
 import com.uaybalam.globehop.log.GhLog
+import com.uaybalam.globehop.platform.AppLocale
 import com.uaybalam.globehop.platform.Clock
 import com.uaybalam.globehop.platform.ContainerController
 import com.uaybalam.globehop.platform.DebugCommand
+import java.time.Month
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,9 +56,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Month
-import java.time.ZoneId
-import java.util.Locale
 
 /** Somewhere else's field (the human, 2026-11-28): what's typed, and its matching airports once the search has run. */
 data class FromTyping(val query: String = "", val matches: List<Suggestion>? = null)
@@ -85,6 +86,10 @@ class FinderSession(
     private val clock: Clock,
     private val debugCommands: SharedFlow<DebugCommand>,
     private val scope: CoroutineScope,
+    /** The headset's region (D59), when the time zone has none. */
+    private val region: () -> String? = { null },
+    /** The UI's language (D59), for an airport's name on the globe's ring. */
+    private val ui: () -> UiLanguage = { UiLanguage.EN },
 ) {
     private val _state = MutableStateFlow(FinderState())
     val state: StateFlow<FinderState> = _state.asStateFlow()
@@ -246,7 +251,7 @@ class FinderSession(
     /** A pick without a landmark: the globe turns to its airport and rings it, named as the guide names it. */
     private fun show(iata: String) {
         val airport = (airports.value as? AirportsState.Ready)?.index?.get(iata) ?: return
-        val name = _state.value.detail?.place?.name ?: airport.displayCity
+        val name = _state.value.detail?.place?.name ?: airport.cityIn(ui())
         _ring.value = GlobeRing(iata, name, 1)
         globeSession.dispatch(GlobeAction.FlyTo(airport.latLon, FocusReason.CHUPI, clock.uptimeMs()))
     }
@@ -257,11 +262,8 @@ class FinderSession(
         return HomeHints(tripFrom = from, recentFroms = recentFroms, zoneCity = HomeAirports.zoneCity(zone), country = zoneCountry(zone))
     }
 
-    /** The zone's country (android.icu), else the locale's: "001" (the world) and unknown zones fall back. */
-    private fun zoneCountry(zone: String): String? {
-        val region = runCatching { android.icu.util.TimeZone.getRegion(zone) }.getOrNull()
-        return region?.takeIf { it.length == COUNTRY_LENGTH && it.all(Char::isLetter) } ?: Locale.getDefault().country.ifBlank { null }
-    }
+    /** The zone's country (android.icu), else the headset's region: "001" (the world) and unknown zones fall back. */
+    private fun zoneCountry(zone: String): String? = AppLocale.zoneRegion(zone) ?: region()
 
     /**
      * DBG `finder start|next|back|others|closer|setup|see|edit|again|know|look|close|reset|somewhere|close_from`,
@@ -378,6 +380,5 @@ class FinderSession(
         private const val ANSWER_PARTS = 7
         private const val ANY = "any"
         private const val MONTH_CODE = 3
-        private const val COUNTRY_LENGTH = 2
     }
 }

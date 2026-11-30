@@ -59,6 +59,8 @@ class GlobeSession(
     settings: StateFlow<AppSettings>,
     private val clock: Clock,
     private val scope: CoroutineScope,
+    /** The headset's region (D59), whose airports the globe first faces (FR-21). */
+    private val region: () -> String? = { Locale.getDefault().country.ifBlank { null } },
 ) {
     private val _view = MutableStateFlow(GlobeViewState())
     val view: StateFlow<GlobeViewState> = _view.asStateFlow()
@@ -166,7 +168,7 @@ class GlobeSession(
         reducer = GlobeReducer(loaded)
         if (_view.value.lastInteractionMs == 0L) {
             val from = trip.state.value.from?.let(index::get)
-            val focus = from?.latLon ?: DefaultFocus.forCountry(index, Locale.getDefault().country)
+            val focus = from?.latLon ?: DefaultFocus.forCountry(index, region())
             dispatch(GlobeAction.SetFocus(focus, FocusReason.DEFAULT))
         }
         // FR-17: the trip's From and To make the route, from the restored pair on.

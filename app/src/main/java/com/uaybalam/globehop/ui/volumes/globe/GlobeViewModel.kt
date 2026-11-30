@@ -247,7 +247,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
             launch {
                 val airportPair = app.tripRepository.state.map { it.from to it.to }.distinctUntilChanged()
                 val scale = app.settings.state.map { it.labelScale }.distinctUntilChanged()
-                val units = app.settings.state.map { it.effectiveUnits(Locale.getDefault().country) }.distinctUntilChanged()
+                val units = app.settings.state.map { it.effectiveUnits(app.locale.region) }.distinctUntilChanged()
                 val currentRoute = session.view.map { it.route }.distinctUntilChanged()
                 val routeLabel =
                     combine(currentRoute, units, app.fares.state) { route, unit, fares -> route?.let { routeMarker(it, unit, fares) } }
@@ -269,7 +269,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
     fun onReset() {
         val index = (app.airports.state.value as? AirportsState.Ready)?.index ?: return
         val from = app.tripRepository.state.value.from?.let(index::get)
-        val target = from?.latLon ?: DefaultFocus.forCountry(index, Locale.getDefault().country)
+        val target = from?.latLon ?: DefaultFocus.forCountry(index, app.locale.region)
         session.dispatch(GlobeAction.Reset(target, now()))
     }
 
@@ -411,12 +411,12 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         }
         for (level in LevelSpecs.ALL.indices) {
             layers[level] = MarkerLayer(app.app, level, geometry)
-            tripMarkers[level] = LevelMarkers(app.app, geometry, MarkerFrame(assembler.markerRoot(level), level), index)
+            tripMarkers[level] = LevelMarkers(app.app, geometry, MarkerFrame(assembler.markerRoot(level), level), index, app.locale.ui)
         }
     }
 
     /** The marker atlas for every character of [index]'s IATA codes. Off the main thread. */
-    private fun drawAtlas(index: AirportIndex): MarkerAtlas = MarkerAtlas.build(app.app, index.airports.flatMapTo(HashSet()) { it.iata.toList() })
+    private fun drawAtlas(index: AirportIndex): MarkerAtlas = MarkerAtlas.build(app.app, index.airports.flatMapTo(HashSet()) { it.iata.toList() }, app.locale.ui)
 
     /** Brings [level]'s markers up to [markerInputs]; each part rebuilds only when its inputs changed. */
     private suspend fun showMarkers(level: Int, reason: String) {
@@ -527,7 +527,7 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
      * the trip's cheapest fare once [fares] has it for these two airports (D27).
      */
     private fun routeMarker(route: Route, unit: DistanceUnit, fares: FareState): RouteMarker {
-        val number = Geo.formatNumber(route.km, unit, Locale.getDefault())
+        val number = Geo.formatNumber(route.km, unit, app.locale.locale)
         val distance = app.app.getString(if (unit == DistanceUnit.MI) R.string.mi else R.string.km, number)
         val text = app.app.getString(R.string.route_label, route.from.iata, route.to.iata, distance)
         return RouteMarker(text, route.midpoint, RouteArcBuilder.heightM(route.km, geometry), fareText(route, fares))
@@ -538,10 +538,10 @@ class GlobeViewModel(private val app: AppContainer) : GestureSink, FlightRunner 
         val trip = ready.query.link
         if (trip.from != route.from.iata || trip.to != route.to.iata) return null
         val cheapest = ready.result.cheapest ?: return null
-        return app.app.getString(R.string.route_price, FareFormat.money(cheapest, ready.query.currency, Locale.getDefault()))
+        return app.app.getString(R.string.route_price, FareFormat.money(cheapest, ready.query.currency, app.locale.locale))
     }
 
-    private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(Locale.getDefault().country)
+    private fun units(): DistanceUnit = app.settings.state.value.effectiveUnits(app.locale.region)
 
     /** GlobeVolume's side during level changes (zoom-3d); AppContainer.onGlobeClosed resets it when the globe closes. */
     private fun setVolume(sideM: Double) {

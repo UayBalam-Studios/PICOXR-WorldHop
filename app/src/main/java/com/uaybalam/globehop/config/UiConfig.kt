@@ -6,6 +6,13 @@ import androidx.compose.ui.unit.dp
 object UiConfig {
     // Shared sizes
 
+    /**
+     * Chinese type (D59, PICO's typesetting guide): a role up to CJK_MEDIUM_MAX_SP is Medium, so Han draws in the system's
+     * PICO Sans SC Medium rather than a heavy or faked bold; larger SemiBold becomes Bold; no role under CJK_MIN_SP.
+     */
+    const val CJK_MEDIUM_MAX_SP = 17f
+    const val CJK_MIN_SP = 12f
+
     /** The windows' corner, the mockups' 32 dp: their dark panels are clipped to it (D34). */
     val WINDOW_CORNER = 32.dp
 

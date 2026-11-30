@@ -8,10 +8,15 @@ import com.uaybalam.globehop.core.finder.GuideFile
 import com.uaybalam.globehop.core.finder.Idea
 import com.uaybalam.globehop.core.finder.IdeasCodec
 import com.uaybalam.globehop.core.finder.IdeasFile
+import com.uaybalam.globehop.core.l10n.OverlayFile
+import com.uaybalam.globehop.core.l10n.OverlayReport
+import com.uaybalam.globehop.core.l10n.Overlays
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /**
  * Chupi's built-in guide (D56): `assets/finder/places.json`, read on Dispatchers.IO once the airports and the shelf have
@@ -35,6 +39,8 @@ class AssetFinderGuide(
     shelfLoaded: StateFlow<Boolean>,
     scope: CoroutineScope,
     private val clock: Clock,
+    /** In Chinese (D59) the guide's and the ideas' Chinese are laid over them. */
+    private val language: UiLanguage = UiLanguage.EN,
 ) {
     private val _guide = MutableStateFlow<Guide?>(null)
 
@@ -65,7 +71,8 @@ class AssetFinderGuide(
             }
             is GuideFile.Ok -> {
                 GhLog.evt("finder_guide_loaded", "places" to file.guide.places.size, "ms" to clock.elapsedRealtimeMs() - start)
-                file.guide.withIdeas(ideas(file.guide))
+                val withIdeas = file.guide.withIdeas(ideas(file.guide))
+                if (language.cjk) inChinese(withIdeas) else withIdeas
             }
         }
     }
@@ -100,5 +107,57 @@ class AssetFinderGuide(
                 file.ideas
             }
         }
+    }
+
+    /**
+     * [guide] with its Simplified Chinese (D59): `places.zh-Hans.json` over the places and `ideas.zh-Hans.json` over the
+     * ideas. A missing or broken file leaves its part English (`l10n_failed file reason`); `l10n_loaded file entries
+     * missing stale ms` says what each covered.
+     */
+    private fun inChinese(guide: Guide): Guide {
+        var out = guide
+        overlay(FinderConfig.ZH_FILE, Overlays::decodeGuide)?.let { places ->
+            val start = clock.elapsedRealtimeMs()
+            val (applied, report) = Overlays.applyGuide(out, places)
+            logOverlay(FinderConfig.ZH_FILE, report, start)
+            out = applied
+        }
+        if (out.ideas.isNotEmpty()) {
+            overlay(FinderConfig.IDEAS_ZH_FILE, Overlays::decodeIdeas)?.let { ideas ->
+                val start = clock.elapsedRealtimeMs()
+                val (applied, report) = Overlays.applyIdeas(out.ideas, ideas)
+                logOverlay(FinderConfig.IDEAS_ZH_FILE, report, start)
+                out = out.withIdeas(applied)
+            }
+        }
+        return out
+    }
+
+    private fun <T> overlay(file: String, decode: (String) -> OverlayFile<T>): T? {
+        val text =
+            try {
+                source.open(FinderConfig.DIR + "/" + file).bufferedReader().use { it.readText() }
+            } catch (e: IOException) {
+                GhLog.evt("l10n_failed", "file" to file, "reason" to "missing")
+                return null
+            }
+        return when (val decoded = decode(text)) {
+            is OverlayFile.Invalid -> {
+                GhLog.evt("l10n_failed", "file" to file, "reason" to decoded.errors.first(), "errors" to decoded.errors.size)
+                null
+            }
+            is OverlayFile.Ok -> decoded.value
+        }
+    }
+
+    private fun logOverlay(file: String, report: OverlayReport, start: Long) {
+        GhLog.evt(
+            "l10n_loaded",
+            "file" to file,
+            "entries" to report.applied,
+            "missing" to report.missing.size,
+            "stale" to report.stale.size,
+            "ms" to clock.elapsedRealtimeMs() - start,
+        )
     }
 }

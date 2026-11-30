@@ -11,6 +11,8 @@ import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.StoreRead
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -22,8 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.util.UUID
+import kotlinx.coroutines.yield
 
 /**
  * The saved trips (D30, FR-30 to FR-38), app-scoped: newest first, at most MAX_SAVED_TRIPS. saved_trips.json is read on
@@ -147,6 +148,12 @@ class SavedTripsRepository(
             lastRemoval = null
             commit(items.take(SavedTripsConfig.MAX_SAVED_TRIPS))
         }
+    }
+
+    /** Waits for the writes already asked for: World Hop is about to restart (D59). */
+    suspend fun flush() {
+        yield()
+        writes.withLock {}
     }
 
     /** Shows [items] at once and writes them, one write at a time, each writing the list as it then stands. */

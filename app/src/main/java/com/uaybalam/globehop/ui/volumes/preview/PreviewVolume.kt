@@ -56,12 +56,18 @@ import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.finder.BestTime
+import com.uaybalam.globehop.core.finder.FinderAction
+import com.uaybalam.globehop.core.finder.FinderState
+import com.uaybalam.globehop.core.finder.RangeStyle
+import com.uaybalam.globehop.core.finder.TripLength
 import com.uaybalam.globehop.core.landmarks.Landmark
 import com.uaybalam.globehop.core.landmarks.PreviewSelection
 import com.uaybalam.globehop.core.landmarks.ShelfCity
 import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.DateChoices
@@ -77,12 +83,8 @@ import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_DAY
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
 import com.uaybalam.globehop.ui.windows.trips.Photo
+import com.uaybalam.globehop.ui.windows.trips.dotSeparator
 import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
-import com.uaybalam.globehop.core.finder.BestTime
-import com.uaybalam.globehop.core.finder.FinderAction
-import com.uaybalam.globehop.core.finder.FinderState
-import com.uaybalam.globehop.core.finder.TripLength
-import java.util.Locale
 
 /**
  * A landmark's 3D preview (D43, boards 22–23, docs/ui/mockups/V2LmPreview, V2LmAirports): a fixed-scale volume in the
@@ -220,14 +222,14 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
                 onClick = app.shelf::back,
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = landmark.name, style = PicoTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(text = city.place, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary, maxLines = 1)
+                Text(text = landmark.shownName, style = PicoTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(text = city.shownPlace, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary, maxLines = 1)
             }
             if (city.airports.size == 1) CodeChip(city.primary.iata)
         }
         fact?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary) }
         if (city.landmarks.size > 1) {
-            Section(stringResource(R.string.preview_more, city.name)) {
+            Section(stringResource(R.string.preview_more, city.shownName)) {
                 for (row in city.landmarks.chunked(MORE_COLUMNS)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.PREVIEW_CARD_SPACING)) {
                         for (other in row) {
@@ -243,7 +245,7 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
                 for (row in city.airports.chunked(UiConfig.PREVIEW_AIRPORT_COLUMNS)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
                         for (airport in row) {
-                            val label = airport.label.ifBlank { (airports as? AirportsState.Ready)?.index?.get(airport.iata)?.name.orEmpty() }
+                            val label = airport.shownLabel.ifBlank { (airports as? AirportsState.Ready)?.index?.get(airport.iata)?.nameIn(LocalAppLocale.current.ui).orEmpty() }
                             AirportChip(airport.iata, label, on = airport.iata == selection.airport) { app.shelf.selectAirport(airport.iata) }
                         }
                     }
@@ -266,14 +268,14 @@ private fun PreviewCard(city: ShelfCity, landmark: Landmark, selection: PreviewS
 @Composable
 private fun ChupisDates(months: List<Int>, name: String, state: FinderState) {
     val app = LocalAppContainer.current
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     val days = rememberDatePattern(locale, PATTERN_DAY)
     val short = rememberDatePattern(locale, PATTERN_SHORT_DAY)
     val length = state.answers.length ?: TripLength.WEEK
-    Section(stringResource(R.string.picks_best_time) + PICKS_GAP + BestTime.text(months, locale)) {
+    Section(stringResource(R.string.picks_best_time) + dotSeparator() + BestTime.text(months, locale, RangeStyle.of(LocalAppLocale.current.ui))) {
         MonthBars(months, if (state.answers.anyTime) emptySet() else state.answers.months, name, locale)
     }
-    Section(stringResource(R.string.picks_dates_title) + PICKS_GAP + pluralStringResource(R.plurals.picks_nights, length.nights, length.nights)) {
+    Section(stringResource(R.string.picks_dates_title) + dotSeparator() + pluralStringResource(R.plurals.picks_nights, length.nights, length.nights)) {
         DateChoices(state.options, state.option, days) { app.finder.dispatch(FinderAction.PickOption(it)) }
     }
     state.chosenOption?.let { option ->
@@ -329,7 +331,7 @@ private fun MoreChip(landmark: Landmark, selected: Boolean, modifier: Modifier, 
             contentScale = ContentScale.Fit,
             placeholder = false,
         )
-        Text(text = landmark.name, style = PicoTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text = landmark.shownName, style = PicoTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -412,4 +414,3 @@ private const val HALF = 0.5f
 private const val MORE_COLUMNS = 2
 private const val PILL_PROBE = "preview_pill"
 private const val CARD_PROBE = "preview_card"
-private const val PICKS_GAP = " · "

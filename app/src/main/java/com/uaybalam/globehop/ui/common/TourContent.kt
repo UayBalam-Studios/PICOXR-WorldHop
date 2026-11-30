@@ -35,6 +35,7 @@ import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.tour.TourCard
 import com.uaybalam.globehop.core.tour.TourResult
@@ -52,8 +53,8 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 data class TourCopy(val city: String?, val faresOff: Boolean, val provider: String, val offline: Boolean = false)
 
 /** The trip's To as people know it: a landmark city's name is the shelf's (D43), else the airport data's city. */
-fun cityName(iata: String, shelf: ShelfCatalog?, airports: AirportsState): String =
-    shelf?.cityOf(iata)?.name ?: (airports as? AirportsState.Ready)?.index?.get(iata)?.displayCity ?: iata
+fun cityName(iata: String, shelf: ShelfCatalog?, airports: AirportsState, language: UiLanguage): String =
+    shelf?.cityOf(iata)?.shownName ?: (airports as? AirportsState.Ready)?.index?.get(iata)?.cityIn(language) ?: iata
 
 /** The [TourCopy] for the trip as it is now. */
 @Composable
@@ -65,7 +66,7 @@ fun rememberTourCopy(app: AppContainer): TourCopy {
     val airports by app.airports.state.collectAsStateWithLifecycle()
     val live by app.live.collectAsStateWithLifecycle()
     return TourCopy(
-        city = trip.to?.let { cityName(it, shelf, airports) },
+        city = trip.to?.let { cityName(it, shelf, airports, app.locale.ui) },
         faresOff = fares is FareState.Off,
         provider = stringResource(settings.effectiveProvider().nameRes()),
         offline = !live,

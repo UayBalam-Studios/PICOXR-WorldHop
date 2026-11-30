@@ -2,8 +2,8 @@ package com.uaybalam.globehop.ui.windows.trips
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -63,22 +63,22 @@ import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.ListItemDefaults
 import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.SegmentControl
 import com.pico.spatial.ui.design.SegmentControlColors
 import com.pico.spatial.ui.design.SegmentControlDefaults
 import com.pico.spatial.ui.design.SegmentItem
-import com.pico.spatial.ui.design.ScrollIndicator
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.design.itemContentPadding
-import com.pico.spatial.ui.design.textStyle
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.VerticalDivider
+import com.pico.spatial.ui.design.itemContentPadding
 import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
+import com.pico.spatial.ui.design.textStyle
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
-import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.design.windows.SnackbarDuration
 import com.pico.spatial.ui.design.windows.SnackbarResult
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
@@ -93,7 +93,6 @@ import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.fares.FareFormat
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.math.DistanceUnit
-import com.uaybalam.globehop.core.math.Geo
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.saved.ArrivalClock
 import com.uaybalam.globehop.core.saved.CountryCurrency
@@ -108,20 +107,20 @@ import com.uaybalam.globehop.domain.TripsMessage
 import com.uaybalam.globehop.domain.TripsTab
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
+import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
-import com.uaybalam.globehop.ui.theme.showBrand
-import com.uaybalam.globehop.ui.windows.fares.FareLogo
-import com.uaybalam.globehop.ui.windows.fares.flightNumbers
-import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.theme.fadingEdges
+import com.uaybalam.globehop.ui.theme.showBrand
+import com.uaybalam.globehop.ui.windows.fares.FareLogo
+import com.uaybalam.globehop.ui.windows.fares.flightNumbers
 import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -132,8 +131,9 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * The Trips window (D30, D31, D38, SP-20, UI-32 to UI-40; docs/ui/12, 13 and 15): the saved trips in a sidebar, newest
@@ -199,7 +199,7 @@ fun TripsWindow(modifier: Modifier = Modifier) {
 private fun TripsMessages(viewModel: TripsViewModel) {
     val snack = LocalSnackbarHostState.current
     val resources = LocalResources.current
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val text =
@@ -326,7 +326,7 @@ private fun TripCard(
     onSelect: () -> Unit,
 ) {
     val link = trip.query.link
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     ListItem(
         headlineContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.TRIP_CARD_GAP)) {
@@ -409,7 +409,7 @@ private fun EmptyDetail() {
 @Composable
 private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsViewModel, faresOn: Boolean) {
     val context = LocalContext.current
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     val link = trip.query.link
     val fromCity = city(index, link.from)
     val canBook = viewModel.canBook(trip)
@@ -418,7 +418,7 @@ private fun TripDetail(trip: SavedTrip, index: AirportIndex?, viewModel: TripsVi
     val destinations by viewModel.destinations.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val destination = destinations[viewModel.destinationKey(trip)] ?: DestinationState()
-    val units = settings.effectiveUnits(locale.country)
+    val units = settings.effectiveUnits(LocalAppLocale.current.region)
     val airport = index?.get(link.to)
     val live by viewModel.live.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
@@ -681,7 +681,7 @@ private fun WhenYouLandCard(
             Fact(stringResource(R.string.guide_weather, dates), it)
         }
         if (about != null && km != null) {
-            val distance = Geo.format(km, units, locale)
+            val distance = distanceText(km, units, locale)
             Fact(stringResource(R.string.from_airport), stringResource(R.string.from_airport_value, about.title, distance))
         }
         money?.let { code ->
@@ -846,8 +846,11 @@ private fun AboutCard(trip: SavedTrip, airport: Airport?, state: DestinationStat
     val about = state.about
     val imageUrl = trip.destination?.imageUrl
     if (about == null && imageUrl == null && !state.aboutLoading) return
-    val name = trip.destination?.city ?: about?.title ?: airport?.displayCity ?: trip.query.link.to
-    val country = trip.destination?.country ?: airport?.countryName
+    // In Chinese the airport's own Chinese names come first: a trip saved in English keeps Google's English city (D59).
+    val language = LocalAppLocale.current.ui
+    val zhCity = airport?.local?.displayCity?.takeIf { language.cjk }
+    val name = zhCity ?: trip.destination?.city ?: about?.title ?: airport?.displayCity ?: trip.query.link.to
+    val country = airport?.countryIn(language)?.takeIf { language.cjk } ?: trip.destination?.country ?: airport?.countryName
     Column(
         modifier =
             Modifier.fillMaxWidth()
@@ -1096,7 +1099,7 @@ private fun flightDetail(fare: FareOption, from: String, to: String): String {
         } else {
             stringResource(R.string.fare_duration_m, fare.minutes)
         }
-    return stringResource(R.string.flight_detail, fare.airlines.joinToString(", "), stops, duration, from, to)
+    return stringResource(R.string.flight_detail, fare.airlines.joinToString(listSeparator()), stops, duration, from, to)
 }
 
 /** "1 hour ahead of Tijuana", "1 h 30 m behind Tijuana" or "Same time as Tijuana". */
@@ -1115,7 +1118,8 @@ private fun localTime(offsetMinutes: Int, fromCity: String): String {
 private fun dateOf(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
 
 /** The airport's city, or its IATA code while the airports load. */
-private fun city(index: AirportIndex?, iata: String): String = index?.get(iata)?.displayCity ?: iata
+@Composable
+private fun city(index: AirportIndex?, iata: String): String = index?.get(iata)?.cityIn(LocalAppLocale.current.ui) ?: iata
 
 private fun mono(text: String): AnnotatedString =
     buildAnnotatedString { withStyle(SpanStyle(fontFamily = GlobeHopFonts.mono)) { append(text) } }

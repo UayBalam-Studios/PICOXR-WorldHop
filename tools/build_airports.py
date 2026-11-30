@@ -8,6 +8,14 @@ and writes airports.tsv and airports_meta.json. Python 3 standard library only.
     python3 tools/build_airports.py --commit <sha> --out app/src/main/assets/data
     python3 tools/build_airports.py --commit <sha> --src-dir <dir with both CSVs> --out app/src/main/assets/data
     python3 tools/build_airports.py --self-test --out app/src/main/assets/data
+
+D59 adds the airports' names in Simplified Chinese (tools/airport_names_zh.py): --zh-refresh queries Wikidata and
+Chinese Wikipedia into tools/l10n/data/wikidata_airports_zh.jsonl, and --zh-names builds airports.zh-Hans.tsv from that
+snapshot and the reviewed overrides, offline, with its review page:
+
+    python3 -I tools/build_airports.py --zh-refresh --zh-names --out app/src/main/assets/data   # refresh also converts
+    python3 -I tools/build_airports.py --zh-convert --zh-names --out app/src/main/assets/data   # just the conversion
+    python3 -I tools/build_airports.py --zh-names --out app/src/main/assets/data
 """
 
 import argparse
@@ -18,6 +26,10 @@ import os
 import re
 import sys
 import urllib.request
+
+# The tool's own directory, which -I leaves off sys.path: tools/airport_names_zh.py sits beside it (D59).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import airport_names_zh  # noqa: E402
 
 PINNED_COMMIT = "b529623d2a0b09a9be78d37fc7a7a5e1e16e3451"
 PINNED_DATE = "2026-10-22"
@@ -221,7 +233,30 @@ def main():
     parser.add_argument("--out", default=os.path.join("app", "src", "main", "assets", "data"))
     parser.add_argument("--date", help="the snapshot date for airports_meta.json (defaults to the pinned commit's)")
     parser.add_argument("--self-test", action="store_true", help="check the outputs in --out")
+    parser.add_argument("--zh-refresh", action="store_true", help="query Wikidata and Chinese Wikipedia into the snapshot (D59)")
+    parser.add_argument("--zh-convert", action="store_true", help="add the snapshot's Traditional labels' mainland forms (D59)")
+    parser.add_argument("--zh-names", action="store_true", help="build airports.zh-Hans.tsv from the snapshot and the overrides (D59)")
+    parser.add_argument("--zh-review", default=os.path.join(ROOT, "docs", "evidence", "d59-zh", "02_airports.md"))
+    parser.add_argument("--zh-date", default=None, help="the snapshot's date (defaults to today, UTC)")
     args = parser.parse_args()
+
+    if args.zh_refresh or args.zh_convert or args.zh_names:
+        airports = airport_names_zh.read_airports_tsv(os.path.join(args.out, TSV_NAME))
+        if args.zh_refresh:
+            src_dir = os.path.join(INPUT_ROOT, PINNED_COMMIT)
+            if not os.path.exists(os.path.join(src_dir, "airports.csv")):
+                download(PINNED_COMMIT, src_dir)
+            links = airport_names_zh.read_links(src_dir, {a["iata"]: a["name"] for a in airports})
+            import datetime
+
+            date = args.zh_date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+            airport_names_zh.refresh(airports, links, date)
+        if args.zh_refresh or args.zh_convert:
+            airport_names_zh.convert_snapshot()
+        if args.zh_names:
+            airport_names_zh.build(airports, args.out, review_path=args.zh_review)
+        if not (args.commit or args.src_dir or args.self_test):
+            return
 
     if args.commit or args.src_dir:
         if args.commit and not COMMIT_RE.match(args.commit):
@@ -241,6 +276,9 @@ def main():
 
     if args.self_test:
         failures = self_test(args.out)
+        if os.path.exists(os.path.join(args.out, airport_names_zh.TSV_NAME)):
+            airports = airport_names_zh.read_airports_tsv(os.path.join(args.out, TSV_NAME))
+            failures += airport_names_zh.self_test(airports, args.out)
         for failure in failures:
             print("FAIL " + failure)
         if failures:

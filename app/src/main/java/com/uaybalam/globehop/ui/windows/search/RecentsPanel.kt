@@ -25,10 +25,15 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.finder.RangeStyle
 import com.uaybalam.globehop.core.trip.RecentSearch
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 import com.uaybalam.globehop.ui.theme.darkPanel
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_DATE
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
+import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -88,7 +93,15 @@ private fun RecentTitle(recent: RecentSearch) {
 /** "Dec 10–17 · 2 adults", or "Dec 10 · One way · 1 adult". */
 @Composable
 private fun recentSubtitle(recent: RecentSearch): String {
-    val dates = RecentDates.format(recent.departure, recent.returnDate, Locale.getDefault())
+    val locale = LocalAppLocale.current
+    val dates =
+        RecentDates.format(
+            recent.departure,
+            recent.returnDate,
+            rememberDatePattern(locale.locale, PATTERN_SHORT_DAY),
+            rememberDatePattern(locale.locale, PATTERN_DATE),
+            RangeStyle.of(locale.ui),
+        )
     val trip = if (recent.returnDate == null) stringResource(R.string.recent_subtitle, dates, stringResource(R.string.one_way)) else dates
     val adults = pluralStringResource(R.plurals.adults_n, recent.passengers, recent.passengers)
     return stringResource(R.string.recent_subtitle, trip, adults)
@@ -101,17 +114,21 @@ private fun recentSubtitle(recent: RecentSearch): String {
 object RecentDates {
     private const val MONTH_DAY = "MMM d"
     private const val DAY = "d"
-    private const val SAME_MONTH_DASH = "–"
-    private const val OTHER_MONTH_DASH = " – "
 
-    fun format(departure: LocalDate, returnDate: LocalDate?, locale: Locale): String {
-        val monthDay = DateTimeFormatter.ofPattern(MONTH_DAY, locale)
+    /** In [locale]'s fixed English-style patterns ("Dec 10–17"); the panel uses the locale's own (D59). */
+    fun format(departure: LocalDate, returnDate: LocalDate?, locale: Locale): String =
+        format(departure, returnDate, DateTimeFormatter.ofPattern(MONTH_DAY, locale), DateTimeFormatter.ofPattern(DAY, locale), RangeStyle.EN)
+
+    /**
+     * With [monthDay] and [day] for the locale ("Dec 10", "17"; "12月10日", "17日") and its [style]'s dash: tight within a
+     * month, and spaced across months where the language spaces it ("Dec 10–17", "Dec 23 – Jan 3", "12月23日–1月3日").
+     */
+    fun format(departure: LocalDate, returnDate: LocalDate?, monthDay: DateTimeFormatter, day: DateTimeFormatter, style: RangeStyle): String {
         val start = departure.format(monthDay)
         return when {
             returnDate == null || returnDate == departure -> start
-            returnDate.year == departure.year && returnDate.month == departure.month ->
-                start + SAME_MONTH_DASH + returnDate.format(DateTimeFormatter.ofPattern(DAY, locale))
-            else -> start + OTHER_MONTH_DASH + returnDate.format(monthDay)
+            returnDate.year == departure.year && returnDate.month == departure.month -> start + style.range.trim() + returnDate.format(day)
+            else -> start + style.range + returnDate.format(monthDay)
         }
     }
 }

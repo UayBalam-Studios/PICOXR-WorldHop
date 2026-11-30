@@ -26,6 +26,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Built (2026-11-28, D56 step 2): Chupi works with no internet and no AI. Four steps of multiple-choice questions lead to three picks from a built-in guide of 60 places, and Set up fills the trip. The picks window is as tall as what it shows (2026-11-29). The AI chat is switched off. Checked on the emulator; the guide's draft and the headset checks wait for the human, and step 3 (the Convex sign-in gate) waits for a decision |
 | Offline mode and live mode (D57, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29, step 2): Settings' Live services switch, off on a fresh install, with no network request while it's off. Offline, Save plan (the dock, Chupi's box) saves the trip as a plan with Book on Google Flights, Plan my trip lays out the days from Chupi's ideas (799, for the human's review), and the walk-through runs. Boards 52–54. The headset checks are open |
 | A fuller offline day (D58, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): offline Plan my trip lays out breakfast, a morning sight, lunch, an afternoon sight and dinner, with check-in and check-out, Day 1 after the landing, and meals near the day's sights. 869 sights and 1,007 meal picks in 454 areas, drafted for the human's review. Board 54 redrawn. The headset checks are open |
+| World Hop in Simplified Chinese (D59, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): every screen, Chupi's guide, its 1,876 ideas and meals, the shelf and 3,109 airports' names in Simplified Chinese, with Settings → Language (System · English · 简体中文) and a restart to switch. Chinese search finds airports (东京 lists Haneda and Narita). Drafted for the human's review; the headset checks are open |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -5057,3 +5058,60 @@ What's built, in CLAUDE.md's "A fuller offline day (D58)":
   - Plan again, adding one of Chupi's meals (it lands at its time), and dragging a meal (its label hides outside its part of the day);
   - a trip saved with a flight: Day 1 starts after the landing.
 - [ ] **The column fade** on a full day: whether it's enough, or a day should show all five stops.
+
+## D59. World Hop in Simplified Chinese (2026-11-29)
+The human: "Help me translate the app to Chinese."
+
+#### D59: the human's choices (2026-11-29)
+- **Simplified Chinese only** (zh-Hans), with 你.
+- **Everything, airports too:** every screen, Chupi's guide and its ideas (now, before the English review), and Chinese airport and city names on the globe and in search.
+- **Choosing:** the headset's language, plus Settings → Language (System, English, 简体中文).
+- **Names:** World Hop and Chupi stay; Taiwan, Hong Kong and Macau, named as regions, are 中国台湾, 中国香港 and 中国澳门.
+- **Things to do** (live mode) stays English: its categories read Google's English place types.
+- **Upkeep:** a changed English line fails the tests until its Chinese is updated.
+- **Defaults in the approved plan:** Google 航班, Google 地图 and 维基导游; Chinese names searchable in the English app too, shown only in Chinese; a system language change while World Hop runs restarts it; no new board.
+- **The new data source** (approved with the plan): Wikidata (CC0) and Chinese Wikipedia's mainland titles for the airports' names, through `tools/build_airports.py`, from a committed snapshot.
+
+#### The build (2026-11-29)
+What's built, in CLAUDE.md's "World Hop in Simplified Chinese (D59)":
+- **Language and region apart:** the UI's language is the resources Android chose, and the region is the headset's, so 简体中文 on a US headset keeps dollars, miles and Google's `gl=us`.
+- **Settings → Language and the restart:** a choice restarts World Hop. The globe closes, the stores write what's pending, and a small helper in its own process opens the globe again once the old process is gone. A language change from outside (the system's App languages page, or the headset's language) restarts it too.
+- **The English built in code became parameters:** the offline planner's lines, the month ranges (3月–5月、10月–11月), separators, distances, dates (the locale's own patterns) and the chirps' word count.
+- **Search keeps Chinese:** FR-02's normalization now keeps every letter and digit and folds ø, ł, ß and the like (the PRD stays unchanged, as with every decision since D1; the 85 changed Latin names are reviewed in a golden test). A query with Han characters matches the Chinese city, aliases, name and country.
+- **The airports' Chinese names:** 3,109 of 4,133 (1,128 of the 1,151 large ones), with cities and aliases, built from the snapshot; Traditional labels go through Chinese Wikipedia's own converter; four reviewed overrides (NRT, TPE, SJD, IBR) and one city fix (东京都 is 东京).
+- **The translations:** 3,919 entries (549 strings and plurals, the guide's 196, the shelf's 184, 2,990 ideas and areas), drafted by seven agents through `tools/l10n/build_l10n.py`, which checks every rule and keeps each translation's English hash.
+- **The looks:** in Chinese, every type role up to 17 sp is Medium (PICO Sans SC Medium behind Inter), larger SemiBold is Bold, nothing under 12 sp, and the body roles take their multiline line heights; the globe's labels are Inter Medium.
+- **Live mode in Chinese:** fares ask Google in zh-CN; Wikivoyage tries the Chinese city names on Chinese Wikivoyage in mainland script, then English; Things to do stays `hl=en`.
+- **The landmark editor** takes a new landmark's Chinese (`--name-zh`, `--fact-zh`, and a new city's), and its skill asks for it.
+- **What changed from the plan:**
+  - **The restart helper.** Restarting from the dying process handed the new launch to it, and PICO removes an app's windows when its main process ends; a helper activity (no window, its own process) ends the old process, waits for it, then opens the globe.
+  - **Traditional labels are converted** by Chinese Wikipedia's converter (3,089 labels in 39 requests, kept in the snapshot): 129 of the large airports' names come from it.
+  - **The overlays' text lengths count columns,** a Han character being two, as planned; the strings got no width rule (Chinese ran shorter everywhere seen).
+
+**Checks:** 912 unit tests pass (core and app), including every bundled string, guide text, idea and shelf text fresh against its English, placeholders, numbers and plural forms kept, Simplified characters only, and an offline plan with Chinese on every stop for all 60 places. Lint passes. The design verifier reports only D34's R1b. `build_l10n.py --self-test`, `build_airports.py --self-test` and the landmark editor's 47 tests pass.
+
+**The emulator run** (`docs/evidence/d59-zh/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after, with the app's language back to System:
+1. **The restart** (`01`, `02`): System → English → System → English. Each time a new process started within a second of the close, the helper waited about 50 ms for the old one, and the globe was ready about 7 s later, as at any launch; nothing was lost (`flushed=true`).
+2. **In Chinese** (`10_globe_zh.png`): 规划你的圣何塞之旅, 出发地 · TIJ and 目的地 · SJO on the globe, TIJ → SJO · 2,603 英里, the dock's 蒂华纳 → 圣何塞, 往返 · 1 位成人, 1月2日 – 1月9日 and 保存计划. Every overlay loaded with nothing missing or stale.
+3. **Settings** (`11_settings_zh.png`): 应用语言 with 跟随系统 · English · 简体中文.
+4. **Search** (`16_final_search_zh.png`, the final build): 东京 lists HND 东京国际机场 and NRT 成田国际机场 (东京, 日本), then IBR 茨城机场 (水户, 日本). IBR's override fixed its name and moved it after Narita; `12` shows it before, as 百里飞行场机场 between them. The finder's Somewhere else found 2 airports for 北京.
+5. **The shelf** (`12`, `13_shelf_zh.png`): 选择目的地 with 太空针塔 · 西雅图, 格里菲斯天文台 · 洛杉矶, 埃菲尔铁塔 · 巴黎.
+6. **An offline plan in Chinese** for your San José trip: 办理入住，安顿下来, then the ideas and meals, and 在波阿斯简单吃点 on the day trip.
+7. **A change from outside** (`cmd locale set-app-locales`) restarted it in English, then DBG `language system` brought back the headset's language.
+
+**Not checked:** the headset; Chupi's box, the picks window and the Trips window in Chinese, which opened outside the emulator camera's view (the plan file and the events show their content); live mode in Chinese (no SerpApi, Wikivoyage or Claude request was made).
+
+#### Open
+- **Your review:** 210 flagged translations, and 2,854 airport rows on the names' review page: 1,024 airports with no Chinese name (they show English), 896 names from a converted Traditional label, 781 cities that didn't match OurAirports' town, and fewer of the rest, sorted by kind with the large airports first in each. Its last table adds Chinese Wikipedia's title for the 171 large airports where it isn't the name chosen (often a dash or an older official name; sometimes the one travellers use, as 阿姆斯特丹史基浦机场 for AMS).
+- **SerpApi in zh-CN:** whether its price levels still read as low, typical and high (one live search, with your OK).
+
+### Human checklist
+- [ ] **Review the translations** in `docs/evidence/d59-zh/03_review.md`: the glossary (`tools/l10n/glossary.zh-Hans.tsv`) first, then the 210 ⚑ entries, the privacy and About texts, and Chupi's lines. Edits go in a draft through `python3 -I tools/l10n/build_l10n.py --merge`.
+- [ ] **Review the airports' names** in `docs/evidence/d59-zh/02_airports.md`, the flagged rows first; fixes go in `tools/l10n/data/airport_names_overrides.zh-Hans.tsv`.
+- [ ] **On the headset:**
+  - Settings → Language: 简体中文, then English, then System; the restart on PICO's shell;
+  - the type: PICO Sans SC Medium, legible at every size, nothing clipped;
+  - Chupi's box, the picks, Trips and an offline plan in Chinese;
+  - typing Chinese with the PICO keyboard in the dock and in Chupi's Somewhere else.
+- [ ] **One live zh-CN fare search,** if you want it checked.
+

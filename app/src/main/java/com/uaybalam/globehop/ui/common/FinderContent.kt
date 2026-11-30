@@ -43,13 +43,14 @@ import com.uaybalam.globehop.core.finder.WeatherWish
 import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_DAY
 import com.uaybalam.globehop.ui.windows.trips.PATTERN_SHORT_DAY
+import com.uaybalam.globehop.ui.windows.trips.dotSeparator
 import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
 import java.time.Month
 import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * Chupi's offline trip finder in its box (D56, the canvas's "Chupi — offline trip finder" row): the offer, the four
@@ -94,7 +95,7 @@ fun ColumnScope.FinderContent(inTour: Boolean) {
 private fun Offer(state: FinderState, finder: FinderSession, title: String) {
     TourTitle(title)
     if (state.hasPicks) {
-        TourBody(state.shown.joinToString(LIST_GAP) { it.place.name })
+        TourBody(state.shown.joinToString(dotSeparator()) { it.place.name })
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
             TourButton(stringResource(R.string.finder_pick_again), primary = false, modifier = Modifier.weight(1f)) { finder.dispatch(FinderAction.Again) }
             TourButton(stringResource(R.string.finder_see_picks), primary = true, modifier = Modifier.weight(1f)) { finder.dispatch(FinderAction.SeeMyPicks) }
@@ -151,7 +152,7 @@ private fun ColumnScope.Ask(state: FinderState, finder: FinderSession, title: St
                 }
             }
             else -> {
-                val locale = Locale.getDefault()
+                val locale = LocalAppLocale.current.locale
                 Column(verticalArrangement = Arrangement.spacedBy(UiConfig.FINDER_GROUP_GAP)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         GroupTitle(stringResource(R.string.finder_months), Modifier.weight(1f))
@@ -246,7 +247,7 @@ private fun FromStep(state: FinderState, finder: FinderSession) {
             FinderChip(
                 label =
                     when {
-                        airport != null -> stringResource(R.string.finder_home, airport.displayCity, airport.iata)
+                        airport != null -> stringResource(R.string.finder_home, airport.cityIn(LocalAppLocale.current.ui), airport.iata)
                         other != null -> other
                         else -> stringResource(R.string.finder_somewhere_else)
                     },
@@ -283,13 +284,13 @@ private fun FromField(query: String, onQuery: (String) -> Unit, onKey: () -> Uni
 
 @Composable
 private fun HomeChip(home: Airport, on: Boolean, onClick: () -> Unit) {
-    FinderChip(stringResource(R.string.finder_home, home.displayCity, home.iata), on = on, modifier = Modifier.fillMaxWidth(), onClick = onClick)
+    FinderChip(stringResource(R.string.finder_home, home.cityIn(LocalAppLocale.current.ui), home.iata), on = on, modifier = Modifier.fillMaxWidth(), onClick = onClick)
 }
 
 @Composable
 private fun Picks(state: FinderState, finder: FinderSession, title: String) {
     val best = state.shown.firstOrNull() ?: return
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     TourTitle(title)
     val peak =
         best.place.peaks.firstOrNull { p -> p.from.month in state.answers.chosenMonths && !state.answers.anyTime }
@@ -323,7 +324,7 @@ private fun Picks(state: FinderState, finder: FinderSession, title: String) {
 @Composable
 private fun Detail(state: FinderState, finder: FinderSession, title: String) {
     val option = state.chosenOption
-    val days = rememberDatePattern(Locale.getDefault(), PATTERN_DAY)
+    val days = rememberDatePattern(LocalAppLocale.current.locale, PATTERN_DAY)
     TourTitle(title)
     if (option != null) {
         val dates = datesText(option, days)
@@ -332,7 +333,7 @@ private fun Detail(state: FinderState, finder: FinderSession, title: String) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
         if (option != null) {
-            val short = rememberDatePattern(Locale.getDefault(), PATTERN_SHORT_DAY)
+            val short = rememberDatePattern(LocalAppLocale.current.locale, PATTERN_SHORT_DAY)
             TourButton(stringResource(R.string.finder_set_up, datesText(option, short)), primary = true, modifier = Modifier.fillMaxWidth()) {
                 finder.dispatch(FinderAction.SetUp)
             }
@@ -348,9 +349,10 @@ private fun Ready(state: FinderState, finder: FinderSession, title: String) {
     val copy = rememberTourCopy(app)
     val shelf by app.landmarks.shelf.collectAsStateWithLifecycle()
     val airports by app.airports.state.collectAsStateWithLifecycle()
-    val days = rememberDatePattern(Locale.getDefault(), PATTERN_SHORT_DAY)
-    val from = cityName(trip.from, shelf, airports)
-    val to = state.detail?.place?.name ?: cityName(trip.to, shelf, airports)
+    val days = rememberDatePattern(LocalAppLocale.current.locale, PATTERN_SHORT_DAY)
+    val language = LocalAppLocale.current.ui
+    val from = cityName(trip.from, shelf, airports, language)
+    val to = state.detail?.place?.name ?: cityName(trip.to, shelf, airports, language)
     val dates = stringResource(R.string.finder_dates_range, days.format(trip.departure), days.format(trip.returnDate))
     TourTitle(title)
     TourBody(
@@ -381,7 +383,7 @@ private fun detailTitle(state: FinderState): String {
     val peak = option?.peak
     return when {
         peak != null -> stringResource(R.string.finder_detail_peak, peak.what)
-        option != null -> stringResource(R.string.finder_detail_title, place.name, monthName(option.departure.month, Locale.getDefault()))
+        option != null -> stringResource(R.string.finder_detail_title, place.name, monthName(option.departure.month, LocalAppLocale.current.locale))
         else -> place.name
     }
 }
@@ -423,4 +425,3 @@ private fun <T> ChipRows(items: List<T>, columns: Int, label: @Composable (T) ->
 private const val STYLE_STEP = 3
 private const val KEYBOARD_FIELD = "finder_field"
 private const val KEYBOARD_KEY = "finder_key"
-private const val LIST_GAP = " · "

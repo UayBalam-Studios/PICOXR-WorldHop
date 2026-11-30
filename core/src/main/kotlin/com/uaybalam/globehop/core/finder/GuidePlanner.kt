@@ -115,7 +115,8 @@ object GuidePlanner {
      *   a day trip's town), else a plain line.
      *
      * Each idea and pick is used once; a seasonal one only on a day in one of its months, and before the rest of its
-     * kind. [seed] rotates the order of the rest (Plan again rearranges); the same seed gives the same plan.
+     * kind. [seed] rotates the order of the rest (Plan again rearranges); the same seed gives the same plan. The plan's
+     * own lines are [lines], in the plan's language (D59), with each area as its idea's label shows it.
      */
     fun days(
         city: String,
@@ -125,6 +126,7 @@ object GuidePlanner {
         departureDay: Int?,
         landing: TimeOfDay?,
         seed: Int,
+        lines: GuideLines = GuideLines.EN,
     ): List<List<Stop>> {
         val dates = (0 until days).map { start.plusDays(it.toLong()) }
         val tripMonths = dates.map { it.month }.toSet()
@@ -135,6 +137,7 @@ object GuidePlanner {
         }
 
         val sights = ideas.filter { it.meal == null }
+        val labels = ideas.mapNotNull { idea -> idea.area?.let { it to (idea.shownArea ?: it) } }.toMap()
         val pools = Part.entries.associateWith { part -> ordered(sights.filter { !it.dayTrip && Part.of(it.slot) == part }) }
         val anywhere = Meal.entries.associateWith { meal -> ordered(ideas.filter { it.meal == meal && it.area == null }) }
         val byArea =
@@ -171,8 +174,8 @@ object GuidePlanner {
             for (item in frame.items + chosen.keys.filter { it !in frame.items }) {
                 val stop =
                     when (item) {
-                        Item.CHECK_IN -> Stop(frame.from ?: FinderConfig.DAY_ONE_FROM, CHECK_IN, null)
-                        Item.CHECK_OUT -> Stop(FinderConfig.CHECK_OUT_AT, CHECK_OUT, CHECK_OUT_NOTE)
+                        Item.CHECK_IN -> Stop(frame.from ?: FinderConfig.DAY_ONE_FROM, lines.checkIn, null)
+                        Item.CHECK_OUT -> Stop(FinderConfig.CHECK_OUT_AT, lines.checkOut, lines.checkOutNote)
                         Item.BREAKFAST, Item.LUNCH, Item.DINNER -> {
                             val meal = item.meal!!
                             val area = mealArea(meal, frame.kind, chosen)
@@ -186,14 +189,14 @@ object GuidePlanner {
                                 used += pick
                                 Stop(meal.slot, pick.title, pick.note, meal)
                             } else {
-                                Stop(meal.slot, fallback(meal, area, city), null, meal)
+                                Stop(meal.slot, fallback(meal, area?.let { labels[it] ?: it }, city, lines), null, meal)
                             }
                         }
                         else -> chosen[item]?.let { Stop(it.slot, it.title, it.note) }
                     } ?: continue
                 stops += item to stop
             }
-            if (frame.kind == Kind.FULL && chosen.isEmpty()) stops += Item.MORNING_SIGHT to Stop(TimeOfDay.MORNING, FREE_DAY.format(city), null)
+            if (frame.kind == Kind.FULL && chosen.isEmpty()) stops += Item.MORNING_SIGHT to Stop(TimeOfDay.MORNING, lines.freeDay.format(city), null)
             stops.sortedBy { it.first }.map { it.second }.sortedBy { it.slot }
         }
     }
@@ -211,11 +214,11 @@ object GuidePlanner {
     }
 
     /** The plain line a [meal] gets when no pick is left: breakfast never names an area, dinner falls back to the city. */
-    private fun fallback(meal: Meal, area: String?, city: String): String =
+    private fun fallback(meal: Meal, area: String?, city: String, lines: GuideLines): String =
         when (meal) {
-            Meal.BREAKFAST -> BREAKFAST_ANYWHERE
-            Meal.LUNCH -> area?.let { LUNCH_IN.format(it) } ?: LUNCH_ANYWHERE
-            Meal.DINNER -> DINNER_IN.format(area ?: city)
+            Meal.BREAKFAST -> lines.breakfastAnywhere
+            Meal.LUNCH -> area?.let { lines.lunchIn.format(it) } ?: lines.lunchAnywhere
+            Meal.DINNER -> lines.dinnerIn.format(area ?: city)
         }
 
     /**
@@ -302,7 +305,7 @@ object GuidePlanner {
     /** A full day's sights: a morning and an afternoon one. */
     private const val FULL_DAY_SIGHTS = 2
 
-    /** A day with no idea left; the person can replace it. */
+    /** A day with no idea left; the person can replace it. These are GuideLines.EN's (D59). */
     const val FREE_DAY = "Free day to explore %s"
 
     /** Day 1's first stop (D58), at the landing's time of day, or DAY_ONE_FROM without a flight. */
@@ -317,4 +320,26 @@ object GuidePlanner {
     const val LUNCH_IN = "A bite in %s"
     const val LUNCH_ANYWHERE = "A bite nearby"
     const val DINNER_IN = "A table in %s"
+}
+
+/**
+ * The lines GuidePlanner writes itself (D58), in the plan's language (D59): the app passes its strings', English by
+ * default. Each `%s` is a city or an area. A meal's line never names the meal: the card does.
+ */
+data class GuideLines(
+    val freeDay: String = GuidePlanner.FREE_DAY,
+    val checkIn: String = GuidePlanner.CHECK_IN,
+    val checkOut: String = GuidePlanner.CHECK_OUT,
+    val checkOutNote: String = GuidePlanner.CHECK_OUT_NOTE,
+    val breakfastAnywhere: String = GuidePlanner.BREAKFAST_ANYWHERE,
+    val lunchIn: String = GuidePlanner.LUNCH_IN,
+    val lunchAnywhere: String = GuidePlanner.LUNCH_ANYWHERE,
+    val dinnerIn: String = GuidePlanner.DINNER_IN,
+) {
+    /** Every line, the ones with a city or an area marked by `%s`. */
+    val all: List<String> get() = listOf(freeDay, checkIn, checkOut, checkOutNote, breakfastAnywhere, lunchIn, lunchAnywhere, dinnerIn)
+
+    companion object {
+        val EN = GuideLines()
+    }
 }

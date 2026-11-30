@@ -60,4 +60,14 @@ class TalkPhrasesTest {
         assertTrue(all("…  !").isEmpty())
         assertTrue(all("").isEmpty())
     }
+
+    @Test
+    fun chineseCountsAWordEveryTwoCharacters() {
+        // 3 Han characters are 2 words; 15 are 8; 31 are 16 (D59).
+        assertEquals(listOf("talk_short_exclaim"), all("你好呀！"))
+        assertEquals(listOf("talk_medium_statement"), all("东京的樱花在三月底开得最漂亮了。"))
+        assertEquals(listOf("talk_long_question"), all("你想去一个有海滩、有美食、还有很多博物馆可以慢慢逛上一整天的地方吗？"))
+        // Latin words in a Chinese sentence count as words; a closing bracket stays with its sentence.
+        assertEquals(listOf("talk_short_statement", "talk_short_statement"), all("我是 Chupi。（别担心）"))
+    }
 }

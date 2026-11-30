@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.core.finder
 
 import com.uaybalam.globehop.core.config.FinderConfig
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import java.time.Month
 import java.time.MonthDay
 import java.time.format.TextStyle
@@ -28,16 +29,23 @@ object BestTime {
         return runs.sortedBy { it.first }
     }
 
-    /** "Mar – May, Oct – Nov", with [locale]'s short month names. */
-    fun text(months: List<Int>, locale: Locale): String =
-        runs(months).joinToString(LIST_GAP) { (from, to) ->
-            if (from == to) short(from, locale) else short(from, locale) + RANGE + short(to, locale)
+    /** "Mar – May, Oct – Nov", with [locale]'s short month names, or "3月–5月、10月–11月" in Chinese's [style] (D59). */
+    fun text(months: List<Int>, locale: Locale, style: RangeStyle = RangeStyle.EN): String =
+        runs(months).joinToString(style.gap) { (from, to) ->
+            if (from == to) short(from, locale) else short(from, locale) + style.range + short(to, locale)
         }
 
     private fun short(month: Month, locale: Locale): String = month.getDisplayName(TextStyle.SHORT, locale)
+}
 
-    private const val RANGE = " – "
-    private const val LIST_GAP = ", "
+/** How a run of months and a list of runs are written: English's "Mar – May, Oct – Nov", Chinese's "3月–5月、10月–11月". */
+data class RangeStyle(val range: String, val gap: String) {
+    companion object {
+        val EN = RangeStyle(" – ", ", ")
+        val ZH = RangeStyle("–", "、")
+
+        fun of(language: UiLanguage): RangeStyle = if (language.cjk) ZH else EN
+    }
 }
 
 /** When in its month something peaks: early (days 1–10), mid (11–20) or late (21 on). */

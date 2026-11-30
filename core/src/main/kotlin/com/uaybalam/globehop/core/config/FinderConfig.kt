@@ -11,6 +11,10 @@ import com.uaybalam.globehop.core.itinerary.TimeOfDay
 object FinderConfig {
     const val DIR = "finder"
     const val FILE = "places.json"
+
+    /** The guide's and the ideas' Simplified Chinese, laid over them when the UI is Chinese (D59). */
+    const val ZH_FILE = "places.zh-Hans.json"
+    const val IDEAS_ZH_FILE = "ideas.zh-Hans.json"
     const val VERSION = 1
 
     /** A place's id is a lowercase slug and its airport an IATA code, as for landmarks. */

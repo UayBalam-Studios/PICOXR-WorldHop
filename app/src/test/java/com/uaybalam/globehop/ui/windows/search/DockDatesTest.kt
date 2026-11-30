@@ -8,7 +8,7 @@ import java.util.Locale
 
 /** D41: the dock's dates button, docs/ui/mockups/V2Dock ("Add dates", "Dec 9 – Dec 16"). */
 class DockDatesTest {
-    private val format = DateTimeFormatter.ofPattern(DOCK_DATE_PATTERN, Locale.US)
+    private val format = DateTimeFormatter.ofPattern("MMM d", Locale.US)
     private val dec9 = LocalDate.of(2026, 12, 9)
     private val dec16 = LocalDate.of(2026, 12, 16)
 

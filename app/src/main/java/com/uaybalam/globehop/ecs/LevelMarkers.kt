@@ -3,6 +3,7 @@ package com.uaybalam.globehop.ecs
 import android.content.Context
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
 import kotlinx.coroutines.sync.Mutex
@@ -23,10 +24,16 @@ data class RingMarker(val iata: String, val text: String)
  * L0Group has one for the volume's life, in the globe frame; the airport dots and IATA labels are the level's
  * MarkerLayer. Updates run one at a time, so the last one asked for is the one shown. Main thread.
  */
-class LevelMarkers(context: Context, geometry: GlobeGeometry, private val frame: MarkerFrame, private val index: AirportIndex) {
+class LevelMarkers(
+    context: Context,
+    geometry: GlobeGeometry,
+    private val frame: MarkerFrame,
+    private val index: AirportIndex,
+    language: UiLanguage = UiLanguage.EN,
+) {
     private val pins = PinAssembler(geometry)
     private val rings = RingAssembler(geometry)
-    private val labels = LabelAssembler(context, geometry)
+    private val labels = LabelAssembler(context, geometry, language)
     private var shownAirports: Pair<String?, String?>? = null
     private var shownScale: LabelScale? = null
     private var shownRoute: RouteMarker? = null

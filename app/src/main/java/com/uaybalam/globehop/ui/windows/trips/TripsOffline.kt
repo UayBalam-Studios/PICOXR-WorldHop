@@ -37,6 +37,7 @@ import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.BestTimeLine
 import com.uaybalam.globehop.ui.common.MonthBars
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
@@ -78,8 +79,9 @@ internal fun PlanChip() {
 internal fun PlanFlightsCard(trip: SavedTrip, index: AirportIndex?, canBook: Boolean, locale: Locale, onBook: () -> Unit) {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
-    val fromCity = index?.get(link.from)?.displayCity ?: link.from
-    val toCity = index?.get(link.to)?.displayCity ?: link.to
+    val language = LocalAppLocale.current.ui
+    val fromCity = index?.get(link.from)?.cityIn(language) ?: link.from
+    val toCity = index?.get(link.to)?.cityIn(language) ?: link.to
     Section(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -202,9 +204,8 @@ internal fun guideWeather(place: GuidePlace, start: LocalDate, end: LocalDate, u
                 stringResource(R.string.finder_dates_range, peak.from.atYear(start.year).format(short), peak.to.atYear(start.year).format(short)),
             )
         }
-    return (listOf(stringResource(R.string.guide_highs, temperature)) + peaks).joinToString(LIST_GAP)
+    return (listOf(stringResource(R.string.guide_highs, temperature)) + peaks).joinToString(dotSeparator())
 }
 
 private const val F_PER_C = 9.0 / 5.0
 private const val F_ZERO = 32.0
-private const val LIST_GAP = " · "

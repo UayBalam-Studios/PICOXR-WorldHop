@@ -1,0 +1,77 @@
+World Hop in Simplified Chinese (D59): events seen on the emulator (emulator-5554), 2026-11-29.
+Lines are as logcat printed them; some captures were filtered to the message only.
+
+1. The restart on the emulator (2026-11-29, local times): System -> English -> System, each a new process (the pid changes);
+   app_started to globe_ready takes the same ~7 s as a cold launch.
+   11-29 17:14:50.796  4055  4055 I GlobeHop: EVT app_started
+   11-29 17:14:50.839  4055  4055 I GlobeHop: EVT app_locale ui=en region=US tag=en-US choice=system system=en-US
+   11-29 17:14:58.732  4055  4055 I GlobeHop: EVT globe_ready level=0 ms=7002 tris=84828 textures=2 imagery=sharp relief=sharp
+   11-29 17:15:07.434  4055  4055 I GlobeHop: EVT language_set from=system to=en tags=en-US source=debug
+   11-29 17:15:07.434  4055  4055 I GlobeHop: EVT app_restart reason=language step=close
+   11-29 17:15:08.041  4055  4055 I GlobeHop: EVT app_restart reason=language step=relaunch flushed=true
+   11-29 17:15:08.316  4298  4298 I GlobeHop: EVT app_started
+   11-29 17:15:08.359  4298  4298 I GlobeHop: EVT app_locale ui=en region=US tag=en-US choice=en system=en-US
+   11-29 17:15:15.711  4298  4298 I GlobeHop: EVT globe_ready level=0 ms=6976 tris=84828 textures=2 imagery=sharp relief=sharp
+   11-29 17:15:45.165  4298  4298 I GlobeHop: EVT language_set from=en to=system tags=- source=debug
+   11-29 17:15:45.165  4298  4298 I GlobeHop: EVT app_restart reason=language step=close
+   11-29 17:15:45.781  4298  4298 I GlobeHop: EVT app_restart reason=language step=relaunch flushed=true
+
+2. With the helper activity (its own :restart process): it waits ~50 ms for the old process, then opens the globe.
+   11-29 17:27:33.110 I/GlobeHop( 8637): EVT app_restart reason=language step=close
+   11-29 17:27:33.712 I/GlobeHop( 8637): EVT app_restart reason=language step=relaunch flushed=true
+   11-29 17:27:33.893 I/GlobeHop( 8834): EVT app_restart step=launch waited_ms=51
+   11-29 17:27:34.019 I/GlobeHop( 8871): EVT app_started
+   11-29 17:27:34.059 I/GlobeHop( 8871): EVT app_locale ui=en region=US tag=en-US choice=en system=en-US
+
+3. DBG language zh: Chinese, region kept (zh-Hans-US); every overlay complete and fresh (the second launch, after the ideas' merge).
+   zh=3108 is the names file of that build; the final build's line is at the end.
+   GlobeHop: EVT language_set from=system to=zh tags=zh-Hans-US source=debug
+   GlobeHop: EVT app_restart reason=language step=close
+   GlobeHop: EVT app_restart reason=language step=relaunch flushed=true
+   GlobeHop: EVT app_restart step=launch waited_ms=51
+   GlobeHop: EVT app_locale ui=zh region=US tag=zh-Hans-US choice=zh system=en-US
+   GlobeHop: EVT l10n_loaded file=shelf.zh-Hans.json entries=184 missing=0 stale=0 ms=33
+   GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 zh=3108 ms=402
+   GlobeHop: EVT l10n_loaded file=places.zh-Hans.json entries=196 missing=0 stale=0 ms=11
+   GlobeHop: EVT l10n_loaded file=ideas.zh-Hans.json entries=2990 missing=0 stale=0 ms=138
+   GlobeHop: EVT globe_ready level=0 ms=6980 tris=84828 textures=2 imagery=sharp relief=sharp
+
+4. Chinese search, an offline plan in Chinese, and the finder's Somewhere else (北京).
+   GlobeHop: EVT suggestions field=TO query=东京 count=3 first=HND ms=11.09
+   GlobeHop: EVT suggestions field=TO query='东京' count=3 first=HND ms=4.66
+   GlobeHop: EVT plan_ready trip=2ce88e67-17c4-44c8-912e-816624130247 days=8 stops=36 model=chupi-guide ms=5 tokens_in=- tokens_out=- source=guide
+   GlobeHop: EVT finder_from_search chars=2 count=2 ms=3
+
+5. A change from outside: cmd locale set-app-locales com.uaybalam.globehop --locales en-US, then DBG language system.
+   19895 19895 I GlobeHop: EVT app_locale_changed ui=en region=US was_ui=zh
+   19895 19895 I GlobeHop: EVT app_restart reason=system step=close
+   19895 19895 I GlobeHop: EVT app_restart reason=system step=relaunch flushed=true
+   22031 22031 I GlobeHop: EVT app_restart step=launch waited_ms=108
+   22057 22057 I GlobeHop: EVT app_started
+   22057 22057 I GlobeHop: EVT app_locale ui=en region=US tag=en-US choice=en system=en-US
+   22057 22057 I GlobeHop: EVT globe_ready level=0 ms=6863 tris=84828 textures=2 imagery=sharp relief=sharp
+   GlobeHop: EVT language_set from=en to=system tags=- source=debug
+   GlobeHop: EVT app_restart step=launch waited_ms=52
+   GlobeHop: EVT app_locale ui=en region=US tag=en-US choice=system system=en-US
+   GlobeHop: EVT globe_ready level=0 ms=6889 tris=84828 textures=2 imagery=sharp relief=sharp
+6. The final build (IBR filed under 水户, 茨城机场): DBG language zh, the install's launch in Chinese, 东京, then DBG language system.
+   11-29 18:37:08.256 26242 26242 I GlobeHop: EVT language_set from=system to=zh tags=zh-Hans-US source=debug
+   11-29 18:37:08.862 26242 26242 I GlobeHop: EVT app_restart reason=language step=relaunch flushed=true
+   11-29 18:37:09.157 26632 26632 I GlobeHop: EVT app_restart step=launch waited_ms=53
+   11-29 18:37:09.361 26653 26653 I GlobeHop: EVT app_locale ui=zh region=US tag=zh-Hans-US choice=zh system=en-US
+   11-29 18:39:13.956 27379 27379 I GlobeHop: EVT app_locale ui=zh region=US tag=zh-Hans-US choice=zh system=en-US
+   11-29 18:39:14.066 27379 27400 I GlobeHop: EVT l10n_loaded file=shelf.zh-Hans.json entries=184 missing=0 stale=0 ms=80
+   11-29 18:39:14.336 27379 27399 I GlobeHop: EVT airports_loaded count=4133 t1=1151 t2=2093 t3=889 skipped=0 zh=3109 ms=407
+   11-29 18:39:14.407 27379 27399 I GlobeHop: EVT l10n_loaded file=places.zh-Hans.json entries=196 missing=0 stale=0 ms=9
+   11-29 18:39:14.587 27379 27399 I GlobeHop: EVT l10n_loaded file=ideas.zh-Hans.json entries=2990 missing=0 stale=0 ms=152
+   11-29 18:39:20.529 27379 27379 I GlobeHop: EVT globe_ready level=0 ms=5955 tris=84828 textures=2 imagery=sharp relief=sharp
+   11-29 18:39:28.724 27379 27379 I GlobeHop: EVT suggestions field=TO query=东京 count=3 first=HND ms=7.29   (HND, NRT, IBR: 16_final_search_zh.png)
+   11-29 18:41:18.388 27379 27379 I GlobeHop: EVT language_set from=zh to=system tags=- source=debug
+   11-29 18:41:19.869 28080 28080 I GlobeHop: EVT app_restart step=launch waited_ms=156
+   11-29 18:41:20.567 28124 28124 I GlobeHop: EVT app_locale ui=en region=US tag=en-US choice=system system=en-US
+   11-29 18:41:29.551 28124 28124 I GlobeHop: EVT globe_ready level=0 ms=7779 tris=84828 textures=2 imagery=sharp relief=sharp
+   cmd locale get-app-locales com.uaybalam.globehop: [] (System). No crash in the crash buffer.
+
+7. Your data: restored from build/emulator-backup/human_data_2026-11-29_d59.tar (taken before the tests). The tests added no
+   file and changed trip.json and itineraries/2ce88e67-17c4-44c8-912e-816624130247.json; after the restore, diff -r of the
+   backup and the device's files and shared_prefs finds no difference. The app is left stopped.

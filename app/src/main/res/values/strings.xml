@@ -1,6 +1,13 @@
 <resources>
     <!-- §6.5 strings used so far; later phases add the rest. -->
-    <string name="app_name">World Hop</string>
+    <string name="app_name" translatable="false">World Hop</string>
+    <!-- D59: the language these resources are in, a BCP 47 tag: "en" here, "zh-Hans" in values-b+zh+Hans. AppLocale
+         reads it to know which resources Android chose. Not a translation. -->
+    <string name="ui_language">en</string>
+    <!-- D59: how a list of names is joined ("Alaska, Delta"; Chinese "阿拉斯加航空、达美航空"), and the dot between the
+         parts of a line ("Lisbon · Porto"). Codes and flight numbers keep ", ". -->
+    <string name="list_separator">", "</string>
+    <string name="dot_separator">" · "</string>
     <string name="tagline">Spin the globe. Pick your flight.</string>
     <string name="round_trip">Round trip</string>
     <string name="one_way">One way</string>
@@ -103,6 +110,17 @@
     <string name="landmarks_in_room">Landmarks in your room</string>
     <!-- Chupi, the hummingbird companion (D50, board 33; docs/prompts/companion_lines.md, "Settings"). -->
     <string name="settings_chupi">Chupi</string>
+    <!-- D59: Settings → Language. Each language's name is written in that language. -->
+    <string name="settings_language">Language</string>
+    <string name="language_row">App language</string>
+    <string name="language_system">System</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_zh" translatable="false">简体中文</string>
+    <string name="language_footnote">System follows your headset\'s language. A change restarts World Hop; your trips and plans stay.</string>
+    <string name="language_confirm_title">Restart in %1$s?</string>
+    <string name="language_confirm_system">Restart in your headset\'s language?</string>
+    <string name="language_confirm_body">World Hop closes and opens again in the language you picked. Your trips, plans and recent searches stay.</string>
+    <string name="language_restart">Restart</string>
     <string name="settings_live">Live services</string>
     <string name="live_switch">Live services</string>
     <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet.</string>
@@ -157,6 +175,8 @@
     <string name="tap_again_clear">Tap again to clear</string>
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
+    <!-- D59: where the airports' Chinese names come from. -->
+    <string name="credit_airport_names">Airport names in Chinese: Wikidata (CC0) and Chinese Wikipedia</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation. Relief and ocean depths: GEBCO, by the British Oceanographic Data Centre</string>
     <string name="about_privacy">World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. World Hop isn\'t affiliated with them.</string>
@@ -247,6 +267,16 @@
     <string name="guide_highs">Highs of %1$s</string>
     <string name="guide_temp">%1$d° %2$s</string>
     <string name="guide_temp_range">%1$d–%2$d° %3$s</string>
+    <!-- D58, D59: the lines Chupi's offline planner writes itself (GuideLines; English must match GuidePlanner's).
+         %1$s is a city or an area. A meal's line never names the meal: its card does. -->
+    <string name="guide_free_day">Free day to explore %1$s</string>
+    <string name="guide_check_in">Check in and settle</string>
+    <string name="guide_check_out">Check out</string>
+    <string name="guide_check_out_note">Ask to store your bags</string>
+    <string name="guide_breakfast_anywhere">A café near where you stay</string>
+    <string name="guide_lunch_in">A bite in %1$s</string>
+    <string name="guide_lunch_anywhere">A bite nearby</string>
+    <string name="guide_dinner_in">A table in %1$s</string>
     <string name="guide_unit_c">C</string>
     <string name="guide_unit_f">F</string>
     <string name="guide_peak">%1$s peak %2$s</string>
@@ -331,8 +361,6 @@
     <string name="filter_entertainment">Entertainment</string>
     <string name="filter_hotels">Hotels</string>
     <string name="filter_transit">Transit</string>
-    <!-- Sent to SerpApi as the places search (FR-43): a translation changes the search. -->
-    <string name="places_query">Things to do</string>
     <string name="about_attribution">From Wikivoyage · CC BY-SA 4.0</string>
     <string name="from_airport">From the airport</string>
     <string name="from_airport_value">%1$s %2$s</string>
