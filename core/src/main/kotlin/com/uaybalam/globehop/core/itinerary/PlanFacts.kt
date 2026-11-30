@@ -22,8 +22,8 @@ import kotlin.math.roundToInt
 
 /**
  * What a plan is made from (D38): the trip's destination and dates, the travellers, the local landing time, and the
- * Things to do places, which the AI cites by id ("p1" is the first). [variables] fill PromptLayer's template, and
- * [factsJson] is the user message when the template has none. Nothing here names the traveller.
+ * Things to do places, which the AI cites by id ("p1" is the first). [variables] fill the prompt's template
+ * (BundledPlanPrompt since D60), and [factsJson] is the user message when it has none. Nothing here names the traveller.
  */
 data class PlanFacts(
     val tripId: String,
@@ -48,6 +48,9 @@ data class PlanFacts(
     /** The places by the ids the prompt gives them, in order. */
     val placeIds: Map<String, Place>
         get() = places.withIndex().associate { (index, place) -> PLACE_ID_PREFIX + (index + 1) to place }
+
+    /** The landing's time of day on Day 1, for a trip saved with a flight; the parser and Chupi's planner (D58) share it. */
+    val landing: TimeOfDay? get() = arrival?.toLocalTime()?.let(TimeOfDay::at)
 
     /** The plan day the trip home leaves on, when that's inside the plan. */
     val departureDay: Int?
@@ -158,12 +161,12 @@ data class PlanFacts(
                 airportName = to?.name,
                 airportLocation = to?.latLon,
                 fromCity = from?.displayCity ?: link.from,
-                airlines = trip.fare.airlines,
+                airlines = trip.fare?.airlines.orEmpty(),
                 start = PlanDays.start(trip),
                 days = PlanDays.clamp(days),
                 returnDate = PlanDays.returnDate(trip),
                 travellers = link.passengers,
-                arrival = trip.fare.arrival,
+                arrival = trip.fare?.arrival,
                 language = language,
                 places = places.take(DestinationConfig.PLACES_MAX),
             )

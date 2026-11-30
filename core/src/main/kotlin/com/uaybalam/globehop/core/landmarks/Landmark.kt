@@ -16,8 +16,12 @@ data class Landmark(
     val scale: Double,
     val position: Vec3,
     val yawDeg: Double,
+    /** Its name in Chinese, when the shelf's Chinese is loaded (D59, the UI in Chinese). */
+    val nameZh: String? = null,
 ) {
     val rotation: Quat get() = Quat.aboutY(Math.toRadians(yawDeg))
+
+    val shownName: String get() = nameZh ?: name
 }
 
 /** Each destination airport's landmarks, in the manifest's order. */

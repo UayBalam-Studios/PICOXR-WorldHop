@@ -234,7 +234,10 @@ class CompanionSession(
             // sit right of the globe at its middle, below Chupi's spot there (their top 7° under your eyes, Chupi's
             // body above +3°), and making them hold the right sent Chupi left as the welcome showed (2026-11-23).
             // A zoom moves nothing: Chupi plans round the deepest level (CompanionPlan).
-            val right = combine(containers.faresOpen, containers.tripsOpen, containers.shelfOpen, containers.previewOpen) { a, b, c, d -> a || b || c || d }
+            val right =
+                combine(containers.faresOpen, containers.tripsOpen, containers.shelfOpen, containers.previewOpen, containers.picksOpen) { a, b, c, d, e ->
+                    a || b || c || d || e
+                }
             combine(right, containers.settingsOpen) { r, l -> r to l }
                 .distinctUntilChanged()
                 .collect { (r, l) ->
@@ -644,6 +647,24 @@ class CompanionSession(
             wantRoom()
         }
         maybeShow()
+    }
+
+    /**
+     * Opens Chupi's box without toggling it (D56: the trip finder's Ready card after Set up this trip, when the box was
+     * closed): the call a pinch makes, only while Chupi is shown and not leaving, the box is closed and the walk-through
+     * isn't running. Logs `chupi_box source result`.
+     */
+    fun openBox(source: String) {
+        val s = _state.value
+        val result =
+            when {
+                walkthrough.value -> "walkthrough"
+                s.chatting -> "open"
+                !s.shown || s.leaving -> "away"
+                else -> "call"
+            }
+        GhLog.evt("chupi_box", "source" to source, "result" to result)
+        if (result == "call") dispatch(CompanionEvent.Tapped(now(), perchOffered()))
     }
 
     // ---------------------------------------------------------------- is Chupi on the scene

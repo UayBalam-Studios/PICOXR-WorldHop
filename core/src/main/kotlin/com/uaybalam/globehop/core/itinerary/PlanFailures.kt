@@ -27,6 +27,9 @@ enum class PlanFailure(val code: String) {
 
     /** The answer wasn't the plan's JSON. */
     PARSE("parse"),
+
+    /** Offline (D57): Chupi's guide has no ideas for the trip's destination. */
+    NO_GUIDE("no_guide"),
     ;
 
     companion object {
@@ -39,6 +42,9 @@ enum class PlanStage(val code: String) {
     PROMPT("prompt"),
     CLAUDE("claude"),
     PARSE("parse"),
+
+    /** Chupi's guide (D57), offline or without the Claude keys. */
+    GUIDE("guide"),
 }
 
 /** The failure rules (D38), shared by the network source and its tests. */
@@ -50,15 +56,6 @@ object PlanFailures {
             RATE_LIMIT_ERROR -> PlanFailure.HTTP_429
             OVERLOADED_ERROR, API_ERROR -> PlanFailure.OVERLOADED
             else -> byStatus(status)
-        }
-
-    /** A PromptLayer error: a 404 is a missing template or label. */
-    fun promptLayer(status: Int): PlanFailure =
-        when (status) {
-            NOT_FOUND -> PlanFailure.PROMPT
-            UNAUTHORIZED, FORBIDDEN -> PlanFailure.HTTP_401
-            TOO_MANY_REQUESTS -> PlanFailure.HTTP_429
-            else -> PlanFailure.HTTP
         }
 
     /**
@@ -93,7 +90,6 @@ object PlanFailures {
 
     private const val UNAUTHORIZED = 401
     private const val FORBIDDEN = 403
-    private const val NOT_FOUND = 404
     private const val TOO_MANY_REQUESTS = 429
     private const val SERVER_ERROR = 500
 

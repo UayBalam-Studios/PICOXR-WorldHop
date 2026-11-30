@@ -35,6 +35,7 @@ import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.l10n.UiLanguage
 import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.tour.TourCard
 import com.uaybalam.globehop.core.tour.TourResult
@@ -46,13 +47,14 @@ import com.uaybalam.globehop.ui.theme.GlobeHopColors
 
 /**
  * What a walk-through card names (D51): the destination's city ([city], null without a To), whether Search opens the
- * browser ([faresOff]) and which site ([provider]).
+ * browser ([faresOff]) and which site ([provider]), and whether the app is offline ([offline], D57: Save plan, and day
+ * plans from Chupi's guide).
  */
-data class TourCopy(val city: String?, val faresOff: Boolean, val provider: String)
+data class TourCopy(val city: String?, val faresOff: Boolean, val provider: String, val offline: Boolean = false)
 
 /** The trip's To as people know it: a landmark city's name is the shelf's (D43), else the airport data's city. */
-fun cityName(iata: String, shelf: ShelfCatalog?, airports: AirportsState): String =
-    shelf?.cityOf(iata)?.name ?: (airports as? AirportsState.Ready)?.index?.get(iata)?.displayCity ?: iata
+fun cityName(iata: String, shelf: ShelfCatalog?, airports: AirportsState, language: UiLanguage): String =
+    shelf?.cityOf(iata)?.shownName ?: (airports as? AirportsState.Ready)?.index?.get(iata)?.cityIn(language) ?: iata
 
 /** The [TourCopy] for the trip as it is now. */
 @Composable
@@ -62,20 +64,31 @@ fun rememberTourCopy(app: AppContainer): TourCopy {
     val settings by app.settings.state.collectAsStateWithLifecycle()
     val shelf by app.landmarks.shelf.collectAsStateWithLifecycle()
     val airports by app.airports.state.collectAsStateWithLifecycle()
+    val live by app.live.collectAsStateWithLifecycle()
     return TourCopy(
-        city = trip.to?.let { cityName(it, shelf, airports) },
+        city = trip.to?.let { cityName(it, shelf, airports, app.locale.ui) },
         faresOff = fares is FareState.Off,
         provider = stringResource(settings.effectiveProvider().nameRes()),
+        offline = !live,
     )
 }
 
 /**
  * A walk-through card's content (D51, boards 34–38, `docs/prompts/companion_lines.md`), in Chupi's box over its perch
  * ([chupi]) or in the card beside the globe: the welcome and its three stages; then, under the stage bar, where you'd
- * like to go, where you fly from, the dates and Search; what came of the search; and the trip saved.
+ * like to go, where you fly from, the dates and Search; what came of the search; and the trip saved. In Chupi's box,
+ * where you'd like to go is Chupi's trip finder ([finder], D56); the card beside the globe keeps the walk-through's words.
  */
 @Composable
-fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onShowMe: () -> Unit, onSkip: () -> Unit, onDone: () -> Unit) {
+fun ColumnScope.TourContent(
+    card: TourCard,
+    chupi: Boolean,
+    copy: TourCopy,
+    onShowMe: () -> Unit,
+    onSkip: () -> Unit,
+    onDone: () -> Unit,
+    finder: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val city = copy.city.orEmpty()
     when (card) {
         TourCard.Welcome -> {
@@ -87,7 +100,7 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
                 )
             }
             TourTitle(stringResource(if (chupi) R.string.tour_welcome_title_chupi else R.string.tour_welcome_title))
-            Stages()
+            Stages(copy.offline)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
                 TourButton(label = stringResource(R.string.tour_welcome_skip), primary = false, modifier = Modifier.weight(1f), onClick = onSkip)
                 TourButton(label = stringResource(R.string.tour_welcome_start), primary = true, modifier = Modifier.weight(1f), onClick = onShowMe)
@@ -95,12 +108,15 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
             TourNote(stringResource(R.string.tour_welcome_note))
         }
         is TourCard.Step -> {
-            StageBar(card.step.stage, onSkip)
+            StageBar(card.step.stage, onSkip, copy.offline)
             when (card.step) {
-                TourStep.TO -> {
-                    TourTitle(stringResource(R.string.tour_to_title))
-                    TourBody(stringResource(R.string.tour_to_body))
-                }
+                TourStep.TO ->
+                    if (finder != null) {
+                        finder()
+                    } else {
+                        TourTitle(stringResource(R.string.tour_to_title))
+                        TourBody(stringResource(R.string.tour_to_body))
+                    }
                 TourStep.FROM -> {
                     TourTitle(stringResource(R.string.tour_from_title, city))
                     TourBody(stringResource(R.string.tour_from_body))
@@ -113,17 +129,17 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
                 TourStep.SEARCH -> {
                     TourTitle(stringResource(R.string.tour_search_title))
                     TourBody(
-                        if (copy.faresOff) {
-                            stringResource(R.string.tour_search_body_browser, city, copy.provider)
-                        } else {
-                            stringResource(R.string.tour_search_body, city)
+                        when {
+                            copy.offline -> stringResource(R.string.tour_search_body_offline, city)
+                            copy.faresOff -> stringResource(R.string.tour_search_body_browser, city, copy.provider)
+                            else -> stringResource(R.string.tour_search_body, city)
                         },
                     )
                 }
             }
         }
         is TourCard.Done -> {
-            StageBar(TourStage.DAYS, onSkip = null)
+            StageBar(TourStage.DAYS, onSkip = null, offline = copy.offline)
             when (card.result) {
                 TourResult.LOADING -> TourTitle(stringResource(R.string.tour_done_title_loading))
                 TourResult.READY -> {
@@ -146,9 +162,18 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
             }
         }
         TourCard.Saved -> {
-            StageBar(current = null, onSkip = null)
+            StageBar(current = null, onSkip = null, offline = copy.offline)
             TourTitle(stringResource(R.string.tour_saved_title, city))
-            TourBody(stringResource(if (chupi) R.string.tour_saved_body_chupi else R.string.tour_saved_body))
+            TourBody(
+                stringResource(
+                    when {
+                        copy.offline && chupi -> R.string.tour_saved_body_chupi_offline
+                        copy.offline -> R.string.tour_saved_body_offline
+                        chupi -> R.string.tour_saved_body_chupi
+                        else -> R.string.tour_saved_body
+                    },
+                ),
+            )
             TalkNote()
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TourButton(label = stringResource(R.string.done), primary = true, onClick = onDone)
@@ -159,7 +184,7 @@ fun ColumnScope.TourContent(card: TourCard, chupi: Boolean, copy: TourCopy, onSh
 
 /** The welcome's three stages (board 34): each stage's icon in a Cobalt Light circle, its name and a line under it. */
 @Composable
-private fun Stages() {
+private fun Stages(offline: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(UiConfig.TOUR_STAGE_ROW_GAP)) {
         for (stage in TourStage.entries) {
             Row(
@@ -180,10 +205,10 @@ private fun Stages() {
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.tour_stage_numbered, stage.number, stringResource(stage.label())),
+                        text = stringResource(R.string.tour_stage_numbered, stage.number, stringResource(stage.label(offline))),
                         style = PicoTheme.typography.titleSmall,
                     )
-                    Text(text = stringResource(stage.detail()), style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
+                    Text(text = stringResource(stage.detail(offline)), style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
                 }
             }
         }
@@ -195,9 +220,9 @@ private fun Stages() {
  * their names under them; all done when [current] is null. Skip at its end while [onSkip] is given.
  */
 @Composable
-private fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
+internal fun StageBar(current: TourStage?, onSkip: (() -> Unit)?, offline: Boolean = false) {
     val now = current ?: TourStage.DAYS
-    val description = stringResource(R.string.tour_step, now.number, TourStage.COUNT, stringResource(now.label()))
+    val description = stringResource(R.string.tour_step, now.number, TourStage.COUNT, stringResource(now.label(offline)))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier.weight(1f).semantics { contentDescription = description },
@@ -224,7 +249,7 @@ private fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
                                 .background(bar),
                     )
                     Text(
-                        text = stringResource(R.string.tour_stage_numbered, stage.number, stringResource(stage.label())),
+                        text = stringResource(R.string.tour_stage_numbered, stage.number, stringResource(stage.label(offline))),
                         style = PicoTheme.typography.labelSmall,
                         color = label,
                         maxLines = 1,
@@ -248,17 +273,17 @@ private fun StageBar(current: TourStage?, onSkip: (() -> Unit)?) {
 
 /** The card's title, read out when it changes (a polite live region). */
 @Composable
-private fun TourTitle(text: String) {
+internal fun TourTitle(text: String) {
     Text(text = text, style = PicoTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 @Composable
-private fun TourBody(text: String) {
+internal fun TourBody(text: String) {
     Text(text = text, style = PicoTheme.typography.bodyLargeMultiline, color = PicoTheme.colorScheme.labelSecondary)
 }
 
 @Composable
-private fun TourNote(text: String) {
+internal fun TourNote(text: String) {
     Text(text = text, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelSecondary)
 }
 
@@ -281,10 +306,11 @@ private fun TalkNote() {
 
 /** Let's plan a trip and Done in Jaguar Cobalt; Not now and the quiet Done in the panel's fill. Round, MIN_TARGET tall. */
 @Composable
-private fun TourButton(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun TourButton(label: String, primary: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
         shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
         colors =
@@ -298,18 +324,19 @@ private fun TourButton(label: String, primary: Boolean, modifier: Modifier = Mod
     }
 }
 
-private fun TourStage.label(): Int =
+/** A stage's name; offline (D57) step 2 is "Save your trip", since there's no search. */
+private fun TourStage.label(offline: Boolean): Int =
     when (this) {
         TourStage.PLACE -> R.string.tour_stage_place
-        TourStage.FLIGHT -> R.string.tour_stage_flight
+        TourStage.FLIGHT -> if (offline) R.string.tour_stage_save else R.string.tour_stage_flight
         TourStage.DAYS -> R.string.tour_stage_days
     }
 
-private fun TourStage.detail(): Int =
+private fun TourStage.detail(offline: Boolean): Int =
     when (this) {
         TourStage.PLACE -> R.string.tour_stage_place_detail
-        TourStage.FLIGHT -> R.string.tour_stage_flight_detail
-        TourStage.DAYS -> R.string.tour_stage_days_detail
+        TourStage.FLIGHT -> if (offline) R.string.tour_stage_save_detail else R.string.tour_stage_flight_detail
+        TourStage.DAYS -> if (offline) R.string.tour_stage_days_detail_offline else R.string.tour_stage_days_detail
     }
 
 private fun TourStage.icon(): Int =

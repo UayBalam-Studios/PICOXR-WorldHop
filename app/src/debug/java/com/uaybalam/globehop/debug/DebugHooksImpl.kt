@@ -15,14 +15,19 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
+import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
+import com.uaybalam.globehop.core.config.L10nConfig
 import com.uaybalam.globehop.core.config.LevelSpecs
 import com.uaybalam.globehop.core.config.SearchConfig
 import com.uaybalam.globehop.core.globe.FocusReason
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
-import com.uaybalam.globehop.core.companion.quota.QuotaTrouble
 import com.uaybalam.globehop.core.itinerary.PlanFailure
+import com.uaybalam.globehop.core.keys.ApiKind
+import com.uaybalam.globehop.core.keys.KeySlot
+import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.landmarks.GlobeRing
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.log.LatLonValue
@@ -31,9 +36,7 @@ import com.uaybalam.globehop.core.math.LatLon
 import com.uaybalam.globehop.core.settings.LabelScale
 import com.uaybalam.globehop.data.companion.ChatSource
 import com.uaybalam.globehop.data.companion.ChupiGate
-import com.uaybalam.globehop.data.destination.DestinationSource
 import com.uaybalam.globehop.data.destination.PhotoLoader
-import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.links.LinkOpener
 import com.uaybalam.globehop.debug.probes.BlendProbe
@@ -48,6 +51,7 @@ import com.uaybalam.globehop.debug.probes.runBrowserProbe
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.FareState
+import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.domain.PlanState
 import com.uaybalam.globehop.domain.SearchStatus
 import com.uaybalam.globehop.ecs.GlobeAssembler
@@ -83,9 +87,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     private val networkProbe by lazy { NetworkProbe(app) }
     private val fakeLinks = FakeLinkOpener()
     private val fakeFares = FakeFareSource()
-    private var realFares: FareSource? = null
     private val fakeDestination = FakeDestinationSource()
-    private var realDestination: DestinationSource? = null
     private val fakePlanner = FakeItinerarySource()
     private val fakeChat = FakeChupiChat()
 
@@ -118,6 +120,10 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     /** DBG `preview_spot left|right|above|below|default` (D43, not persisted); read when a preview next opens. */
     override var previewSpot = WindowSpot.RIGHT
 
+    /** DBG `picks_spot left|right|above|below|default` (D56, not persisted); read when Chupi's picks next open. */
+    override var picksSpot = WindowSpot.RIGHT
+        private set
+
     /** DBG `perch_spot left|right|above|below|default` (D50, not persisted); read when Chupi's perch next opens. */
     override var perchSpot = WindowSpot.LEFT
         private set
@@ -125,8 +131,6 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     override fun install(container: AppContainer) {
         this.container = container
         realLinks = container.linkOpener
-        realFares = container.fares.source
-        realDestination = container.destinations.source
         realPhotos = container.photos
         assetPhotos = AssetPhotoLoader(app.assets, container.clock, realPhotos)
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build())
@@ -225,13 +229,44 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "landmarks" -> onOff(arg)?.let(c.settings::setLandmarks) ?: ignored(command)
             "chupi" -> onOff(arg)?.let(c.settings::setChupi) ?: ignored(command)
             "chupi_sounds" -> onOff(arg)?.let(c.settings::setChupiSounds) ?: ignored(command)
-            "chupi_chat_source" -> setChatSource(arg) ?: ignored(command)
+            // D60: like Settings' switch, `live on` needs both API keys (add made-up ones with the provider's `api_key`).
+            "live" ->
+                when (val on = onOff(arg)) {
+                    null -> ignored(command)
+                    true ->
+                        if (c.apiKeys.state.value.liveReady) {
+                            c.settings.setLiveServices(true)
+                        } else {
+                            GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg, "reason" to "no_keys")
+                        }
+                    false -> c.settings.setLiveServices(on)
+                }
+            // D59: Settings → Language without its dialog; World Hop restarts in the choice.
+            "language" ->
+                when (val choice = LanguageChoice.fromCode(arg.orEmpty())) {
+                    null -> ignored(command)
+                    LanguageChoice.ZH_HANS ->
+                        if (L10nConfig.ZH_ENABLED) {
+                            c.restart.choose(choice, "debug")
+                        } else {
+                            GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg.orEmpty(), "reason" to "zh_off")
+                        }
+                    else -> c.restart.choose(choice, "debug")
+                }
+            // D56: the AI chat is switched off; a debug build can't turn its source or its gate back on.
+            "chupi_chat_source", "chupi_gate" ->
+                if (!ChupiChatConfig.CHAT_ON) {
+                    GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "arg" to arg, "reason" to "chat_off")
+                } else if (command.cmd == "chupi_chat_source") {
+                    setChatSource(arg) ?: ignored(command)
+                } else {
+                    setGate(arg) ?: ignored(command)
+                }
             "chupi_chat_fail" ->
                 PlanFailure.of(arg.orEmpty())?.let {
                     fakeChat.failNext = it
                     GhLog.evt("debug_chupi_chat", "action" to "fail", "reason" to it.code)
                 } ?: ignored(command)
-            "chupi_gate" -> setGate(arg) ?: ignored(command)
             "chupi_gate_used" ->
                 arg?.trim()?.split(' ')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }?.let { parts ->
                     val n = parts[0].toIntOrNull() ?: return@let null
@@ -264,6 +299,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             }
             "chupi_quota_check" -> c.chupiChat.checkQuota(ChupiChat.REASON_DEBUG)
             in CompanionSession.COMMANDS -> Unit
+            in FinderSession.COMMANDS -> Unit
             "label_scale" -> LabelScale.parse(arg)?.let(c.settings::setLabelScale) ?: ignored(command)
             "units" -> UNITS[arg]?.let(c.settings::setUnits) ?: ignored(command)
             "clear_recents" -> c.recents.clear()
@@ -273,6 +309,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "trips_spot" -> spot(arg)?.let { tripsSpot = it } ?: ignored(command)
             "shelf_spot" -> spot(arg)?.let { shelfSpot = it } ?: ignored(command)
             "preview_spot" -> spot(arg)?.let { previewSpot = it } ?: ignored(command)
+            "picks_spot" -> spot(arg)?.let { picksSpot = it } ?: ignored(command)
             "perch_spot" -> spot(arg)?.let { perchSpot = it } ?: ignored(command)
             in VIEW_MODEL_COMMANDS -> Unit
             "probe_browser" -> runBrowserProbe(c.containers.context(), realLinks)
@@ -292,6 +329,11 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 } ?: ignored(command)
             "probe_result" -> recordProbeResult(arg) ?: ignored(command)
             "dump_state" -> dumpState()
+            // D60: a key comes only through DebugCommandProvider, from the shell, and never reaches this flow or a log.
+            DebugCommandProvider.CMD_API_KEY -> GhLog.evt("debug_cmd_refused", "cmd" to command.cmd, "reason" to "provider_only")
+            "api_key_clear" -> ApiKind.fromCode(arg.orEmpty())?.let { kind -> c.mainScope.launch { c.apiKeys.remove(kind) } } ?: ignored(command)
+            "api_key_check" -> ApiKind.fromCode(arg.orEmpty())?.let { kind -> c.mainScope.launch { c.apiKeys.check(kind) } } ?: ignored(command)
+            "key_check" -> setKeyCheck(arg) ?: ignored(command)
             else -> ignored(command)
         }
     }
@@ -454,6 +496,16 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "room_wanted" to c.containers.roomWanted.value.joinToString(",") { it.code }.ifEmpty { "-" },
             "chupi" to prefs.chupi,
             "chupi_sounds" to prefs.chupiSounds,
+            "live" to prefs.liveServices,
+            "key_serpapi" to keyCode(c.apiKeys.state.value.slot(ApiKind.SERPAPI)),
+            "key_anthropic" to keyCode(c.apiKeys.state.value.slot(ApiKind.ANTHROPIC)),
+            "key_check_serpapi" to (c.apiKeys.state.value.slot(ApiKind.SERPAPI).check?.code ?: "-"),
+            "key_check_anthropic" to (c.apiKeys.state.value.slot(ApiKind.ANTHROPIC).check?.code ?: "-"),
+            "key_check_source" to if (c.keyCheckOverride != null) FAKE else REAL,
+            "lang" to c.locale.ui.code,
+            "region" to (c.locale.region ?: "-"),
+            "app_locales" to c.restart.appLocales().joinToString(",").ifEmpty { "-" },
+            "system_locales" to c.restart.systemLocales().joinToString(",").ifEmpty { "-" },
             "chupi_presence" to c.companion.presence.value.presence.code,
             "chupi_absence" to (c.companion.presence.value.absence?.code ?: "-"),
             "walkthrough" to c.tour.running.value,
@@ -482,7 +534,18 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
             "preview" to if (c.containers.previewOpen.value) "open" else "closed",
             "preview_landmark" to (c.shelf.preview.value?.landmarkId ?: "-"),
             "preview_airport" to (c.shelf.preview.value?.airport ?: "-"),
-            "ring" to (GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata ?: "-"),
+            "ring" to
+                (
+                    GlobeRing.of(c.shelf.preview.value, c.landmarks.shelf.value, trip.from, trip.to)?.iata
+                        ?: c.finder.ring.value?.iata?.takeIf { it != trip.from && it != trip.to }
+                        ?: "-"
+                ),
+            "finder" to c.finder.state.value.stage.code,
+            "finder_step" to c.finder.state.value.step,
+            "finder_typing_from" to c.finder.state.value.typingFrom,
+            "finder_picks" to (c.finder.state.value.shown.joinToString(",") { it.place.id }.ifEmpty { "-" }),
+            "finder_guide" to (c.finderGuide.guide.value?.places?.size ?: 0),
+            "picks_window" to if (c.containers.picksOpen.value) "open" else "closed",
             "plan" to (c.itineraries.source?.name ?: OFF),
             "plan_state" to planCode(selectedPlan),
             "plan_days" to (selectedPlan?.let { (it as? PlanState.Ready)?.itinerary?.days?.size } ?: "-"),
@@ -543,7 +606,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     /**
      * DBG `plan fake|fake slow|real|off` (D38): FakeItinerarySource, quick or after SLOW_MS, the planner over the
-     * network again (when the build has both keys), or none. Not persisted; each choice forgets the plans in memory.
+     * network again (with the user's Anthropic key, D60), or none. Not persisted; each choice forgets the plans in memory.
      */
     private fun setPlanner(arg: String?): Unit? {
         val c = container
@@ -561,13 +624,13 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
     }
 
     /**
-     * DBG `fares fake|real|off|refresh` (D27, D28): the made-up fares, SerpApi again, none (Search opens the browser),
-     * or the last search again past the cache.
+     * DBG `fares fake|real|off|refresh` (D27, D28): the made-up fares, SerpApi again with the user's key (none without
+     * one, D60), none (Search opens the browser), or the last search again past the cache.
      */
     private fun setFares(arg: String?): Unit? {
         when (arg) {
             FAKE -> container.fares.use(fakeFares)
-            REAL -> container.fares.use(realFares)
+            REAL -> container.fares.use(container.serpFareSource())
             OFF -> container.fares.use(null)
             REFRESH -> container.fares.refresh()
             else -> return null
@@ -588,7 +651,7 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
                 c.photos = assetPhotos
             }
             REAL -> {
-                c.destinations.use(realDestination)
+                c.destinations.use(c.destinationSource())
                 c.photos = realPhotos
             }
             OFF -> {
@@ -623,6 +686,26 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
 
     private fun ignored(command: DebugCommand) = GhLog.evt("debug_cmd_ignored", "cmd" to command.cmd, "arg" to command.arg)
 
+    /** DBG `key_check fake|real` (D60): FakeKeyChecker answers the keys' checks without a request, or the services again. */
+    private fun setKeyCheck(arg: String?): Unit? {
+        container.keyCheckOverride =
+            when (arg) {
+                FAKE -> FakeKeyChecker()
+                REAL -> null
+                else -> return null
+            }
+        GhLog.evt("debug_key_check", "source" to arg)
+        return Unit
+    }
+
+    /** `dump_state`'s key fields (D60): set, none or unreadable, never a character of the key. */
+    private fun keyCode(slot: KeySlot): String =
+        when {
+            slot.set -> "set"
+            slot.unreadable -> "unreadable"
+            else -> "none"
+        }
+
     private fun parseLatLon(arg: String?): LatLon? {
         val parts = arg?.split(' ', ',')?.filter { it.isNotBlank() } ?: return null
         val lat = parts.getOrNull(0)?.toDoubleOrNull() ?: return null
@@ -656,9 +739,9 @@ class DebugHooksImpl(private val app: Application) : DebugHooks {
         val VIEW_MODEL_COMMANDS =
             setOf(
                 "field", "field_focus", "type", "suggest", "clear", "swap", "trip", "pax", "dates", "dates_panel", "search", "recent", "recents",
-                "tap", "pick_list", "cancel_list", "drag", "fling", "dots_fade_ms", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll",
+                "tap", "pick_list", "cancel_list", "drag", "fling", "dots_fade_ms", "reset_view", "zoom", "zoom_here", "scale", "fade", "fade_band", "settings_scroll", "key_sheet", "key_draft", "key_save", "key_remove", "key_reveal",
                 "settings_clear", "fare_open", "fares_close", "save_fare", "trips", "trip_select", "trip_note", "trip_refresh",
-                "trip_delete", "trip_undo", "trip_book", "trip_tab", "places_filter", "place_open",
+                "trip_delete", "trip_undo", "plan_saved_undo", "trip_book", "trip_tab", "places_filter", "place_open",
                 "landmarks_show", "shelf", "shelf_region", "shelf_search", "shelf_scroll", "shelf_card", "preview_landmark",
                 "preview_airport", "preview_turn", "preview_destination", "preview_back", "plan_run", "plan_cancel", "plan_days", "plan_page", "plan_open", "plan_clear",
                 "plan_move", "plan_remove", "plan_add", "plan_undo", "plan_drag", "plan_drag_over", "plan_drag_drop",

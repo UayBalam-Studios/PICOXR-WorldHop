@@ -77,13 +77,14 @@ import com.uaybalam.globehop.domain.ChatUi
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.Speaker
 import com.uaybalam.globehop.log.GhLog
+import com.uaybalam.globehop.platform.LocalAppLocale
+import com.uaybalam.globehop.ui.common.FinderContent
 import com.uaybalam.globehop.ui.common.ToolIcon
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
 import com.uaybalam.globehop.ui.windows.search.DockScaled
 import com.uaybalam.globehop.ui.windows.search.scaled
-import java.util.Locale
 
 /**
  * Chupi's chat box (D50 C4, boards 30 and 32 without the suggestion chips): an Augment of the perch window, above
@@ -107,13 +108,34 @@ fun ChatBubbleAugment(chat: ChupiChat, guide: @Composable ColumnScope.() -> Unit
         offset = DpOffset3D(0.dp, -scaled(UiConfig.CHAT_GAP), 0.dp),
         cornerRadius = scaled(UiConfig.CHAT_CORNER),
         enableMaterialBackground = false,
+        // Focusable, so a field in the box takes the system keyboard: the chat's (C4) or the trip finder's Somewhere else (D56).
         focusable = true,
     ) {
         DockScaled {
             Box(modifier = Modifier.size(UiConfig.TOUR_WELCOME_WIDTH, UiConfig.CHAT_WINDOW_HEIGHT), contentAlignment = Alignment.BottomCenter) {
-                if (ui.guide) GuideBox(guide) else ChatBox(ui, chat)
+                when {
+                    ui.guide -> GuideBox(guide)
+                    ChupiChatConfig.CHAT_ON -> ChatBox(ui, chat)
+                    else -> FinderBox(chat)
+                }
             }
         }
+    }
+}
+
+/** Chupi's offline trip finder in the box (D56): "CHUPI" with the chirp mark and the close button, over the finder. */
+@Composable
+private fun FinderBox(chat: ChupiChat) {
+    Column(
+        modifier =
+            Modifier.width(UiConfig.TOUR_WELCOME_WIDTH)
+                .darkPanel(UiConfig.CHAT_CORNER)
+                .probeContainerSize(FINDER_PROBE)
+                .padding(start = UiConfig.CHAT_PADDING_H, end = UiConfig.CHAT_PADDING_H, top = UiConfig.CHAT_PADDING_TOP, bottom = UiConfig.CHAT_PADDING_BOTTOM),
+        verticalArrangement = Arrangement.spacedBy(UiConfig.TOUR_CARD_GAP),
+    ) {
+        Header(onClose = { chat.close(ChupiChat.CLOSE_BUTTON) })
+        FinderContent(inTour = false)
     }
 }
 
@@ -262,7 +284,7 @@ private fun GuideBox(content: @Composable ColumnScope.() -> Unit) {
 private fun Header(onClose: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
         Text(
-            text = stringResource(R.string.chupi_chat_title).uppercase(Locale.getDefault()),
+            text = stringResource(R.string.chupi_chat_title).uppercase(LocalAppLocale.current.locale),
             style = PicoTheme.typography.labelLarge,
             color = GlobeHopColors.chatLabel,
         )
@@ -413,3 +435,4 @@ private const val DOTS = 3
 private const val DOT_DIM = 0.35f
 private const val GREETING_KEY = -1L
 private const val CHAT_PROBE = "chupi_chat"
+private const val FINDER_PROBE = "chupi_finder"

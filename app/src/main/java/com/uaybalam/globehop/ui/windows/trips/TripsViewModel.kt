@@ -9,8 +9,10 @@ import com.uaybalam.globehop.core.destination.Place
 import com.uaybalam.globehop.core.destination.PlaceCategory
 import com.uaybalam.globehop.core.destination.PlaceFilter
 import com.uaybalam.globehop.core.destination.RankedCategory
+import com.uaybalam.globehop.core.finder.Guide
 import com.uaybalam.globehop.core.itinerary.ItineraryStop
 import com.uaybalam.globehop.core.itinerary.PlanDays
+import com.uaybalam.globehop.core.landmarks.ShelfCatalog
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.settings.AppSettings
 import com.uaybalam.globehop.data.destination.PhotoLoader
@@ -19,9 +21,9 @@ import com.uaybalam.globehop.domain.DestinationKey
 import com.uaybalam.globehop.domain.DestinationState
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.PlanState
-import com.uaybalam.globehop.domain.itinerary
 import com.uaybalam.globehop.domain.TripsMessage
 import com.uaybalam.globehop.domain.TripsTab
+import com.uaybalam.globehop.domain.itinerary
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.AppContainer
 import com.uaybalam.globehop.platform.Clock
@@ -35,12 +37,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -63,6 +67,14 @@ class TripsViewModel(private val app: AppContainer) {
     val settings: StateFlow<AppSettings> = app.settings.state
     val airports: StateFlow<AirportsState> = app.airports.state
     val fares: StateFlow<FareState> = app.fares.state
+
+    /** Live services (D57): offline, no Things to do, Chupi's guide in About's place, and no Refresh price. */
+    val live: StateFlow<Boolean> = app.live
+
+    /** Chupi's built-in guide (D56, D57): the guide card offline, and the ideas Plan my trip uses offline. */
+    val guide: StateFlow<Guide?> = app.finderGuide.guide
+    val shelf: StateFlow<ShelfCatalog?> = app.landmarks.shelf
+    val thumbnails: PhotoLoader = app.thumbnails
     val messages: Flow<TripsMessage> = app.tripsSession.messages
     val logos: LogoCache = app.logos
     val clock: Clock = app.clock
@@ -75,6 +87,7 @@ class TripsViewModel(private val app: AppContainer) {
     /** Plan my trip (D38): each trip's plan, and whether the planner is off. */
     val plans: StateFlow<Map<String, PlanState>> = app.itineraries.states
     val planOff: StateFlow<Boolean> = app.itineraries.off
+    val planGuide: StateFlow<Boolean> = app.itineraries.guide
 
     private val _planDays = MutableStateFlow<Map<String, Int>>(emptyMap())
 
@@ -87,7 +100,7 @@ class TripsViewModel(private val app: AppContainer) {
     val planPages: Flow<Int> = _planPages.receiveAsFlow()
 
     /** D39: the plan's edits (the drag, Add a stop's sheet, Plan again's arm and the edit toasts). */
-    val planEditor = PlanEditor(app, scope, ::placesOff)
+    val planEditor = PlanEditor(app, scope) { placesOff.value }
 
     private val _filter = MutableStateFlow(PlaceFilter.ALL)
     val filter: StateFlow<PlaceFilter> = _filter.asStateFlow()
@@ -118,12 +131,13 @@ class TripsViewModel(private val app: AppContainer) {
         planEditor.start()
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
         // The destination loads for the trip that shows, again once its airport is known, and with the places on Things
-        // to do. A new source (debug builds) loads it again.
+        // to do. A new source (debug builds), or Live services coming on (D57), loads it again.
         scope.launch {
-            combine(trips, selectedId, tab, airports, app.destinations.revision) { items, _, tab, airports, revision ->
+            val source = combine(app.destinations.revision, app.live) { revision, live -> SourceState(revision, live) }
+            combine(trips, selectedId, tab, airports, source) { items, _, tab, airports, source ->
                 val trip = app.tripsSession.selected(items)
                 val airport = trip?.let { (airports as? AirportsState.Ready)?.index?.get(it.query.link.to) }
-                DestinationLoad(trip, airport, withPlaces = tab == TripsTab.THINGS, revision)
+                DestinationLoad(trip, airport, withPlaces = tab == TripsTab.THINGS, source)
             }
                 .distinctUntilChanged { old, new -> old.same(new) }
                 .collect { load -> load.trip?.let { app.destinations.load(it, load.airport, load.withPlaces) } }
@@ -225,6 +239,9 @@ class TripsViewModel(private val app: AppContainer) {
     /** "Trip deleted"'s Undo (FR-37). */
     fun onUndo() = app.tripsSession.undoDelete()
 
+    /** "Plan saved to your trips"'s Undo (D57): plan [id] goes again. */
+    fun onUndoPlan(id: String) = app.tripsSession.undoPlan(id)
+
     /** UI-37's tabs. */
     fun onTab(tab: TripsTab) = app.tripsSession.selectTab(tab)
 
@@ -303,8 +320,13 @@ class TripsViewModel(private val app: AppContainer) {
             ?: PlanDays.default(trip)
     }
 
-    /** Things to do without the fares' key (UI-40). */
-    fun placesOff(): Boolean = app.destinations.placesOff()
+    /**
+     * Things to do without the user's SerpApi key (D60) or offline (D57): follows the key, Live services and the
+     * destination source, which a new key replaces.
+     */
+    val placesOff: StateFlow<Boolean> =
+        combine(app.live, app.apiKeys.state, app.destinations.revision) { _, _, _ -> app.destinations.placesOff() }
+            .stateIn(scope, SharingStarted.Eagerly, app.destinations.placesOff())
 
     private fun select(id: String, source: String) {
         flushNote()
@@ -349,6 +371,8 @@ class TripsViewModel(private val app: AppContainer) {
             "trip_refresh" -> onRefresh(force = arg == FORCE)
             "trip_delete" -> trip(arg)?.let { delete(it.id) }
             "trip_undo" -> onUndo()
+            // "Plan saved to your trips"' Undo (D57), for the selected plan.
+            "plan_saved_undo" -> selected()?.takeIf { it.isPlan }?.let { onUndoPlan(it.id) }
             "trip_book" -> onBook(app.containers.context())
             "trip_tab" -> TripsTab.entries.firstOrNull { it.code == arg }?.let(::onTab)
             "places_filter" -> PlaceFilter.of(arg)?.let(::onFilter)
@@ -391,7 +415,10 @@ class TripsViewModel(private val app: AppContainer) {
 }
 
 /** A destination load: the trip that shows, its To airport once the airports load, the places or not, the source. */
-private data class DestinationLoad(val trip: SavedTrip?, val airport: Airport?, val withPlaces: Boolean, val revision: Int) {
+/** The destination's source as of a load: its [revision] (debug builds swap it) and Live services (D57). */
+private data class SourceState(val revision: Int, val live: Boolean)
+
+private data class DestinationLoad(val trip: SavedTrip?, val airport: Airport?, val withPlaces: Boolean, val revision: SourceState) {
     /** The same trip, airport known or not, places or not, and source: nothing new to load. */
     fun same(other: DestinationLoad): Boolean =
         trip?.id == other.trip?.id && (airport == null) == (other.airport == null) && withPlaces == other.withPlaces &&

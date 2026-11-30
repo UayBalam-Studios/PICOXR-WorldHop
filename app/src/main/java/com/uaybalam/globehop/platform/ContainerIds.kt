@@ -21,6 +21,9 @@ object ContainerIds {
     /** A landmark's 3D preview (D43): a small fixed-scale volume in the shelf's place, its card an Augment under it. */
     const val PREVIEW = "landmark_preview"
 
+    /** Chupi's picks (D56): the three places its questions found, right of the globe in the shelf's place. */
+    const val PICKS = "chupi_picks"
+
     /**
      * The room Stage (D50): Mixed style, so a trip's landmarks (D37) and Chupi stand and fly in the room, in Full
      * Space. It was D37's `landmarks` Stage.

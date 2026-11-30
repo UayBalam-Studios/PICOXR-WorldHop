@@ -1,5 +1,6 @@
 package com.uaybalam.globehop.data.destination
 
+import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.destination.About
 import com.uaybalam.globehop.core.destination.WikivoyageSummary
 import java.net.HttpURLConnection
@@ -27,7 +28,7 @@ class WikivoyageSource(private val userAgent: String) {
         val host = WikivoyageSummary.host(language)
         var url = URL(WikivoyageSummary.url(language, title))
         repeat(MAX_REDIRECTS + 1) {
-            val reply = DestinationHttp.get(url, userAgent)
+            val reply = DestinationHttp.get(url, userAgent, DestinationConfig.WIKIVOYAGE_VARIANTS[language])
             when (reply.code) {
                 in DestinationHttp.REDIRECT_RANGE -> {
                     val target = reply.location?.let { runCatching { URL(url, it) }.getOrNull() }

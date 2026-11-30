@@ -21,15 +21,26 @@ data class FareQuery(val link: LinkQuery, val currency: String, val language: St
     companion object {
         private const val KEY_SEPARATOR = "|"
 
-        /** The query for a [draft] that passed TripRules.check, in [locale]'s currency (USD when it has none). */
-        fun of(draft: TripDraft, locale: Locale): FareQuery {
-            val currency = runCatching { Currency.getInstance(locale)?.currencyCode }.getOrNull() ?: FareConfig.FALLBACK_CURRENCY
+        /** The query for a [draft] that passed TripRules.check, in [locale]'s language, and its country's currency. */
+        fun of(draft: TripDraft, locale: Locale): FareQuery = of(draft, locale.language, locale.country)
+
+        /**
+         * The query for a [draft] that passed TripRules.check, in the UI's [language] ("en", "zh") and the headset's
+         * [region]'s currency (USD without one). D59 keeps the two apart: 简体中文 on a US headset still pays in USD.
+         */
+        fun of(draft: TripDraft, language: String, region: String?): FareQuery {
+            val country = region?.uppercase(Locale.ROOT)?.takeIf { it.length == REGION_LENGTH && it.all { c -> c in 'A'..'Z' } }
+            val currency =
+                country?.let { runCatching { Currency.getInstance(Locale.Builder().setRegion(it).build())?.currencyCode }.getOrNull() }
+                    ?: FareConfig.FALLBACK_CURRENCY
             return FareQuery(
                 link = LinkQuery.of(draft),
                 currency = currency,
-                language = locale.language.ifEmpty { FareConfig.FALLBACK_LANGUAGE },
-                country = locale.country.lowercase(Locale.ROOT),
+                language = language.ifEmpty { FareConfig.FALLBACK_LANGUAGE },
+                country = country?.lowercase(Locale.ROOT).orEmpty(),
             )
         }
+
+        private const val REGION_LENGTH = 2
     }
 }

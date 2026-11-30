@@ -71,6 +71,28 @@ class TripReducerTest {
     }
 
     @Test
+    fun chupisSetUpFillsTheWholeTripInOneChange() {
+        // D56: a one-way trip with other airports becomes Chupi's round trip; the passengers stay.
+        val before = TripDraft(from = "LAX", to = "CUN", tripType = TripType.ONE_WAY, passengers = 2, departure = LocalDate.of(2026, 12, 10))
+        val dep = LocalDate.of(2027, 3, 27)
+        val ret = LocalDate.of(2027, 4, 3)
+        val result = before.then(TripAction.SetUp("TIJ", "HND", dep, ret, SelectSource.CHUPI))
+        assertEquals(
+            before.copy(from = "TIJ", to = "HND", tripType = TripType.ROUND_TRIP, departure = dep, returnDate = ret),
+            result.draft,
+        )
+        assertEquals(
+            listOf(
+                "EVT airport_selected field=FROM iata=TIJ source=chupi",
+                "EVT airport_selected field=TO iata=HND source=chupi",
+                "EVT trip_type value=ROUND_TRIP",
+                "EVT dates_set dep=2027-03-27 ret=2027-04-03",
+            ),
+            result.events.map { it.format() },
+        )
+    }
+
+    @Test
     fun swapExchangesTheAirportsAndKeepsTheActiveField() {
         val result = TripDraft(from = "TIJ", to = "CUN", active = Field.TO).then(TripAction.Swap)
         assertEquals(TripDraft(from = "CUN", to = "TIJ", active = Field.TO), result.draft)

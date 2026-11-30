@@ -19,7 +19,8 @@ import kotlinx.serialization.json.JsonObject
  * - a day keeps at most MAX_STOPS_PER_DAY stops, pinned ones included, the AI's first ones;
  * - titles and notes are cut at MAX_TITLE and MAX_NOTE code points, and a stop with a blank title or an unknown time of
  *   day is dropped;
- * - a `place_id` that wasn't sent is dropped, and a place stop keeps a snapshot of its place.
+ * - a `place_id` that wasn't sent is dropped, and a place stop keeps a snapshot of its place;
+ * - Chupi's offline plans (D58) also give a stop's `meal`, outside Claude's schema; an unknown one is dropped.
  */
 object ItineraryParser {
     private val json = Json { ignoreUnknownKeys = true }
@@ -43,7 +44,7 @@ object ItineraryParser {
                         arrival.takeIf { number == 1 },
                         ItineraryStop.departure(facts.airport, facts.fromCity).takeIf { number == departureDay },
                     )
-                val earliest = arrival?.timeOfDay.takeIf { number == 1 }
+                val earliest = facts.landing.takeIf { number == 1 }
                 val suggested =
                     (rawDays.getOrNull(index) as? JsonObject)
                         ?.array(ItinerarySchema.STOPS)
@@ -62,7 +63,7 @@ object ItineraryParser {
         val title = stop.string(ItinerarySchema.TITLE)?.let { clean(it, ItineraryConfig.MAX_TITLE) }?.takeIf { it.isNotEmpty() } ?: return null
         val note = stop.string(ItinerarySchema.NOTE)?.let { clean(it, ItineraryConfig.MAX_NOTE) }?.takeIf { it.isNotEmpty() }
         val place = stop.string(ItinerarySchema.PLACE_ID)?.trim()?.let(places::get)?.let(PlaceSnapshot::of)
-        return ItineraryStop(StopKind.SUGGESTED, timeOfDay, title, note, place)
+        return ItineraryStop(StopKind.SUGGESTED, timeOfDay, title, note, place, meal = Meal.of(stop.string(ItinerarySchema.MEAL)))
     }
 
     /** One line, trimmed, at most [max] code points: a longer one ends in an ellipsis. */

@@ -56,6 +56,26 @@ object TripReducer {
                     TripDraft(tripType = draft.tripType, passengers = draft.passengers),
                     listOf(evt("trip_cleared", "reason" to action.reason)),
                 )
+            is TripAction.SetUp -> {
+                val next =
+                    draft.copy(
+                        from = action.from,
+                        to = action.to,
+                        tripType = TripType.ROUND_TRIP,
+                        departure = action.departure,
+                        returnDate = action.returnDate,
+                    )
+                val source = action.source.code
+                TripResult(
+                    next,
+                    listOf(
+                        evt("airport_selected", "field" to Field.FROM, "iata" to action.from, "source" to source),
+                        evt("airport_selected", "field" to Field.TO, "iata" to action.to, "source" to source),
+                        evt("trip_type", "value" to TripType.ROUND_TRIP),
+                        evt("dates_set", "dep" to action.departure, "ret" to action.returnDate),
+                    ),
+                )
+            }
         }
 
     /**

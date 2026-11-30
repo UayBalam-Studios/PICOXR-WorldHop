@@ -23,6 +23,11 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | Chupi's daily questions (branch `d53-chupi-daily-limit`) | Built on the Windows PC (2026-11-26–27): at most 3 questions to Chupi in any 24 hours per headset, counted only by World Hop's gate (`server/chupi-gate/`) on its own clock (D53). Since D54 the gate also answers: it asks Claude with its own keys, so the app holds no key for Chupi, and a first visit can ask at once. Written and tested here; the gate isn't deployed yet, so builds can't chat until it is (board 40) |
 | Chupi, C4: a simple trip-planning chat (branch `sergio/feature/chupi-chat`) | Built on the emulator (2026-11-23), with fake answers: pinch Chupi and a chat box opens above its perch; you type, it thinks, chirps and replies, with Claude (Sonnet 5.5) and its prompt in PromptLayer, only today's date sent. Builds, tests and lint pass. Live (the human's OK): the template created in PromptLayer, then five questions answered by Claude on the emulator. The headset checks remain |
 | V2 round 5 (branch `v2-round5-boards`) | Planned (2026-11-27): a No Internet page and popup, and a welcome that says what World Hop is (D55). Step 0 done on the headset: how PICO OS reports the connection. Nearer windows and a ring that shows only on look were tried and undone; the route label now clears the From and To labels. Talk to Chupi joined the controls column (2026-11-28); the app now tracks whether Chupi is on the scene, and that button brings a missing Chupi back (2026-11-29). Boards next |
+| Chupi offline: a multiple-choice trip finder (branch `sergio/chupi-offline`) | Built (2026-11-28, D56 step 2): Chupi works with no internet and no AI. Four steps of multiple-choice questions lead to three picks from a built-in guide of 60 places, and Set up fills the trip. The picks window is as tall as what it shows (2026-11-29). The AI chat is switched off. Checked on the emulator; the guide's draft and the headset checks wait for the human, and step 3 (the Convex sign-in gate) waits for a decision |
+| Offline mode and live mode (D57, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29, step 2): Settings' Live services switch, off on a fresh install, with no network request while it's off. Offline, Save plan (the dock, Chupi's box) saves the trip as a plan with Book on Google Flights, Plan my trip lays out the days from Chupi's ideas (799, for the human's review), and the walk-through runs. Boards 52–54. The headset checks are open |
+| A fuller offline day (D58, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): offline Plan my trip lays out breakfast, a morning sight, lunch, an afternoon sight and dinner, with check-in and check-out, Day 1 after the landing, and meals near the day's sights. 869 sights and 1,007 meal picks in 454 areas, drafted for the human's review. Board 54 redrawn. The headset checks are open |
+| World Hop in Simplified Chinese (D59, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): every screen, Chupi's guide, its 1,876 ideas and meals, the shelf and 3,109 airports' names in Simplified Chinese, with Settings → Language (System · English · 简体中文) and a restart to switch. Chinese search finds airports (东京 lists Haneda and Narita). Drafted for the human's review; the headset checks are open |
+| Your own API keys, and Plan my trip's prompt in the app (D60, branch `sergio/chupi-offline`) | Built and checked on the emulator with made-up keys (2026-11-30): no key in the APK; Settings → Your API keys takes the user's SerpApi and Anthropic keys, encrypted on the headset and checked for free when saved; Plan my trip's prompt is in the app, and World Hop asks PromptLayer for nothing. Real keys and the headset are the human's checks |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -4745,3 +4750,458 @@ The human, on the headset: "When choosing a date, the calendar view should appea
 - [x] **From the last round:** the bars' dots and no stretched text as the walk-through starts ("Both look right").
 - [ ] **From the last round:** closing Chupi's volume inside the walk-through.
 - [ ] **D55's open items:** the welcome line, and the go-ahead for the boards.
+
+## D56. Chupi offline: a multiple-choice trip finder (2026-11-28; boards first)
+
+The human (2026-11-28): "We need a Convex auth gate to enable requests to be send to chupy … But before we to have chupy be available fully offline and without the need of AI capabilities. And ask basic questions to infer where you should go. It wouldn't be free chat, but instead be a multi option questionnare. First least change the mockups so have a visual on how this would look like."
+
+#### D56: the human's choices (2026-11-28)
+- **The places:** a bigger built-in guide of about 60 places (beaches, nature, snow and cities), each with its airport, best months and why it fits.
+  - The 22 landmark cities keep their 3D preview.
+  - The other places show on the globe.
+- **The questions:**
+  - the canvas's three: where you fly from, what you love on a trip, and when and for how long;
+  - plus how far you'd fly, the weather you like, and who's coming.
+- **Where it shows:**
+  - at first launch, as step 1 of the walk-through: "Pick a place", with Help me pick, I know where I'm going, or browse the landmarks;
+  - and whenever you pinch Chupi.
+- **The canvas:** the "Chupi — first-time experience" row changed in place. The canvas keeps its versions.
+- **Later:** a Convex auth gate in `uaybalam-website-tools`, so signed-in users can send Chupi real questions.
+
+#### Step 1: the boards (done)
+- **Where they are:** the canvas "GlobeHop Mockups" (https://claude.ai/artifact/DWhike76iSeJQDR3F7z9b9), page "Trip planner V2".
+  - It's now version 1795898306-06c3; it was 1795889582-3f4a.
+  - The row is now "Chupi — offline trip finder": 8 boards at 1920 × 1000.
+- **The boards:**
+  1. **Pick a place:**
+     - "Where would you like to go?" and "Not sure? Answer four quick questions and I'll suggest a place and the best time to be there.";
+     - Help me pick, I know where I'm going, and I'll look around;
+     - the footer: "Works offline. Pinch me any time to pick again."
+  2. **Where do you fly from?** Question 1 of 4.
+  3. **Who's coming, and how far would you fly?** Question 2 of 4. This board is new: `V2ChupiFtueTravel`.
+  4. **What do you love on a trip, and what weather?** Question 3 of 4.
+  5. **When could you go, and for how long?** Question 4 of 4.
+  6. **Chupi's picks:**
+     - Tokyo (best match), Mexico City and Istanbul, each with its best months;
+     - Mexico City has no 3D landmark, so its card says "Shown on the globe";
+     - the footnote: "Picked from World Hop's built-in guide, right on your headset."
+  7. **Tokyo in 3D:** "Set up Mar 27 – Apr 3" or "Back to my picks".
+  8. **Trip set up:** Not now or Search, with "Searching fares needs the internet. Everything before this works offline."
+- **Six questions in four steps:** two short ones share a step, as When already paired months and trip length.
+- **Chupi's box** takes the walk-through's look (board 35):
+  - "CHUPI" with the chirp mark, and Skip;
+  - the stage bar;
+  - a bold question, the chips, then Back and Next.
+- **Gone:** every text field and Send button, and every reply that needs an AI ("What about fall?", "Is it crowded then?").
+- **Unchanged:** the globe, the dock, the controls column and the shelf, as the row drew them before D51. So there's no "Plan your trip" title. The column's Talk to Chupi button is in the app now too (2026-11-28, above).
+- **Not in the repo yet:**
+  - the boards go into `docs/ui` (pages and PNGs) with the build;
+  - Chupi's lines on the boards are drafts for `docs/prompts/companion_lines.md`.
+
+#### How it touches what's planned
+- **D55's board 42** (the No Internet page in Chupi's box) no longer covers Chupi, which works offline. It comes back with the signed-in chat.
+- **D55's offline popup** ("…and chat with Chupi") needs new words.
+- **D55's welcome line** goes over Chupi's greeting, before step 1's card.
+- **D53/D54's gate:** the app stops asking it until the Convex gate is decided.
+- **Talk to Chupi** (the column's button, 2026-11-28) calls Chupi as a pinch does, so it starts the questionnaire too. Its locked state in the walk-through and its note for a missing Chupi stay as they are.
+
+#### Step 2: the build (2026-11-28)
+The human's choices for it (2026-11-28): a bigger built-in guide that Claude drafts and they review; how far, the weather and who's coming as the extra questions; it starts at the walk-through's step 1, any pinch of Chupi and Talk to Chupi; the picks window only (no "Your first trip" panel); the AI chat switched off with its code kept for step 3; answers and picks kept only while the app runs.
+
+- **What's built** (CLAUDE.md's D56 section has the detail):
+  - **`:core`:** the guide (`finder/Guide`, `GuideCodec`, `config/FinderConfig`); the picks (`FinderScorer`, `TripDates`, `HomeAirports`, `BestTime`); the flow (`FinderReducer`); and `TripAction.SetUp`, one trip change for From, To and the dates, with `SelectSource.CHUPI` and `FocusReason.CHUPI`.
+  - **The guide:** `app/src/main/assets/finder/places.json`, 60 places: the 22 landmark cities and 38 more. Claude's draft is for the human's review in `docs/evidence/d56-finder/01_guide.md`, with seven values marked to look at twice.
+  - **The app:**
+    - `AssetFinderGuide` and `FinderSession`;
+    - the finder in Chupi's box (`FinderContent`) and in the walk-through's step 1;
+    - the picks window (`chupi_picks`, one of `RightSpots`);
+    - the preview's dates with Back to my picks;
+    - the globe's ring for a place without a landmark;
+    - the Ready card with Not now and Search.
+  - **The chat is off** (`ChupiChatConfig.CHAT_ON = false`): the app makes no gate, PromptLayer or Claude request for Chupi, and Settings' privacy text says Chupi sends nothing.
+  - **The words and boards:** Chupi's finder lines in `docs/prompts/companion_lines.md`; the canvas's 8 boards imported as `docs/ui` boards 45–52, with their README rows.
+- **Fixed after the emulator run:**
+  - The picks window's answer chips ran off its edge; they wrap now, as on board 50 (Compose's `FlowRow`, already in the app's layout library).
+  - Every date choice without a peak read "Another good week", the first one too and whatever the length. The first now reads "The best fit for your months" ("The next good time" when your months can't be booked), the others "Another good time".
+  - "Next · N picked" is a plural (lint's PluralsCandidate).
+  - The guide scored ski season twice for Lake Tahoe, Banff and Queenstown: in their best months and in their snow months. Their winter months now count only what isn't skiing.
+- **Checks:**
+  - **Unit tests:** 831 pass (`testDebugUnitTest :core:test`), none fail. New: GuideCodecTest (11), FinderScorerTest (13), TripDatesTest (8), HomeAirportsTest (6), BestTimeTest (4), FinderReducerTest (14), BundledFinderGuideTest (3), and TripReducerTest's SetUp case.
+  - **Lint:** 0 errors, 47 warnings, none in the finder's code.
+  - **The design verifier:** only D34's accepted R1b.
+  - `:app:assembleDebug` builds.
+- **On the emulator** (2026-11-28; the human's data backed up first and restored after, identical byte for byte; fake fares, so no SerpApi search; 2–3 FPS with the Mac's screen asleep; `docs/evidence/d56-finder/`):
+  - **The guide** loads in 24–110 ms (60 places).
+  - **A pinch** opens the offer in Chupi's box. Question 1 offers San Diego (the trip's From) and Timbuktu (a recent search's From).
+  - **From San Diego** (a couple, anywhere, cities, food and history, mild, March and April, a week) the picks are Lisbon, Madrid and Rome, and the picks window takes the shelf's place. Show me others: New Orleans, Tokyo, Kyoto & Osaka. Somewhere closer: San Francisco, Los Cabos, Denver.
+  - **San Francisco** (no landmark): the globe flies there and rings SFO, and the picks window shows its months and two date choices. Set up gives SAN → SFO, Sat Mar 13 – Sat Mar 20, in one trip change (both airports `source=chupi`); the route and the title follow. Search runs the fake fares, and the results replace the picks.
+  - **A pinch afterwards** says "Your picks are still here".
+  - **Denver** (a landmark city): the Colorado State Capitol's preview with Chupi's dates; Back to my picks returns to the picks window.
+  - **The walk-through** (DBG `tour replay`, then `tour show_me`): the welcome in Chupi's box, then step 1 offers the finder under the stage bar while the shelf opens, as before. From San Diego (family, under 4 h, beaches and nature, warm, December and January, a long weekend) the picks are Puerto Vallarta, Los Cabos and Lake Tahoe. Set up gives SAN → PVR, Fri Dec 18 – Mon Dec 21, and the walk-through moves on to Search by itself.
+  - **No network for Chupi:** no gate, PromptLayer or Claude event in the 557 lines of the run.
+  - **No crash or ANR.**
+- **Seen in the run, for the human to decide:** the weather counts 15% and never rules a place out. So a warm trip can still get a cold place when few warm ones are within reach: Lake Tahoe, third for the warm beach long weekend above. The fix to Lake Tahoe's winter months doesn't change that pick (its score drops from about 0.69 to 0.59, still above Denver's 0.56).
+- **Captures:** DBG `volume 0.25` shrinks the globe's window but clips its sphere, so the globe doesn't show in them; the full-size globe with the trip's pins was checked separately.
+- **Not checked:** the headset (the box and its chips under a pinch, the picks window beside the full-size globe, the preview's taller card), real pinches on the chips, and a fresh install's first walk-through.
+
+#### Typing your airport (2026-11-28)
+The human, on Question 1: "Here lets allow manual input", then "The manual input field will show when clicking on somewhere else".
+
+- **What changed:** Somewhere else no longer hands over to the dock's From.
+  - It opens a field in Chupi's box ("Type a city or airport code", with a close icon), focused, with the keyboard open.
+  - Up to three matching airports show under it as chips, from the dock's own airport search after its debounce. With none: "No airport found. Try a city or a 3-letter code."
+  - A match, a home chip or the keyboard's search key (an exact code or the only match, the dock's rule, now `AirportSearch.keyPick`) answers step 1 and sets the trip's From.
+  - The field closes with a pick, its close icon or another step, and the keyboard goes with it.
+  - Chupi's box is focusable again (C4's value) so the field takes the keyboard.
+- **Checks:** 834 unit tests pass (FinderReducerTest's two new cases and `keyPick`'s); lint 0 errors; the design verifier only R1b.
+- **On the emulator** (your data backed up first, restored after; real keys through the system keyboard with `input text`):
+  - "tiju" gave one match (`finder_from_search chars=4 count=1`), and picking it set From to TIJ (`source=chupi`), closing the field and the keyboard (`keyboard_closed reason=finder_field`);
+  - "LAX" and the keyboard's Enter picked LAX;
+  - "zzqx" found nothing (`count=0`);
+  - the close icon closed the field without an answer;
+  - the walk-through's step 1 opens the same field under the stage bar.
+  - No crash, and no gate, PromptLayer or Claude event (402 lines).
+- **Fixed in the run:** the field's placeholder was dark grey on the dark box, barely readable. It now uses the boards' light grey, as C4's chat field did.
+- **Evidence** (`docs/evidence/d56-finder/`): 25 (the field open), 26 ("tiju" typed, Tijuana offered), 27 (Tijuana picked), 29 (no match), 30 (the walk-through), and `03_typing_events.txt`.
+- **Captures:** the emulator's camera had been turned to the left by then, so the perch window was reopened on the left (DBG `chupi_perch close`, `perch_spot left`) to bring Chupi's box into view.
+
+#### The picks window fits what it shows (2026-11-29)
+The human, on a capture of Zurich's details (one date, the Set up button far below it): "This screen might need to dynamically change height based on how many entries are in the results".
+
+- **What changed:** the picks window opens at 780 dp as before, then takes its content's height, from 240 to 780 dp.
+  - `ui/common/fitWindowHeight` lays the content out at its own height, whatever the window's height is now, and hands it to MainApp. MainApp pins the window to it with `windowConstraints` (min = max), as the globe's side follows its level (`WindowContainerConstraintsScope`: with ContentSize, the constraints set the window's size).
+  - Past 780 dp the list scrolls, as before; the list's and the details' scrolling parts now wrap their content (`weight(1f, fill = false)`), so Set up sits right under the dates.
+  - Until the window has the new height, the content is drawn transparent (at most 1.5 s), so a frame the system scales during the resize can't show squeezed text (Chupi's box, 2026-11-29).
+- **Checks:** 834 unit tests pass; lint 0 errors; the design verifier only R1b.
+- **On the emulator** (60 FPS; your data backed up first):
+  - three picks: 780 dp, the list scrolling as before;
+  - Lisbon's details, two dates: 469 dp, the window there in 43 ms; back to the picks, 780 dp in 46 ms;
+  - Lake Tahoe's details, 14 nights in December, one date (your Zurich case): 397 dp in 24 ms;
+  - the picks with none to show (after DBG `finder reset`): 240 dp, the minimum.
+  - **The resize** in a recording (about 45 fps): one frame at the new height with the window's top where it was, one blank frame, then the window recentered on its old center. No squeezed text in any frame. The blank frame and the recentering are the system's.
+  - No crash and no ANR.
+- **Your data:** someone was using the emulator during the run (the camera moved, and Talk to Chupi was pressed about 20 times in five seconds), so I didn't stop the app to restore. The data matched the backup byte for byte but for `files/profileInstalled`, which Android rewrites on each install. The session went back to real fares and the full-size globe (DBG `fares real`, `volume 1.42`, `perch_spot left`).
+- **Evidence** (`docs/evidence/d56-finder/fit/`): `01_picks.png`, `02_to_details.mp4` (picks to Lisbon's details), `03_details_two_dates.png`, `04_back_to_picks.png`, `05_snow_picks.png`, `06_details_one_date.png`, `07_normal_layout.png` (Lake Tahoe's 397 dp window beside the full globe) and `events.txt`.
+
+#### Next
+- **Step 2, the build:** done (above). Its plan, kept for the record (its own plan once the human approves the boards):
+  - **`:core`:**
+    - the guide, `assets/finder/places.json`: about 60 places, each with its airport, tags, monthly scores, peak windows and reasons. A codec and rules check it against `airports.tsv`;
+    - the scorer: styles, weather by month, who's coming, distance band and months. It gives the best match, "Show me others" and "Somewhere closer";
+    - suggested dates, aligned to weekends.
+  - **The guide's places:** Claude drafts them and the human reviews them, as with D43's facts.
+  - **The app:**
+    - the questionnaire takes the place of the chat field and the quota line in Chupi's box;
+    - the walk-through's "Pick a place" starts it;
+    - the picks get a panel on the right (`RightSpots`);
+    - "Set up this trip" fills From, To and the dates.
+- **Step 3, the Convex auth gate** (`uaybalam-website-tools`, surveyed 2026-11-28):
+  - **What's there:**
+    - Convex 1.47.0 with Convex Auth (a Resend magic link and a studio allowlist; production `proficient-guanaco-615`);
+    - one HTTP action gated on a signed-in user (`convex/http.ts` `/rooms/remove`).
+  - **What's missing:** an AI call, a rate limiter, and a way to sign in on a headset (a pairing code through Convex Auth's `ConvexCredentials` provider).
+  - **What blocks it:** that repo's PRD lists "Claude API or any AI feature" as a non-goal, holds to $0 a month, and admits only studio members.
+  - **So step 3 starts with a decision:** amend that PRD, or use a separate Convex project.
+
+### Human checklist
+- [ ] **Review the 8 boards** on the canvas's "Trip planner V2" page, row "Chupi — offline trip finder" (now also `docs/ui` boards 45–52): the questions, their order and options, and Chupi's lines.
+- [ ] **Review the guide's draft** (`docs/evidence/d56-finder/01_guide.md`): the places, their months, highs and peaks, and the pitches, the ones marked ⚑ first. Name any places it must have.
+- [x] **The go-ahead** for step 2, the build (2026-11-28).
+- [ ] **The weather rule:** keep it a 15% weight, or leave out places far off the chosen weather (as the reach does with distance).
+- [ ] **On the headset:** pinch Chupi and answer the four steps (type your airport through Somewhere else too); the picks window beside the globe; Tell me about a landmark city (the preview's dates) and another place (the ring); Set up and Search.
+- [ ] **The first walk-through** (Settings → Help → Plan a trip with Chupi): step 1's offer in Chupi's box, and Set up moving on to Search.
+- [ ] **The picks window's height, worn:** Tell me about a place without a landmark and go back. The window should shrink and grow with no stretched text. Is the blink and the recentering as it resizes acceptable?
+- [ ] **Step 3's decision:** amend `uaybalam-website-tools`' PRD for Chupi, or use a separate Convex project.
+
+## D57. Offline mode and live mode: Save plan and offline day plans (2026-11-29)
+The human, on the saved trip's Flights card ("Pick your return flight on Google Flights"): "I worry about Serp API requests and want to ensure I can still offer an offline experience. Im thinking instead of "Search" it would say "Save Plan" and would skip the departure. Perhaps that section would link you directly to book." Then: "Lets not keep the live fares with the save plan mock. That said, lets remember that it's part of the offline mode, there should be another mode where the live services can still work".
+
+#### D57: the human's choices (2026-11-29)
+- **Two modes.** World Hop gets an offline mode, which needs no internet and makes no SerpApi request, and a live mode, where the live services still work: SerpApi's fares and places, Wikivoyage, Plan my trip, and Chupi's chat once step 3's gate is in.
+- **Offline mode ends in Save plan, not Search.** Chupi's last card and the dock's button save the trip as a plan: From, To, the dates and the travellers, with no fare search.
+- **No departure to pick.** A saved plan has no chosen flights. Its Flights card shows the two legs and Book on Google Flights, which opens Google's search for that trip: the `q=` link the app already builds, with no API call.
+- **The mock shows no live fares** (the human's answer, 2026-11-29). Live mode keeps today's Search, fares and results.
+
+#### Step 1: the boards (2026-11-29)
+On the canvas's "Trip planner V2" page, row "Chupi — offline trip finder" (version 1795980171-3f81), and in `docs/ui` (52 redrawn, 53 new):
+- **Chupi 8 · Trip set up — Save plan, no fare search** (board 52): Chupi's Ready card says "Save Tijuana → Tokyo, Mar 27 – Apr 3 to your trips? You can book it from there.", with Not now and Save plan, and "Saving works offline. Booking opens Google Flights." The dock's button reads Save plan.
+- **Chupi 9 · Plan saved — Book opens Google Flights** (board 53): the Trips window with the new plan selected (New, Plan, "Saved just now").
+  - Its Flights card, "Not picked yet", lists Going and Coming back with their dates and "any flight that day", then Book on Google Flights: "Opens Google Flights with these dates in the browser. You pick the flights and pay there."
+  - Beside it: Tokyo from Chupi's built-in guide (the pitch, Best time, the bars) and When you land (the guide's highs and the cherry blossoms' peak, and the money). The toast says "Plan saved to your trips", with Undo.
+- **What I drew beyond the request** (yours to change):
+  - board 53 has no tab row, since Things to do and Plan my trip need the internet;
+  - Chupi's guide takes Wikivoyage's About, and the local time (worked out from the chosen flights) is gone;
+  - the header's Book moved into the Flights card, so there's one Book.
+
+#### The human's answers (2026-11-29, planning step 2)
+- **The mode:** "Settings switch, offline default". Live services, in Settings, is off on a fresh install.
+- **The walk-through keeps its three steps:** "We need an offline version of "Plan your Days" with some premade plans of any suggestions chupy can provide".
+
+#### Step 2: the build (2026-11-29)
+What's built, in CLAUDE.md's "Offline mode and live mode (D57)":
+- **The switch:** Settings → Live services, off by default.
+- **No request while it's off:** `platform/NetworkGate` before every connection, and quiet paths so the UI never gets that far.
+- **Save plan:** in the dock and Chupi's Ready card. A plan (a saved trip with no fare) shows in Trips with Book on Google Flights.
+- **Offline Trips:** Overview | Plan my trip, Chupi's guide card and an offline When you land.
+- **Plan my trip from Chupi's ideas:** `GuidePlanner` and `GuideItinerarySource`, with Plan again, editing and Add a stop's ideas.
+- **The walk-through offline,** and boards 53 (with its tab row) and 54.
+
+**What changed from the plan:**
+- **DBG `save_plan` and `plan_guide_seed` weren't added.** Offline, DBG `search` is the dock's Save plan, and each plan takes the next seed.
+- **DBG `plan_saved_undo` was added** for the toast's Undo, which adb can't pinch.
+- **The ideas are spread over the trip.** On the emulator a week front-loaded them: days 2 and 3 got three stops, days 5–7 one, and the day home no morning. So `GuidePlanner` lays the parts out in rounds: every day gets one idea before any gets two.
+- **The Plan tab's wording.** It said "from your flights" for a plan without flights, and "World Hop drafts a day-by-day plan from your flights" for the guide. It now names the guide, and a plan's dates; the AI's copy for a plan says dates too.
+- **`plan_add_sheet` logs `ideas`.**
+- **The canvas:** board 53 has a tab row (Overview | Plan my trip) and board 54 is new (version 1795985946-850d).
+
+**Checks:**
+- 854 unit tests pass (`testDebugUnitTest :core:test`).
+- Lint has 0 errors (47 warnings, all from before).
+- The design verifier reports only R1b.
+
+**The emulator run** (`docs/evidence/d57-offline/`, the events in `events.txt`). The human's data was backed up first and restored byte for byte after.
+1. **Offline from the first launch** (`live_services on=false`): the dock reads Save plan, with "Ready. Save plan keeps this trip in Trips." (`05_dock_save_plan.png`).
+2. **Save plan from Chupi's box:** Chupi's finder, then Lisbon, then Set up: the Ready card's offline copy (`01_ready_card.png`). Save plan logged `saved_plan_added source=chupi`, and Trips opened on the plan (`02_plan_in_trips.png`): the Plan chip, "Saved as a plan", Not picked yet, Book on Google Flights, Lisbon's guide card, highs of 68° F, the euro. Book with DBG `link_opener fake` captured `https://www.google.com/travel/flights?q=Flights+from+SAN+to+LIS+on+2027-04-03+returning+2027-04-10`.
+3. **Plan my trip:** the ask card (`03_plan_ask_guide.png`), then `plan_ready … source=guide` in 9–11 ms, 8 days and 14 stops, "· from your dates" (`04_guide_plan.png`).
+   - Plan again rearranged every day.
+   - A move and its Undo both applied.
+   - Add a stop lists Chupi's ideas with the day each is on (`06_add_stop_ideas.png`), and an added stop landed on Day 2's evening.
+4. **The walk-through, replayed offline:**
+   - the welcome's offline stages (`07_tour_welcome_offline.png`);
+   - Chupi's finder, then Lake Tahoe, then Set up, then "Pinch Save plan to keep Reno in your trips." (`08_tour_save_step.png`);
+   - Save plan (`saved_plan_added source=dock`, `tour_done mode=plan`): "Your trip to Reno is saved!", with Trips on Plan my trip (`09_tour_saved.png`);
+   - a plan of Lake Tahoe's ideas (`10_tour_plan.png`).
+5. **The human's fare trip offline** (`11_fare_trip_offline.png`): its flights with the Delta logo from the disk cache, Book, Overview | Plan my trip, Tokyo's guide card, highs of 50–54° F, the yen.
+6. **No network use offline.** Across five offline launches the log has no `fares_requested`, `destination_requested`, `plan_prompt_loaded` or network logo or photo load, and no `network_blocked`: nothing even tried.
+7. **Live mode:** `live on` with `fares fake`, `destination fake` and `plan fake` showed three tabs (`12_live_trips.png`) and the hint `ready_fares`, and Search opened the fake fares window (`13_live_fares.png`). `live off` closed it (`reason=offline`), and the hint went back to `ready_offline`. Logos and photos came from disk.
+8. **The toast's Undo** removed a fresh plan (`saved_plan_undone`). Saving the trip again, twice, gave `saved_plan_duplicate` the second time.
+
+**Not checked:**
+- the toast on screen (the capture came before Trips opened);
+- the gate's own refusal, since nothing reached it;
+- anything on the headset.
+
+**Your install is offline now.** Your prefs have no `live_services`, so after this build the app makes no request until you turn on Live services in Settings.
+
+#### Open
+- **A plan in live mode:** whether it can check prices ("Search fares for this plan").
+- **D55's No Internet page and popup,** for live mode.
+- **Things to do offline.**
+- **A guide place flying into another city's airport** is named after the airport's city in the walk-through and the title: Lake Tahoe's trip says "Reno", as D51's titles do.
+
+### Human checklist
+- [ ] **Review boards 52–54** on the canvas (row "Chupi — offline trip finder", version 1795985946-850d) or `docs/ui/52_v2_finder_ready.png`, `53_v2_finder_saved.png` and `54_v2_finder_plan.png`: board 53's new tab row, and board 54, Plan my trip from Chupi's guide.
+- [ ] **Review Chupi's ideas** in `docs/evidence/d57-offline/01_ideas.md`, the ⚑ ones first.
+- [ ] **On the headset, offline (the default):**
+  - the dock's Save plan and Chupi's Ready card;
+  - the plan in Trips, and Book opening Google Flights with the dates;
+  - Plan my trip from the guide: Plan again, moving a stop, and Add a stop's ideas;
+  - the walk-through, from Settings → Help.
+- [ ] **On the headset, live:** turn on Settings → Live services, then check Search and the fares window, Things to do, and Plan my trip with AI. Turning it off closes the fares window.
+
+## D58. A fuller offline day: meals, check-in and check-out, the landing, neighborhoods (2026-11-29)
+The human: "I need you to improve the offline planner, for example, breakfast, lunch, dinner entries." D57's offline Plan my trip laid out only Chupi's sights, about two a day for a week.
+
+#### D58: the human's choices (2026-11-29)
+- **Meals are local picks per place:** Claude drafts about 15 meal suggestions for each of the 60 guide places, unsure ones flagged; plain lines fill in when a long trip runs out.
+- **Five stops a day, as before:** breakfast, a morning sight, lunch, an afternoon sight, dinner. Sunset and night ideas appear on lighter days. AI plans are unchanged.
+- **Also:**
+  - "Check in and settle" on Day 1, and "Check out" before the trip home;
+  - for trips saved with a flight, Day 1 starts after the landing;
+  - meals near the day's sights, so every idea and meal gets a neighborhood.
+- **Board 54** redrawn from a real plan after the build.
+- **Defaults in the approved plan:**
+  - a day trip can fill one of a long weekend's two full days, with at most one per three full days;
+  - the plain lines: "A café near where you stay", "A bite in {area}" or "A bite nearby", "A table in {area}" or "A table in {city}";
+  - picking from Chupi's ideas in Add a stop puts the stop at the idea's own time of day;
+  - about 1–3 new sights per place.
+
+#### The build (2026-11-29)
+What's built, in CLAUDE.md's "A fuller offline day (D58)":
+- **The planner** (`:core`'s GuidePlanner): day frames from the landing, day trips, D57's fair sight layout with evening sights filling in, a day's second sight near its first, and meals following the day's areas. It holds every day to 5 stops counting the flights, so the parser keeps every stop it writes.
+- **A meal on a stop:** `ItineraryStop.meal`, which the planner's JSON carries outside Claude's schema and the plan file stores; cards say Breakfast, Lunch or Dinner while the stop is in its part of the day.
+- **Add a stop:** Chupi's ideas land at their own time and the column scrolls to the new card; the list shows each idea's meal or time and its area.
+- **The content:** `ideas.json` version 2, with 869 sights (13–16 a place; 66 day trips in 48 places) and 1,007 meal picks (15–18 a place; 558 that work anywhere) in 454 areas (5–10 a place).
+  - Three agents drafted it from v1 through `tools/finder_ideas/build_ideas.py`, which checks every rule, every v1 idea, and writes the review page.
+  - Every v1 idea came back, reworded or turned into a meal; 50 lines are flagged ⚑ for you.
+- **What changed from the plan:**
+  - **A day trip's lunch** comes from its town or reads "A bite in {town}", never from the city's "anywhere" picks.
+  - **Day columns fade at the bottom while they scroll.** A full day of meals with notes runs past the column's height, which was set for the AI's shorter cards.
+
+**Checks:** 872 unit tests pass (811 in `:core`). The parser property tests cover every day count, trip-home day, landing time and three seeds, and the bundled test covers all 60 places in every season. The tool's self-test passes.
+
+**The emulator run** (`docs/evidence/d58-meals/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after. Offline throughout:
+1. **A Lisbon long weekend** (`01_long_weekend.png`):
+   - Day 1: check-in, Tram 28, sunset at Santa Catarina, then "Petiscos in Bairro Alto before the bars".
+   - Day 2: sunrise at Senhora do Monte, breakfast, "Bacalhau à Brás at an Alfama tasca", Praça do Comércio, dinner.
+   - Day 3: the Sintra day trip with "A bite in Sintra".
+   - Day 4: "Pastéis de nata in Belém" before Jerónimos, then check-out.
+   - Cards name their meals.
+2. **Plan again** rearranged every day (`02_plan_again.png`).
+3. **Adding from Chupi's ideas:** a Time Out Market lunch landed at midday and Tram 28 in the afternoon, both before dinner. The sheet lists each idea's time and area (`03_add_stop_ideas.png`).
+4. **A lunch dragged after dinner** kept its meal but read Evening; Undo put it back at midday.
+5. **A Lisbon week:** a sight every day and three meals on each full day. Evening sights filled the days that ran out of morning ones, and plain lines near the day's sights appeared late in the week (`04_week.png`).
+6. **Your SAN → HND fare trip,** landing at 3:05 PM: Day 1 is the landing, check-in, Shibuya Crossing at night and "Wagyu yakiniku in Shibuya" (`05_fare_trip_landing.png`).
+7. **A Tijuana → Tokyo week,** Mar 27 – Apr 3 (`06_tokyo_week.png`), which board 54 now shows: a hanami picnic in season, the Kamakura day trip, Kabuki, and Golden Gai after dinner.
+8. **No network:** none of `fares_requested`, `destination_requested`, `plan_prompt_loaded`, network logo or photo loads or `network_blocked`; no crash.
+
+**Not checked:** the headset, and a meal card's label on the board after a drag (the plan file shows its time of day changed).
+
+#### Open
+- **A 5-stop day with notes** runs past the column; the fade shows it. A taller column or a compact meal card would need a board change.
+- **Breakfast in a sight's area** is rare: most places have one or two area breakfasts, so breakfast usually comes from the picks that work anywhere.
+
+### Human checklist
+- [ ] **Review the drafted content** in `docs/evidence/d57-offline/01_ideas.md`: the 50 ⚑ lines first, then each place's areas, meals and new sights. Edits go in `app/src/main/assets/finder/ideas.json`, or in the drafts through the tool's `--merge`.
+- [ ] **Review board 54** (canvas version 1795993967-8373, or `docs/ui/54_v2_finder_plan.png`).
+- [ ] **On the headset, offline:**
+  - a long weekend and a week: meals, check-in and check-out, and a day trip;
+  - Plan again, adding one of Chupi's meals (it lands at its time), and dragging a meal (its label hides outside its part of the day);
+  - a trip saved with a flight: Day 1 starts after the landing.
+- [ ] **The column fade** on a full day: whether it's enough, or a day should show all five stops.
+
+## D59. World Hop in Simplified Chinese (2026-11-29)
+The human: "Help me translate the app to Chinese."
+
+#### D59: the human's choices (2026-11-29)
+- **Simplified Chinese only** (zh-Hans), with 你.
+- **Everything, airports too:** every screen, Chupi's guide and its ideas (now, before the English review), and Chinese airport and city names on the globe and in search.
+- **Choosing:** the headset's language, plus Settings → Language (System, English, 简体中文).
+- **Names:** World Hop and Chupi stay; Taiwan, Hong Kong and Macau, named as regions, are 中国台湾, 中国香港 and 中国澳门.
+- **Things to do** (live mode) stays English: its categories read Google's English place types.
+- **Upkeep:** a changed English line fails the tests until its Chinese is updated.
+- **Defaults in the approved plan:** Google 航班, Google 地图 and 维基导游; Chinese names searchable in the English app too, shown only in Chinese; a system language change while World Hop runs restarts it; no new board.
+- **The new data source** (approved with the plan): Wikidata (CC0) and Chinese Wikipedia's mainland titles for the airports' names, through `tools/build_airports.py`, from a committed snapshot.
+
+#### The build (2026-11-29)
+What's built, in CLAUDE.md's "World Hop in Simplified Chinese (D59)":
+- **Language and region apart:** the UI's language is the resources Android chose, and the region is the headset's, so 简体中文 on a US headset keeps dollars, miles and Google's `gl=us`.
+- **Settings → Language and the restart:** a choice restarts World Hop. The globe closes, the stores write what's pending, and a small helper in its own process opens the globe again once the old process is gone. A language change from outside (the system's App languages page, or the headset's language) restarts it too.
+- **The English built in code became parameters:** the offline planner's lines, the month ranges (3月–5月、10月–11月), separators, distances, dates (the locale's own patterns) and the chirps' word count.
+- **Search keeps Chinese:** FR-02's normalization now keeps every letter and digit and folds ø, ł, ß and the like (the PRD stays unchanged, as with every decision since D1; the 85 changed Latin names are reviewed in a golden test). A query with Han characters matches the Chinese city, aliases, name and country.
+- **The airports' Chinese names:** 3,109 of 4,133 (1,128 of the 1,151 large ones), with cities and aliases, built from the snapshot; Traditional labels go through Chinese Wikipedia's own converter; four reviewed overrides (NRT, TPE, SJD, IBR) and one city fix (东京都 is 东京).
+- **The translations:** 3,919 entries (549 strings and plurals, the guide's 196, the shelf's 184, 2,990 ideas and areas), drafted by seven agents through `tools/l10n/build_l10n.py`, which checks every rule and keeps each translation's English hash.
+- **The looks:** in Chinese, every type role up to 17 sp is Medium (PICO Sans SC Medium behind Inter), larger SemiBold is Bold, nothing under 12 sp, and the body roles take their multiline line heights; the globe's labels are Inter Medium.
+- **Live mode in Chinese:** fares ask Google in zh-CN; Wikivoyage tries the Chinese city names on Chinese Wikivoyage in mainland script, then English; Things to do stays `hl=en`.
+- **The landmark editor** takes a new landmark's Chinese (`--name-zh`, `--fact-zh`, and a new city's), and its skill asks for it.
+- **What changed from the plan:**
+  - **The restart helper.** Restarting from the dying process handed the new launch to it, and PICO removes an app's windows when its main process ends; a helper activity (no window, its own process) ends the old process, waits for it, then opens the globe.
+  - **Traditional labels are converted** by Chinese Wikipedia's converter (3,089 labels in 39 requests, kept in the snapshot): 129 of the large airports' names come from it.
+  - **The overlays' text lengths count columns,** a Han character being two, as planned; the strings got no width rule (Chinese ran shorter everywhere seen).
+
+**Checks:** 912 unit tests pass (core and app), including every bundled string, guide text, idea and shelf text fresh against its English, placeholders, numbers and plural forms kept, Simplified characters only, and an offline plan with Chinese on every stop for all 60 places. Lint passes. The design verifier reports only D34's R1b. `build_l10n.py --self-test`, `build_airports.py --self-test` and the landmark editor's 47 tests pass.
+
+**The emulator run** (`docs/evidence/d59-zh/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after, with the app's language back to System:
+1. **The restart** (`01`, `02`): System → English → System → English. Each time a new process started within a second of the close, the helper waited about 50 ms for the old one, and the globe was ready about 7 s later, as at any launch; nothing was lost (`flushed=true`).
+2. **In Chinese** (`10_globe_zh.png`): 规划你的圣何塞之旅, 出发地 · TIJ and 目的地 · SJO on the globe, TIJ → SJO · 2,603 英里, the dock's 蒂华纳 → 圣何塞, 往返 · 1 位成人, 1月2日 – 1月9日 and 保存计划. Every overlay loaded with nothing missing or stale.
+3. **Settings** (`11_settings_zh.png`): 应用语言 with 跟随系统 · English · 简体中文.
+4. **Search** (`16_final_search_zh.png`, the final build): 东京 lists HND 东京国际机场 and NRT 成田国际机场 (东京, 日本), then IBR 茨城机场 (水户, 日本). IBR's override fixed its name and moved it after Narita; `12` shows it before, as 百里飞行场机场 between them. The finder's Somewhere else found 2 airports for 北京.
+5. **The shelf** (`12`, `13_shelf_zh.png`): 选择目的地 with 太空针塔 · 西雅图, 格里菲斯天文台 · 洛杉矶, 埃菲尔铁塔 · 巴黎.
+6. **An offline plan in Chinese** for your San José trip: 办理入住，安顿下来, then the ideas and meals, and 在波阿斯简单吃点 on the day trip.
+7. **A change from outside** (`cmd locale set-app-locales`) restarted it in English, then DBG `language system` brought back the headset's language.
+
+**Not checked:** the headset; Chupi's box, the picks window and the Trips window in Chinese, which opened outside the emulator camera's view (the plan file and the events show their content); live mode in Chinese (no SerpApi, Wikivoyage or Claude request was made).
+
+#### Open
+- **Your review:** 210 flagged translations, and 2,854 airport rows on the names' review page: 1,024 airports with no Chinese name (they show English), 896 names from a converted Traditional label, 781 cities that didn't match OurAirports' town, and fewer of the rest, sorted by kind with the large airports first in each. Its last table adds Chinese Wikipedia's title for the 171 large airports where it isn't the name chosen (often a dash or an older official name; sometimes the one travellers use, as 阿姆斯特丹史基浦机场 for AMS).
+- **SerpApi in zh-CN:** whether its price levels still read as low, typical and high (one live search, with your OK).
+
+### Human checklist
+- [ ] **Review the translations** in `docs/evidence/d59-zh/03_review.md`: the glossary (`tools/l10n/glossary.zh-Hans.tsv`) first, then the 210 ⚑ entries, the privacy and About texts, and Chupi's lines. Edits go in a draft through `python3 -I tools/l10n/build_l10n.py --merge`.
+- [ ] **Review the airports' names** in `docs/evidence/d59-zh/02_airports.md`, the flagged rows first; fixes go in `tools/l10n/data/airport_names_overrides.zh-Hans.tsv`.
+- [ ] **On the headset:**
+  - Settings → Language: 简体中文, then English, then System; the restart on PICO's shell;
+  - the type: PICO Sans SC Medium, legible at every size, nothing clipped;
+  - Chupi's box, the picks, Trips and an offline plan in Chinese;
+  - typing Chinese with the PICO keyboard in the dock and in Chupi's Somewhere else.
+- [ ] **One live zh-CN fare search,** if you want it checked.
+
+
+
+## D60. Your own API keys, and Plan my trip's prompt in the app (2026-11-30)
+The human: "I want to start removing the .env api keys, we'll now require the keys to be local and having the user be the one to provide it in the settings menu for this initial release to get the live services to work, we can keep the current system prompts we added locally in the app instead of relying on prompt layer."
+
+#### D60: the human's choices (2026-11-30)
+- **Storage:** the keys are encrypted on the headset with an Android Keystore key, kept out of backups and never logged; Settings shows only their last 4 characters.
+- **A free check** when a key is saved: SerpApi's account page and Anthropic's model list.
+- **Only Plan my trip's prompt** moves into the app: "we'll keep chupi offline". Chupi's chat (off since D56) and its gate are untouched.
+
+#### The build (2026-11-30)
+What's built, in CLAUDE.md's "Your own API keys, and Plan my trip's prompt in the app (D60)":
+- **No key in the APK.** The build reads only `CHUPI_GATE_URL` from `.env` (not a key). Your own `.env` is untouched, but its keys are no longer read: enter them in Settings once.
+- **Plan my trip's prompt** is `BundledPlanPrompt` in `:core`: PromptLayer's live version 3 with only "GlobeHop" made "World Hop", Sonnet 5.5 at medium effort as before, version 4. The fetch, its cache and its keys are gone.
+- **Settings → Your API keys,** under Live services:
+  - a row each for SerpApi ("Flight prices and Things to do") and Anthropic ("Plan my trip with AI (Claude)"), showing "•••• 1a2b" and the check;
+  - a sheet with a masked field, Show, Paste, Get a key (the service's key page in the browser), Remove (two taps) and Save.
+- **The checks:** a key saved while Live services is on is checked first, and a wrong one isn't saved. One saved offline is checked when Live services comes on. A busy or unreachable service leaves it "Not checked yet" or "Couldn't check", never "Not accepted".
+- **The keys take effect at once:** the fares and Things to do follow the SerpApi key, and Plan my trip follows the Anthropic key (Claude with a key, Chupi's guide without one, which then says where to add it).
+- **Logs:** no key material is logged, not even the last 4 characters. The debug command that takes a key works only from the shell, and is logged as `<redacted>`.
+- **The wording** for a missing or wrong key, the privacy text and the credits, in English and Chinese (43 entries; `sk-ant-` joins the protected tokens).
+- **What changed from the plan:**
+  - **A Keystore key that stops working** is made again at the next save, and the other service's key is stored again with it, so one renewal doesn't lose the other key.
+  - **A debug fake checker** (DBG `key_check fake`) lets Settings' "Works · 212 searches left" show without real keys.
+
+**Checks:** 930 unit tests pass (71 app, 859 core).
+- **New tests:**
+  - BundledPlanPromptTest (the request is the live one but for the name and the version);
+  - ApiKeyTextTest, KeyBlobTest, KeyCheckTest and KeySlotTest;
+  - ApiKeysOffTheApkTest (no key in BuildConfig, and the keys file left out of backups).
+- **Also passing:** lint (no errors), the release build's compile, the design verifier (only D34's R1b) and `build_l10n.py --self-test`.
+
+**The emulator run** (`docs/evidence/d60-keys/`, the events in `events.txt`). Your data was backed up first and restored byte for byte after, with made-up keys only:
+1. **No keys:** the fares off, Plan my trip on Chupi's guide.
+2. **Saved offline:** a made-up SerpApi key saved with Live services off was stored unchecked, and the fares took it at once.
+3. **An unreachable service:** with the emulator's DNS down, turning Live services on gave an OFFLINE check, not a rejection.
+4. **The real checks:** after an emulator restart (DNS back), the key decrypted, and SerpApi's account page rejected it (614 ms). A made-up Anthropic key was rejected by Anthropic's model list (243 ms) and wasn't saved.
+5. **With the fake checker:** an Anthropic key turned Plan my trip to Claude, and the SerpApi row read 212 searches left (`03_key_sheet.png`).
+6. **A restart:** both keys decrypted.
+7. **Removal:** Remove and DBG `api_key_clear` emptied `globehop_keys.xml`.
+8. **No leaks:** no made-up key sent through the provider or a broadcast appears in any log buffer.
+
+**Not checked:**
+- the headset (the Keystore there, Paste in a spatial window, the password keyboard);
+- your real keys;
+- a fare search or a plan with them, which would spend your SerpApi searches and Anthropic credits.
+
+#### Follow-up: Settings' rows (2026-11-30)
+The human, with a Settings screenshot: "Fix the artifacts below the labels on the settings page (Is there subtext?) also increase the padding a bit on the Not Added labels."
+- **Yes, there's subtext:** Live services, SerpApi, Anthropic, Chupi, Chupi's sounds and Help's Plan a trip with Chupi have a line under their label. Their rows had a fixed 60 dp height, too short for two lines, so the second was cut off. They now start at 60 dp and grow to fit (`heightIn(min = SETTINGS_ROW_HEIGHT)`).
+- **The key status** ("Not added", "•••• 1a2b" and its check) sits `KEY_STATUS_END` (8 dp) further in from the row's edge.
+- **Evidence:** `04_settings_rows.png`.
+
+#### Follow-up: Live services needs both keys (2026-11-30)
+The human, with a Settings screenshot: "Only allow the user to enable live services if the API keys are added, otherwise gray the option out and keep it disabled."
+- **The human's answers:**
+  - both keys, SerpApi's and Anthropic's;
+  - a Live services that's on without them is switched off, and stays off until it's turned on again;
+  - the keys are still checked only once Live services is on, so nothing goes out while it's off (D57).
+- **What's built** (CLAUDE.md's D60 section, "Live services needs both keys"):
+  - **"Added" means stored,** checked or not, since a key added while Live services is off can't be checked yet (`:core`'s `LiveGate`, `ApiKeyConfig.LIVE_NEEDS`).
+  - **Nothing goes out without both,** even before the keys are read at startup: what the app follows (`AppContainer.live`) is the setting and both keys together.
+  - **Switched off:** a Live services that's on without both keys (an install from before D60, or a key removed) is turned off and saved off (`live_services_off reason=no_keys`).
+  - **Settings:** until both keys are added, the switch is grayed out and off, and its line reads "Add your SerpApi and Anthropic keys below to turn this on." (with its Chinese).
+  - **Refused:** turning it on without both keys is refused in Settings (`live_services_refused`) and through DBG `live on` (`debug_cmd_refused … reason=no_keys`).
+- **Checks:** 934 unit tests pass (71 app, 863 core, with LiveGateTest's 4). Also passing: lint (no errors), the release build's compile, the design verifier (only D34's R1b) and `build_l10n.py --self-test`.
+- **The emulator run** (items 12–16 in `events.txt`; made-up keys and the fake checker). Your data was backed up first and restored byte for byte after.
+  1. **The launch:** your Live services was on with no keys, so it was switched off and saved off, with no moment of it on.
+  2. **No keys, then one:** DBG `live on` was refused, and still was with only a SerpApi key.
+  3. **Both keys:** `live on` worked, both keys were checked, and Plan my trip turned to Claude.
+  4. **A key removed:** removing the SerpApi key turned Live services off, the fares off and Plan my trip back to Chupi's guide. From there to the capture, nothing was requested or blocked.
+  5. **Settings** with only the Anthropic key: the switch grayed out with its line, and SerpApi "Not added" (`05_live_needs_keys.png`).
+- **Your emulator** is restored as it was: Live services on, no keys. So its next launch turns Live services off; that's the gate, not a lost setting.
+
+#### Open
+- **The app's language.** When the D60 run began it was set to English (`[en-US]`), though I'd left it on System after D59. If you didn't set it, something else did; I put it back to English as I found it.
+
+### Human checklist
+- [ ] **Enter your keys** in Settings → Your API keys (copy them from your `.env` first, then you can delete those lines). Live services stays grayed out until both are in; then turn it on, and check that each row reads "Works", and SerpApi's searches left.
+- [ ] **Live services without both keys:** grayed out and off, with "Add your SerpApi and Anthropic keys below to turn this on."; removing a key turns it off.
+- [ ] **Settings' rows:** the line under Live services, SerpApi, Anthropic, Chupi, Chupi's sounds and Plan a trip with Chupi shows whole, and "Not added" sits a little in from the edge.
+- [ ] **On the headset:**
+  - Paste from PICO Browser after Get a key;
+  - the password keyboard (no suggestions) and Show;
+  - Remove's two taps;
+  - a restart keeping the keys.
+- [ ] **One fare search and one plan with your keys,** when you're ready to spend them.
+- [ ] **Read the reworded texts:** the privacy text in Settings → About, the keys footnote, and the "Add your … key in Settings" lines (and their Chinese, now on `docs/evidence/d59-zh/03_review.md`).
+

@@ -20,10 +20,21 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_spatial_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_spatial_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.GlobeHopTheme"
         tools:targetApi="31">
+
+        <!-- D59: a language change restarts World Hop; this opens the launch window again from its own process, once
+             the old one is gone. No window, not exported. -->
+        <activity
+            android:name=".platform.RestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:process=":restart"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <activity
             android:name=".platform.LaunchActivity"

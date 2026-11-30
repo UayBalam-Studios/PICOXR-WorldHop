@@ -30,15 +30,15 @@ class SavedTripsTest {
 
     @Test
     fun anotherFlightOnTheSameSearchIsAnotherTrip() {
-        val other = sjd.copy(id = "new", fare = sjd.fare.copy(segments = listOf(sjd.fare.segments[0].copy(number = "944"))))
+        val other = sjd.copy(id = "new", fare = sjd.fare!!.copy(segments = listOf(sjd.fare!!.segments[0].copy(number = "944"))))
         assertEquals(listOf("new", "seed-sjd"), added(SavedTrips.add(listOf(sjd), other)).map { it.id })
     }
 
     @Test
     fun withoutFlightNumbersTheAirlinesAndTimesDecide() {
-        val bare = sjd.fare.copy(segments = emptyList())
-        assertTrue(SavedTrips.sameFare(bare, sjd.fare))
-        assertTrue(!SavedTrips.sameFare(bare, sjd.fare.copy(departure = LocalDateTime.of(2027, 1, 13, 8, 0))))
+        val bare = sjd.fare!!.copy(segments = emptyList())
+        assertTrue(SavedTrips.sameFare(bare, sjd.fare!!))
+        assertTrue(!SavedTrips.sameFare(bare, sjd.fare!!.copy(departure = LocalDateTime.of(2027, 1, 13, 8, 0))))
     }
 
     @Test
@@ -94,5 +94,19 @@ class SavedTripsTest {
         val trip = SavedTrips.withCheck(listOf(pvr), "seed-pvr", PriceCheck(5, listed = false, cheapest = 190), price = null).single()
         assertEquals(pvr.prices, trip.prices)
         assertEquals(PriceCheck(5, listed = false, cheapest = 190), trip.lastCheck)
+    }
+
+    @Test
+    fun aPlanIsOnePerTripAndCanSitBesideASavedFlight() {
+        val query = SavedTripFixtures.sjd.query
+        val plan = SavedTrip.plan("plan", query, 1)
+        val withPlan = (SavedTrips.add(SavedTripFixtures.seeds, plan) as SavedTrips.AddResult.Added).items
+        assertEquals(plan, withPlan.first())
+        assertEquals(SavedTrips.AddResult.Duplicate("plan"), SavedTrips.add(withPlan, SavedTrip.plan("again", query, 2)))
+        assertEquals(plan, SavedTrips.findPlan(withPlan, query))
+        // The saved flight for the same trip is still found by its fare, never the plan.
+        assertEquals(SavedTripFixtures.sjd, SavedTrips.find(withPlan, query, SavedTripFixtures.sjd.fare!!))
+        val otherDates = SavedTrip.plan("other", SavedTripFixtures.query("SJD", LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 8)), 3)
+        assertTrue(SavedTrips.add(withPlan, otherDates) is SavedTrips.AddResult.Added)
     }
 }

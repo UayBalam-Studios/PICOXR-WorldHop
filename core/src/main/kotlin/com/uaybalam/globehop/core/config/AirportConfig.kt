@@ -5,6 +5,9 @@ object AirportConfig {
     const val TSV_ASSET = "data/airports.tsv"
     const val META_ASSET = "data/airports_meta.json"
 
+    /** Airports' names in Simplified Chinese (D59), from Wikidata through tools/build_airports.py --zh-names. */
+    const val ZH_NAMES_ASSET = "data/airports.zh-Hans.tsv"
+
     /** Fewer valid rows than this fails the load (F6). */
     const val MIN_VALID_AIRPORTS = 1000
 

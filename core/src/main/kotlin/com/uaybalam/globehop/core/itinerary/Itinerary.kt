@@ -7,8 +7,8 @@ import java.time.LocalTime
 
 /**
  * A trip's day-by-day plan (D38, board 4b): one [ItineraryDay] per day from the arrival date, written by [model] from
- * PromptLayer's prompt [promptVersion], in [language] (a BCP 47 tag). [editedAtEpochMs] is the human's last edit (D39),
- * or null while the plan is the AI's as it came.
+ * prompt version [promptVersion] (PromptLayer's until D60, BundledPlanPrompt's since), in [language] (a BCP 47 tag).
+ * [editedAtEpochMs] is the human's last edit (D39), or null while the plan is the AI's as it came.
  */
 data class Itinerary(
     val tripId: String,
@@ -29,7 +29,8 @@ data class ItineraryDay(val number: Int, val date: LocalDate, val stops: List<It
 /**
  * One stop of a day. A [StopKind.SUGGESTED] stop is the AI's: [title], an optional short [note], and the Things to do
  * [place] it is, if any. The pinned flight stops are the app's: they have no title, and their text comes from [flight]
- * at display time. [timeOfDay] is null only for the trip home, whose time isn't known.
+ * at display time. [timeOfDay] is null only for the trip home, whose time isn't known. A [meal] is one of Chupi's meal
+ * picks in an offline plan (D58); AI plans have none.
  */
 data class ItineraryStop(
     val kind: StopKind,
@@ -38,9 +39,17 @@ data class ItineraryStop(
     val note: String? = null,
     val place: PlaceSnapshot? = null,
     val flight: FlightFacts? = null,
+    val meal: Meal? = null,
 ) {
     /** The flight stops stay put ("stays put", the lock). */
     val pinned: Boolean get() = kind != StopKind.SUGGESTED
+
+    /**
+     * The meal the card names in place of the time of day ("Lunch"), while the stop is still in its meal's part of the
+     * day: a lunch moved to the evening reads "Evening" (the move gives it the evening's slot), and Undo brings "Lunch"
+     * back.
+     */
+    val shownMeal: Meal? get() = meal?.takeIf { it.fits(timeOfDay) }
 
     companion object {
         /** A day's order: by time of day, the landing first in its slot, and the trip home, with no time, last. */
@@ -69,6 +78,25 @@ enum class StopKind(val code: String) {
     companion object {
         /** @throws IllegalArgumentException for an unknown code. */
         fun of(code: String): StopKind = entries.firstOrNull { it.code == code } ?: throw IllegalArgumentException(code)
+    }
+}
+
+/**
+ * A meal in an offline plan (D58): each has one [slot] Chupi plans it at, and is still that meal anywhere in [shownIn].
+ * [code] is the plan file's and the planner's JSON `meal`.
+ */
+enum class Meal(val code: String, val slot: TimeOfDay, private val shownIn: ClosedRange<TimeOfDay>) {
+    BREAKFAST("breakfast", TimeOfDay.MORNING, TimeOfDay.EARLY_MORNING..TimeOfDay.LATE_MORNING),
+    LUNCH("lunch", TimeOfDay.MIDDAY, TimeOfDay.MIDDAY..TimeOfDay.AFTERNOON),
+    DINNER("dinner", TimeOfDay.EVENING, TimeOfDay.EVENING..TimeOfDay.NIGHT),
+    ;
+
+    /** Whether a stop at [time] is still this meal. */
+    fun fits(time: TimeOfDay?): Boolean = time != null && time in shownIn
+
+    companion object {
+        /** Null for an unknown or absent code: a label never costs a plan. */
+        fun of(code: String?): Meal? = entries.firstOrNull { it.code == code }
     }
 }
 

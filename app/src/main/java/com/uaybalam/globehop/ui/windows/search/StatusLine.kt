@@ -21,6 +21,7 @@ import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.trip.BlockReason
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.domain.SearchStatus
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
@@ -44,20 +45,23 @@ data class HintLine(val text: String, val kind: String, val warning: Boolean, va
  * [fares] of the last Search (D27, D28): "Finding fares…", then the cheapest fare and Google's price level; with fares
  * off, it names the Settings provider that Search opens. While the airports load, there's nothing to say yet. With
  * To chosen first, it names [cityName] of it and asks for From (board 24); with the shelf showing and no airport yet,
- * it points at the shelf (board 21).
+ * it points at the shelf (board 21). Offline ([live] false, D57), Ready says what Save plan does.
  */
 @Composable
-fun statusHint(status: SearchStatus, provider: FlightProvider, fares: FareState, cityName: (String) -> String): HintLine? =
+fun statusHint(status: SearchStatus, provider: FlightProvider, fares: FareState, live: Boolean, cityName: (String) -> String): HintLine? =
     when (status) {
         SearchStatus.Loading -> null
         SearchStatus.ShelfPrompt -> HintLine(stringResource(R.string.status_shelf_prompt), "shelf_prompt", warning = false, ready = false, landmark = true)
         is SearchStatus.DestinationSet ->
             HintLine(stringResource(R.string.status_destination_set, cityName(status.to)), "destination_set", warning = false, ready = true)
         SearchStatus.DataFailed -> HintLine(stringResource(R.string.data_failed), "data_failed", warning = true, ready = false)
-        SearchStatus.Ready -> {
-            val failed = fares is FareState.Failed
-            HintLine(readyLine(stringResource(provider.nameRes()), fares), fareKind(fares), warning = failed, ready = !failed)
-        }
+        SearchStatus.Ready ->
+            if (!live) {
+                HintLine(stringResource(R.string.status_ready_offline), "ready_offline", warning = false, ready = true)
+            } else {
+                val failed = fares is FareState.Failed
+                HintLine(readyLine(stringResource(provider.nameRes()), fares), fareKind(fares), warning = failed, ready = !failed)
+            }
         SearchStatus.DatesPassed -> HintLine(stringResource(R.string.dates_passed), "dates_passed", warning = true, ready = false)
         is SearchStatus.Blocked ->
             HintLine(
@@ -136,11 +140,11 @@ private fun readyLine(provider: String, fares: FareState): String =
             val level = fares.result.priceLevel
             when {
                 cheapest == null -> stringResource(R.string.status_fares_none)
-                level == null -> stringResource(R.string.status_fares, FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()))
+                level == null -> stringResource(R.string.status_fares, FareFormat.money(cheapest, fares.query.currency, LocalAppLocale.current.locale))
                 else ->
                     stringResource(
                         R.string.status_fares_level,
-                        FareFormat.money(cheapest, fares.query.currency, Locale.getDefault()),
+                        FareFormat.money(cheapest, fares.query.currency, LocalAppLocale.current.locale),
                         stringResource(level.nameRes()),
                     )
             }

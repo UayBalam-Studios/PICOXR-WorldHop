@@ -4,9 +4,9 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// D27, D38: keys and settings from the git-ignored .env at the repo root (.env.example lists them): the first NAME= line,
-// trimmed and unquoted, else the environment; an empty value counts as none. An empty key turns its feature off. Keys
-// are compiled into the APK, so a build that leaves this machine needs a server in front.
+// Settings from the git-ignored .env at the repo root (.env.example lists them): the first NAME= line, trimmed and
+// unquoted, else the environment; an empty value counts as none. Since D60 no API key is read here: the user enters
+// their own in Settings, kept encrypted on the headset.
 val envLines: List<String> = rootProject.file(".env").takeIf { it.isFile }?.readLines()?.map { it.trim() }.orEmpty()
 
 fun envValue(name: String): String =
@@ -30,13 +30,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
-        // The fares and Things to do (D27, D31).
-        buildConfigField("String", "SERPAPI_API_KEY", javaString(envValue("SERPAPI_API_KEY")))
-        // Plan my trip (D38): Claude, and the prompt in PromptLayer; empty name and label mean ItineraryConfig's.
-        buildConfigField("String", "ANTHROPIC_API_KEY", javaString(envValue("ANTHROPIC_API_KEY")))
-        buildConfigField("String", "PROMPTLAYER_API_KEY", javaString(envValue("PROMPTLAYER_API_KEY")))
-        buildConfigField("String", "PROMPTLAYER_PROMPT_NAME", javaString(envValue("PROMPTLAYER_PROMPT_NAME")))
-        buildConfigField("String", "PROMPTLAYER_PROMPT_LABEL", javaString(envValue("PROMPTLAYER_PROMPT_LABEL")))
         // Chupi (D53, D54): World Hop's gate (server/chupi-gate), which counts each headset's 3 questions a day and asks
         // Claude with its own keys. Not a key: the app holds none for Chupi. Empty (or not https) means Chupi can't chat.
         buildConfigField("String", "CHUPI_GATE_URL", javaString(envValue("CHUPI_GATE_URL")))

@@ -56,6 +56,8 @@ class FareRepository(
     private val scope: CoroutineScope,
     source: FareSource?,
     private val locale: () -> Locale = Locale::getDefault,
+    /** Live services (D57): off, no search or lookup asks the source. */
+    private val live: () -> Boolean = { true },
 ) {
     private val cache = FareCache()
     private var searchJob: Job? = null
@@ -73,7 +75,6 @@ class FareRepository(
     val cleared: SharedFlow<String> = _cleared
 
     fun start() {
-        if (source == null) GhLog.evt("fares_skipped", "reason" to "no_key")
         scope.launch {
             trip.state.map(::queryFor).distinctUntilChanged().collect { current ->
                 val searched = searched() ?: return@collect
@@ -85,6 +86,7 @@ class FareRepository(
     /** Search flights (D28): the fares for [draft], which passed TripRules, from the cache or a search. */
     fun search(draft: TripDraft) {
         val source = source ?: return
+        if (!live()) return GhLog.evt("fares_skipped", "reason" to REASON_OFFLINE)
         val query = queryFor(draft) ?: return
         begin(query, source, force = false)
     }
@@ -96,6 +98,7 @@ class FareRepository(
      */
     suspend fun lookup(query: FareQuery, force: Boolean = false): FareLookup? {
         val source = source ?: return null
+        if (!live()) return null
         if (!force) {
             cache.get(query.cacheKey, clock.uptimeMs())?.let { return FareLookup(FareResponse.Ok(it), cached = true) }
         }
@@ -110,11 +113,14 @@ class FareRepository(
         searched()?.let { begin(it, source, force = true) }
     }
 
-    /** Debug builds: searches go to [source] from now on (null turns the fares off), with an empty cache. */
-    fun use(source: FareSource?) {
+    /**
+     * Searches go to [source] from now on (null turns the fares off), with an empty cache: a new SerpApi key (D60,
+     * [reason] `key`) or debug builds. Fares on show are cleared with [reason], which closes the fares window.
+     */
+    fun use(source: FareSource?, reason: String = REASON_DEBUG) {
         cache.clear()
         this.source = source
-        if (searched() != null) clear(REASON_DEBUG) else _state.value = idle()
+        if (searched() != null) clear(reason) else _state.value = idle()
     }
 
     private fun begin(query: FareQuery, source: FareSource, force: Boolean) {
@@ -195,3 +201,6 @@ class FareRepository(
         const val CLEARED_BUFFER = 4
     }
 }
+
+/** `fares_skipped reason`: Live services is off (D57). */
+private const val REASON_OFFLINE = "offline"

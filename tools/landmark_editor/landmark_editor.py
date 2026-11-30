@@ -738,6 +738,8 @@ class Workspace:
         self.landmarks = self.assets / "landmarks"
         self.manifest_path = self.landmarks / "landmarks.json"
         self.shelf_path = self.landmarks / "shelf.json"
+        # D59: the shelf's Simplified Chinese, written by tools/l10n/build_l10n.py; add can put a new landmark's in.
+        self.shelf_zh_path = self.landmarks / "shelf.zh-Hans.json"
         self.models = self.landmarks / "models"
         self.thumbs = self.landmarks / "thumbs"
         self._airports = None
@@ -979,7 +981,7 @@ class AddError(Exception):
 
 def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT_M, position=None, yaw=0.0,
                  model_name=None, replace=False, any_airport=False, dry_run=False, city=None, place=None, region=None,
-                 labels=None, fact=None):
+                 labels=None, fact=None, name_zh=None, fact_zh=None, city_zh=None, place_zh=None, labels_zh=None):
     """Adds the GLB at [glb_path] as a landmark of each destination in [iatas], as the editor's Add landmark does.
 
     The model goes into landmarks/models under a safe name; an identical file already there is reused. Each
@@ -989,6 +991,10 @@ def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT
     With a shelf (D43), the landmark joins a city: an airport's city gives it to every airport of that city, since they
     share their landmarks, and airports in no city start one from [city], [place], [region] and [labels] (code →
     label). [fact] is its line on the preview's card. Its id is then unique among all the landmarks.
+
+    D59: [name_zh] and [fact_zh] (and a new city's [city_zh], [place_zh] and [labels_zh]) go into the shelf's Chinese,
+    shelf.zh-Hans.json, each with the hash of the English it translates, as tools/l10n/build_l10n.py writes them. What
+    stays without Chinese is listed in the report: the app's tests fail until it's translated (`--export --stale`).
 
     Every rule is checked before anything is written; then the model is written, then the manifest and the shelf.
     Returns a report; raises AddError."""
@@ -1106,6 +1112,25 @@ def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT
     if problems:
         raise AddError(problems)
 
+    # D59: the Chinese given, and the shelf texts this add leaves without Chinese.
+    chinese, untranslated = {}, []
+    if shelf is not None and added:
+        lid0 = added[0][1]["id"]
+        wanted = [("landmarks", lid0, title, name_zh, "--name-zh")]
+        if fact and fact.strip():
+            wanted.append(("facts", lid0, fact.strip(), fact_zh, "--fact-zh"))
+        if new_city and joined is not None:
+            wanted.append(("cities", (joined["id"], "name"), joined["name"], city_zh, "--city-zh"))
+            wanted.append(("cities", (joined["id"], "place"), joined["place"], place_zh, "--place-zh"))
+            for a in joined["airports"]:
+                if a.get("label"):
+                    wanted.append(("cities", (joined["id"], "label:" + a["iata"]), a["label"], (labels_zh or {}).get(a["iata"]), "--label-zh " + a["iata"] + "="))
+        for section, key, english, zh, flag in wanted:
+            if zh and zh.strip():
+                chinese[(section, key)] = {"zh": zh.strip(), "src": source_hash(english)}
+            else:
+                untranslated.append(flag)
+
     report = {
         "dryRun": dry_run,
         "manifest": ws.info()["manifest"],
@@ -1125,6 +1150,8 @@ def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT
             "airports": [a.get("iata") for a in joined.get("airports", []) if isinstance(a, dict)],
         },
         "fact": (fact or "").strip() or None,
+        "chinese": len(chinese),
+        "untranslated": untranslated,
     }
     if dry_run:
         return report
@@ -1139,7 +1166,31 @@ def add_landmark(ws, glb_path, iatas, name=None, lid=None, height=DEFAULT_HEIGHT
         elif action == "replaced":
             write_atomically(target, previous)
         raise AddError(errors)
+    if chinese:
+        save_chinese(ws, chinese)
     return report
+
+
+def source_hash(text):
+    """The first 8 hex digits of SHA-256 over [text]'s UTF-8: a translation's record of its English (D59, SourceHash)."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+
+
+def save_chinese(ws, entries):
+    """Writes [entries] ({(section, key): {zh, src}}) into shelf.zh-Hans.json, in tools/l10n/build_l10n.py's format."""
+    path = ws.shelf_zh_path
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"version": 1, "language": "zh-Hans", "cities": {}, "landmarks": {}, "facts": {}}
+    for (section, key), cell in entries.items():
+        if section == "cities":
+            cid, field = key
+            city = data.setdefault("cities", {}).setdefault(cid, {})
+            if field.startswith("label:"):
+                city.setdefault("labels", {})[field.split(":", 1)[1]] = cell
+            else:
+                city[field] = cell
+        else:
+            data.setdefault(section, {})[key] = cell
+    write_atomically(path, (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 
 def _size(n):
@@ -1170,6 +1221,13 @@ def describe_add(report):
         shared = ", ".join(city["airports"])
         lines.append(f"Shelf: {city['name']} ({shared}){', a new city' if city['new'] else ''}")
         lines.append(f"  fact: {report['fact']}" if report.get("fact") else "  no fact line yet: pass --fact to give it one")
+    if report.get("untranslated"):
+        lines.append(
+            "  no Chinese yet (D59): pass " + ", ".join(report["untranslated"])
+            + ", or translate with tools/l10n/build_l10n.py --export --stale; the app's tests fail until then"
+        )
+    elif report.get("chinese"):
+        lines.append(f"  Chinese: {report['chinese']} text{'' if report['chinese'] == 1 else 's'} in shelf.zh-Hans.json")
     if report["dryRun"]:
         lines.append("Nothing written (dry run).")
     else:
@@ -1264,6 +1322,11 @@ def command_line(command, argv):
         "--label", action="append", default=[], metavar="CODE=NAME",
         help='a new city\'s airport\'s short name for "Fly into", like SNA="Orange County" (repeatable; blank: the airport\'s own name)',
     )
+    parser.add_argument("--name-zh", help="the landmark's name in Simplified Chinese (D59), as the shelf shows it in Chinese")
+    parser.add_argument("--fact-zh", help="its fact line in Simplified Chinese (D59)")
+    parser.add_argument("--city-zh", help="a new city's name in Simplified Chinese (D59)")
+    parser.add_argument("--place-zh", help="a new city's place line in Simplified Chinese (D59)")
+    parser.add_argument("--label-zh", action="append", default=[], metavar="CODE=NAME", help="a new city's airport label in Simplified Chinese (D59)")
     args = parser.parse_args(argv)
     labels = {}
     for item in args.label:
@@ -1271,6 +1334,12 @@ def command_line(command, argv):
         if not sep or not code.strip():
             parser.error("--label takes CODE=NAME")
         labels[code.strip().upper()] = label.strip()
+    labels_zh = {}
+    for item in args.label_zh:
+        code, sep, label = item.partition("=")
+        if not sep or not code.strip():
+            parser.error("--label-zh takes CODE=NAME")
+        labels_zh[code.strip().upper()] = label.strip()
     position = None
     if args.position is not None:
         try:
@@ -1284,7 +1353,8 @@ def command_line(command, argv):
             Workspace(args.assets), args.glb, args.iata.split(","), name=args.name, lid=args.lid, height=args.height,
             position=position, yaw=args.yaw, model_name=args.model_name, replace=args.replace,
             any_airport=args.any_airport, dry_run=args.dry_run, city=args.city, place=args.place, region=args.region,
-            labels=labels, fact=args.fact,
+            labels=labels, fact=args.fact, name_zh=args.name_zh, fact_zh=args.fact_zh, city_zh=args.city_zh,
+            place_zh=args.place_zh, labels_zh=labels_zh,
         )
     except AddError as e:
         if args.json:
@@ -2076,6 +2146,28 @@ class ShelfWorkspaceTest(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("Shelf: London (LHR), a new city", out.getvalue())
         self.assertIn("  fact: Home of Big Ben since 1859", out.getvalue())
+        # D59: without Chinese, the report names what's left to translate, and nothing Chinese is written.
+        self.assertIn("no Chinese yet (D59): pass --name-zh, --fact-zh, --city-zh, --place-zh, --label-zh LHR=", out.getvalue())
+        self.assertFalse((self.assets / "landmarks" / "shelf.zh-Hans.json").exists())
+
+    def test_chinese_goes_into_the_shelfs_chinese_with_its_englishs_hash(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["add", str(self.glb("Big Ben.glb")), "--iata", "LHR", "--city", "London", "--place", "London, United Kingdom",
+                         "--region", "europe", "--label", "LHR=Heathrow", "--fact", "Home of Big Ben since 1859",
+                         "--name-zh", "大本钟", "--fact-zh", "自 1859 年起就是大本钟的家", "--city-zh", "伦敦", "--place-zh", "英国伦敦",
+                         "--label-zh", "LHR=希思罗机场", "--assets", str(self.assets)])
+        self.assertEqual(0, code, out.getvalue())
+        self.assertIn("Chinese: 5 texts in shelf.zh-Hans.json", out.getvalue())
+        data = json.loads((self.assets / "landmarks" / "shelf.zh-Hans.json").read_text(encoding="utf-8"))
+        lid = next(lm["id"] for lm in json.loads((self.assets / "landmarks" / "landmarks.json").read_text())["destinations"]["LHR"])
+        self.assertEqual({"zh": "大本钟", "src": source_hash("Big Ben")}, data["landmarks"][lid])
+        self.assertEqual({"zh": "自 1859 年起就是大本钟的家", "src": source_hash("Home of Big Ben since 1859")}, data["facts"][lid])
+        city = next(iter(data["cities"].values()))
+        self.assertEqual("伦敦", city["name"]["zh"])
+        self.assertEqual(source_hash("London, United Kingdom"), city["place"]["src"])
+        self.assertEqual({"zh": "希思罗机场", "src": source_hash("Heathrow")}, city["labels"]["LHR"])
+        self.assertEqual(("zh-Hans", 1), (data["language"], data["version"]))
 
 
 def make_png(width, height):

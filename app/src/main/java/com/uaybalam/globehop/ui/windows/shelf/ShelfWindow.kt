@@ -67,6 +67,7 @@ import com.uaybalam.globehop.ui.theme.fadingEdges
 import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
 import com.uaybalam.globehop.ui.windows.trips.Notice
 import com.uaybalam.globehop.ui.windows.trips.Photo
+import com.uaybalam.globehop.ui.windows.trips.listSeparator
 
 /**
  * The landmark shelf, "Pick a destination" (D43, board 21; two columns since D51, boards 35 and 39): a planar window
@@ -224,9 +225,9 @@ private fun CityCard(card: ShelfCard, photos: PhotoLoader, onClick: () -> Unit) 
     val others = card.others
     val label =
         if (others.isEmpty()) {
-            stringResource(R.string.shelf_card_open, card.landmark.name)
+            stringResource(R.string.shelf_card_open, card.landmark.shownName)
         } else {
-            stringResource(R.string.shelf_card_open_others, card.landmark.name, others.joinToString(LIST_SEPARATOR) { it.name })
+            stringResource(R.string.shelf_card_open_others, card.landmark.shownName, others.joinToString(listSeparator()) { it.shownName })
         }
     Column(
         modifier =
@@ -250,14 +251,14 @@ private fun CityCard(card: ShelfCard, photos: PhotoLoader, onClick: () -> Unit) 
             placeholder = false,
         )
         Text(
-            text = card.landmark.name,
+            text = card.landmark.shownName,
             style = PicoTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = UiConfig.SHELF_CARD_NAME_TOP),
         )
         Text(
-            text = city.name,
+            text = city.shownName,
             style = PicoTheme.typography.bodyMedium,
             color = PicoTheme.colorScheme.labelSecondary,
             maxLines = 1,
@@ -350,4 +351,3 @@ fun ShelfRegion.label(): Int =
     }
 
 /** Between the other landmarks' names in a card's label. */
-private const val LIST_SEPARATOR = ", "

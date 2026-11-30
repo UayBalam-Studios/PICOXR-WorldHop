@@ -7,6 +7,9 @@ package com.uaybalam.globehop.core.config
  */
 object ShelfConfig {
     const val FILE = "shelf.json"
+
+    /** The shelf's Simplified Chinese, laid over it when the UI is Chinese (D59). */
+    const val ZH_FILE = "shelf.zh-Hans.json"
     const val VERSION = 1
 
     /** A city id is a lowercase slug, like a landmark's (LandmarkConfig.ID). */

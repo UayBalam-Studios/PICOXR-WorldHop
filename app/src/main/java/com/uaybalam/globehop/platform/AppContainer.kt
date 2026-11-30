@@ -9,11 +9,15 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.AirportsState
 import com.uaybalam.globehop.core.companion.quota.GateUrl
 import com.uaybalam.globehop.core.companion.quota.HeadsetId
+import com.uaybalam.globehop.core.config.ChupiChatConfig
 import com.uaybalam.globehop.core.config.DestinationConfig
 import com.uaybalam.globehop.core.config.GlobeConfig
-import com.uaybalam.globehop.core.config.ItineraryConfig
+import com.uaybalam.globehop.core.finder.GuideLines
 import com.uaybalam.globehop.core.globe.GlobeAction
 import com.uaybalam.globehop.core.globe.LevelReason
+import com.uaybalam.globehop.core.itinerary.BundledPlanPrompt
+import com.uaybalam.globehop.core.keys.ApiKind
+import com.uaybalam.globehop.core.keys.KeyCheckOutcome
 import com.uaybalam.globehop.data.airports.AirportSource
 import com.uaybalam.globehop.data.airports.AssetAirportRepository
 import com.uaybalam.globehop.data.basemap.SelectedBasemap
@@ -21,18 +25,23 @@ import com.uaybalam.globehop.data.companion.ChatSource
 import com.uaybalam.globehop.data.companion.ChupiGate
 import com.uaybalam.globehop.data.companion.GateChatSource
 import com.uaybalam.globehop.data.companion.NetworkChupiGate
+import com.uaybalam.globehop.data.destination.DestinationSource
 import com.uaybalam.globehop.data.destination.NetworkDestinationSource
 import com.uaybalam.globehop.data.destination.PhotoCache
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.data.destination.SerpApiPlacesSource
 import com.uaybalam.globehop.data.destination.WikivoyageSource
+import com.uaybalam.globehop.data.fares.FareSource
 import com.uaybalam.globehop.data.fares.LogoCache
+import com.uaybalam.globehop.data.fares.SerpApiAccountCheck
 import com.uaybalam.globehop.data.fares.SerpApiFareSource
+import com.uaybalam.globehop.data.finder.AssetFinderGuide
+import com.uaybalam.globehop.data.itinerary.ClaudeKeyCheck
 import com.uaybalam.globehop.data.itinerary.ClaudePlanner
+import com.uaybalam.globehop.data.itinerary.GuideItinerarySource
 import com.uaybalam.globehop.data.itinerary.ItinerarySource
 import com.uaybalam.globehop.data.itinerary.NetworkItinerarySource
 import com.uaybalam.globehop.data.itinerary.PlanCapture
-import com.uaybalam.globehop.data.itinerary.PromptLayerSource
 import com.uaybalam.globehop.data.landmarks.AssetLandmarkRepository
 import com.uaybalam.globehop.data.landmarks.LandmarkSource
 import com.uaybalam.globehop.data.landmarks.LandmarkThumbnails
@@ -43,16 +52,21 @@ import com.uaybalam.globehop.data.store.FileItineraryStore
 import com.uaybalam.globehop.data.store.FileRecentsStore
 import com.uaybalam.globehop.data.store.FileSavedTripsStore
 import com.uaybalam.globehop.data.store.FileTripStore
+import com.uaybalam.globehop.data.store.KeystoreCipher
+import com.uaybalam.globehop.data.store.PrefsApiKeyStore
 import com.uaybalam.globehop.data.store.PrefsSettingsStore
 import com.uaybalam.globehop.data.store.PrefsTourStore
 import com.uaybalam.globehop.debug.DebugHooksImpl
+import com.uaybalam.globehop.domain.ApiKeysRepository
 import com.uaybalam.globehop.domain.ChupiChat
 import com.uaybalam.globehop.domain.CompanionSession
 import com.uaybalam.globehop.domain.DatesSession
 import com.uaybalam.globehop.domain.DestinationRepository
 import com.uaybalam.globehop.domain.FareRepository
+import com.uaybalam.globehop.domain.FinderSession
 import com.uaybalam.globehop.domain.GlobeSession
 import com.uaybalam.globehop.domain.ItineraryRepository
+import com.uaybalam.globehop.domain.KeyChecker
 import com.uaybalam.globehop.domain.LandmarkDirector
 import com.uaybalam.globehop.domain.RecentsRepository
 import com.uaybalam.globehop.domain.SavedTripsRepository
@@ -70,14 +84,21 @@ import com.uaybalam.globehop.ecs.OceanTuning
 import com.uaybalam.globehop.ecs.ReliefTuning
 import com.uaybalam.globehop.ecs.SharpTextures
 import com.uaybalam.globehop.ecs.SurfaceMaterial
+import com.uaybalam.globehop.log.GhLog
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -85,6 +106,9 @@ import kotlinx.coroutines.withContext
 class AppContainer(val app: Application) {
     val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val clock = AppClock()
+
+    /** The UI's language and the headset's region (D59), read once: a change of either restarts World Hop. */
+    val locale: AppLocale = AppLocale.read(app)
     val activities = ActivityTracker().also { app.registerActivityLifecycleCallbacks(it) }
 
     /** Starts loading the bundled airports at once, on Dispatchers.IO (FR-01). */
@@ -92,14 +116,52 @@ class AppContainer(val app: Application) {
 
     /** Phase 3's memory (FR-19, FR-20, DATA-03–DATA-06): each starts reading its file or prefs on Dispatchers.IO. */
     val settings = SettingsRepository(PrefsSettingsStore(app), mainScope)
+
+    /** Debug builds (DBG `key_check fake`): answers the keys' checks without a request. Null in release builds. */
+    @Volatile var keyCheckOverride: KeyChecker? = null
+
+    /**
+     * The user's own API keys (D60): entered in Settings, encrypted with a Keystore key in `globehop_keys`, decrypted
+     * once at startup. Each service is rewired when its key changes ([start]); a key's free check needs NetworkGate open.
+     */
+    val apiKeys =
+        ApiKeysRepository(
+            store = PrefsApiKeyStore(app),
+            cipher = KeystoreCipher(),
+            checker =
+                object : KeyChecker {
+                    override suspend fun check(kind: ApiKind, key: String): KeyCheckOutcome =
+                        keyCheckOverride?.check(kind, key)
+                            ?: when (kind) {
+                                ApiKind.SERPAPI -> SerpApiAccountCheck.check(key)
+                                ApiKind.ANTHROPIC -> ClaudeKeyCheck.check(key)
+                            }
+                },
+            scope = mainScope,
+            clock = clock,
+            online = { NetworkGate.allowed },
+        )
+
+    /**
+     * Live services (D57): off (offline mode, the default) the app makes no network request at all; NetworkGate follows
+     * it, and so do Search (Save plan), the Trips window and Plan my trip. Since D60 it's on only with both API keys
+     * added (KeysState.liveReady), so nothing goes out while one is missing, even before the keys are read; [start]
+     * switches the setting off then. False until the settings and the keys are read.
+     */
+    val live: StateFlow<Boolean> =
+        combine(settings.state, apiKeys.state) { settings, keys -> settings.liveServices && keys.liveReady }
+            .stateIn(mainScope, SharingStarted.Eagerly, false)
     val recents = RecentsRepository(FileRecentsStore { app.filesDir }, mainScope, clock)
     val tripRepository = TripRepository(FileTripStore { app.filesDir }, mainScope, clock)
 
     /** The date panel (UI-04), shown over the window on the globe's right. */
     val dates = DatesSession(tripRepository)
 
-    val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope)
+    val globeSession = GlobeSession(tripRepository, settings.state, clock, mainScope, region = { locale.region })
     val containers = ContainerController(app, activities, globeSession, clock)
+
+    /** Settings → Language and a change of the headset's language restart World Hop (D59). */
+    val restart = AppRestart(this)
 
     /** The sharp globe when bundled, else NASA's t0, else the placeholder (FR-18, D48); DBG `basemap` switches it. */
     val basemapSource = SelectedBasemap(app.assets)
@@ -120,13 +182,18 @@ class AppContainer(val app: Application) {
         globeVolumeM.value = GlobeConfig.VOLUME_M.toFloat()
     }
 
-    /** Fares from SerpApi's Google Flights API (D27), off when the build has no key. Debug builds swap in a fake. */
+    /**
+     * Fares from SerpApi's Google Flights API (D27) with the user's SerpApi key (D60): off until the keys are read, and
+     * without one. Debug builds swap in a fake.
+     */
     val fares =
         FareRepository(
             trip = tripRepository,
             clock = clock,
             scope = mainScope,
-            source = BuildConfig.SERPAPI_API_KEY.takeIf { it.isNotEmpty() }?.let(::SerpApiFareSource),
+            source = null,
+            locale = { locale.locale },
+            live = { live.value },
         )
 
     /** Airline logos for the fares window (D28), kept in memory and in the app's cache directory. */
@@ -136,30 +203,54 @@ class AppContainer(val app: Application) {
     val savedTrips = SavedTripsRepository(FileSavedTripsStore { app.filesDir }, mainScope, clock)
     val tripsSession = TripsSession(savedTrips, mainScope)
 
+    private val wikivoyage = WikivoyageSource(String.format(Locale.ROOT, DestinationConfig.USER_AGENT_FORMAT, BuildConfig.VERSION_NAME))
+
     /**
      * A saved trip's destination (D31): About from Wikivoyage, and Things to do from SerpApi's Google Maps engine with
-     * the fares' key, each kept in filesDir/destinations. Debug builds swap in a fake (DBG `destination`).
+     * the user's SerpApi key (D60), each kept in filesDir/destinations. Debug builds swap in a fake (DBG `destination`).
      */
     val destinations =
         DestinationRepository(
             store = FileDestinationStore { app.filesDir },
             scope = mainScope,
             clock = clock,
-            fares = fares,
-            source =
-                NetworkDestinationSource(
-                    WikivoyageSource(String.format(Locale.ROOT, DestinationConfig.USER_AGENT_FORMAT, BuildConfig.VERSION_NAME)),
-                    SerpApiPlacesSource(BuildConfig.SERPAPI_API_KEY),
-                ),
-            placesQuery = { app.getString(R.string.places_query) },
+            source = destinationSource(),
+            live = { live.value },
         )
 
-    /** Debug builds (DBG `plan_capture`): where the planner copies PromptLayer's and Claude's answers. Read at each request. */
+    /** The fares' source with the user's SerpApi key (D60), or none; DBG `fares real` asks for it too. */
+    fun serpFareSource(): FareSource? = apiKeys.secret(ApiKind.SERPAPI)?.let(::SerpApiFareSource)
+
+    /** Wikivoyage, and SerpApi's places with the user's key when there's one (D60); DBG `destination real` asks for it too. */
+    fun destinationSource(): DestinationSource = NetworkDestinationSource(wikivoyage, apiKeys.secret(ApiKind.SERPAPI)?.let(::SerpApiPlacesSource))
+
+    /** Debug builds (DBG `plan_capture`): where the planner copies Claude's answers. Read at each request. */
     @Volatile var planCapture: PlanCapture? = null
 
     /**
-     * Plan my trip (D38): Claude writes a saved trip's plan from a prompt kept in PromptLayer, and the plans are kept in
-     * filesDir/itineraries. Off without both keys. Debug builds swap in a fake (DBG `plan`).
+     * Offline Plan my trip (D57): plans from Chupi's ideas for the guide's place, made on the headset. The planner while
+     * Live services is off, or on without the user's Anthropic key (D60).
+     */
+    val guidePlanner = GuideItinerarySource(currentGuide = { finderGuide.guide.value }, lines = { guideLines })
+
+    /** The offline planner's own lines in the UI's language (D59). */
+    private val guideLines: GuideLines by lazy {
+        GuideLines(
+            freeDay = app.getString(R.string.guide_free_day),
+            checkIn = app.getString(R.string.guide_check_in),
+            checkOut = app.getString(R.string.guide_check_out),
+            checkOutNote = app.getString(R.string.guide_check_out_note),
+            breakfastAnywhere = app.getString(R.string.guide_breakfast_anywhere),
+            lunchIn = app.getString(R.string.guide_lunch_in),
+            lunchAnywhere = app.getString(R.string.guide_lunch_anywhere),
+            dinnerIn = app.getString(R.string.guide_dinner_in),
+        )
+    }
+
+    /**
+     * Plan my trip (D38): Claude writes a saved trip's plan from the prompt kept in the app (BundledPlanPrompt, D60), and
+     * the plans are kept in filesDir/itineraries. The source follows Live services (D57) and the user's Anthropic key
+     * (D60, [start]): Claude with both, else Chupi's guide. Debug builds swap in a fake (DBG `plan`).
      */
     val itineraries =
         ItineraryRepository(
@@ -167,23 +258,17 @@ class AppContainer(val app: Application) {
             destinations = destinations,
             scope = mainScope,
             clock = clock,
-            source = networkPlanner(),
-            language = { Locale.getDefault().toLanguageTag() },
+            source = guidePlanner,
+            language = { locale.tag },
         )
 
-    /** The planner over the network, when the build has both keys (D38); DBG `plan real` asks for a new one. */
+    /**
+     * The planner over the network (D38): Claude with the user's Anthropic key and the prompt kept in the app (D60), or
+     * null without a key; DBG `plan real` asks for a new one.
+     */
     fun networkPlanner(): ItinerarySource? {
-        val claudeKey = BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotEmpty() } ?: return null
-        val promptKey = BuildConfig.PROMPTLAYER_API_KEY.takeIf { it.isNotEmpty() } ?: return null
-        val prompts =
-            PromptLayerSource(
-                apiKey = promptKey,
-                name = BuildConfig.PROMPTLAYER_PROMPT_NAME.ifEmpty { ItineraryConfig.DEFAULT_PROMPT_NAME },
-                label = BuildConfig.PROMPTLAYER_PROMPT_LABEL.ifEmpty { ItineraryConfig.DEFAULT_PROMPT_LABEL },
-                clock = clock,
-                capture = { planCapture },
-            )
-        return NetworkItinerarySource(prompts, ClaudePlanner(claudeKey) { planCapture })
+        val claudeKey = apiKeys.secret(ApiKind.ANTHROPIC) ?: return null
+        return NetworkItinerarySource(BundledPlanPrompt.template, ClaudePlanner(claudeKey) { planCapture })
     }
 
     /**
@@ -230,7 +315,10 @@ class AppContainer(val app: Application) {
             savedTrips,
             tripsSession,
             mainScope,
-        ) { linkOpener }
+            opener = { linkOpener },
+            live = { live.value },
+            locale = { locale.locale },
+        )
 
     /** DBG commands from the debug receiver; ViewModels treat them like UI intents (TECH-03). */
     val debugCommands = MutableSharedFlow<DebugCommand>(extraBufferCapacity = DEBUG_COMMAND_BUFFER)
@@ -251,7 +339,7 @@ class AppContainer(val app: Application) {
     val relief = ReliefTuning()
 
     /** Trip landmarks (D37): the bundled manifest, and what the room shows while the Trips window shows a trip. */
-    val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock)
+    val landmarks = AssetLandmarkRepository(LandmarkSource { app.assets.open(it) }, mainScope, clock, locale.ui)
 
     /** The shelf's landmark pictures (D43), bundled beside the manifest. */
     val thumbnails: PhotoLoader = LandmarkThumbnails(LandmarkSource { app.assets.open(it) })
@@ -295,7 +383,41 @@ class AppContainer(val app: Application) {
      * prompt in PromptLayer, 3 questions in any 24 hours by [chupiGate]'s count. Debug builds swap in fakes that make no
      * request (DBG `chupi_chat_source`, `chupi_gate`).
      */
-    val chupiChat = ChupiChat(source = companionChat(), gate = chupiGate(), clock = clock, scope = mainScope)
+    val chupiChat =
+        ChupiChat(
+            source = if (ChupiChatConfig.CHAT_ON) companionChat() else null,
+            gate = if (ChupiChatConfig.CHAT_ON) chupiGate() else null,
+            clock = clock,
+            scope = mainScope,
+        )
+
+    /** Chupi's built-in guide (D56): `assets/finder/places.json`, checked against the airports and the shelf. */
+    val finderGuide =
+        AssetFinderGuide(LandmarkSource { app.assets.open(it) }, airports.state, landmarks.shelf, landmarks.loaded, mainScope, clock, locale.ui)
+
+    /** Chupi's offline trip finder (D56): the questionnaire in Chupi's box, the picks window, Set up this trip. */
+    val finder =
+        FinderSession(
+            guide = finderGuide.guide,
+            airports = airports.state,
+            airportSearch = { airports.search },
+            landmarks = landmarks.shelf,
+            shelf = shelf,
+            trip = tripRepository,
+            recents = recents,
+            containers = containers,
+            globeSession = globeSession,
+            search = searchCoordinator,
+            chat = chupiChat,
+            tourCard = tour.card,
+            walkthrough = tour.running,
+            dates = dates,
+            clock = clock,
+            debugCommands = debugCommands,
+            scope = mainScope,
+            region = { locale.region },
+            ui = { locale.ui },
+        )
 
     /** Chupi, the hummingbird companion (D50, C3; its chat, C4): in the room Stage while Settings' switch is on. */
     val companion =
@@ -310,7 +432,8 @@ class AppContainer(val app: Application) {
             savedTripAdded = tripsSession.newId,
             previewShown = shelf.preview.map { it?.landmarkId },
             tourShowing = tour.card.map { it != null },
-            tourDone = { tour.endedByDone },
+            // After the walk-through's Done the box stays open as the chat, or (offline, D56) only with picks to see again.
+            tourDone = { tour.endedByDone && (ChupiChatConfig.CHAT_ON || finder.state.value.hasPicks) },
             walkthrough = tour.running,
             debugCommands = debugCommands,
             audio = companionAudio,
@@ -330,6 +453,37 @@ class AppContainer(val app: Application) {
      * saved go (D38).
      */
     fun start() {
+        GhLog.evt(
+            "app_locale",
+            "ui" to locale.ui.code,
+            "region" to (locale.region ?: "-"),
+            "tag" to locale.tag,
+            "choice" to restart.choice().code,
+            "system" to restart.systemLocales().joinToString(",").ifEmpty { "-" },
+        )
+        mainScope.launch { live.collect(::onLiveChanged) }
+        // D60: Live services needs both API keys. On without them (an install from before D60, or a key removed), the
+        // setting goes off, and the user turns it on again once both are added.
+        mainScope.launch {
+            combine(settings.state, apiKeys.state) { settings, keys -> settings.liveServices && keys.loaded && !keys.liveReady }
+                .distinctUntilChanged()
+                .collect { blocked ->
+                    if (blocked) {
+                        GhLog.evt("live_services_off", "reason" to REASON_NO_KEYS)
+                        settings.setLiveServices(false)
+                    }
+                }
+        }
+        // D60: the fares and the places follow the SerpApi key (each save or removal, once the keys are read).
+        mainScope.launch {
+            apiKeys.state.filter { it.loaded }.map { it.slot(ApiKind.SERPAPI).generation }.distinctUntilChanged().collect { onSerpApiKey() }
+        }
+        // D60: Plan my trip follows Live services and the Anthropic key: Claude with both, else Chupi's guide.
+        mainScope.launch {
+            combine(live, apiKeys.state) { on, keys -> if (on && keys.loaded) keys.slot(ApiKind.ANTHROPIC).generation else NO_PLANNER }
+                .distinctUntilChanged()
+                .collect { planner -> itineraries.use(if (planner != NO_PLANNER) networkPlanner() ?: guidePlanner else guidePlanner) }
+        }
         sharpTextures.start(mainScope)
         mainScope.launch { fade.load() }
         mainScope.launch { surface.load(withContext(Dispatchers.IO) { basemapSource.terrain?.rampStops.orEmpty() }) }
@@ -338,6 +492,9 @@ class AppContainer(val app: Application) {
         shelf.start()
         tour.start()
         companion.start()
+        finder.openBox = { companion.openBox(FinderSession.REASON_FINDER) }
+        finder.searchNow = { searchCoordinator.search(app, SearchCoordinator.PLAN_CHUPI) }
+        finder.start()
         mainScope.launch { fares.cleared.collect(containers::closeFares) }
         mainScope.launch {
             if (savedTrips.readCleanly()) itineraries.prune(savedTrips.items.value.map { it.id }.toSet())
@@ -350,8 +507,48 @@ class AppContainer(val app: Application) {
         }
     }
 
+    /** What the stores still have to write, written (D59): World Hop is about to restart. */
+    suspend fun flushStores() {
+        tripRepository.flush()
+        savedTrips.flush()
+        recents.flush()
+        itineraries.flush()
+    }
+
+    /**
+     * Live services turned [on] or off (D57), and at startup once the settings are read: the gate first, then the keys
+     * waiting for a check (D60), then the windows. The planner follows in [start].
+     */
+    private fun onLiveChanged(on: Boolean) {
+        NetworkGate.allowed = on
+        GhLog.evt("live_services", "on" to on)
+        apiKeys.onLiveChanged(on)
+        if (!on) containers.closeFares(REASON_OFFLINE)
+    }
+
+    private var serpApiWired = false
+
+    /**
+     * The SerpApi key was read, saved or removed (D60): the fares and the places take it. At startup without one, they
+     * stay off (`fares_skipped reason=no_key`).
+     */
+    private fun onSerpApiKey() {
+        val first = !serpApiWired
+        serpApiWired = true
+        if (first && apiKeys.secret(ApiKind.SERPAPI) == null) return GhLog.evt("fares_skipped", "reason" to REASON_NO_KEY)
+        fares.use(serpFareSource(), REASON_KEY)
+        destinations.use(destinationSource())
+    }
+
     private companion object {
         const val DEBUG_COMMAND_BUFFER = 32
+        const val REASON_OFFLINE = "offline"
+        const val REASON_KEY = "key"
+        const val REASON_NO_KEY = "no_key"
+        const val REASON_NO_KEYS = "no_keys"
+
+        /** No planner over the network: Live services off, or the keys not read yet. */
+        const val NO_PLANNER = -1
     }
 }
 

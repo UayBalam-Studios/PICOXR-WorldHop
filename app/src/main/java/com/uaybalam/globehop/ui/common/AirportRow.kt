@@ -11,6 +11,7 @@ import com.pico.spatial.ui.design.ListItem
 import com.pico.spatial.ui.design.Text
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.Airport
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
 
 /**
@@ -19,7 +20,8 @@ import com.uaybalam.globehop.ui.theme.GlobeHopFonts
  */
 @Composable
 fun AirportRow(airport: Airport, modifier: Modifier = Modifier) {
-    val name = stringResource(R.string.suggestion_headline, airport.iata, airport.name)
+    val language = LocalAppLocale.current.ui
+    val name = stringResource(R.string.suggestion_headline, airport.iata, airport.nameIn(language))
     val headline =
         buildAnnotatedString {
             withStyle(SpanStyle(fontFamily = GlobeHopFonts.mono)) { append(airport.iata) }
@@ -30,7 +32,7 @@ fun AirportRow(airport: Airport, modifier: Modifier = Modifier) {
         modifier = modifier,
         supportingContent = {
             Text(
-                text = stringResource(R.string.suggestion_supporting, airport.displayCity, airport.countryName),
+                text = stringResource(R.string.suggestion_supporting, airport.cityIn(language), airport.countryIn(language)),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

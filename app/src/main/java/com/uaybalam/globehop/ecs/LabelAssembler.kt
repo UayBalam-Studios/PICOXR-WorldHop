@@ -12,10 +12,11 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.core.airports.Airport
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.GlobeGeometry
+import com.uaybalam.globehop.core.l10n.UiLanguage
+import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.mesh.LabelKind
 import com.uaybalam.globehop.core.mesh.LabelPlan
 import com.uaybalam.globehop.core.mesh.LabelPlanner
-import com.uaybalam.globehop.core.math.GlobeMath
 import com.uaybalam.globehop.core.mesh.LabelQuadBuilder
 import com.uaybalam.globehop.core.mesh.LabelRequest
 import com.uaybalam.globehop.core.mesh.RouteLabel
@@ -30,8 +31,8 @@ import com.uaybalam.globehop.log.GhLog
  * thread when From, To, the ring, the route or the Settings label size (UI-13) changes; the swap happens on Main.
  * Main thread.
  */
-class LabelAssembler(context: Context, private val geometry: GlobeGeometry) {
-    private val atlas = LabelAtlas(context)
+class LabelAssembler(context: Context, private val geometry: GlobeGeometry, language: UiLanguage = UiLanguage.EN) {
+    private val atlas = LabelAtlas(context, language)
     private val fromFormat = context.getString(R.string.label_from)
     private val toFormat = context.getString(R.string.label_to)
 

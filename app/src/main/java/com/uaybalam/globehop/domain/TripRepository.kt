@@ -13,6 +13,7 @@ import com.uaybalam.globehop.data.store.FileTripStore
 import com.uaybalam.globehop.data.store.StoreRead
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /**
  * The app-scoped trip draft (§5.3) behind TripReducer, and its memory (FR-19). Both windows read it, so a globe pick
@@ -61,7 +61,7 @@ class TripRepository(
         val result = TripReducer.reduce(_state.value, action)
         _state.value = result.draft
         result.events.forEach(GhLog::evt)
-        if (action is TripAction.SetDates || action is TripAction.Restore) _datesPassed.value = false
+        if (action is TripAction.SetDates || action is TripAction.Restore || action is TripAction.SetUp) _datesPassed.value = false
         if (action !is TripAction.Restore) changed = true
         scheduleSave()
     }
@@ -134,6 +134,19 @@ class TripRepository(
                 // Once started, a write finishes even if another change arrives.
                 if (draft != written) withContext(NonCancellable) { save(draft) }
             }
+    }
+
+    /**
+     * Writes the trip now if a change is still waiting for SAVE_DELAY_MS, and waits for a write in progress: World Hop is
+     * about to restart (D59). Never before the restore.
+     */
+    suspend fun flush() {
+        saveJob?.cancel()
+        if (restored.isCompleted) {
+            val draft = _state.value
+            if (draft != written) withContext(NonCancellable) { save(draft) }
+        }
+        writes.withLock {}
     }
 
     private suspend fun save(draft: TripDraft) {

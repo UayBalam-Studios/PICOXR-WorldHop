@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D59: the languages World Hop's screens come in, for the system's App languages page. English is the default
+     resources (values); Simplified Chinese is values-b+zh+Hans. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="zh-Hans" />
+</locale-config>

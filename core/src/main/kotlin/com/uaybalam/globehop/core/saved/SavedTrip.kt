@@ -10,11 +10,14 @@ import com.uaybalam.globehop.core.fares.FareQuery
  * the price at save, empty when the row had none, and gains a point each time Refresh price finds the flight; prices
  * compare only within [query]'s currency. [lastCheck] is the latest Refresh price. [destination] is the city, country
  * and image the search returned (D31, FR-40), kept for About; trips saved before it have none.
+ *
+ * A plan (D57, offline mode's Save plan) has no [fare]: the trip was saved with no flight picked, so it has no price,
+ * no check and no destination, and Book opens Google Flights' search for its dates.
  */
 data class SavedTrip(
     val id: String,
     val query: FareQuery,
-    val fare: FareOption,
+    val fare: FareOption?,
     val savedAtEpochMs: Long,
     val prices: List<PricePoint>,
     val lastCheck: PriceCheck?,
@@ -24,6 +27,9 @@ data class SavedTrip(
 ) {
     /** The price shown for the trip: the last point, or null when it has none. */
     val price: Int? get() = prices.lastOrNull()?.price
+
+    /** A plan (D57): saved with no flight picked. */
+    val isPlan: Boolean get() = fare == null
 
     companion object {
         /** A trip saved from [fare] at [nowMs], with the row's price as its first point. */
@@ -38,6 +44,19 @@ data class SavedTrip(
                 note = "",
                 noteEditedEpochMs = null,
                 destination = destination,
+            )
+
+        /** A plan (D57) for [query]'s trip, saved at [nowMs]: no fare, no price. */
+        fun plan(id: String, query: FareQuery, nowMs: Long) =
+            SavedTrip(
+                id = id,
+                query = query,
+                fare = null,
+                savedAtEpochMs = nowMs,
+                prices = emptyList(),
+                lastCheck = null,
+                note = "",
+                noteEditedEpochMs = null,
             )
     }
 }

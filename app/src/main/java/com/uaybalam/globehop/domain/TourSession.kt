@@ -114,9 +114,11 @@ class TourSession(
         }
         scope.launch { fares.state.collect { state -> result(state)?.let { dispatch(TourAction.Fares(it)) } } }
         scope.launch {
-            // A fare saved (or found among the saved trips) from the results: the last card, and Trips opens on Plan my trip.
-            search.saved.collect {
-                dispatch(TourAction.TripSaved)
+            // A fare saved (or found among the saved trips) from the results, or offline a plan saved in the steps (D57):
+            // the last card, and Trips opens on Plan my trip.
+            search.saved.collect { id ->
+                val plan = savedTrips.find(id)?.isPlan == true
+                dispatch(if (plan) TourAction.PlanSaved(clock.uptimeMs()) else TourAction.TripSaved)
                 if (_state.value.phase == TourPhase.SAVED) trips.selectTab(TripsTab.PLAN)
             }
         }

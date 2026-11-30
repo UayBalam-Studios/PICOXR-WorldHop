@@ -8,10 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.ColorScheme
 import com.pico.spatial.ui.design.LocalContentColor
 import com.pico.spatial.ui.design.PicoTheme
@@ -20,6 +22,7 @@ import com.pico.spatial.ui.foundation.vibrant.Vibrant
 import com.pico.spatial.ui.foundation.vibrant.withVibrant
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.platform.LocalAppLocale
 
 /**
  * PicoTheme with the mockups' typefaces (D3, the human's decision of 2026-10-25): every type role uses Inter and
@@ -37,9 +40,10 @@ import com.uaybalam.globehop.config.UiConfig
 @Composable
 fun GlobeHopTheme(dark: Boolean = true, content: @Composable () -> Unit) {
     // PICO's default Typography is only reachable through composition (its factory is internal in 6.1.9).
+    val cjk = LocalAppLocale.current.ui.cjk
     PicoTheme {
         val pico = PicoTheme.typography
-        val typography = remember(pico) { pico.withFontFamily(GlobeHopFonts.sans) }
+        val typography = remember(pico, cjk) { pico.withFontFamily(GlobeHopFonts.sans).let { if (cjk) it.forCjk() else it } }
         val native = PicoTheme.colorScheme
         val colors = if (dark) remember(native) { native.onDarkPanels() } else native
         PicoTheme(colorScheme = colors, typography = typography) {
@@ -123,3 +127,46 @@ private fun Typography.withFontFamily(family: FontFamily): Typography =
         labelMedium = labelMedium.copy(fontFamily = family),
         labelSmall = labelSmall.copy(fontFamily = family),
     )
+
+/**
+ * The type roles for Chinese (D59): Han draws in the system's PICO Sans SC behind Inter, Medium up to
+ * CJK_MEDIUM_MAX_SP (PICO's typesetting guide: no bold at small sizes), Bold for larger SemiBold, never under
+ * CJK_MIN_SP, and the body roles take their multiline line heights, which Han needs.
+ */
+internal fun Typography.forCjk(): Typography =
+    copy(
+        displayLarge = displayLarge.cjk(),
+        displayMedium = displayMedium.cjk(),
+        displaySmall = displaySmall.cjk(),
+        headlineLarge = headlineLarge.cjk(),
+        headlineMedium = headlineMedium.cjk(),
+        headlineSmall = headlineSmall.cjk(),
+        titleLarge = titleLarge.cjk(),
+        titleMedium = titleMedium.cjk(),
+        titleSmall = titleSmall.cjk(),
+        bodyLarge = bodyLarge.cjk(lineHeightOf = bodyLargeMultiline),
+        bodyLargeMultiline = bodyLargeMultiline.cjk(),
+        bodyMedium = bodyMedium.cjk(lineHeightOf = bodyMediumMultiline),
+        bodyMediumMultiline = bodyMediumMultiline.cjk(),
+        bodySmall = bodySmall.cjk(),
+        bodyTiny = bodyTiny.cjk(),
+        labelLarge = labelLarge.cjk(),
+        labelMedium = labelMedium.cjk(),
+        labelSmall = labelSmall.cjk(),
+    )
+
+private fun TextStyle.cjk(lineHeightOf: TextStyle? = null): TextStyle {
+    if (!fontSize.isSp) return this
+    val size = fontSize.value
+    val weight =
+        when {
+            size <= UiConfig.CJK_MEDIUM_MAX_SP -> FontWeight.Medium
+            fontWeight == FontWeight.SemiBold -> FontWeight.Bold
+            else -> fontWeight
+        }
+    return copy(
+        fontWeight = weight,
+        fontSize = maxOf(size, UiConfig.CJK_MIN_SP).sp,
+        lineHeight = lineHeightOf?.lineHeight ?: lineHeight,
+    )
+}

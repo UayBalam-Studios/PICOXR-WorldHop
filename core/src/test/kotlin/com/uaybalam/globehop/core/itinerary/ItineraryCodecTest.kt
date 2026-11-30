@@ -31,6 +31,20 @@ class ItineraryCodecTest {
     }
 
     @Test
+    fun aMealIsKeptAndAnUnknownOneReadsAsNone() {
+        // D58: Chupi's meal picks keep their meal; a code this build doesn't know never makes the file corrupt.
+        val lunch = ItineraryStop(StopKind.SUGGESTED, TimeOfDay.MIDDAY, "Bifanas at a tasca in Baixa", meal = Meal.LUNCH)
+        val withMeal = plan.copy(days = plan.days.mapIndexed { i, day -> if (i == 1) day.copy(stops = listOf(lunch)) else day })
+        val text = ItineraryCodec.encode(withMeal)
+        assertEquals(true, text.contains("\"meal\":\"lunch\""))
+        assertEquals(Decoded.Ok(withMeal), ItineraryCodec.decode(text))
+        val unknown =
+            """{"version":1,"tripId":"t","createdAtEpochMs":1,"language":"en","model":"m",""" +
+                """"days":[{"number":1,"date":"2026-12-09","stops":[{"kind":"suggested","timeOfDay":"midday","title":"Tapas","meal":"elevenses"}]}]}"""
+        assertNull((ItineraryCodec.decode(unknown) as Decoded.Ok).value.days.single().stops.single().meal)
+    }
+
+    @Test
     fun anEditedPlanKeepsItsEdits() {
         // D39: a stop moved to Day 2 and one added past the AI's five a day; the codec doesn't count them.
         val moved = (ItineraryEdits.move(plan, StopRef(3, 1), toDay = 1, toIndex = 0, nowEpochMs = 1_800_000_000_000) as EditResult.Done).itinerary

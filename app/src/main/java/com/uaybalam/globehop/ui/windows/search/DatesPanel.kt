@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,12 +35,14 @@ import com.uaybalam.globehop.core.config.TripConfig
 import com.uaybalam.globehop.core.trip.TripDraft
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.domain.DatesPanelCommand
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.darkPanel
-import kotlinx.coroutines.flow.Flow
+import com.uaybalam.globehop.ui.windows.trips.PATTERN_DAY
+import com.uaybalam.globehop.ui.windows.trips.rememberDatePattern
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlinx.coroutines.flow.Flow
 
 /**
  * The date panel (UI-03, UI-04, FR-05, D41, docs/ui/mockups/V2TourDates): Round trip | One way, "Select dates" over
@@ -62,7 +63,8 @@ fun DatesPanel(
     onCancel: () -> Unit,
     onConfirm: (LocalDate, LocalDate?) -> Unit,
 ) {
-    val format = remember { DateTimeFormatter.ofPattern(DATE_PATTERN, Locale.getDefault()) }
+    // "Thu, Dec 10", "12月10日周四" (D59: the locale's own pattern).
+    val format = rememberDatePattern(LocalAppLocale.current.locale, PATTERN_DAY)
     val oneWay = trip.tripType == TripType.ONE_WAY
     val shownMonth = DateMillis.of(trip.departure ?: today)
     val range =

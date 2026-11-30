@@ -24,6 +24,7 @@ import com.uaybalam.globehop.data.store.FileItineraryStore
 import com.uaybalam.globehop.data.store.StoreRead
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,7 +37,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
+import kotlinx.coroutines.yield
 
 /** Plan my trip for one trip (D38). */
 sealed interface PlanState {
@@ -99,19 +100,23 @@ class ItineraryRepository(
     source: ItinerarySource?,
     private val language: () -> String,
 ) {
-    /** Where plans come from; null turns Plan my trip off (no keys, or DBG `plan off`). */
+    /** Where plans come from (Claude, or offline Chupi's guide, D57); null turns Plan my trip off (DBG `plan off`). */
     var source: ItinerarySource? = source
         private set
 
     private val _off = MutableStateFlow(source == null)
     val off: StateFlow<Boolean> = _off.asStateFlow()
 
+    /** Whether plans come from Chupi's guide on the headset (D57) rather than AI, for the Plan tab's wording. */
+    private val _guide = MutableStateFlow(source?.guide == true)
+    val guide: StateFlow<Boolean> = _guide.asStateFlow()
+
     private val _states = MutableStateFlow<Map<String, PlanState>>(emptyMap())
     val states: StateFlow<Map<String, PlanState>> = _states.asStateFlow()
 
     private val _revision = MutableStateFlow(0)
 
-    /** Bumped when the source changes (debug builds), so an open Plan tab reads its plan again. */
+    /** Bumped when the source changes (Live services, D57, or debug builds), so an open Plan tab reads its plan again. */
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
     private val jobs = HashMap<String, Job>()
@@ -197,13 +202,18 @@ class ItineraryRepository(
         if (count > 0) GhLog.evt("plan_pruned", "count" to count)
     }
 
-    /** Debug builds: [source] from now on (null turns Plan my trip off), with nothing kept in memory. */
+    /**
+     * [source] from now on (null turns Plan my trip off), with nothing kept in memory: a plan in progress stops, and an
+     * open Plan tab reads its file again ([revision]). Live services switching (D57: Claude or Chupi's guide) and debug
+     * builds' DBG `plan`.
+     */
     fun use(source: ItinerarySource?) {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
         lastEdit = null
         this.source = source
         _off.value = source == null
+        _guide.value = source?.guide == true
         _states.value = emptyMap()
         _revision.value += 1
     }
@@ -230,11 +240,13 @@ class ItineraryRepository(
         edit(tripId, expected, ACTION_REMOVE, source) { ItineraryEdits.remove(it, from, clock.nowEpochMs()) }
 
     /**
-     * D39: adds [stop] at the end of day [day] of [tripId]'s plan, if it's still [expected]. [placeIndex] is the place's
-     * 1-based position in Things to do, for `plan_stop_added`.
+     * D39: adds [stop] to day [day] of [tripId]'s plan, if it's still [expected]: at the end, or one of Chupi's ideas at
+     * its own time of day (D58). [placeIndex] is the place's 1-based position in Things to do, for `plan_stop_added`.
      */
     fun add(tripId: String, expected: Itinerary, day: Int, stop: NewStop, placeIndex: Int?, source: String): EditOutcome =
-        edit(tripId, expected, ACTION_ADD, source, placeIndex) { ItineraryEdits.add(it, day, stop, clock.nowEpochMs()) }
+        edit(tripId, expected, ACTION_ADD, source, placeIndex, idea = stop is NewStop.FromGuide) {
+            ItineraryEdits.add(it, day, stop, clock.nowEpochMs())
+        }
 
     /**
      * Undo (D39): edit [editId] (null: the last one, DBG `plan_undo`) is taken back, if it's still the last edit, its
@@ -266,6 +278,7 @@ class ItineraryRepository(
         source: String,
         placeIndex: Int? = null,
         from: StopRef? = null,
+        idea: Boolean = false,
         change: (Itinerary) -> EditResult,
     ): EditOutcome {
         val current = (_states.value[tripId] as? PlanState.Ready)?.itinerary
@@ -279,7 +292,7 @@ class ItineraryRepository(
         // A plan that's shown edited drops the "Couldn't plan again" notice: it isn't that plan any more.
         publish(tripId, PlanState.Ready(result.itinerary))
         if (this.source?.saved == true) save(tripId)
-        val kind = if (result.stop.place != null) KIND_PLACE else KIND_TEXT
+        val kind = if (idea) KIND_IDEA else if (result.stop.place != null) KIND_PLACE else KIND_TEXT
         val editId: Long?
         when (action) {
             ACTION_MOVE -> {
@@ -308,6 +321,7 @@ class ItineraryRepository(
                     "index" to result.at.index + 1,
                     "slot" to result.stop.timeOfDay?.code,
                     "kind" to kind,
+                    "meal" to result.stop.meal?.code,
                     "place_index" to placeIndex,
                     "source" to source,
                 )
@@ -332,8 +346,16 @@ class ItineraryRepository(
 
     private suspend fun run(trip: SavedTrip, from: Airport?, to: Airport?, days: Int, previous: Itinerary?, source: ItinerarySource) {
         val startMs = clock.uptimeMs()
-        val facts = PlanFacts.of(trip, from, to, places(trip, to), days, language())
-        GhLog.evt("plan_requested", "trip" to trip.id, "iata" to facts.airport, "days" to facts.days, "places" to facts.places.size)
+        val places = if (source.usesPlaces) places(trip, to) else emptyList()
+        val facts = PlanFacts.of(trip, from, to, places, days, language())
+        GhLog.evt(
+            "plan_requested",
+            "trip" to trip.id,
+            "iata" to facts.airport,
+            "days" to facts.days,
+            "places" to facts.places.size,
+            "prompt" to (source.promptVersion ?: "-"),
+        )
         when (val response = source.plan(facts)) {
             is ItineraryResponse.Ok -> {
                 val itinerary =
@@ -403,6 +425,12 @@ class ItineraryRepository(
         }
     }
 
+    /** Waits for the plans' writes already asked for: World Hop is about to restart (D59). */
+    suspend fun flush() {
+        yield()
+        writes.withLock {}
+    }
+
     private fun publish(tripId: String, state: PlanState) {
         _states.value = _states.value + (tripId to state)
     }
@@ -417,5 +445,6 @@ class ItineraryRepository(
         const val REASON_STALE = "stale"
         const val KIND_PLACE = "place"
         const val KIND_TEXT = "text"
+        const val KIND_IDEA = "idea"
     }
 }

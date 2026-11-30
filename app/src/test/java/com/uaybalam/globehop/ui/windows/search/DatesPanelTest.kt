@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class DatesPanelTest {
-    private val format = DateTimeFormatter.ofPattern(DATE_PATTERN, Locale.US)
+    private val format = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
     private val dec10 = LocalDate.of(2026, 12, 10)
     private val dec17 = LocalDate.of(2026, 12, 17)
 

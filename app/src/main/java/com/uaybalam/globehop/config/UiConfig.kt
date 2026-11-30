@@ -6,6 +6,13 @@ import androidx.compose.ui.unit.dp
 object UiConfig {
     // Shared sizes
 
+    /**
+     * Chinese type (D59, PICO's typesetting guide): a role up to CJK_MEDIUM_MAX_SP is Medium, so Han draws in the system's
+     * PICO Sans SC Medium rather than a heavy or faked bold; larger SemiBold becomes Bold; no role under CJK_MIN_SP.
+     */
+    const val CJK_MEDIUM_MAX_SP = 17f
+    const val CJK_MIN_SP = 12f
+
     /** The windows' corner, the mockups' 32 dp: their dark panels are clipped to it (D34). */
     val WINDOW_CORNER = 32.dp
 
@@ -128,8 +135,9 @@ object UiConfig {
     val DOCK_FIELD_PADDING = 14.dp
     val DOCK_CLEAR = 36.dp
     val DOCK_SWAP = 40.dp
-    val DOCK_DATES_WIDTH = 180.dp
-    val DOCK_SEARCH_WIDTH = 128.dp
+    // 168 and 140 (D57, board 52): wide enough for Save plan, in both modes, so the dock doesn't move when they switch.
+    val DOCK_DATES_WIDTH = 168.dp
+    val DOCK_SEARCH_WIDTH = 140.dp
 
     /**
      * The dock's, its panels' and the column's dp size, one factor (D41). An Augment of the fixed-scale globe draws at
@@ -275,6 +283,9 @@ object UiConfig {
     val PLACE_FILTER_PADDING_H = 18.dp
     val TRIPS_FILTER_GAP = 16.dp
     val TRIPS_BANNER_HEIGHT = 132.dp
+
+    /** A plan's leg (D57, board 53): the plane in a circle this wide. */
+    val PLAN_LEG_ICON = 44.dp
     val PLACE_IMAGE_HEIGHT = 156.dp
     const val PLACE_COLUMNS = 3
     val PLACE_CARD_CORNER = 20.dp
@@ -310,6 +321,9 @@ object UiConfig {
     val PLAN_DAY_HEADER_SIDE = 4.dp
     val PLAN_DAY_HEADER_BOTTOM = 10.dp
     val PLAN_STOP_GAP = 10.dp
+
+    /** A day column's top or bottom fades over this while its stops scroll past it (D58: five stops with notes don't fit). */
+    val PLAN_COLUMN_FADE = 40.dp
     val PLAN_STOP_CORNER = 14.dp
     val PLAN_STOP_PADDING = 12.dp
     val PLAN_STOP_LINE_GAP = 2.dp
@@ -391,12 +405,65 @@ object UiConfig {
     val SETTINGS_CAPTION_GAP = 8.dp
     val SETTINGS_CAPTION_INSET = 4.dp
     val SETTINGS_GROUP_CORNER = 20.dp
+    /** A row's height; a row with a line under its label (a switch's detail, a key row, Help) grows past it. */
     val SETTINGS_ROW_HEIGHT = 60.dp
     val SETTINGS_SEGMENT_ROW_HEIGHT = 72.dp
     val SETTINGS_ROW_PADDING = 18.dp
     val SETTINGS_SEGMENT_WIDTH = 88.dp
     val SETTINGS_ABOUT_GAP = 8.dp
 
-    /** FR-20: two taps on Clear recent searches within this window (Phase 3). */
+    /** FR-20: two taps on Clear recent searches within this window (Phase 3); also Remove in the key sheet (D60). */
     const val CONFIRM_ARM_MS = 3000L
+
+    /** Settings' key sheet (D60): as wide as Add a stop's, its parts PLAN_SHEET_GAP apart; a key row's status column. */
+    val KEY_SHEET_WIDTH = 560.dp
+    val KEY_SHEET_GAP = 16.dp
+    val KEY_STATUS_GAP = 2.dp
+    val KEY_STATUS_END = 8.dp
+
+    // Chupi's offline trip finder (D56, the canvas's "Chupi — offline trip finder" row). In Chupi's box everything is
+    // drawn at DOCK_SCALE, so a FINDER_CHIP_HEIGHT chip is about MIN_TARGET there.
+    val FINDER_CHIP_HEIGHT = 44.dp
+    val FINDER_CHIP_GAP = 8.dp
+    val FINDER_GROUP_GAP = 6.dp
+    const val FINDER_STYLE_COLUMNS = 2
+    const val FINDER_MONTH_COLUMNS = 6
+
+    /**
+     * The picks window: right of the globe in the shelf's place, as wide as the shelf. Its height follows its content
+     * (the human, 2026-11-29; `fitWindowHeight`), from PICKS_MIN_HEIGHT to PICKS_HEIGHT, past which its list scrolls; it
+     * opens at PICKS_HEIGHT. While it resizes its content hides, and shows anyway after PICKS_FIT_WAIT_MS. Heights
+     * within FIT_TOLERANCE count as the same.
+     */
+    val PICKS_WIDTH = 520.dp
+    val PICKS_HEIGHT = 780.dp
+    val PICKS_MIN_HEIGHT = 240.dp
+    const val PICKS_FIT_WAIT_MS = 1500L
+    val FIT_TOLERANCE = 2.dp
+    val PICKS_PADDING = 20.dp
+    val PICKS_GAP = 12.dp
+    val PICKS_HEADER_INSET = 4.dp
+    val PICKS_ANSWER_HEIGHT = 28.dp
+    val PICKS_ANSWER_CORNER = 14.dp
+    val PICKS_ANSWER_PADDING = 10.dp
+    val PICKS_CARD_HEIGHT = 168.dp
+    val PICKS_CARD_CORNER = 22.dp
+    val PICKS_CARD_PADDING = 12.dp
+    val PICKS_CARD_GAP = 10.dp
+    val PICKS_PICTURE_WIDTH = 100.dp
+    val PICKS_PICTURE_CORNER = 16.dp
+    val PICKS_GLOBE_ICON = 40.dp
+    val PICKS_CODE_HEIGHT = 26.dp
+    val PICKS_CODE_PADDING = 9.dp
+    val PICKS_FADE = 40.dp
+    val PICKS_DATE_ROW_HEIGHT = 64.dp
+    val PICKS_DATE_CORNER = 18.dp
+
+    /** A pick's 12 months as bars (boards 6–7): a column per month, the bar's height by how good the month is (0–3). */
+    val MONTH_COLUMN_HEIGHT = 42.dp
+    val MONTH_COLUMN_CORNER = 7.dp
+    val MONTH_BAR_WIDTH = 12.dp
+    val MONTH_BAR_CORNER = 3.dp
+    val MONTH_BAR_GAP = 2.dp
+    val MONTH_BARS = listOf(5.dp, 10.dp, 17.dp, 24.dp)
 }

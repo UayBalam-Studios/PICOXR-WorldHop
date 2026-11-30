@@ -10,8 +10,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.util.Locale
 
 /** One message of a PromptLayer template: its [role], its text, and its `template_format` ([format], null = f-string). */
@@ -52,29 +50,15 @@ data class PromptMessage(val role: String, val text: String)
 class PromptRefused(val detail: String) : IllegalArgumentException(detail)
 
 /**
- * PromptLayer's Prompt Registry (D38; docs read 2026-11-05, reference/templates-get): the template fetch, and the
- * template filled in on the device. No trip data goes to PromptLayer: the request sends only the label and the
- * provider, and [prepare] fills the variables here.
+ * PromptLayer's template format (D38; docs read 2026-11-05, reference/templates-get), filled in on the device. Since D60
+ * the app fetches nothing from PromptLayer: Plan my trip's prompt is BundledPlanPrompt, which [prepare] checks and fills
+ * in as it did the fetched one, and Chupi's gate contract (ChatTemplates) still [parse]s and [render]s the format.
  */
 object PromptLayerTemplates {
     private val json = Json { ignoreUnknownKeys = true }
     private val F_STRING_TOKEN = Regex("""\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)\}""")
     private val JINJA_VARIABLE = Regex("""\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}""")
     private val JINJA_STATEMENT = Regex("""\{[%#]""")
-
-    /** The template's URL: [name] is one path segment, percent-encoded. */
-    fun url(name: String): String = ItineraryConfig.PROMPTLAYER_TEMPLATE_URL + pathSegment(name)
-
-    /** The request headers, [apiKey] included. */
-    fun headers(apiKey: String): Map<String, String> =
-        linkedMapOf(API_KEY_HEADER to apiKey, CONTENT_TYPE to JSON_TYPE, ACCEPT to JSON_TYPE)
-
-    /** `{"label": [label], "provider": "anthropic"}`; a blank label asks for the latest version. */
-    fun body(label: String): String =
-        buildJsonObject {
-            if (label.isNotBlank()) put(LABEL, label)
-            put(PROVIDER, ItineraryConfig.PROMPTLAYER_PROVIDER)
-        }.toString()
 
     /**
      * The template in the response [body]; [name] stands in when the response doesn't say. `llm_kwargs` is ignored:
@@ -185,28 +169,6 @@ object PromptLayerTemplates {
         return part.string(TEXT) ?: throw PromptRefused(DETAIL_CONTENT)
     }
 
-    /** RFC 3986: unreserved characters stay, every other byte of the UTF-8 is %XX. */
-    private fun pathSegment(name: String): String =
-        buildString {
-            for (byte in name.toByteArray(Charsets.UTF_8)) {
-                val value = byte.toInt() and BYTE_MASK
-                val char = value.toChar()
-                if (char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' || char in UNRESERVED_MARKS) {
-                    append(char)
-                } else {
-                    append(String.format(Locale.ROOT, "%%%02X", value))
-                }
-            }
-        }
-
-    private const val BYTE_MASK = 0xFF
-    private const val UNRESERVED_MARKS = "-._~"
-    private const val API_KEY_HEADER = "X-API-KEY"
-    private const val CONTENT_TYPE = "Content-Type"
-    private const val ACCEPT = "Accept"
-    private const val JSON_TYPE = "application/json"
-
-    private const val LABEL = "label"
     private const val PROVIDER = "provider"
     private const val PROMPT_NAME = "prompt_name"
     private const val PROMPT_TEMPLATE = "prompt_template"

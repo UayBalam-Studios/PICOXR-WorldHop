@@ -25,6 +25,12 @@ object ItinerarySchema {
     const val NOTE = "note"
     const val PLACE_ID = "place_id"
 
+    /**
+     * A stop's meal in Chupi's offline plans (D58, Meal's code). Not part of [schema]: Claude never sends it, and
+     * ItineraryParser reads it only when it's there.
+     */
+    const val MEAL = "meal"
+
     val schema: JsonObject =
         objectSchema(
             "A day-by-day plan for the trip.",

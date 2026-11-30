@@ -57,15 +57,17 @@ import com.uaybalam.globehop.data.fares.LogoCache
 import com.uaybalam.globehop.domain.FareState
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.platform.RightSpot
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.theme.GlobeHopFonts
-import com.uaybalam.globehop.ui.theme.showBrand
 import com.uaybalam.globehop.ui.theme.darkPanel
+import com.uaybalam.globehop.ui.theme.showBrand
 import com.uaybalam.globehop.ui.windows.search.DatesOverWindow
+import com.uaybalam.globehop.ui.windows.trips.listSeparator
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
@@ -90,7 +92,7 @@ fun FaresWindow(modifier: Modifier = Modifier) {
     val fares by viewModel.fares.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val savedTrips by viewModel.savedTrips.collectAsStateWithLifecycle()
-    val locale = Locale.getDefault()
+    val locale = LocalAppLocale.current.locale
     val provider = stringResource(settings.effectiveProvider().nameRes())
 
     ContainerLifecycle(container = ContainerIds.FARES, onShown = app.containers::onFaresShown, onGone = app.containers::onFaresGone)
@@ -221,7 +223,7 @@ private fun FareRow(
     ListItem(
         headlineContent = {
             Text(
-                text = stringResource(R.string.fare_row_headline, option.airlines.joinToString(", "), stops),
+                text = stringResource(R.string.fare_row_headline, option.airlines.joinToString(listSeparator()), stops),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

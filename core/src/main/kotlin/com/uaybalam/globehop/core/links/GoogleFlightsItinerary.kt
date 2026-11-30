@@ -1,5 +1,6 @@
 package com.uaybalam.globehop.core.links
 
+import com.uaybalam.globehop.core.config.L10nConfig
 import com.uaybalam.globehop.core.config.LinkConfig
 import com.uaybalam.globehop.core.fares.FareOption
 import com.uaybalam.globehop.core.fares.FareQuery
@@ -31,7 +32,7 @@ object GoogleFlightsItinerary {
             }
         val params =
             buildList {
-                add("hl" to query.language)
+                add("hl" to L10nConfig.googleHl(query.language))
                 if (query.country.isNotEmpty()) add("gl" to query.country)
                 add("curr" to query.currency)
             }

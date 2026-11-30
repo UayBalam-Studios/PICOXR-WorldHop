@@ -83,12 +83,14 @@ private fun datesSpot(app: AppContainer): RightSpot? {
     val trips by app.containers.tripsOpen.collectAsStateWithLifecycle()
     val shelf by app.containers.shelfOpen.collectAsStateWithLifecycle()
     val preview by app.containers.previewOpen.collectAsStateWithLifecycle()
+    val picks by app.containers.picksOpen.collectAsStateWithLifecycle()
     return DatesSpot.over(
         buildSet {
             if (fares) add(RightSpot.FARES)
             if (trips) add(RightSpot.TRIPS)
             if (shelf) add(RightSpot.SHELF)
             if (preview) add(RightSpot.PREVIEW)
+            if (picks) add(RightSpot.PICKS)
         },
     )
 }

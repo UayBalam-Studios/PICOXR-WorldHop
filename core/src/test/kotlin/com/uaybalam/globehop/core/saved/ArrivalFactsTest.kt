@@ -14,10 +14,10 @@ class ArrivalClockTest {
 
     @Test
     fun theSeedsLandAheadOfTijuana() {
-        assertEquals(60, ArrivalClock.offsetMinutes(SavedTripFixtures.sjd.fare))
-        assertEquals(120, ArrivalClock.offsetMinutes(SavedTripFixtures.pvr.fare))
+        assertEquals(60, ArrivalClock.offsetMinutes(SavedTripFixtures.sjd.fare!!))
+        assertEquals(120, ArrivalClock.offsetMinutes(SavedTripFixtures.pvr.fare!!))
         // CUN lands overnight.
-        assertEquals(180, ArrivalClock.offsetMinutes(SavedTripFixtures.cun.fare))
+        assertEquals(180, ArrivalClock.offsetMinutes(SavedTripFixtures.cun.fare!!))
     }
 
     @Test

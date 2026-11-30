@@ -1,6 +1,6 @@
 package com.uaybalam.globehop.core.config
 
-/** Plan my trip (D38): the AI itinerary's limits, its two endpoints and their defaults. */
+/** Plan my trip (D38): the AI itinerary's limits, Claude's endpoint and its defaults; the prompt is in the app (D60). */
 object ItineraryConfig {
     /** The Number of days stepper's range, and a one-way trip's starting value (board 4b). */
     const val MIN_PLAN_DAYS = 1
@@ -32,14 +32,14 @@ object ItineraryConfig {
     /** How long a plan waits for Things to do's places (cached, fetched or failed) before planning without them. */
     const val PLACES_WAIT_MS = 45_000L
 
-    /** PromptLayer's Prompt Registry (docs 2026-11-05, reference/templates-get): POST <url><name>. */
-    const val PROMPTLAYER_TEMPLATE_URL = "https://api.promptlayer.com/prompt-templates/"
+    /**
+     * The provider a PromptLayer-format template must name (D38). Since D60 the app fetches no template: Plan my trip's
+     * prompt is BundledPlanPrompt, and only Chupi's gate contract (ChatTemplates) still reads the format.
+     */
     const val PROMPTLAYER_PROVIDER = "anthropic"
-    const val DEFAULT_PROMPT_NAME = "globehop-itinerary"
-    const val DEFAULT_PROMPT_LABEL = "prod"
 
-    /** A fetched template serves plans this long before it's fetched again (the free plan has 2.5k requests a month). */
-    const val TEMPLATE_TTL_MS = 600_000L
+    /** BundledPlanPrompt's version (D60), saved with each plan; PromptLayer's live template was version 3. */
+    const val PLAN_PROMPT_VERSION = 4
 
     /** The Claude Messages API, streamed (claude-api guidance, 2026-11-05). */
     const val CLAUDE_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
@@ -49,7 +49,10 @@ object ItineraryConfig {
     const val ANTHROPIC_BETA = "server-side-fallback-2026-07-01"
     const val FALLBACKS = "default"
 
-    /** The model, effort and output limit when the template doesn't say: the human's model choice (2026-11-06). */
+    /**
+     * The model, effort and output limit when the template doesn't say, as BundledPlanPrompt doesn't: the human's model
+     * choice (2026-11-06).
+     */
     const val DEFAULT_MODEL = "claude-sonnet-5-5"
     const val DEFAULT_EFFORT = "medium"
     const val DEFAULT_MAX_TOKENS = 32_000
@@ -62,7 +65,7 @@ object ItineraryConfig {
     val ALLOWED_MODELS = setOf("claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1")
     val EFFORTS = setOf("low", "medium", "high", "xhigh", "max")
 
-    /** Both requests: connecting, and the longest wait between bytes of the stream (adaptive thinking can be quiet). */
+    /** Claude's request: connecting, and the longest wait between bytes of the stream (adaptive thinking can be quiet). */
     const val CONNECT_TIMEOUT_MS = 10_000
     const val READ_TIMEOUT_MS = 120_000
 

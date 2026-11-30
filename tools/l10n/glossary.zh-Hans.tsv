@@ -1,0 +1,49 @@
+# D59: World Hop's Simplified Chinese glossary. Mainland usage (Xinhua for place names), 你 throughout.
+# Columns: English, Chinese, and "must" when an English text holding the term (case as written) must hold the Chinese.
+# build_l10n.py checks the must terms; translators follow every line.
+en	zh	rule	note
+World Hop	World Hop	must	the app's name, never translated
+Chupi	Chupi	must	the hummingbird's name, never translated
+pinch	捏合		the gesture; "Pinch a landmark" is 捏合一个地标
+Pinch	捏合		
+From	出发地		the dock's field
+To	目的地		the dock's field
+Round trip	往返	must	
+One way	单程	must	
+Save plan	保存计划	must	the dock's button offline
+Plan my trip	规划行程	must	the Trips tab and its button
+Plan again	重新规划	must	
+Trips	行程	must	the Trips window and button
+Things to do	游玩推荐	must	the Trips tab
+Overview	概览	must	the Trips tab
+Live services	在线服务	must	Settings
+Search flights	搜索航班	must	the dock's button live
+Talk to Chupi	和 Chupi 聊聊	must	the column's button
+Landmarks	地标	must	the shelf and its button
+Settings	设置	must	
+Book	预订		the Trips header's button
+Add a stop	添加一站	must	the plan board
+Show me how	教我怎么做	must	the tour
+Breakfast	早餐	must	a meal card's label
+Lunch	午餐	must	a meal card's label
+Dinner	晚餐	must	a meal card's label
+Morning	上午		time of day
+Afternoon	下午		
+Evening	傍晚		
+Night	夜晚		
+km	公里		distances: "36 公里"
+mi	英里		
+adult	成人		passengers
+Google Flights	Google 航班	must	
+Google Maps	Google 地图	must	
+Wikivoyage	维基导游		"From Wikivoyage · CC BY-SA 4.0" is "来自维基导游 · CC BY-SA 4.0"
+Cancel	取消		matches SpatialUI's own button
+OK	确定		matches SpatialUI's own button
+Close	关闭		matches SpatialUI's own button
+Restart	重新启动		
+Try again	重试		
+Undo	撤销		
+Not now	以后再说		
+Skip	跳过		
+Back	返回		
+Done	完成		

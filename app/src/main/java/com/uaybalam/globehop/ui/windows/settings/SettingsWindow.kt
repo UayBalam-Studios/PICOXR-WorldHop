@@ -5,12 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -22,17 +24,22 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.CheckBoxDefaults
 import com.pico.spatial.ui.design.Checkbox
 import com.pico.spatial.ui.design.HorizontalDivider
@@ -48,17 +55,25 @@ import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Switch
 import com.pico.spatial.ui.design.SwitchDefaults
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.AlertDialog
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
+import com.uaybalam.globehop.core.config.L10nConfig
+import com.uaybalam.globehop.core.keys.ApiKind
+import com.uaybalam.globehop.core.keys.KeyCheckResult
+import com.uaybalam.globehop.core.keys.KeySlot
+import com.uaybalam.globehop.core.l10n.LanguageChoice
 import com.uaybalam.globehop.core.links.FlightProvider
 import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.settings.LabelScale
+import com.uaybalam.globehop.domain.KeysState
 import com.uaybalam.globehop.platform.ContainerIds
 import com.uaybalam.globehop.platform.LocalAppContainer
 import com.uaybalam.globehop.ui.common.ContainerLifecycle
 import com.uaybalam.globehop.ui.common.nameRes
 import com.uaybalam.globehop.ui.common.probeContainerSize
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.OnSystemGlass
 import com.uaybalam.globehop.ui.theme.darkPanel
 
 /**
@@ -77,6 +92,11 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
         onDispose { viewModel.dispose() }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pendingLanguage by viewModel.pendingLanguage.collectAsStateWithLifecycle()
+    val keys by viewModel.keys.collectAsStateWithLifecycle()
+    val keySheet by viewModel.keySheet.collectAsStateWithLifecycle()
+    val keyDraft by viewModel.keyDraft.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val scroll = rememberScrollState()
     LaunchedEffect(viewModel) {
         viewModel.scroll.collect { target -> scroll.scrollTo(if (target == SettingsScroll.TOP) 0 else scroll.maxValue) }
@@ -107,6 +127,9 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
                         .padding(start = UiConfig.SETTINGS_PADDING, end = UiConfig.SETTINGS_PADDING, bottom = UiConfig.SETTINGS_PADDING),
                 verticalArrangement = Arrangement.spacedBy(UiConfig.SETTINGS_GAP),
             ) {
+                LiveGroup(state, keys.liveReady, viewModel::onLiveServices)
+                KeysGroup(keys, viewModel::onOpenKey)
+                if (L10nConfig.ZH_ENABLED) LanguageGroup(viewModel.language, viewModel::onLanguage)
                 ProviderGroup(state, viewModel::onProvider)
                 GlobeGroup(state, viewModel)
                 DistanceGroup(state.units, viewModel::onUnits)
@@ -118,6 +141,91 @@ fun SettingsWindow(modifier: Modifier = Modifier) {
             }
             ScrollIndicator(state = scroll, orientation = Orientation.Vertical)
         }
+    }
+    pendingLanguage?.let { LanguageDialog(it, viewModel::onLanguageCancel, viewModel::onLanguageConfirm) }
+    keySheet?.let { sheet ->
+        KeySheet(
+            sheet = sheet,
+            draft = keyDraft,
+            slot = keys.slot(sheet.kind),
+            live = state.settings.liveServices,
+            onDraft = viewModel::onKeyDraft,
+            onReveal = viewModel::onKeyReveal,
+            onPaste = viewModel::onKeyPaste,
+            onSave = viewModel::onKeySave,
+            onRemove = viewModel::onKeyRemove,
+            onGetKey = { viewModel.onGetKey(context, sheet.kind) },
+            onDismiss = viewModel::onKeyDismiss,
+        )
+    }
+}
+
+/**
+ * "Language" (D59): System (the headset's languages), English or 简体中文, each named in itself. Another choice asks
+ * first ([LanguageDialog]), since World Hop restarts in it.
+ */
+@Composable
+private fun LanguageGroup(choice: LanguageChoice, onChoose: (LanguageChoice) -> Unit) {
+    Group(R.string.settings_language, footnote = R.string.language_footnote) {
+        SegmentRow(R.string.language_row, count = LanguageChoice.entries.size) {
+            for (option in LanguageChoice.entries) {
+                Segment(selected = choice == option, label = languageName(option), onClick = { onChoose(option) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun languageName(choice: LanguageChoice): String =
+    stringResource(
+        when (choice) {
+            LanguageChoice.SYSTEM -> R.string.language_system
+            LanguageChoice.EN -> R.string.language_en
+            LanguageChoice.ZH_HANS -> R.string.language_zh
+        },
+    )
+
+/**
+ * "Restart in 简体中文?" (D59), PICO's AlertDialog: Cancel, or Restart, which closes World Hop and opens it again in
+ * [choice]. Its glass can't be darkened, so it's on the system's light glass (OnSystemGlass, D34).
+ */
+@Composable
+private fun LanguageDialog(choice: LanguageChoice, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val title =
+        if (choice == LanguageChoice.SYSTEM) {
+            stringResource(R.string.language_confirm_system)
+        } else {
+            stringResource(R.string.language_confirm_title, languageName(choice))
+        }
+    OnSystemGlass {
+        AlertDialog(
+            onDismissRequest = onCancel,
+            title = { Text(text = title) },
+            content = { Text(text = stringResource(R.string.language_confirm_body)) },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(UiConfig.ITEM_GAP)) {
+                    Button(
+                        onClick = onCancel,
+                        size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
+                        shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
+                    ) {
+                        Text(text = stringResource(R.string.cancel))
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        size = ButtonDefaults.buttonSize(height = UiConfig.MIN_TARGET),
+                        shape = RoundedCornerShape(UiConfig.MIN_TARGET / 2),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = GlobeHopColors.action,
+                                contentColor = PicoTheme.colorScheme.labelPrimaryLight,
+                            ),
+                    ) {
+                        Text(text = stringResource(R.string.language_restart))
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -231,6 +339,81 @@ private fun TripsGroup(state: SettingsUiState, onLandmarks: (Boolean) -> Unit) {
 }
 
 /**
+ * "Live services" (D57): off on a fresh install, so the app makes no network request at all; on, the live fares,
+ * travel guides, places and Plan my trip with AI come back. It turns on only with both API keys added ([keysReady],
+ * D60): until then it's grayed out, and its line says to add them below.
+ */
+@Composable
+private fun LiveGroup(state: SettingsUiState, keysReady: Boolean, onLive: (Boolean) -> Unit) {
+    Group(R.string.settings_live, footnote = R.string.live_footnote) {
+        SwitchRow(
+            R.string.live_switch,
+            checked = state.settings.liveServices && keysReady,
+            onChange = onLive,
+            detail = if (keysReady) R.string.live_switch_detail else R.string.live_switch_needs_keys,
+            enabled = keysReady,
+        )
+    }
+}
+
+/**
+ * "Your API keys" (D60): live services use the user's own SerpApi and Anthropic keys. Each row shows its service, what
+ * it's for and the key's state (never more of it than its last characters); a row opens the key sheet.
+ */
+@Composable
+private fun KeysGroup(keys: KeysState, onOpen: (ApiKind) -> Unit) {
+    Group(R.string.settings_keys, footnote = R.string.keys_footnote) {
+        KeyRow(keys.slot(ApiKind.SERPAPI), R.string.key_serpapi_detail, keys.loaded, onOpen)
+        HorizontalDivider()
+        KeyRow(keys.slot(ApiKind.ANTHROPIC), R.string.key_anthropic_detail, keys.loaded, onOpen)
+    }
+}
+
+@Composable
+private fun KeyRow(slot: KeySlot, detail: Int, loaded: Boolean, onOpen: (ApiKind) -> Unit) {
+    ListItem(
+        headlineContent = { Text(text = stringResource(serviceName(slot.kind))) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT).clickable(enabled = loaded) { onOpen(slot.kind) },
+        supportingContent = { Text(text = stringResource(detail)) },
+        leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_lock), contentDescription = null) },
+        trailingContent = { if (loaded) KeyStatus(slot) },
+    )
+}
+
+/** A key's state at the row's end: "•••• 1a2b" over its check ("Works · 212 searches left"), or "Not added". */
+@Composable
+private fun KeyStatus(slot: KeySlot) {
+    val (main, note) =
+        when {
+            slot.unreadable -> stringResource(R.string.key_unreadable) to null
+            !slot.set -> stringResource(R.string.key_not_added) to null
+            else -> stringResource(R.string.key_masked, slot.shown.orEmpty()) to checkText(slot)
+        }
+    val trouble = slot.unreadable || slot.check == KeyCheckResult.REJECTED || slot.check == KeyCheckResult.REFUSED_ACCESS
+    Column(
+        modifier = Modifier.padding(end = UiConfig.KEY_STATUS_END),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(UiConfig.KEY_STATUS_GAP),
+    ) {
+        Text(text = main, style = PicoTheme.typography.labelLarge, color = if (slot.unreadable) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelPrimary)
+        note?.let { Text(text = it, style = PicoTheme.typography.bodySmall, color = if (trouble) PicoTheme.colorScheme.error else PicoTheme.colorScheme.labelSecondary) }
+    }
+}
+
+@Composable
+private fun checkText(slot: KeySlot): String =
+    when (slot.check) {
+        null -> stringResource(R.string.key_unchecked)
+        KeyCheckResult.VALID ->
+            slot.searchesLeft?.let { pluralStringResource(R.plurals.key_searches_left, it, it) } ?: stringResource(R.string.key_works)
+        KeyCheckResult.NO_SEARCHES_LEFT -> stringResource(R.string.key_no_searches)
+        KeyCheckResult.REJECTED -> stringResource(R.string.key_rejected)
+        KeyCheckResult.REFUSED_ACCESS -> stringResource(R.string.key_refused_access)
+        KeyCheckResult.BUSY, KeyCheckResult.UNREADABLE -> stringResource(R.string.key_check_failed)
+        KeyCheckResult.OFFLINE -> stringResource(R.string.key_unchecked)
+    }
+
+/**
  * "Chupi" (D50, board 33): the hummingbird in the room, and its chirps and wing sounds, with the privacy footnote for
  * its chat (C4: what you type and today's date go to Claude). The tips switch (C6) comes later.
  */
@@ -278,7 +461,7 @@ private fun HelpGroup(onReplay: () -> Unit) {
     Group(R.string.settings_help) {
         ListItem(
             headlineContent = { Text(text = stringResource(R.string.settings_replay_tour)) },
-            modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable(onClick = onReplay),
+            modifier = Modifier.fillMaxWidth().heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT).clickable(onClick = onReplay),
             supportingContent = { Text(text = stringResource(R.string.settings_replay_tour_detail)) },
             leadingContent = { Icon(painter = painterResource(R.drawable.ic_gh_pinch), contentDescription = null) },
         )
@@ -309,6 +492,7 @@ private fun AboutGroup(state: SettingsUiState) {
                 color = PicoTheme.colorScheme.labelPrimary,
             )
             AboutLine(stringResource(R.string.credit_airports, state.snapshotDate))
+            AboutLine(stringResource(R.string.credit_airport_names))
             AboutLine(stringResource(R.string.credit_imagery))
             AboutLine(stringResource(R.string.credit_fares))
             AboutLine(stringResource(R.string.credit_guides))
@@ -327,15 +511,21 @@ private fun AboutLine(text: String) {
 
 /** A row that toggles its Switch from anywhere on it (SP-11's 56 dp target); the switch is the brand's action when on. */
 @Composable
-private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null) {
+private fun SwitchRow(label: Int, checked: Boolean, onChange: (Boolean) -> Unit, detail: Int? = null, enabled: Boolean = true) {
     ListItem(
         headlineContent = { Text(text = stringResource(label)) },
-        modifier = Modifier.fillMaxWidth().height(UiConfig.SETTINGS_ROW_HEIGHT).clickable { onChange(!checked) },
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = UiConfig.SETTINGS_ROW_HEIGHT)
+                // Disabled, the row is grayed out as Clear recent searches is with no recents (D60's Live services).
+                .alpha(if (enabled) 1f else LocalDisableAlpha.current)
+                .clickable(enabled = enabled) { onChange(!checked) },
         supportingContent = detail?.let { { Text(text = stringResource(it)) } },
         trailingContent = {
             Switch(
                 checked = checked,
                 onCheckedChange = onChange,
+                enabled = enabled,
                 colors = SwitchDefaults.switchColors(checkedTrackColor = GlobeHopColors.action),
             )
         },

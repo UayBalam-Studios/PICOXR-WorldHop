@@ -1,0 +1,5 @@
+# D59: Han characters a Simplified Chinese name may hold beyond GB2312's 6,763: standard simplified characters
+# (in the 2013 Table of General Standard Chinese Characters) that GB2312 lacks. Each line: the characters, then why.
+# tools/airport_names_zh.py and tools/l10n/build_l10n.py both read it; add only reviewed simplified characters.
+焗瞭潟  # standard simplified characters for dishes and places: 盐焗鸡 (salt-baked chicken), 瞭望 (lookout), 潟湖 (lagoon)
+祇  # 祇园, Kyoto's Gion: a standard simplified character GB2312 lacks

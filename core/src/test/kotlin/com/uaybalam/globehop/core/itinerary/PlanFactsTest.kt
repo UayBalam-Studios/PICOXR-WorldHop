@@ -76,8 +76,18 @@ class PlanFactsTest {
 
     @Test
     fun anUnknownLandingTimeSaysSo() {
-        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare.copy(arrival = null))
+        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare!!.copy(arrival = null))
         assertEquals("unknown", ItineraryFixtures.facts(trip = trip).variables()["arrival_time"])
+        assertNull(ItineraryFixtures.facts(trip = trip).landing)
+    }
+
+    @Test
+    fun theLandingsTimeOfDay() {
+        // D58: the SJD fare lands at 9:50, the live SEA one at 19:55; a plan saved without a flight has none.
+        assertEquals(TimeOfDay.MORNING, ItineraryFixtures.facts().landing)
+        assertEquals(TimeOfDay.EVENING, LiveSeaFixtures.facts.landing)
+        val plan = ItineraryFixtures.trip.copy(fare = null)
+        assertNull(ItineraryFixtures.facts(trip = plan).landing)
     }
 
     @Test

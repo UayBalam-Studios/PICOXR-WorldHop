@@ -51,6 +51,28 @@ class ItineraryParserTest {
     }
 
     @Test
+    fun aMealOutsideClaudesSchemaIsRead() {
+        // D58: Chupi's offline plans name a stop's meal; Claude's schema has no such key, and an unknown meal is dropped.
+        val text =
+            """{"days":[{"stops":[{"time_of_day":"midday","title":"Bifanas at a tasca","meal":"lunch"},""" +
+                """{"time_of_day":"evening","title":"Fado and petiscos","meal":"supper"},{"time_of_day":"night","title":"Bars"}]}]}"""
+        val stops = parse(text, ItineraryFixtures.facts(days = 1)).days.single().stops.filter { !it.pinned }
+        assertEquals(listOf(Meal.LUNCH, null, null), stops.map { it.meal })
+    }
+
+    @Test
+    fun aMealIsShownOnlyInItsPartOfTheDay() {
+        val lunch = ItineraryStop(StopKind.SUGGESTED, TimeOfDay.MIDDAY, "Bifanas", meal = Meal.LUNCH)
+        assertEquals(Meal.LUNCH, lunch.shownMeal)
+        assertEquals(Meal.LUNCH, lunch.copy(timeOfDay = TimeOfDay.AFTERNOON).shownMeal)
+        assertNull(lunch.copy(timeOfDay = TimeOfDay.EVENING).shownMeal)
+        assertNull(lunch.copy(timeOfDay = null).shownMeal)
+        assertEquals(Meal.BREAKFAST, ItineraryStop(StopKind.SUGGESTED, TimeOfDay.EARLY_MORNING, "Pastéis", meal = Meal.BREAKFAST).shownMeal)
+        assertEquals(Meal.DINNER, ItineraryStop(StopKind.SUGGESTED, TimeOfDay.NIGHT, "Izakaya", meal = Meal.DINNER).shownMeal)
+        assertEquals(listOf(TimeOfDay.MORNING, TimeOfDay.MIDDAY, TimeOfDay.EVENING), Meal.entries.map { it.slot })
+    }
+
+    @Test
     fun theRequestedDaysWin() {
         assertEquals(3, parse(ItineraryFixtures.planText, ItineraryFixtures.facts(days = 3)).days.size)
         // Ten days: Day 8 is still the trip home, and Days 9 and 10 come empty.
@@ -83,7 +105,7 @@ class ItineraryParserTest {
 
     @Test
     fun withoutALandingTimeNothingIsPinnedOrDropped() {
-        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare.copy(arrival = null))
+        val trip = ItineraryFixtures.trip.copy(fare = ItineraryFixtures.trip.fare!!.copy(arrival = null))
         val plan = parse(days(listOf(stop("early_morning", "Sunrise hike"))), ItineraryFixtures.facts(days = 1, trip = trip))
         assertEquals(listOf("Sunrise hike"), plan.days[0].stops.map { it.title })
     }

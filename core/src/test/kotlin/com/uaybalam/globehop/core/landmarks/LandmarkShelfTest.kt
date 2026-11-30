@@ -105,4 +105,26 @@ class LandmarkShelfTest {
         // The card of a matched landmark shows the rest of its city, its lead included.
         assertEquals(listOf("Griffith Observatory"), names(LandmarkShelf.cards(catalog, null, "disney").single().others))
     }
+
+    @Test
+    fun aChineseQueryIsFoundInTheChineseNames() {
+        // D59: with the shelf's Chinese loaded, a Han query looks inside the Chinese names and place lines.
+        val zhSeattle =
+            seattle.copy(
+                nameZh = "西雅图",
+                placeZh = "美国华盛顿州西雅图",
+                landmarks = listOf(seattle.lead.copy(nameZh = "太空针塔")),
+            )
+        val zhMadrid = madrid.copy(nameZh = "马德里", landmarks = madrid.landmarks.map { it.copy(nameZh = if (it.id == "puerta-de-alcala") "阿尔卡拉门" else "马德里王宫") })
+        val zh = ShelfCatalog(listOf(zhSeattle, la, zhMadrid, dubai), emptyMap())
+        assertEquals(listOf("Space Needle"), names(LandmarkShelf.cards(zh, null, "西雅图")))
+        assertEquals(listOf("Space Needle"), names(LandmarkShelf.cards(zh, null, "针塔")))
+        assertEquals(listOf("Royal Palace of Madrid", "Puerta de Alcalá"), names(LandmarkShelf.cards(zh, null, "马德里")))
+        assertEquals(listOf("Puerta de Alcalá"), names(LandmarkShelf.cards(zh, null, "阿尔卡拉 门")))
+        assertEquals("太空针塔", zhSeattle.lead.shownName)
+        assertEquals("西雅图", zhSeattle.shownName)
+        // English still finds by the English names; without Chinese, a Han query finds nothing.
+        assertEquals(listOf("Space Needle"), names(LandmarkShelf.cards(zh, null, "needle")))
+        assertEquals(emptyList<String>(), names(LandmarkShelf.cards(catalog, null, "西雅图")))
+    }
 }

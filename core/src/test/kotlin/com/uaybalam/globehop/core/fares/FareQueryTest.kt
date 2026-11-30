@@ -47,4 +47,18 @@ class FareQueryTest {
         }
         assertNotEquals(base.cacheKey, FareQuery.of(trip, Locale.forLanguageTag("es-MX")).cacheKey)
     }
+
+    @Test
+    fun theUisLanguageAndTheHeadsetsRegionAreApart() {
+        // 简体中文 on a US headset still pays in dollars, for Google in the US (D59).
+        val chinese = FareQuery.of(trip, "zh", "US")
+        assertEquals(listOf("USD", "zh", "us"), listOf(chinese.currency, chinese.language, chinese.country))
+        val china = FareQuery.of(trip, "zh", "cn")
+        assertEquals(listOf("CNY", "zh", "cn"), listOf(china.currency, china.language, china.country))
+        val nowhere = FareQuery.of(trip, "en", null)
+        assertEquals(listOf("USD", "en", ""), listOf(nowhere.currency, nowhere.language, nowhere.country))
+        assertEquals("", FareQuery.of(trip, "en", "419").country)
+        assertNotEquals(FareQuery.of(trip, "en", "US").cacheKey, chinese.cacheKey)
+        assertEquals(FareQuery.of(trip, Locale.US).cacheKey, FareQuery.of(trip, "en", "US").cacheKey)
+    }
 }

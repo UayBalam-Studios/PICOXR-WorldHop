@@ -1,6 +1,7 @@
 package com.uaybalam.globehop.core.companion.chat
 
 import com.uaybalam.globehop.core.config.ChupiChatConfig
+import com.uaybalam.globehop.core.l10n.TextColumns
 
 enum class PhraseLength(val code: String) {
     SHORT("short"),
@@ -25,7 +26,8 @@ data class TalkPhrase(val length: PhraseLength, val kind: PhraseKind, val words:
  *   allowed in between, or at a line break. "。", "！" and "？" end one at once.
  * - **Not an end:** a "." inside a word ("3.5", "U.S.A") doesn't count.
  * - **Kind:** a "?" makes a question and a "!" an exclamation. Spanish "¿…?" and "¡…!" read the same.
- * - **Length:** SHORT_WORDS and MEDIUM_WORDS words decide it.
+ * - **Length:** SHORT_WORDS and MEDIUM_WORDS words decide it. Chinese has no spaces, so its Han characters count
+ *   a word every CJK_CHARS_PER_WORD (D59).
  *
  * [take] is given the whole reply so far each time; with `final`, what's left counts as a sentence. Not thread-safe:
  * one reply per instance.
@@ -84,7 +86,7 @@ class TalkPhrases {
     private fun emit(text: String, from: Int, to: Int, out: MutableList<TalkPhrase>) {
         if (to <= from) return
         val sentence = text.substring(from, to).trim()
-        val words = sentence.split(WHITESPACE).count { word -> word.any(Char::isLetterOrDigit) }
+        val words = words(sentence)
         if (words == 0) return
         val ending = sentence.takeLastWhile { it in TERMINATORS || it in AT_ONCE || it in CLOSERS }
         val kind =
@@ -102,10 +104,17 @@ class TalkPhrases {
         out += TalkPhrase(length, kind, words)
     }
 
+    /** The words in [sentence]: its spaced words without Han, and a word for every CJK_CHARS_PER_WORD Han characters. */
+    private fun words(sentence: String): Int {
+        val han = sentence.codePoints().filter(TextColumns::isHan).count().toInt()
+        val spaced = sentence.split(WHITESPACE).count { word -> word.any { it.isLetterOrDigit() && !TextColumns.isHan(it.code) } }
+        return spaced + (han + ChupiChatConfig.CJK_CHARS_PER_WORD - 1) / ChupiChatConfig.CJK_CHARS_PER_WORD
+    }
+
     private companion object {
         const val TERMINATORS = ".!?…"
         const val AT_ONCE = "。！？"
-        const val CLOSERS = "\"')]»”’"
+        const val CLOSERS = "\"')]»”’」』）】》"
         val WHITESPACE = Regex("\\s+")
     }
 }

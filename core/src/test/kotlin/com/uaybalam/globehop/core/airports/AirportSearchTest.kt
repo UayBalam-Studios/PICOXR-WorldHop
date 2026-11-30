@@ -18,6 +18,15 @@ class AirportSearchTest {
     }
 
     @Test
+    fun theSearchKeyPicksAnExactCodeOrTheOnlyMatch() {
+        assertEquals("TIJ", AirportSearch.keyPick(search.search("tij"))?.iata)
+        assertEquals(null, AirportSearch.keyPick(search.search("new york")))
+        val only = search.search("new york").take(1)
+        assertEquals(only.first().airport, AirportSearch.keyPick(only))
+        assertEquals(null, AirportSearch.keyPick(emptyList()))
+    }
+
+    @Test
     fun cityWithOrWithoutDiacritics() {
         assertEquals("CUN", codes("cancun").first())
         assertEquals("CUN", codes("Cancún").first())

@@ -9,11 +9,7 @@ import com.uaybalam.globehop.core.config.FareConfig
 import com.uaybalam.globehop.core.destination.PhotoUrls
 import com.uaybalam.globehop.log.GhLog
 import com.uaybalam.globehop.platform.Clock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
+import com.uaybalam.globehop.platform.NetworkGate
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -23,6 +19,11 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 
 /** Loads a destination's photos (FR-45): About's banner and the place cards. Debug builds can swap it (DATA-22). */
 interface PhotoLoader {
@@ -83,6 +84,8 @@ class PhotoCache(private val cacheDir: () -> File, private val clock: Clock, pri
             }
             file.delete()
         }
+        // Offline (D57): only what's already here; not final, so Live services can load it later.
+        if (!NetworkGate.allowed) return Read(null)
         val bytes =
             try {
                 fetch(url)
@@ -115,7 +118,9 @@ class PhotoCache(private val cacheDir: () -> File, private val clock: Clock, pri
     }
 
     private fun fetch(url: String): ByteArray {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val address = URL(url)
+        NetworkGate.open(NetworkGate.PHOTO, address)
+        val connection = address.openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = FareConfig.CONNECT_TIMEOUT_MS
             connection.readTimeout = FareConfig.READ_TIMEOUT_MS

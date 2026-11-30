@@ -1,4 +1,5 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- D59: the debug probes stay English, so no translation is missing. -->
     <!-- Debug builds only: the Phase 1 probes' UI, opened by DBG commands (TECH-03). -->
     <string name="probe_dates_title">Pick date range</string>
     <string name="probe_ok">OK</string>

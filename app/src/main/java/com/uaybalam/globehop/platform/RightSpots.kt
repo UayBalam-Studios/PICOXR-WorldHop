@@ -9,6 +9,7 @@ enum class RightSpot(val id: String, val evt: String, val code: String) {
     TRIPS(ContainerIds.TRIPS, "trips_window", "trips"),
     SHELF(ContainerIds.SHELF, "shelf_window", "shelf"),
     PREVIEW(ContainerIds.PREVIEW, "preview_window", "preview"),
+    PICKS(ContainerIds.PICKS, "picks_window", "picks"),
 }
 
 /** What ContainerController asks the system for next. */

@@ -39,6 +39,7 @@ import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.AirportIndex
 import com.uaybalam.globehop.core.config.ItineraryConfig
+import com.uaybalam.globehop.core.itinerary.Meal
 import com.uaybalam.globehop.core.itinerary.PlanDays
 import com.uaybalam.globehop.core.itinerary.PlanFailure
 import com.uaybalam.globehop.core.itinerary.PlanStage
@@ -47,6 +48,7 @@ import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.core.trip.TripType
 import com.uaybalam.globehop.domain.PlanState
+import com.uaybalam.globehop.platform.LocalAppLocale
 import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import java.util.Locale
 
@@ -66,25 +68,33 @@ internal fun PlanTab(
     modifier: Modifier,
 ) {
     val off by viewModel.planOff.collectAsStateWithLifecycle()
+    val guide by viewModel.planGuide.collectAsStateWithLifecycle()
     val plans by viewModel.plans.collectAsStateWithLifecycle()
     val chosenDays by viewModel.planDays.collectAsStateWithLifecycle()
     val state = plans[trip.id] ?: PlanState.Loading
     val days = chosenDays[trip.id] ?: state.days() ?: PlanDays.default(trip)
-    val withPlaces = !viewModel.placesOff()
+    val placesOff by viewModel.placesOff.collectAsStateWithLifecycle()
+    val withPlaces = !placesOff
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    // D60: Chupi's guide while Live services is on means there's no Anthropic key, so the copy says where to add one.
+    val noKey = live && guide
     Box(modifier = modifier) {
         when {
             off -> Centered { Notice(stringResource(R.string.plan_off)) }
             state == PlanState.Loading -> Centered { CircularProgressIndicator() }
             state == PlanState.Empty ->
-                PlanAsk(trip, days, failure = null, withPlaces, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
+                PlanAsk(trip, days, failure = null, withPlaces, guide, noKey, locale, { viewModel.onPlanDays(trip, it) }) { viewModel.onPlan(trip, days) }
             state is PlanState.Failed ->
-                PlanAsk(trip, days, state.failure to state.stage, withPlaces, locale, { viewModel.onPlanDays(trip, it) }) {
+                PlanAsk(trip, days, state.failure to state.stage, withPlaces, guide, noKey, locale, { viewModel.onPlanDays(trip, it) }) {
                     viewModel.onPlan(trip, days)
                 }
             state is PlanState.Planning -> PlanProgress(state.days) { viewModel.onCancelPlan(trip) }
-            state is PlanState.Ready ->
+            state is PlanState.Ready -> {
                 // Keyed by trip: its scrolling and drag state start over for each one.
-                key(trip.id) { PlanBoard(trip, state, days, index?.get(trip.query.link.to), units, locale, viewModel) }
+                val language = LocalAppLocale.current.ui
+                val homeCity = index?.get(trip.query.link.from)?.local?.displayCity?.takeIf { language.cjk }
+                key(trip.id) { PlanBoard(trip, state, days, index?.get(trip.query.link.to), units, locale, viewModel, homeCity) }
+            }
         }
     }
 }
@@ -132,7 +142,8 @@ private fun PlanCard(content: @Composable ColumnScope.() -> Unit) {
 /**
  * "How many days are you staying?" (board 4b): the stepper, from Day 1 (the landing) through the return date, and Plan
  * my trip. After a first plan failed, [failure] replaces the explanation, and the button says Try again. Without places
- * (no fares key), the copy says the plan comes from the flights.
+ * (no SerpApi key), the copy says the plan comes from the flights; a plan saved without flights (D57) says its dates,
+ * and one from Chupi's guide ([guide]) says so, and where to add an Anthropic key while Live services is on ([noKey], D60).
  */
 @Composable
 private fun PlanAsk(
@@ -140,6 +151,8 @@ private fun PlanAsk(
     days: Int,
     failure: Pair<PlanFailure, PlanStage>?,
     withPlaces: Boolean,
+    guide: Boolean,
+    noKey: Boolean,
     locale: Locale,
     onDays: (Int) -> Unit,
     onPlan: () -> Unit,
@@ -148,8 +161,15 @@ private fun PlanAsk(
         IconCircle(R.drawable.ic_gh_calendar, UiConfig.PLAN_ASK_ICON_CIRCLE, UiConfig.PLAN_ASK_ICON, GlobeHopColors.planIconFill)
         Text(text = stringResource(R.string.plan_ask_title), style = PicoTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            text = failure?.let { failureText(it.first, it.second) }
-                ?: stringResource(if (withPlaces) R.string.plan_ask_body else R.string.plan_ask_body_flights),
+            text = failure?.let { failureText(it.first, noKey) }
+                ?: stringResource(
+                    when {
+                        noKey -> R.string.plan_ask_body_guide_key
+                        guide -> R.string.plan_ask_body_guide
+                        withPlaces -> if (trip.isPlan) R.string.plan_ask_body_dates else R.string.plan_ask_body
+                        else -> if (trip.isPlan) R.string.plan_ask_body_dates_only else R.string.plan_ask_body_flights
+                    },
+                ),
             style = PicoTheme.typography.bodyLargeMultiline,
             color = PicoTheme.colorScheme.labelSecondary,
             textAlign = TextAlign.Center,
@@ -176,7 +196,15 @@ private fun PlanAsk(
             Text(text = stringResource(if (failure != null) R.string.plan_try_again else R.string.plan_button))
         }
         Text(
-            text = stringResource(if (withPlaces) R.string.plan_ai_note else R.string.plan_ai_note_flights),
+            text =
+                stringResource(
+                    when {
+                        noKey -> R.string.plan_guide_note_key
+                        guide -> R.string.plan_guide_note
+                        withPlaces -> R.string.plan_ai_note
+                        else -> R.string.plan_ai_note_flights
+                    },
+                ),
             style = PicoTheme.typography.bodySmall,
             color = PicoTheme.colorScheme.labelSecondary,
         )
@@ -272,29 +300,32 @@ internal fun NeutralButton(text: String, icon: Int?, iconTint: Color? = null, on
     }
 }
 
-/** "Your flights: Wed, Dec 9 – Wed, Dec 16", or a one-way trip's "Your flight: Wed, Dec 9". */
+/**
+ * "Your flights: Wed, Dec 9 – Wed, Dec 16", or a one-way trip's "Your flight: Wed, Dec 9"; a plan saved without flights
+ * (D57) gives its dates ("Your dates: …", "Leaving …").
+ */
 @Composable
 private fun flightsLine(trip: SavedTrip, locale: Locale): String {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
     val returnDate = link.returnDate
     return if (link.tripType == TripType.ROUND_TRIP && returnDate != null) {
-        stringResource(R.string.plan_flights_round, link.departure.format(day), returnDate.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_dates_round else R.string.plan_flights_round, link.departure.format(day), returnDate.format(day))
     } else {
-        stringResource(R.string.plan_flights_oneway, link.departure.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_dates_oneway else R.string.plan_flights_oneway, link.departure.format(day))
     }
 }
 
-/** The plan header's "Wed, Dec 9 – Wed, Dec 16 · from your flights". */
+/** The plan header's "Wed, Dec 9 – Wed, Dec 16 · from your flights", or "· from your dates" for a plan (D57). */
 @Composable
 internal fun rangeLine(trip: SavedTrip, locale: Locale): String {
     val link = trip.query.link
     val day = rememberDatePattern(locale, PATTERN_DAY)
     val returnDate = link.returnDate
     return if (link.tripType == TripType.ROUND_TRIP && returnDate != null) {
-        stringResource(R.string.plan_range_round, link.departure.format(day), returnDate.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_range_round_dates else R.string.plan_range_round, link.departure.format(day), returnDate.format(day))
     } else {
-        stringResource(R.string.plan_range_oneway, link.departure.format(day))
+        stringResource(if (trip.isPlan) R.string.plan_range_oneway_dates else R.string.plan_range_oneway, link.departure.format(day))
     }
 }
 
@@ -314,12 +345,23 @@ internal fun timeLabel(time: TimeOfDay?): String =
         },
     )
 
-/** One line per reason a plan failed; a refused key names the service that refused it. */
+/** A meal pick's name on its card and in Add a stop, in place of the time of day (D58). */
 @Composable
-internal fun failureText(failure: PlanFailure, stage: PlanStage?): String =
+internal fun mealLabel(meal: Meal): String =
+    stringResource(
+        when (meal) {
+            Meal.BREAKFAST -> R.string.plan_meal_breakfast
+            Meal.LUNCH -> R.string.plan_meal_lunch
+            Meal.DINNER -> R.string.plan_meal_dinner
+        },
+    )
+
+/** One line per reason a plan failed; Chupi's guide without an Anthropic key while Live services is on says where to add one ([noKey], D60). */
+@Composable
+internal fun failureText(failure: PlanFailure, noKey: Boolean = false): String =
     stringResource(
         when (failure) {
-            PlanFailure.HTTP_401 -> if (stage == PlanStage.PROMPT) R.string.plan_failed_http_401_prompt else R.string.plan_failed_http_401
+            PlanFailure.HTTP_401 -> R.string.plan_failed_http_401
             PlanFailure.HTTP_429 -> R.string.plan_failed_http_429
             PlanFailure.OVERLOADED -> R.string.plan_failed_overloaded
             PlanFailure.HTTP -> R.string.plan_failed_http
@@ -329,5 +371,6 @@ internal fun failureText(failure: PlanFailure, stage: PlanStage?): String =
             PlanFailure.DECLINED -> R.string.plan_failed_declined
             PlanFailure.TOO_LONG -> R.string.plan_failed_too_long
             PlanFailure.PARSE -> R.string.plan_failed_parse
+            PlanFailure.NO_GUIDE -> if (noKey) R.string.plan_no_guide_key else R.string.plan_no_guide
         },
     )

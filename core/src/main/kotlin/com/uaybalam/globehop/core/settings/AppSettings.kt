@@ -47,6 +47,11 @@ data class AppSettings(
     val chupi: Boolean = true,
     /** Chupi's chirps and wing sounds (D50). */
     val chupiSounds: Boolean = true,
+    /**
+     * Live services (D57): live fares, travel guides, places and Plan my trip with AI, over the internet. Off until the
+     * user turns it on: offline, the app makes no network request at all.
+     */
+    val liveServices: Boolean = false,
 ) {
     /** The provider Search uses: the stored one, unless LinkConfig turned it off (FR-06). */
     fun effectiveProvider(flags: Map<FlightProvider, Boolean> = LinkConfig.ENABLED): FlightProvider =

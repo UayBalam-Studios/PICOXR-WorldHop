@@ -1,0 +1,88 @@
+# D56 follow-up: the picks window takes its content's height (2026-11-29, emulator-5554 at 60 FPS, debug build)
+# Driven by DBG: volume 0.25, perch_spot below, picks_spot right; then finder_answers, finder_tell, finder back, finder reset.
+# window_fit = the content asks for a height; window_size = the window has it (ms since the ask). window_dp=0 at the open: a new window's first layout pass has no height yet.
+# The chupi_summon source=button lines at 10:12:18-24 are someone clicking Talk to Chupi in the emulator meanwhile, not the script.
+11-29 10:09:09.771 EVT debug_cmd cmd=fares arg=fake
+11-29 10:09:09.771 EVT debug_fares action=fake
+11-29 10:09:09.797 EVT debug_cmd cmd=volume arg=0.25
+11-29 10:09:09.797 EVT debug_volume m=0.25
+11-29 10:09:11.824 EVT debug_cmd cmd=perch_spot arg=below
+11-29 10:09:11.847 EVT debug_cmd cmd=picks_spot arg=right
+11-29 10:09:11.876 EVT debug_cmd cmd=preview_spot arg=right
+11-29 10:12:16.512 EVT debug_cmd cmd=chupi_tap arg=-
+11-29 10:12:16.527 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:18.745 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:19.264 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:19.269 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:19.631 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:19.947 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:19.952 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:20.164 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:20.347 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:20.352 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:20.529 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:20.731 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:20.735 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:20.912 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:21.064 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:21.068 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:21.279 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:21.447 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:21.454 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:21.647 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:21.849 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:21.854 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:22.047 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:22.265 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:22.269 EVT finder_state state=offer step=- tour=false reason=box
+11-29 10:12:22.463 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:22.567 EVT debug_cmd cmd=finder_answers arg="SAN couple anywhere cities,food,history mild mar,apr week"
+11-29 10:12:22.567 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-29 10:12:22.568 EVT finder_state state=ask step=2 tour=false reason=next
+11-29 10:12:22.568 EVT finder_state state=ask step=3 tour=false reason=next
+11-29 10:12:22.568 EVT finder_state state=ask step=4 tour=false reason=next
+11-29 10:12:22.569 EVT finder_state state=picks step=- tour=false reason=next
+11-29 10:12:22.569 EVT finder_picks ids=lisbon,madrid,rome count=58 limit_h=- relaxed=false
+11-29 10:12:22.638 EVT picks_window state=open reason=finder
+11-29 10:12:22.659 EVT window_fit id=chupi_picks want_dp=780 window_dp=0
+11-29 10:12:22.706 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:22.711 EVT finder_state state=picks step=- tour=false reason=box
+11-29 10:12:22.812 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:22.979 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:22.985 EVT finder_state state=picks step=- tour=false reason=box
+11-29 10:12:23.161 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:23.530 EVT chupi_summon source=button result=call settings_closed=false at=perch absence=-
+11-29 10:12:23.534 EVT finder_state state=picks step=- tour=false reason=box
+11-29 10:12:24.064 EVT chupi_summon source=button result=close settings_closed=false at=perch absence=-
+11-29 10:12:36.388 EVT debug_cmd cmd=finder_tell arg=1
+11-29 10:12:36.392 EVT finder_state state=detail step=- tour=false reason=tell
+11-29 10:12:36.392 EVT finder_tell id=lisbon view=panel options=2
+11-29 10:12:36.447 EVT window_fit id=chupi_picks want_dp=469 window_dp=780
+11-29 10:12:36.490 EVT window_size id=chupi_picks h_dp=469 ms=43
+11-29 10:12:50.378 EVT debug_cmd cmd=finder arg=back
+11-29 10:12:50.378 EVT finder_state state=picks step=- tour=false reason=back
+11-29 10:12:50.424 EVT window_fit id=chupi_picks want_dp=780 window_dp=469
+11-29 10:12:50.470 EVT window_size id=chupi_picks h_dp=780 ms=46
+11-29 10:16:00.600 EVT debug_cmd cmd=finder arg=reset
+11-29 10:16:00.601 EVT finder_state state=offer reason=debug
+11-29 10:16:00.618 EVT window_fit id=chupi_picks want_dp=240 window_dp=780
+11-29 10:16:00.641 EVT window_size id=chupi_picks h_dp=240 ms=23
+11-29 10:16:03.642 EVT debug_cmd cmd=finder_answers arg="SAN couple anywhere snow,nature cool dec two_weeks"
+11-29 10:16:03.643 EVT finder_state state=ask step=1 tour=false reason=help_me
+11-29 10:16:03.643 EVT finder_state state=ask step=2 tour=false reason=next
+11-29 10:16:03.644 EVT finder_state state=ask step=3 tour=false reason=next
+11-29 10:16:03.644 EVT finder_state state=ask step=4 tour=false reason=next
+11-29 10:16:03.646 EVT finder_state state=picks step=- tour=false reason=next
+11-29 10:16:03.647 EVT finder_picks ids=lake-tahoe,salt-lake-city,denver count=58 limit_h=- relaxed=false
+11-29 10:16:03.703 EVT window_fit id=chupi_picks want_dp=780 window_dp=240
+11-29 10:16:03.792 EVT window_size id=chupi_picks h_dp=780 ms=89
+11-29 10:16:25.035 EVT debug_cmd cmd=finder_tell arg=1
+11-29 10:16:25.038 EVT finder_state state=detail step=- tour=false reason=tell
+11-29 10:16:25.038 EVT finder_tell id=lake-tahoe view=panel options=1
+11-29 10:16:25.090 EVT window_fit id=chupi_picks want_dp=397 window_dp=780
+11-29 10:16:25.114 EVT window_size id=chupi_picks h_dp=397 ms=24
+11-29 10:17:36.090 EVT debug_cmd cmd=fares arg=real
+11-29 10:17:36.091 EVT debug_fares action=real
+11-29 10:17:36.116 EVT debug_cmd cmd=perch_spot arg=left
+11-29 10:17:36.143 EVT debug_cmd cmd=volume arg=1.42
+11-29 10:17:36.144 EVT debug_volume m=1.42

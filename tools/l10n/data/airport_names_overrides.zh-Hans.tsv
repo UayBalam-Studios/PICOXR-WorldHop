@@ -1,0 +1,5 @@
+iata	city	name	aliases	why
+NRT			成田	Narita, its own town, finds it too
+TPE	台北		桃园	Wikidata gives it no served city; travellers file it under 台北
+SJD	洛斯卡沃斯	洛斯卡沃斯国际机场	圣何塞德尔卡沃|卡波圣卢卡斯	Wikidata's zh-cn and zh-hans labels name other places (德尔卡沃, 圣荷西)
+IBR	水户	茨城机场	东京	Wikidata names the air base it shares (百里飞行场) and lists Osaka's Ibaraki (茨木) among the places it serves; Chinese Wikipedia calls it 茨城机场. Filed under 水户, the nearest city, with 东京 as an alias, so HND and NRT come first for 东京

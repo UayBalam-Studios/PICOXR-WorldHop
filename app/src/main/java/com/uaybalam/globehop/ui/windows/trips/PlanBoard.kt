@@ -68,6 +68,7 @@ import com.pico.spatial.ui.platform.LocalAudioEffectPlayer
 import com.uaybalam.globehop.R
 import com.uaybalam.globehop.config.UiConfig
 import com.uaybalam.globehop.core.airports.Airport
+import com.uaybalam.globehop.core.config.FinderConfig
 import com.uaybalam.globehop.core.itinerary.DropSpot
 import com.uaybalam.globehop.core.itinerary.Itinerary
 import com.uaybalam.globehop.core.itinerary.ItineraryDay
@@ -78,13 +79,14 @@ import com.uaybalam.globehop.core.math.DistanceUnit
 import com.uaybalam.globehop.core.saved.SavedTrip
 import com.uaybalam.globehop.data.destination.PhotoLoader
 import com.uaybalam.globehop.domain.PlanState
-import com.uaybalam.globehop.ui.theme.GlobeHopColors
 import com.uaybalam.globehop.ui.common.ToolIcon
+import com.uaybalam.globehop.ui.theme.GlobeHopColors
+import com.uaybalam.globehop.ui.theme.fadingEdges
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * The plan (board 4b): the Number of days stepper with the flights' dates and Plan again; "Your plan · 8 days · 20
@@ -103,6 +105,8 @@ internal fun PlanBoard(
     units: DistanceUnit,
     locale: Locale,
     viewModel: TripsViewModel,
+    /** The trip's home city in Chinese (D59), for the pinned flights: the plan keeps the city it was made with. */
+    homeCity: String? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -112,6 +116,8 @@ internal fun PlanBoard(
     val drag by editor.drag.collectAsStateWithLifecycle()
     val armed by editor.planAgainArmed.collectAsStateWithLifecycle()
     val sheet by editor.addSheet.collectAsStateWithLifecycle()
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    val guide by viewModel.planGuide.collectAsStateWithLifecycle()
     val lifted = drag?.takeIf { it.tripId == trip.id }
     val row = remember { ScrollState(0) }
     val dayScrolls = remember(total) { List(total) { ScrollState(0) } }
@@ -134,12 +140,24 @@ internal fun PlanBoard(
     }
     val currentPage by rememberUpdatedState(page)
     LaunchedEffect(row, viewModel) { viewModel.planPages.collect { currentPage(it) } }
-    // A stop just added: its day's column scrolls to it once it's laid out.
+    // A stop just added: its day's column scrolls just far enough to show its card once it's laid out (D58: one of
+    // Chupi's ideas lands at its own time, so it can be mid-column).
     val currentScrolls by rememberUpdatedState(dayScrolls)
     LaunchedEffect(editor) {
-        editor.added.collect { day ->
+        editor.added.collect { ref ->
             withFrameNanos { }
-            currentScrolls.getOrNull(day)?.let { it.animateScrollTo(it.maxValue) }
+            withFrameNanos { }
+            val scroll = currentScrolls.getOrNull(ref.day) ?: return@collect
+            val card = layout.boundsOf(layout.cards[ref], clip = false)
+            val shown = layout.boundsOf(layout.viewports[ref.day], clip = true)
+            val delta =
+                when {
+                    card == null || shown == null -> scroll.maxValue - scroll.value.toFloat()
+                    card.bottom > shown.bottom -> card.bottom - shown.bottom
+                    card.top < shown.top -> card.top - shown.top
+                    else -> 0f
+                }
+            if (delta != 0f) scroll.animateScrollTo((scroll.value + delta).roundToInt().coerceIn(0, scroll.maxValue))
         }
     }
     // A real drag scrolls the row and the columns near their edges; DBG's frozen drag stays put.
@@ -179,7 +197,7 @@ internal fun PlanBoard(
         }
         ready.failure?.let { failure ->
             Notice(
-                text = stringResource(R.string.plan_failed_again, failureText(failure, ready.stage)),
+                text = stringResource(R.string.plan_failed_again, failureText(failure, noKey = live && guide)),
                 modifier = Modifier.padding(side).padding(top = UiConfig.ITEM_GAP),
             )
         }
@@ -241,12 +259,15 @@ internal fun PlanBoard(
                                 photos = viewModel.photos,
                                 onOpen = { stop -> viewModel.onOpenStop(context, trip, stop) },
                                 onAdd = { viewModel.onAddStop(trip, index) },
+                                homeCity = homeCity,
                             )
                         }
                     }
                 }
                 Foot(
                     usesPlaces = itinerary.usesPlaces(),
+                    guide = itinerary.model == FinderConfig.GUIDE_MODEL,
+                    datesOnly = trip.isPlan,
                     drag = lifted,
                     layout = layout,
                     modifier = Modifier.padding(side).padding(top = UiConfig.PLAN_FOOTER_TOP, bottom = UiConfig.PLAN_FOOTER_BOTTOM),
@@ -332,6 +353,7 @@ private fun DayColumn(
     photos: PhotoLoader,
     onOpen: (ItineraryStop) -> Unit,
     onAdd: () -> Unit,
+    homeCity: String? = null,
 ) {
     val date = rememberDatePattern(locale, PATTERN_DAY)
     val over = (drag?.over as? DropSpot.InDay)?.takeIf { it.day == index }
@@ -370,14 +392,18 @@ private fun DayColumn(
             )
         } else {
             Box(modifier = Modifier.weight(1f, fill = false).onGloballyPositioned { layout.viewports[index] = it }) {
-                Column(modifier = Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP)) {
+                // D58: a full day of meals and sights can run past the column; its edge fades while there's more.
+                Column(
+                    modifier = Modifier.fadingEdges(scroll, UiConfig.PLAN_COLUMN_FADE).verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(UiConfig.PLAN_STOP_GAP),
+                ) {
                     shown.forEachIndexed { position, (stopIndex, stop) ->
                         if (over?.index == position) DropSlot(layout)
                         key(stopIndex) {
                             val ref = StopRef(index, stopIndex)
                             val placed = Modifier.onGloballyPositioned { layout.cards[ref] = it }
                             if (stop.pinned) {
-                                PinnedStopCard(stop, locale, placed)
+                                PinnedStopCard(stop, locale, placed, homeCity)
                             } else {
                                 StopCard(stop, airport, units, locale, photos, placed, PicoTheme.colorScheme.fillSecondary, onOpen)
                             }
@@ -438,18 +464,26 @@ private fun AddStop(day: Int, onAdd: () -> Unit) {
 }
 
 /**
- * The strip under the day row, PLAN_FOOT tall: the AI footnote, or, while a stop is lifted, the remove area ("Drop here
- * to remove"), which fills while the stop is over it.
+ * The strip under the day row, PLAN_FOOT tall: the AI footnote (from the dates rather than the flights for a plan saved
+ * without flights, [datesOnly]), or a plan from Chupi's guide's ([guide], D57), or, while a stop is lifted, the remove
+ * area ("Drop here to remove"), which fills while the stop is over it.
  */
 @Composable
-private fun Foot(usesPlaces: Boolean, drag: PlanDrag?, layout: BoardLayout, modifier: Modifier) {
+private fun Foot(usesPlaces: Boolean, guide: Boolean, datesOnly: Boolean, drag: PlanDrag?, layout: BoardLayout, modifier: Modifier) {
     Box(
         modifier = modifier.fillMaxWidth().height(UiConfig.PLAN_FOOT).onGloballyPositioned { layout.foot = it },
         contentAlignment = Alignment.CenterStart,
     ) {
         if (drag == null) {
             Text(
-                text = stringResource(if (usesPlaces) R.string.plan_footer else R.string.plan_footer_flights),
+                text =
+                    stringResource(
+                        when {
+                            guide -> R.string.guide_credit
+                            usesPlaces -> if (datesOnly) R.string.plan_footer_dates else R.string.plan_footer
+                            else -> if (datesOnly) R.string.plan_footer_dates_only else R.string.plan_footer_flights
+                        },
+                    ),
                 style = PicoTheme.typography.bodySmall,
                 color = PicoTheme.colorScheme.labelSecondary,
             )
@@ -544,7 +578,8 @@ private fun StopCard(
     val detail = joinMeta(stop.note ?: place?.type, place?.let { placeDistance(it.toPlace(), airport, units, locale) })
     val shape = RoundedCornerShape(UiConfig.PLAN_STOP_CORNER)
     val openLabel = stringResource(R.string.place_open)
-    val time = timeLabel(stop.timeOfDay)
+    // A meal pick names its meal while it's still in that part of the day (D58); every other stop its time of day.
+    val time = stop.shownMeal?.let { mealLabel(it) } ?: timeLabel(stop.timeOfDay)
     val label = stringResource(R.string.plan_stop_label, stop.title, time.lowercase(locale))
     val interactive =
         when {
@@ -590,12 +625,13 @@ private fun StopCard(
  * put", or the trip home on the return date's day, with the plane and the lock. It can't be lifted.
  */
 @Composable
-private fun PinnedStopCard(stop: ItineraryStop, locale: Locale, modifier: Modifier) {
+private fun PinnedStopCard(stop: ItineraryStop, locale: Locale, modifier: Modifier, homeCity: String? = null) {
     val flight = stop.flight
     val clock = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     val airportCode = flight?.airport.orEmpty()
-    val otherCity = flight?.otherCity
-    val airlines = flight?.airlines.orEmpty().joinToString(", ")
+    // Both flights' other end is the trip's home: its Chinese name when the UI is Chinese (D59).
+    val otherCity = flight?.otherCity?.let { homeCity ?: it }
+    val airlines = flight?.airlines.orEmpty().joinToString(listSeparator())
     val time: String
     val title: String
     val detail: String

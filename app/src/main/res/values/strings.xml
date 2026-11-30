@@ -1,6 +1,13 @@
 <resources>
     <!-- §6.5 strings used so far; later phases add the rest. -->
-    <string name="app_name">World Hop</string>
+    <string name="app_name" translatable="false">World Hop</string>
+    <!-- D59: the language these resources are in, a BCP 47 tag: "en" here, "zh-Hans" in values-b+zh+Hans. AppLocale
+         reads it to know which resources Android chose. Not a translation. -->
+    <string name="ui_language">en</string>
+    <!-- D59: how a list of names is joined ("Alaska, Delta"; Chinese "阿拉斯加航空、达美航空"), and the dot between the
+         parts of a line ("Lisbon · Porto"). Codes and flight numbers keep ", ". -->
+    <string name="list_separator">", "</string>
+    <string name="dot_separator">" · "</string>
     <string name="tagline">Spin the globe. Pick your flight.</string>
     <string name="round_trip">Round trip</string>
     <string name="one_way">One way</string>
@@ -76,6 +83,7 @@
     <!-- D41: the search dock under the globe, its panels and the date panel's trip type and adults (docs/ui/mockups/V2Dock, V2TourDates). -->
     <string name="dock_city_hint">City or code</string>
     <string name="dock_search">Search</string>
+    <string name="dock_save_plan">Save plan</string>
     <string name="dock_add_dates">Add dates</string>
     <!-- The dates button's caption: "Round trip · 1 adult". -->
     <string name="dock_dates_caption">%1$s · %2$s</string>
@@ -102,6 +110,66 @@
     <string name="landmarks_in_room">Landmarks in your room</string>
     <!-- Chupi, the hummingbird companion (D50, board 33; docs/prompts/companion_lines.md, "Settings"). -->
     <string name="settings_chupi">Chupi</string>
+    <!-- D59: Settings → Language. Each language's name is written in that language. -->
+    <string name="settings_language">Language</string>
+    <string name="language_row">App language</string>
+    <string name="language_system">System</string>
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_zh" translatable="false">简体中文</string>
+    <string name="language_footnote">System follows your headset\'s language. A change restarts World Hop; your trips and plans stay.</string>
+    <string name="language_confirm_title">Restart in %1$s?</string>
+    <string name="language_confirm_system">Restart in your headset\'s language?</string>
+    <string name="language_confirm_body">World Hop closes and opens again in the language you picked. Your trips, plans and recent searches stay.</string>
+    <string name="language_restart">Restart</string>
+    <string name="settings_live">Live services</string>
+    <string name="live_switch">Live services</string>
+    <string name="live_switch_detail">Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet and your own API keys.</string>
+    <!-- D60: Live services stays grayed out until both API keys are added. -->
+    <string name="live_switch_needs_keys">Add your SerpApi and Anthropic keys below to turn this on.</string>
+    <string name="live_footnote">Off: World Hop works offline. Chupi\'s guide, saved plans and day plans stay on this headset, and Book opens Google Flights in your browser.</string>
+    <!-- Settings → Your API keys (D60): live services use the user's own keys, encrypted on the headset. -->
+    <string name="settings_keys">Your API keys</string>
+    <string name="keys_footnote">Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts.</string>
+    <string name="key_serpapi" translatable="false">SerpApi</string>
+    <string name="key_serpapi_detail">Flight prices and Things to do</string>
+    <string name="key_anthropic" translatable="false">Anthropic</string>
+    <string name="key_anthropic_detail">Plan my trip with AI (Claude)</string>
+    <!-- A key's state at its row's end. -->
+    <string name="key_not_added">Not added</string>
+    <string name="key_masked" translatable="false">•••• %1$s</string>
+    <string name="key_works">Works</string>
+    <plurals name="key_searches_left">
+        <item quantity="one">Works · %d search left</item>
+        <item quantity="other">Works · %d searches left</item>
+    </plurals>
+    <string name="key_no_searches">No searches left this month</string>
+    <string name="key_rejected">Not accepted</string>
+    <string name="key_refused_access">Access refused</string>
+    <string name="key_unchecked">Not checked yet</string>
+    <string name="key_check_failed">Couldn\'t check</string>
+    <string name="key_unreadable">Enter it again</string>
+    <!-- The key sheet. %1$s is SerpApi or Anthropic. -->
+    <string name="key_sheet_title">%1$s key</string>
+    <string name="key_sheet_serpapi_note">Flight prices and Things to do use your SerpApi key. Its free plan has 250 searches a month: each flight search and each new list of places uses one.</string>
+    <string name="key_sheet_anthropic_note">Plan my trip uses your Anthropic key: each plan is one request to Claude on your account.</string>
+    <string name="key_field">Paste or type your key</string>
+    <string name="key_show">Show</string>
+    <string name="key_hide">Hide</string>
+    <string name="key_paste">Paste</string>
+    <string name="key_get">Get a key</string>
+    <string name="key_save">Save</string>
+    <string name="key_checking">Checking…</string>
+    <string name="key_remove">Remove key</string>
+    <string name="key_remove_armed">Tap again to remove</string>
+    <string name="key_sheet_offline">Live services is off, so World Hop checks the key when you turn it on.</string>
+    <string name="key_warn_prefix">Anthropic keys usually start with sk-ant-.</string>
+    <string name="key_msg_empty">Paste or type a key first.</string>
+    <string name="key_msg_chars">A key has no spaces or line breaks. Check what you pasted.</string>
+    <string name="key_msg_short">That\'s too short to be a key.</string>
+    <string name="key_msg_long">That\'s too long to be a key.</string>
+    <string name="key_msg_rejected">%1$s didn\'t accept this key. Check it and try again.</string>
+    <string name="key_msg_failed">World Hop couldn\'t store the key on this headset. Try again.</string>
+    <string name="key_msg_nothing_to_paste">There\'s nothing to paste.</string>
     <string name="chupi_switch">Chupi</string>
     <string name="chupi_switch_detail">A hummingbird who helps you explore</string>
     <string name="chupi_sounds">Chupi\'s sounds</string>
@@ -145,15 +213,17 @@
     <string name="chupi_trouble_tangled">My thoughts got tangled. Could you ask me again?</string>
     <string name="chupi_trouble_declined">I can\'t help with that one, but I\'d love to help you find a trip.</string>
     <string name="chupi_trouble_too_long">That got long! Could you ask a smaller question?</string>
-    <string name="chupi_privacy">Chupi answers up to 3 questions every 24 hours, and only online. When you ask Chupi something, what you type and today\'s date go through World Hop\'s own server to Anthropic\'s Claude, with an ID made for this headset that keeps your count and is used for nothing else. Nothing is sent until you open Chupi\'s box or ask.</string>
+    <string name="chupi_privacy">Chupi works right on this headset, even offline: its questions, your answers and its picks never leave it.</string>
     <string name="label_size">Label size</string>
     <string name="settings_distance">Distance</string>
     <string name="clear_recents">Clear recent searches</string>
     <string name="tap_again_clear">Tap again to clear</string>
     <string name="about">About</string>
     <string name="credit_airports">Airport data: OurAirports (public domain), snapshot %1$s</string>
+    <!-- D59: where the airports' Chinese names come from. -->
+    <string name="credit_airport_names">Airport names in Chinese: Wikidata (CC0) and Chinese Wikipedia</string>
     <string name="credit_imagery">Earth imagery: NASA Earth Observatory — Blue Marble: Next Generation. Relief and ocean depths: GEBCO, by the British Oceanographic Data Centre</string>
-    <string name="about_privacy">When you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan, with a prompt World Hop loads from PromptLayer. What you ask Chupi goes through World Hop\'s own server to Claude with today\'s date, and Chupi\'s prompt comes from PromptLayer too; the server keeps Chupi to 3 questions every 24 hours with an ID made for this headset and used for nothing else. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
+    <string name="about_privacy">World Hop works offline unless Live services is on. With it on, when you search, World Hop sends your trip\'s airports, dates and passengers to SerpApi to fetch fares from Google Flights, and loads airline logos from Google\'s servers. For a saved trip, it asks SerpApi for places near the destination airport and Wikivoyage for a guide to the city, and loads their photos. Plan my trip sends the trip\'s destination, dates, flight times and those places to Anthropic\'s Claude to write the plan. SerpApi and Anthropic are reached with the API keys you enter in Settings: World Hop keeps them encrypted on this headset and sends each only to its own service. Chupi\'s trip finder works on this headset and sends nothing. All of it is kept on this device. Flights, booking and places open on third-party websites, and World Hop doesn\'t see or store anything you do there.</string>
     <string name="about_trademarks">Google Flights, Kayak and Skyscanner are trademarks of their owners. World Hop isn\'t affiliated with them.</string>
     <!-- Not in §6.5: the Distance row's label (the human's decision, 2026-10-25), the segments' text, and About's version. -->
     <string name="units">Units</string>
@@ -169,6 +239,7 @@
 
     <!-- Fares from SerpApi's Google Flights API (D27), shown by Search flights in the fares window (D28). -->
     <string name="status_ready_fares">Ready. Search shows fares from Google Flights.</string>
+    <string name="status_ready_offline">Ready. Save plan keeps this trip in Trips.</string>
     <string name="status_finding">Finding fares…</string>
     <string name="status_fares">From %1$s. Choose a flight to open it.</string>
     <string name="status_fares_level">From %1$s, %2$s. Choose a flight to open it.</string>
@@ -186,8 +257,8 @@
     <string name="fares_none">No fares found</string>
     <string name="fares_none_detail">Google Flights has no fares for this trip right now.</string>
     <string name="fares_failed">Couldn\'t load fares</string>
-    <string name="fares_failed_key">The fares service didn\'t accept World Hop\'s key.</string>
-    <string name="fares_failed_limit">World Hop has used up its fare searches for now.</string>
+    <string name="fares_failed_key">SerpApi didn\'t accept your key. Check it in Settings.</string>
+    <string name="fares_failed_limit">Your SerpApi account has no searches left for now.</string>
     <string name="fares_failed_network">Couldn\'t reach the fares service. Check the connection.</string>
     <string name="fares_failed_service">The fares service didn\'t answer as expected.</string>
     <string name="fares_open_provider">Open %1$s</string>
@@ -226,6 +297,39 @@
     <string name="trip_already">Already in your trips</string>
     <string name="undo">Undo</string>
     <string name="trip_deleted">Trip deleted</string>
+    <string name="plan_saved">Plan saved to your trips</string>
+    <string name="trip_plan_chip">Plan</string>
+    <string name="trip_price_plan">Saved as a plan</string>
+    <string name="plan_flights">Flights</string>
+    <string name="plan_flights_not_picked">Not picked yet</string>
+    <string name="plan_leg_going">Going · %1$s · %2$s → %3$s</string>
+    <string name="plan_leg_back">Coming back · %1$s · %2$s → %3$s</string>
+    <string name="plan_leg_detail">%1$s to %2$s · any flight that day</string>
+    <string name="plan_book">Book on Google Flights</string>
+    <string name="plan_book_note">Opens Google Flights with these dates in the browser. You pick the flights and pay there.</string>
+    <string name="guide_credit">From Chupi\'s built-in guide · works offline</string>
+    <string name="guide_weather">Weather, %1$s</string>
+    <string name="guide_highs">Highs of %1$s</string>
+    <string name="guide_temp">%1$d° %2$s</string>
+    <string name="guide_temp_range">%1$d–%2$d° %3$s</string>
+    <!-- D58, D59: the lines Chupi's offline planner writes itself (GuideLines; English must match GuidePlanner's).
+         %1$s is a city or an area. A meal's line never names the meal: its card does. -->
+    <string name="guide_free_day">Free day to explore %1$s</string>
+    <string name="guide_check_in">Check in and settle</string>
+    <string name="guide_check_out">Check out</string>
+    <string name="guide_check_out_note">Ask to store your bags</string>
+    <string name="guide_breakfast_anywhere">A café near where you stay</string>
+    <string name="guide_lunch_in">A bite in %1$s</string>
+    <string name="guide_lunch_anywhere">A bite nearby</string>
+    <string name="guide_dinner_in">A table in %1$s</string>
+    <string name="guide_unit_c">C</string>
+    <string name="guide_unit_f">F</string>
+    <string name="guide_peak">%1$s peak %2$s</string>
+    <string name="plan_no_guide">Chupi\'s guide doesn\'t cover this place yet. Turn on Live services in Settings to plan it with AI.</string>
+    <!-- D60: Live services is on, but there's no Anthropic key. -->
+    <string name="plan_no_guide_key">Chupi\'s guide doesn\'t cover this place yet. Add your Anthropic key in Settings to plan it with AI.</string>
+    <string name="plan_add_ideas">Chupi\'s ideas</string>
+    <string name="plan_add_no_ideas">Chupi\'s guide has no ideas for this place yet.</string>
     <string name="trip_title">%1$s → %2$s</string>
     <string name="trip_dates_round">%1$s – %2$s</string>
     <string name="trip_dates_oneway">%1$s · One way</string>
@@ -304,8 +408,6 @@
     <string name="filter_entertainment">Entertainment</string>
     <string name="filter_hotels">Hotels</string>
     <string name="filter_transit">Transit</string>
-    <!-- Sent to SerpApi as the places search (FR-43): a translation changes the search. -->
-    <string name="places_query">Things to do</string>
     <string name="about_attribution">From Wikivoyage · CC BY-SA 4.0</string>
     <string name="from_airport">From the airport</string>
     <string name="from_airport_value">%1$s %2$s</string>
@@ -316,7 +418,7 @@
     <string name="place_open">Open on Google Maps</string>
     <string name="places_footer">Distances from %1$s · places, photos and ratings from Google Maps, through SerpApi</string>
     <string name="places_failed">Couldn\'t load places. They\'ll load the next time you open this trip.</string>
-    <string name="places_off">Places use World Hop\'s fares service, which is off in this build.</string>
+    <string name="places_off">Add your SerpApi key in Settings to see places here.</string>
     <string name="places_none">No places found near %1$s.</string>
     <string name="credit_guides">Travel guides: Wikivoyage (CC BY-SA 4.0)</string>
     <string name="credit_places">Places, photos and ratings: Google Maps, through SerpApi</string>
@@ -327,6 +429,18 @@
     <string name="plan_ask_title">How many days are you staying?</string>
     <string name="plan_ask_body">World Hop drafts a day-by-day plan from your flights and the places in Things to do. You can move anything around afterwards.</string>
     <string name="plan_ask_body_flights">World Hop drafts a day-by-day plan from your flights. You can move anything around afterwards.</string>
+    <!-- D57: a plan saved without flights, and plans from Chupi's guide (offline, or Live services without the AI keys). -->
+    <string name="plan_ask_body_dates">World Hop drafts a day-by-day plan from your dates and the places in Things to do. You can move anything around afterwards.</string>
+    <string name="plan_ask_body_dates_only">World Hop drafts a day-by-day plan from your dates. You can move anything around afterwards.</string>
+    <string name="plan_ask_body_guide">Chupi lays out your days from its built-in guide. You can move anything around afterwards.</string>
+    <string name="plan_guide_note">Planned on this headset from Chupi\'s guide. Works offline.</string>
+    <!-- D60: Live services is on, but there's no Anthropic key, so Chupi's guide plans. -->
+    <string name="plan_ask_body_guide_key">Chupi lays out your days from its built-in guide. Add your Anthropic key in Settings to plan with AI instead.</string>
+    <string name="plan_guide_note_key">Planned on this headset from Chupi\'s guide. Add your Anthropic key in Settings to plan with AI.</string>
+    <string name="plan_dates_round">Your dates: %1$s – %2$s</string>
+    <string name="plan_dates_oneway">Leaving %1$s</string>
+    <string name="plan_range_round_dates">%1$s – %2$s · from your dates</string>
+    <string name="plan_range_oneway_dates">%1$s · from your date</string>
     <string name="plan_days_label">Number of days</string>
     <string name="plan_flights_round">Your flights: %1$s – %2$s</string>
     <string name="plan_flights_oneway">Your flight: %1$s</string>
@@ -354,6 +468,8 @@
     <string name="plan_free_day">A free day. Nothing planned.</string>
     <string name="plan_footer">Suggested by AI from your flights and the places in Things to do. Check opening hours and book tours before you go.</string>
     <string name="plan_footer_flights">Suggested by AI from your flights. Check opening hours and book tours before you go.</string>
+    <string name="plan_footer_dates">Suggested by AI from your dates and the places in Things to do. Check opening hours and book tours before you go.</string>
+    <string name="plan_footer_dates_only">Suggested by AI from your dates. Check opening hours and book tours before you go.</string>
     <string name="plan_arrival_time">%1$s · Your flight</string>
     <string name="plan_arrival_title">Land at %1$s</string>
     <string name="plan_arrival_detail">%1$s from %2$s · stays put</string>
@@ -370,6 +486,10 @@
     <string name="plan_time_afternoon">Afternoon</string>
     <string name="plan_time_evening">Evening</string>
     <string name="plan_time_night">Night</string>
+    <!-- D58: a meal pick's card says its meal in place of the time of day. -->
+    <string name="plan_meal_breakfast">Breakfast</string>
+    <string name="plan_meal_lunch">Lunch</string>
+    <string name="plan_meal_dinner">Dinner</string>
     <string name="plan_planning">Planning %1$s. This can take a minute.</string>
     <string name="plan_try_again">Try again</string>
     <string name="plan_off">Plan my trip uses World Hop\'s AI planner, which is off in this build.</string>
@@ -394,18 +514,17 @@
     <string name="plan_add_places">From Things to do</string>
     <string name="plan_add_in_plan">In your plan · Day %1$d</string>
     <string name="plan_add_places_loading">Loading places…</string>
-    <string name="plan_failed_http_401_prompt">PromptLayer didn\'t accept World Hop\'s key.</string>
-    <string name="plan_failed_http_401">Claude didn\'t accept World Hop\'s key.</string>
+    <string name="plan_failed_http_401">Claude didn\'t accept your key. Check it in Settings.</string>
     <string name="plan_failed_http_429">Too many plans at once. Try again in a minute.</string>
     <string name="plan_failed_overloaded">Claude is busy right now. Try again in a minute.</string>
     <string name="plan_failed_http">Couldn\'t reach the planner. Try again.</string>
     <string name="plan_failed_timeout">The planner took too long to answer. Try again.</string>
     <string name="plan_failed_offline">You seem to be offline. Check the connection and try again.</string>
-    <string name="plan_failed_prompt">World Hop\'s planning prompt isn\'t ready. Check it in PromptLayer.</string>
+    <string name="plan_failed_prompt">World Hop\'s planning prompt couldn\'t be used. Try updating World Hop.</string>
     <string name="plan_failed_declined">Claude couldn\'t plan this trip. Try different days.</string>
     <string name="plan_failed_too_long">That plan ran too long. Try fewer days.</string>
     <string name="plan_failed_parse">The plan came back in a form World Hop can\'t read. Try again.</string>
-    <string name="credit_plans">Trip plans: Claude, by Anthropic, from a prompt kept in PromptLayer</string>
+    <string name="credit_plans">Trip plans: Claude, by Anthropic, with your own key</string>
     <!-- The landmark shelf (D43, docs/ui/21–24; "Pick a destination" in two columns, D51, docs/ui/39) -->
     <string name="landmarks_button">Landmarks</string>
     <string name="shelf_title">Pick a destination</string>
@@ -444,10 +563,13 @@
     <string name="tour_welcome_title">Let\'s plan your next trip.</string>
     <string name="tour_stage_place">Pick a place</string>
     <string name="tour_stage_flight">Find a flight</string>
+    <string name="tour_stage_save">Save your trip</string>
     <string name="tour_stage_days">Plan your days</string>
     <string name="tour_stage_place_detail">A landmark, or any city on the globe</string>
     <string name="tour_stage_flight_detail">Fares from your airport, on your dates</string>
     <string name="tour_stage_days_detail">A day-by-day plan for your trip</string>
+    <string name="tour_stage_save_detail">Keep it in Trips, ready to book</string>
+    <string name="tour_stage_days_detail_offline">A day-by-day plan from Chupi\'s guide</string>
     <string name="tour_stage_numbered">%1$d · %2$s</string>
     <string name="tour_welcome_skip">Not now</string>
     <string name="tour_welcome_start">Let\'s plan a trip</string>
@@ -463,6 +585,7 @@
     <string name="tour_dates_body">Pinch your first day, then your last. Flying one way? Switch at the top.</string>
     <string name="tour_search_title">All set!</string>
     <string name="tour_search_body">Pinch Search to find flights to %1$s.</string>
+    <string name="tour_search_body_offline">Pinch Save plan to keep %1$s in your trips.</string>
     <string name="tour_search_body_browser">Pinch Search to open flights to %1$s on %2$s.</string>
     <string name="tour_done_title">Here are your flights!</string>
     <string name="tour_done_body">Pinch the bookmark on one you like to save your trip. Then we\'ll plan your days.</string>
@@ -474,6 +597,8 @@
     <string name="tour_saved_title">Your trip to %1$s is saved!</string>
     <string name="tour_saved_body_chupi">Pinch Plan my trip and I\'ll lay out your days. Pinch me any time you want ideas.</string>
     <string name="tour_saved_body">Pinch Plan my trip for a day-by-day plan of your trip.</string>
+    <string name="tour_saved_body_chupi_offline">Pinch Plan my trip and I\'ll lay out your days from my guide. Book your flights from Trips when you\'re ready.</string>
+    <string name="tour_saved_body_offline">Pinch Plan my trip for a day-by-day plan from Chupi\'s guide. Book your flights from Trips when you\'re ready.</string>
     <!-- The walk-through's last card, with the button's icon (2026-11-29). %1$s is chupi_button -->
     <string name="tour_talk_note">Can\'t see Chupi later? Pinch %1$s, on the left.</string>
     <!-- The trip title above the globe (D51). -->
@@ -482,4 +607,115 @@
     <string name="settings_help">Help</string>
     <string name="settings_replay_tour">Plan a trip with Chupi</string>
     <string name="settings_replay_tour_detail">Pick a place, find a flight, plan your days</string>
+
+    <!-- Chupi's offline trip finder (D56, canvas row "Chupi — offline trip finder"; docs/prompts/companion_lines.md). -->
+    <string name="finder_offer_body">Not sure? Answer four quick questions and I\'ll suggest a place and the best time to be there.</string>
+    <string name="finder_help_me">Help me pick</string>
+    <string name="finder_know_where">I know where I\'m going</string>
+    <string name="finder_look_around">I\'ll look around</string>
+    <string name="finder_offline_note">Works offline. Pinch me any time to pick again.</string>
+    <string name="finder_resume_title">Your picks are still here</string>
+    <string name="finder_see_picks">See my picks</string>
+    <string name="finder_pick_again">Pick again</string>
+    <string name="finder_question">Question %1$d of %2$d</string>
+    <string name="finder_q1">Where do you fly from?</string>
+    <string name="finder_q1_body">Pinch your airport on the globe, or tap one.</string>
+    <string name="finder_q1_note">Suggested from your time zone. No location needed.</string>
+    <string name="finder_home">%1$s · %2$s</string>
+    <string name="finder_somewhere_else">Somewhere else</string>
+    <string name="finder_from_hint">Type a city or airport code</string>
+    <string name="finder_from_none">No airport found. Try a city or a 3-letter code.</string>
+    <string name="finder_from_close">Close the airport search</string>
+    <string name="finder_q2">Who\'s coming, and how far would you fly?</string>
+    <string name="finder_who">Who\'s coming</string>
+    <string name="finder_who_solo">Just me</string>
+    <string name="finder_who_couple">A couple</string>
+    <string name="finder_who_family">Family</string>
+    <string name="finder_who_friends">Friends</string>
+    <string name="finder_reach">How far you\'d fly</string>
+    <string name="finder_reach_short">Under 4 h</string>
+    <string name="finder_reach_mid">4 to 8 h</string>
+    <string name="finder_reach_any">Anywhere</string>
+    <string name="finder_reach_note">Flight times are estimated from the distance.</string>
+    <string name="finder_q3">What do you love on a trip, and what weather?</string>
+    <string name="finder_styles">What you love · pick any</string>
+    <string name="finder_style_beaches">Beaches</string>
+    <string name="finder_style_cities">Big cities</string>
+    <string name="finder_style_nature">Nature</string>
+    <string name="finder_style_food">Food &amp; markets</string>
+    <string name="finder_style_history">History &amp; culture</string>
+    <string name="finder_style_snow">Snow &amp; mountains</string>
+    <string name="finder_weather">Weather</string>
+    <string name="finder_weather_warm">Warm</string>
+    <string name="finder_weather_mild">Mild</string>
+    <string name="finder_weather_cool">Cool</string>
+    <string name="finder_weather_any">Any</string>
+    <string name="finder_q4">When could you go, and for how long?</string>
+    <string name="finder_months">Months</string>
+    <string name="finder_any_time">Any time</string>
+    <string name="finder_length">How long</string>
+    <string name="finder_length_weekend">Long weekend</string>
+    <string name="finder_length_week">1 week</string>
+    <string name="finder_length_two_weeks">2 weeks</string>
+    <string name="finder_back">Back</string>
+    <string name="finder_next">Next</string>
+    <plurals name="finder_next_picked">
+        <item quantity="one">Next · %1$d picked</item>
+        <item quantity="other">Next · %1$d picked</item>
+    </plurals>
+    <string name="finder_picks_title">Here are my picks!</string>
+    <string name="finder_picks_peak">%1$s\'s %2$s peak in %3$s %4$s, right when you can go.</string>
+    <string name="finder_picks_best">%1$s is at its best in %2$s.</string>
+    <string name="finder_picks_relaxed">Nothing great was that close, so I looked a little farther.</string>
+    <string name="finder_part_early">early</string>
+    <string name="finder_part_mid">mid</string>
+    <string name="finder_part_late">late</string>
+    <string name="finder_tell">Tell me about %1$s</string>
+    <string name="finder_others">Show me others</string>
+    <string name="finder_closer">Somewhere closer</string>
+    <string name="finder_detail_peak">Catch the %1$s at their peak</string>
+    <string name="finder_detail_title">%1$s in %2$s</string>
+    <string name="finder_detail_body">I\'d go %1$s.</string>
+    <string name="finder_detail_outside">Your months are past booking, so here\'s the next good time.</string>
+    <string name="finder_set_up">Set up %1$s</string>
+    <string name="finder_back_to_picks">Back to my picks</string>
+    <string name="finder_ready_title">Your trip is set up!</string>
+    <string name="finder_ready_body">Search round-trip fares for %1$s → %2$s, %3$s? It uses one of your searches.</string>
+    <string name="finder_ready_body_browser">Search %1$s → %2$s, %3$s? It opens %4$s.</string>
+    <string name="finder_not_now">Not now</string>
+    <string name="finder_search">Search</string>
+    <string name="finder_ready_note">Searching fares needs the internet. Everything before this works offline.</string>
+    <string name="finder_ready_body_offline">Save %1$s → %2$s, %3$s to your trips? You can book it from there.</string>
+    <string name="finder_save_plan">Save plan</string>
+    <string name="finder_ready_note_offline">Saving works offline. Booking opens Google Flights.</string>
+    <string name="finder_dates_range">%1$s – %2$s</string>
+    <string name="picks_label">Picked by Chupi</string>
+    <string name="picks_title">Where to go</string>
+    <string name="picks_title_season">Where to go this %1$s</string>
+    <string name="picks_title_months">Where to go in %1$s</string>
+    <string name="picks_season_spring">spring</string>
+    <string name="picks_season_summer">summer</string>
+    <string name="picks_season_autumn">fall</string>
+    <string name="picks_season_winter">winter</string>
+    <string name="picks_edit">Edit answers</string>
+    <string name="picks_best_match">Best match</string>
+    <string name="picks_best_time">Best time</string>
+    <string name="picks_on_globe">Shown on the globe</string>
+    <string name="picks_place_line">%1$s · %2$s</string>
+    <string name="picks_open">Tell me about %1$s</string>
+    <string name="picks_months_label">Best months for %1$s: %2$s. Your months are highlighted.</string>
+    <string name="picks_footnote">Picked from World Hop\'s built-in guide, right on your headset. Taller bars mean a better time to go, and your months are highlighted. Best times shift a little each year.</string>
+    <string name="picks_none">No picks yet. Answer Chupi\'s questions to see some.</string>
+    <string name="picks_from">From %1$s</string>
+    <string name="picks_dates_title">Chupi\'s dates for you</string>
+    <string name="picks_dates_peak">%1$s at their peak</string>
+    <string name="picks_dates_best">The best fit for your months</string>
+    <string name="picks_dates_next">The next good time</string>
+    <string name="picks_dates_other">Another good time</string>
+    <string name="picks_dates_chupis">Chupi\'s pick</string>
+    <plurals name="picks_nights">
+        <item quantity="one">%1$d night</item>
+        <item quantity="other">%1$d nights</item>
+    </plurals>
+    <string name="picks_back">Back to the picks</string>
 </resources>

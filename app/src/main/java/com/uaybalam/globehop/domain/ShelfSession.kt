@@ -65,6 +65,17 @@ class ShelfSession(
     /** The preview's landmark and airport; null while nothing is previewed. */
     val preview: StateFlow<PreviewSelection?> = _preview.asStateFlow()
 
+    private val _fromPicks = MutableStateFlow(false)
+
+    /**
+     * The preview was opened from Chupi's picks (D56): its card shows Chupi's dates and Set up this trip, and its Back
+     * returns to the picks ([backToPicks]) rather than the shelf.
+     */
+    val fromPicks: StateFlow<Boolean> = _fromPicks.asStateFlow()
+
+    /** What the preview's Back does after Chupi's picks opened it: the finder reopens them (D56). */
+    var backToPicks: (() -> Unit)? = null
+
     private val _scrollRequests = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
     /** DBG `shelf_scroll <n>`: the grid scrolls to that card (0-based here). */
@@ -139,8 +150,20 @@ class ShelfSession(
 
     /** A card's pinch (board 22): its landmark opens in the preview, flying into its city's first airport. */
     fun onCard(card: ShelfCard, source: String = SOURCE_CARD) {
+        _fromPicks.value = false
         show(PreviewSelection.of(card), source)
         containers.openPreview(REASON_CARD)
+    }
+
+    /**
+     * Chupi's "Tell me about" a landmark city (D56): its first landmark in the preview, flying into [iata] (the guide's
+     * airport, one of the city's), in the picks window's place.
+     */
+    fun previewFromPicks(cityId: String, iata: String) {
+        val city = shelf.value?.city(cityId) ?: return
+        _fromPicks.value = true
+        show(PreviewSelection(city.id, city.lead.id, iata), SOURCE_CHUPI)
+        containers.openPreview(REASON_PICKS)
     }
 
     /** "More in Los Angeles" (board 23): another of the city's landmarks in the preview. */
@@ -171,8 +194,17 @@ class ShelfSession(
         GhLog.evt("landmark_destination", "city" to selection.cityId, "iata" to selection.airport)
     }
 
-    /** Back (board 22): the preview closes and the shelf opens again where it was. */
+    /**
+     * Back (board 22): the preview closes and the shelf opens again where it was; opened from Chupi's picks, the picks
+     * open again instead (D56).
+     */
     fun back() {
+        if (_fromPicks.value) {
+            _fromPicks.value = false
+            containers.closePreview(REASON_BACK)
+            backToPicks?.invoke()
+            return
+        }
         restoreNext = true
         containers.closePreview(REASON_BACK)
         containers.openShelf(REASON_BACK)
@@ -180,7 +212,10 @@ class ShelfSession(
 
     /** The preview's window went: nothing is previewed, unless it's about to open again (a pinch while it closed). */
     fun onPreviewGone() {
-        if (!containers.previewWanted()) _preview.value = null
+        if (!containers.previewWanted()) {
+            _preview.value = null
+            _fromPicks.value = false
+        }
     }
 
     private fun show(selection: PreviewSelection, source: String) {
@@ -248,7 +283,9 @@ class ShelfSession(
         const val SOURCE_CARD = "card"
         const val SOURCE_MORE = "more"
         const val SOURCE_DEBUG = "debug"
+        const val SOURCE_CHUPI = "chupi"
         const val REASON_CARD = "card"
+        const val REASON_PICKS = "picks"
         const val REASON_BACK = "back"
         const val REASON_DEBUG = "debug"
     }

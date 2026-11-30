@@ -206,4 +206,18 @@ class TourReducerTest {
         for (result in TourResult.entries) assertEquals(TourPlacement.UNDER_DOCK, TourCard.Done(result).placement)
         assertEquals(TourPlacement.UNDER_DOCK, TourCard.Saved.placement)
     }
+
+    @Test
+    fun offlineAPlanSavedInTheStepsLeadsStraightToTheTripSaved() {
+        val saved = steps.then(TourAction.PlanSaved(nowMs = 3_500), TripCheck.Ready)
+        assertEquals(
+            listOf("EVT tour_done mode=plan ms=2500", "EVT tour_record value=done reason=done", "EVT tour_saved source=launch"),
+            saved.lines(),
+        )
+        assertEquals(TourCard.Saved, saved.state.cardOf(TripCheck.Ready))
+        assertEquals(TourRecord.DONE, saved.state.record)
+        // Not from the welcome, and only once.
+        assertTrue(welcome.then(TourAction.PlanSaved(nowMs = 3_500)).events.isEmpty())
+        assertTrue(saved.state.then(TourAction.PlanSaved(nowMs = 4_000), TripCheck.Ready).events.isEmpty())
+    }
 }

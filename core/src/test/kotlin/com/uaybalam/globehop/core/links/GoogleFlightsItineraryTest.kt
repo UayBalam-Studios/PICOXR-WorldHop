@@ -94,4 +94,10 @@ class GoogleFlightsItineraryTest {
         assertTrue(link, link.endsWith("&hl=es&curr=MXN"))
         assertFalse(link, link.contains("gl="))
     }
+
+    @Test
+    fun simplifiedChineseIsZhCnToGoogle() {
+        val link = checkNotNull(GoogleFlightsItinerary.itinerary(roundTrip.copy(language = "zh"), ana))
+        assertTrue(link, link.endsWith("&hl=zh-CN&gl=us&curr=USD"))
+    }
 }

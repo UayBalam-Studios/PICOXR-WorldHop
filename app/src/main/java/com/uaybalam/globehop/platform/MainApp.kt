@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +37,7 @@ import com.uaybalam.globehop.ui.volumes.perch.PerchVolume
 import com.uaybalam.globehop.ui.volumes.preview.PreviewVolume
 import com.uaybalam.globehop.ui.windows.fares.FaresWindow
 import com.uaybalam.globehop.ui.windows.settings.SettingsWindow
+import com.uaybalam.globehop.ui.windows.picks.PicksWindow
 import com.uaybalam.globehop.ui.windows.shelf.ShelfWindow
 import com.uaybalam.globehop.ui.windows.trips.TripsWindow
 
@@ -165,6 +169,32 @@ fun mainApp(scope: SpatialAppScope) =
             }
         }
 
+        // Chupi's picks (D56, board 6): right of the globe in the shelf's place, opened when its questions are answered.
+        // It opens at PICKS_HEIGHT, then is as tall as its content (the human, 2026-11-29): PicksWindow measures it and
+        // the constraints pin the window to that height (min = max), as the globe's side follows its level.
+        WindowContainer(
+            id = ContainerIds.PICKS,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(width = UiConfig.PICKS_WIDTH, height = UiConfig.PICKS_HEIGHT),
+            resizeType = ContainerResizeType.ContentSize,
+            placement = { beside(container.debugHooks.picksSpot) },
+            enableMaterialBackground = false,
+        ) {
+            AppRoot(container) {
+                var height by remember { mutableStateOf(UiConfig.PICKS_HEIGHT) }
+                PicksWindow(
+                    onHeight = { height = it },
+                    modifier =
+                        Modifier.windowConstraints(
+                            minWidth = UiConfig.PICKS_WIDTH,
+                            maxWidth = UiConfig.PICKS_WIDTH,
+                            minHeight = height,
+                            maxHeight = height,
+                        ),
+                )
+            }
+        }
+
         // A landmark's 3D preview (D43, boards 22–23): a small fixed-scale volume in the shelf's place, pinned to its size
         // in meters (from the SDK's own converter), its stand on a gravity-aligned floor. Its card and pill are Augments.
         WindowContainer(
@@ -289,5 +319,7 @@ private fun PlacementContext.settingsSpot(spot: WindowSpot, perchSpot: WindowSpo
  */
 @Composable
 fun AppRoot(container: AppContainer, dark: Boolean = true, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAppContainer provides container) { GlobeHopTheme(dark = dark, content = content) }
+    CompositionLocalProvider(LocalAppContainer provides container, LocalAppLocale provides container.locale) {
+        GlobeHopTheme(dark = dark, content = content)
+    }
 }

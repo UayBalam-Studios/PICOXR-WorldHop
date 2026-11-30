@@ -28,15 +28,6 @@ class PromptLayerTemplatesTest {
         assertThrows(PromptRefused::class.java) { PromptLayerTemplates.prepare(template, ItineraryFixtures.facts()) }.detail
 
     @Test
-    fun theRequest() {
-        assertEquals("https://api.promptlayer.com/prompt-templates/globehop-itinerary", PromptLayerTemplates.url("globehop-itinerary"))
-        assertEquals("https://api.promptlayer.com/prompt-templates/my%20plan%2Fv%C3%A9", PromptLayerTemplates.url("my plan/vé"))
-        assertEquals("""{"label":"prod","provider":"anthropic"}""", PromptLayerTemplates.body("prod"))
-        assertEquals("""{"provider":"anthropic"}""", PromptLayerTemplates.body(" "))
-        assertEquals(mapOf("X-API-KEY" to "KEY", "Content-Type" to "application/json", "Accept" to "application/json"), PromptLayerTemplates.headers("KEY"))
-    }
-
-    @Test
     fun theFixtureTemplate() {
         val template = PromptLayerTemplates.parse(fixture, "fallback-name")
         assertEquals("globehop-itinerary", template.name)

@@ -8,32 +8,28 @@ import com.uaybalam.globehop.core.itinerary.PlanRetry
 import com.uaybalam.globehop.core.itinerary.PlanStage
 import com.uaybalam.globehop.core.itinerary.PromptLayerTemplates
 import com.uaybalam.globehop.core.itinerary.PromptRefused
+import com.uaybalam.globehop.core.itinerary.PromptTemplate
 import com.uaybalam.globehop.log.GhLog
 import kotlinx.coroutines.delay
 
 /**
- * Plans over the network (D38): the template from [prompts], filled in on the device, then one streamed Claude request,
- * retried once after RETRY_DELAY_MS for an overload before any text (PlanRetry). Logs `plan_model_substituted`,
- * `plan_retry` and `plan_fallback`; the repository logs the rest.
+ * Plans over the network (D38): [template], the prompt kept in the app (BundledPlanPrompt, D60), filled in on the
+ * device, then one streamed Claude request, retried once after RETRY_DELAY_MS for an overload before any text
+ * (PlanRetry). Logs `plan_model_substituted`, `plan_retry` and `plan_fallback`; the repository logs the rest.
  */
 class NetworkItinerarySource(
-    private val prompts: PromptLayerSource,
+    private val template: PromptTemplate,
     private val claude: ClaudePlanner,
 ) : ItinerarySource {
     override val name = "network"
     override val saved = true
+    override val promptVersion: Int? get() = template.version
 
     override suspend fun plan(facts: PlanFacts): ItineraryResponse {
-        val template =
-            when (val fetched = prompts.template()) {
-                is TemplateFetch.Ok -> fetched.template
-                is TemplateFetch.Failed -> return ItineraryResponse.Failed(fetched.failure, PlanStage.PROMPT, fetched.detail)
-            }
         val prompt =
             try {
                 PromptLayerTemplates.prepare(template, facts)
             } catch (e: PromptRefused) {
-                prompts.forget()
                 return ItineraryResponse.Failed(PlanFailure.PROMPT, PlanStage.PROMPT, e.detail)
             }
         prompt.substitutedFrom?.let { GhLog.evt("plan_model_substituted", "from" to it, "to" to prompt.model) }

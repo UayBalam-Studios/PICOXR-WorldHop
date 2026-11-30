@@ -113,6 +113,8 @@ class SearchViewModel(private val app: AppContainer) {
 
     fun start() {
         scope.launch { app.debugCommands.collect(::onDebugCommand) }
+        // Chupi's trip finder (D56): "Somewhere else" and "I know where I'm going" hand the keyboard to From or To.
+        scope.launch { app.finder.focusRequests.collect { _focusRequests.tryEmit(it) } }
         scope.launch {
             app.globeSession.messages.collect { message ->
                 when (message) {
@@ -228,8 +230,7 @@ class SearchViewModel(private val app: AppContainer) {
     fun onImeSearch(field: Field) {
         val typing = _typing.value?.takeIf { it.field == field }
         val suggestions = typing?.let { it.suggestions ?: app.airports.search?.search(it.query) }
-        val top = suggestions?.firstOrNull()
-        if (top != null && (top.score == AirportSearch.SCORE_IATA || suggestions.size == 1)) choose(field, top.airport)
+        suggestions?.let(AirportSearch::keyPick)?.let { choose(field, it) }
         // Done typing: the keyboard goes either way, and an unpicked query keeps its suggestions to pinch.
         closeKeyboard(KEYBOARD_SEARCH_KEY)
     }

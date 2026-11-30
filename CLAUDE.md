@@ -8,7 +8,7 @@
 
 # GlobeHop
 
-GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
+GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. Since D59 it speaks English and Simplified Chinese. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
 - Full spec: docs/PRD.md
 - Progress: docs/PROGRESS.md
 - Evidence: docs/evidence/
@@ -36,16 +36,19 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | Python | 3.14.6 (Homebrew, PEP 668-managed) as `python3` |
 | Pillow (Phase 5) | 13.0.0, in the git-ignored project venv `tools/.venv` over Homebrew's Python 3.14.6 (the human's decision, 2026-10-25). Only `tools/build_basemap.py` and `tools/app_icon/build_app_icon.py` (D40) need it |
 | Dev machine | Apple M5 Pro, 24 GB, macOS 26.5.2 |
-| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). The key goes in the git-ignored `.env` as `SERPAPI_API_KEY=…` (or the environment) and is compiled into `BuildConfig.SERPAPI_API_KEY`; empty turns the fares off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
-| Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt from PromptLayer's Prompt Registry (`api.promptlayer.com`), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The keys go in the git-ignored `.env` (`.env.example` lists them) as `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY`, compiled into `BuildConfig`; without both, Plan my trip is off |
-| Chupi's chat (D50 C4, 2026-11-23) | The Claude Messages API with the system prompt from PromptLayer's `globehop-companion` (label `prod`), streamed, Sonnet 5.5 by default (Haiku 5.5 allowed; thinking off), and no SDK: D38's `ClaudePlanner` and `PlannerHttp` and `:core`'s kotlinx-serialization-json. The keys Plan my trip uses; `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template. Without both keys the box says it can't chat. **Since D54 the gate makes this request** with its own keys (`server/chupi-gate/src/chat.js`, checked against `contract/claude_body.json`), and the app makes none for Chupi |
+| Fares (D27, 2026-10-26) | SerpApi's Google Flights API (`engine=google_flights`), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. The free plan has 250 searches a month (50 an hour); a repeat within an hour is free (SerpApi's cache). Since D60 the key is the user's, entered in Settings → Your API keys and kept encrypted on the headset; without one the fares are off. Airline logos (D28) come from `www.gstatic.com` and are cached in `cacheDir/airline_logos` |
+| Trip plans (D38, 2026-11-05) | The Claude Messages API (`api.anthropic.com`, `anthropic-version` 2026-10-21, the template's model: `claude-sonnet-5-5`, the human's choice, which is also the default), streamed, with the prompt kept in the app since D60 (`BundledPlanPrompt`; PromptLayer's Prompt Registry until then), and no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Since D60 the Anthropic key is the user's, entered in Settings; without one, Plan my trip uses Chupi's guide |
+| Chupi's chat (D50 C4, 2026-11-23) | The Claude Messages API with the system prompt from PromptLayer's `globehop-companion` (label `prod`), streamed, Sonnet 5.5 by default (Haiku 5.5 allowed; thinking off), and no SDK: D38's `ClaudePlanner` and `PlannerHttp` and `:core`'s kotlinx-serialization-json. The keys Plan my trip uses; `.env`'s optional `PROMPTLAYER_COMPANION_NAME` and `PROMPTLAYER_COMPANION_LABEL` name another template. Without both keys the box says it can't chat. **Since D54 the gate makes this request** with its own keys (`server/chupi-gate/src/chat.js`, checked against `contract/claude_body.json`), and the app makes none for Chupi. **Since D56 the chat is off** (`ChupiChatConfig.CHAT_ON`): Chupi's box holds the offline trip finder, and nothing of the chat runs |
 | Chupi's daily limit and answers (D53, 2026-11-26; D54, 2026-11-27) | World Hop's gate, `server/chupi-gate/`: a Cloudflare Worker (JavaScript, no dependencies) with one SQLite-backed Durable Object class, tested with Node 20+'s built-in runner (`npm test`; Node 24.21 on the Windows PC). It counts the questions and, since D54, asks Claude with its own `ANTHROPIC_API_KEY` and `PROMPTLAYER_API_KEY` (Worker secrets). It's deployed by the human with `npx wrangler deploy` and their Cloudflare account; Wrangler isn't a repo dependency. The app reaches it at `.env`'s `CHUPI_GATE_URL` (https only; empty means Chupi can't chat) with the JDK's `HttpURLConnection`, D38's `PlannerHttp` and `ClaudeStream`, and `:core`'s kotlinx-serialization-json. No new app dependency or permission |
 | Marker fade (D42, 2026-11-17) | The Shader Graph material MarkerFade in the prebuilt `app/src/main/assets/globe_materials.bundle` (`globe_markers.bundle` until D45; 168 KB with GlobeSurface and its oceans, D47; 171 KB with D52's polar mip bias), authored with Spatial Editor 6.1.7's MCP material tools and packed by `pico-cli editor pack` from `tools/globe_materials/`. No Gradle plugin and no new dependency; the app's build doesn't need Spatial Editor |
 | Relief (D45, 2026-11-19) | NASA's plain Blue Marble (`world.200412`, no painted relief) and the GEBCO elevation (0–6400 m) and depth (0–8000 m) images NASA made for it, turned by `tools/build_basemap.py` into 8-bit square-root terrain codes (`basemap/terrain/t0.png`, 0.8 MB, since D48 dropped its t1 tiles). The Shader Graph material GlobeSurface in the same bundle. Since D46 the whole globe is a 1° terrain mesh (`:core`'s TerrainGlobeBuilder, 82,530 triangles). No new dependency: `:core` decodes the PNGs itself (`terrain/GrayPng`, java.util.zip) |
 | Living oceans (D47, 2026-11-20) | GlobeSurface's water branch in the same bundle: the Water Lab's "Today", eight wind-driven wave trains that shade the water and break up a soft glint, switched by `ocean_mode`; `tools/globe_materials/ocean_branch.py` writes it. The motion comes from `:core`'s OceanClock, not the graph's Time node. No new dependency, data or image |
 | Sharp globe (D48, 2026-11-20) | The whole globe at one detail: `assets/basemap/sharp/earth.ktx` (16384 × 8192, sRGB ASTC 6×6 in Display P3, 79.6 MB) and `relief.ktx` (8192 × 4096, ASTC 4×4, 44.7 MB), full mip chains, compressed at build time by Xcode's TextureConverter 4.0 (`/Applications/Xcode.app/Contents/Developer/usr/bin/TextureConverter`, ARM ASTC; the human's choice, 2026-11-20) through `tools/build_basemap.py --sharp-ktx`. Loaded with the SDK's `TextureResource.load(FROM_ASSETS)`. In git since 2026-11-23 (the human's choice, ahead of the headset check: the Windows PC's headset builds lacked them and drew t0); `binary` in .gitattributes. No app dependency |
 | Chupi's assets (D50 C2, 2026-11-21) | Blender 5.2 (headless; on the Windows PC at `C:\Program Files\Blender Foundation\Blender 5.2`) builds `models/chupi.glb` with `tools/companion_model/build_chupi.py`, and Chupi's perch `models/PH_chupi_perch.glb` with `build_perch.py` (C3; since 2026-11-23 its look is baked from procedural materials into a 1024 px color map and normal map with Blender's Cycles); the app's build doesn't need it. The sounds come from `tools/companion_audio/build_chirps.py`, standard library only. No new dependency |
-| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the fares' key, with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
+| Destination details (D31, 2026-10-28) | Wikivoyage's REST page summary (free, no key, CC BY-SA 4.0) and SerpApi's Google Maps engine (`engine=google_maps`, `type=search`) with the user's SerpApi key (D60), with no SDK: the JDK's `HttpURLConnection` and `:core`'s kotlinx-serialization-json. Destinations are kept in `filesDir/destinations` for 30 days, and their photos, from `DestinationConfig.PHOTO_HOSTS`, in `cacheDir/place_photos` |
+| Offline mode (D57, 2026-11-29) | Settings' Live services switch, off on a fresh install: while it's off the app makes no network request (`platform/NetworkGate`). Chupi's ideas for offline Plan my trip are `app/src/main/assets/finder/ideas.json` (version 2 since D58: 869 sights and 1,007 meal picks in 454 areas for the guide's 60 places, drafted by Claude for the human's review; `tools/finder_ideas/build_ideas.py`) and `:core`'s GuidePlanner. No new dependency or permission |
+| Simplified Chinese (D59, 2026-11-29) | `res/values-b+zh+Hans` and `res/xml/locales_config.xml` (en, zh-Hans), the per-app language through `LocaleManager`. Chupi's guide, its ideas and the shelf get Chinese overlays beside the English (`*.zh-Hans.json`); 3,109 airports get Chinese names in `assets/data/airports.zh-Hans.tsv`, built offline by `tools/build_airports.py --zh-names` from a committed snapshot of Wikidata (CC0) and Chinese Wikipedia (`tools/l10n/data/wikidata_airports_zh.jsonl`). `tools/l10n/build_l10n.py` (standard library) checks and merges the translations. Han draws in the system's PICO Sans SC; no font is bundled. No new dependency or permission |
+| Your API keys (D60, 2026-11-30) | The Android Keystore (AES-256-GCM through `javax.crypto`; no new dependency or permission) encrypts the user's SerpApi and Anthropic keys into the private prefs file `globehop_keys`, which the backup rules leave out. Each key gets a free check: SerpApi's `account.json` and Anthropic's `GET /v1/models`. Plan my trip's prompt is `:core`'s `BundledPlanPrompt`; the app asks PromptLayer for nothing |
 
 **Window size unit: dp.** The generated manifest sets `pico.spatial.windowcontainer.defaultsize.unit` to `dp`; the only other value is `meters`.
 
@@ -74,6 +77,8 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 | body | `bodyLarge` | Status line, Settings text |
 | label | `labelLarge` (the ButtonChip default) | Chips, "Pick", button labels |
 | caption | `bodySmall` | Field captions from Phase 2 |
+
+In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCjk()`): up to 17 sp each is Medium, larger SemiBold is Bold, none is under 12 sp, and bodyLarge and bodyMedium take their multiline line heights.
 
 **Phase 1 probe answers** (emulator, 2026-10-25; headset answers replace them when the human records them).
 
@@ -143,7 +148,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - With fares on, `SearchCoordinator` logs `search_started mode=fares`, and `FareRepository.search(draft)` serves the query from `FareCache` (1 h) or searches through `data/fares/SerpApiFareSource` on `Dispatchers.IO`. The query is `core/fares/FareQuery`: the trip plus the locale's currency, `hl` and `gl`.
   - `ContainerController.openFares` opens the fares window.
   - When the trip changes after a search, the fares go back to Idle (`fares_cleared reason=trip_changed`) and the window closes.
-  - Without a key, Search opens the browser as before (`mode=browser`).
+  - Without a key (the user's, in Settings, since D60), Search opens the browser as before (`mode=browser`).
   - `core/fares/SerpApiFlights` builds the URL and parses the response, now with each segment's airports, local departure, carrier and number (`FareSegment`) and the itinerary's `airline_logo`.
 - **UI.**
   - **Status line** (the dock's hint pill since D41). Before Search: "Ready. Search shows fares from Google Flights.". Then "Finding fares…", then "From $X, a low price. Choose a flight to open it.". With fares off it names the provider, as before. Search flights shows its open-outside arrow only then.
@@ -257,7 +262,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
     - Titles are tried in order: the fares' city, then the To airport's `displayCity`. Only a `standard` page with an extract counts; a 404 tries the next title.
     - The language is the device's when it's in `WIKIVOYAGE_LANGUAGES`, else `en`.
     - Redirects are followed only within the same host, at most 3.
-  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
+  - **Things to do** comes from SerpApi's Google Maps engine with the fares' key, the user's since D60 (`data/destination/SerpApiPlacesSource`): `engine=google_maps`, `type=search`, `q=<places_query>`, `ll=@<lat>,<lon>,11z` at the To airport (4 decimals, `Locale.ROOT`) and `hl`.
     - Results without coordinates or beyond 60 km are dropped; 12 are kept, in the API's order.
     - "No results" is an empty answer, not a failure.
   - Both sit behind `DestinationSource` (`NetworkDestinationSource`), so debug builds swap in a fake.
@@ -336,6 +341,7 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
   - **Installing:** it's installed by uploading its `.skill` package to the Claude account. The Desktop app's local skill folder is a cache of the account, so copying into it doesn't last.
 
 **Plan my trip (D38, 2026-11-05; board 4b, docs/ui/15_trips_plan.png; the prompt's contract: docs/prompts/plan_my_trip_prompt.md).**
+- **Since D60:** the prompt is `BundledPlanPrompt`, kept in the app, and the Anthropic key is the user's (Settings → Your API keys). The PromptLayer fetch and the `.env` keys below are the record.
 - **The human's choices (2026-11-05):**
   - raw HTTPS to Claude, like SerpApi and Wikivoyage;
   - plan and show first; moving stops and Add a stop came in step 2 (D39, below);
@@ -1005,9 +1011,378 @@ GlobeHop, called World Hop on the device since D40, is a flight-search launcher 
 - **EVT:** `chupi_summon source=button|debug result=call|close|switch_on|pending|recover settings_closed at absence`, `result=refused reason=walkthrough`, and `chupi_summon result=call when=shown` when a pending call goes; `chupi_presence state was absence gone_ms believed in_perch drawn_m` on a change; `chupi_tip side`; `chupi_dismissed with_window guiding` and `chupi_summon result=return`; `room_stage … reason=recover` and `perch_window … reason=recover`.
 - **DBG:** `chupi_summon` (the button's path, the rule included) and `chupi_lose hide|room|close` (strands Chupi: hidden, or the room closed as the system closes it; `close` closes its volume as the player does). `dump_state` adds `chupi_presence chupi_absence chupi_dismissed walkthrough`.
 
+**Chupi's offline trip finder (D56, 2026-11-28; the canvas row "Chupi — offline trip finder", boards 45–52; the human: "have chupy be available fully offline and without the need of AI capabilities. And ask basic questions to infer where you should go … a multi option questionnare").**
+- **The human's choices:** a built-in guide of about 60 places that Claude drafts and the human reviews (docs/evidence/d56-finder/01_guide.md); how far, the weather and who's coming as extra questions; it starts at the walk-through's step 1, any pinch of Chupi and Talk to Chupi; only the picks window (boards 46–49's "Your first trip" panel isn't built); the AI chat switched off with its code kept for step 3 (a Convex sign-in gate in `uaybalam-website-tools`); answers and picks kept only while the app runs.
+- **The guide** is `assets/finder/places.json` (version 1): the 22 landmark cities, with their shelf ids, and 38 more, each flying into one airport.
+  - **Each place:** `id`, `name`, `country`, `iata`, `shelf`, `styles` and `who` (0–3 each), `months` (12 best-time scores 0–3, at least one 3), `snowMonths` (exactly when snow ≥ 2), `highs` (12 typical daily highs in °C: warm from 25, mild from 16, cool under), `peaks` (at most 3 windows `MM-DD`–`MM-DD` with what peaks; a window may wrap the year) and `pitch` (the card's line, ≤ 90).
+  - **The rules** are `:core`'s `GuideCodec` (FinderConfig; path-prefixed errors), checked against airports.tsv and shelf.json (`BundledFinderGuideTest`).
+  - **Loading:** `data/finder/AssetFinderGuide` decodes it on IO once the airports and the shelf load (`finder_guide_loaded places ms`). A broken file turns off only the finder (`finder_guide_failed`).
+- **The questions** (`FinderReducer.STEPS`, 4):
+  1. **From:** `HomeAirports.suggest` offers two airports: the trip's From, the recent searches' Froms, the time zone's city (the shelf city's first airport first), the zone's country's T1 airport nearest DefaultFocus, or the nearest T1 airport within 300 km. The app hands in the zone (`ZoneId.systemDefault()`) and its country (`android.icu.util.TimeZone.getRegion`, else the locale's), so `:core` stays pure. A choice sets the trip's From at once (`SelectSource.CHUPI`).
+     - **Somewhere else opens a field in the box** (the human, 2026-11-28: "allow manual input … when clicking on somewhere else"; `FinderState.typingFrom`): a `SearchField` "Type a city or airport code" with a close icon, the shelf's search pattern.
+       - After the dock's debounce, the dock's `AirportSearch` gives up to FROM_MATCHES (3) matches as chips, searched off Main (`FinderSession.fromTyping`).
+       - The keyboard's search key picks as the dock's does (`AirportSearch.keyPick`: an exact code or the only match).
+       - A pick, a home chip, its close icon or another step closes the field, and the keyboard goes with it.
+       - A From that isn't a home chip shows as a picked chip in Somewhere else's place.
+  2. **Who's coming** (`Company`) and **how far** (`Reach`: under 4 h, 4 to 8 h, anywhere).
+  3. **What you love** (`TripStyle`, any number) and **the weather** (`WeatherWish`).
+  4. **The months** or any time, and **how long** (`TripLength`: a long weekend, 3 nights from a Friday; a week or two, 7 or 14 nights from a Saturday).
+- **The picks** (`:core`'s `FinderScorer`):
+  - **Flight hours** = km / CRUISE_KMH (800) + GROUND_HOURS (0.5). A place under MIN_TRIP_KM (300 km) is a drive and is left out, the From's own city with it.
+  - **The reach:** under 4 h widens to 6 h, 8 h, then anywhere; 4 to 8 h is a band, then ≤ 8 h, ≤ 12 h and anywhere, until there are PICKS (3). Chupi says so (`Ranking.relaxed`).
+  - **The score** is a place's best month among those chosen: 0.35 style (half the best chosen style's score, half their mean; snow counts as the lower of its style score and that month's `snowMonths`), 0.30 season (the month's score, or its `snowMonths` when snow is chosen and higher), 0.15 weather (1 in the chosen band, 0.4 one band off), 0.10 who's coming and 0.10 length (a long weekend fully up to 4 h, nothing past 10 h; a week up to 12 h, nothing past 20 h). "Any" counts half. Ties go by distance, then id.
+  - **Show me others** pages 3 at a time; **Somewhere closer** takes the 3 best places nearer than the nearest one shown, scoring at least CLOSER_SHARE (0.6) of the best.
+- **The dates** (`TripDates.suggest`): stays from a Friday or a Saturday, starting LEAD_DAYS (14) out and back within TripConfig's 330 days, in the chosen months; ranked by the days inside a peak, then the month's season, then the date; DATE_OPTIONS (2) that don't overlap. With none of the chosen months bookable, the next good ones (`outsideMonths`). `BestTime.text` writes great months as "Mar – May, Oct – Nov".
+- **The flow** is `:core`'s `FinderReducer`, pure (`FinderStep(state, effects, events)`): OFFER → ASK (steps 1–4, with Back) → PICKS → DETAIL → READY, and HINT for the walk-through's look-around. Edit answers goes back to step 1 with the answers kept; Pick again keeps only From. `domain/FinderSession` (app-scoped) runs it and carries out the effects (SetFrom, FocusFrom/To, OpenShelf, CloseBox, OpenPicks/ClosePicks, Preview, Show, ClearRing, SetUp). Nothing is stored.
+- **Where it shows:**
+  - **Chupi's box** while the chat is off (`ChatBubble`'s FinderBox, `ui/common/FinderContent`): each time the box opens outside the walk-through, the finder opens (`FinderAction.Open`) on the offer, or where it was ("Your picks are still here" once the picks window has closed). The box's Augment is focusable (C4's value), so Somewhere else's field takes the system keyboard.
+  - **The walk-through's TO card in Chupi's box** (`TourContent`'s finder slot); the card beside the globe keeps D51's line. I know where I'm going and I'll look around open the shelf (HINT). Set up fills the trip, so the walk-through goes on by itself (to SEARCH).
+  - **The picks window** (`ui/windows/picks/PicksWindow`, `chupi_picks`, Planar, PICKS_WIDTH 520 dp wide): one of `RightSpots` (`PICKS`, so it and the shelf, the preview, the fares and Trips close each other). The answers as chips, three cards (the landmark's picture or the globe tile, the name, the country and distance, the code, the pitch, "Best time" and `MonthBars`), and a detail view for a place without a landmark.
+    - **As tall as what it shows** (the human, 2026-11-29: "This screen might need to dynamically change height based on how many entries are in the results"). It opens at PICKS_HEIGHT (780 dp). `ui/common/fitWindowHeight` lays the content out at its own height, from PICKS_MIN_HEIGHT (240 dp) to PICKS_HEIGHT, past which the list scrolls (its weight is `fill = false`). MainApp then pins the window to that height with `windowConstraints` (min = max), as the globe's side follows its level. The details with one date came to 397 dp, with two 469 dp; three picks stay at 780.
+    - **While it resizes,** the content draws transparent until the window has the height, or for PICKS_FIT_WAIT_MS (1.5 s) at most. A resized system window can show its old picture scaled for a few frames (Chupi's box).
+    - **On the emulator at 60 FPS** the window took each new height in 23–89 ms. The system keeps the window's center: one frame at the old top, one blank frame, then the window recentered. No squeezed frame showed in a recording at about 45 fps (docs/evidence/d56-finder/fit/). A window's first layout pass has no height yet (`window_dp=0`).
+    - **EVT:** `window_fit id want_dp window_dp` (each new height), `window_size id h_dp ms` (the window has it, ms after the ask) and `window_fit_late id want_dp window_dp`.
+  - **The landmark preview,** opened from the picks (`ShelfSession.previewFromPicks`): its card shows `ChupisDates` (the bars, `DateChoices`, Set up) until the trip's To is that airport, and its Back returns to the picks (`backToPicks`).
+  - **The globe** flies to a place without a landmark and rings it (`FinderSession.ring`, merged in `GlobeViewModel.ringMarkers` with the shelf's).
+- **Set up** is one trip change, `TripAction.SetUp(from, to, departure, returnDate, source)`: From, To, round trip and the dates, the passengers kept, logging `airport_selected` twice, `trip_type` and `dates_set`. Outside the walk-through the box then shows the Ready card: Not now, or Search (the dock's search).
+- **The chat is off** (`ChupiChatConfig.CHAT_ON = false`): ChupiChat gets no answer source and no gate, so the app asks neither World Hop's gate nor PromptLayer nor Claude for Chupi; DBG `chupi_chat_source` and `chupi_gate` are refused (`debug_cmd_refused reason=chat_off`). `ChatBox` and D53/D54's code stay for step 3. The walk-through's done needs the finder's picks instead of the chat (`AppContainer`'s `tourDone`).
+- **Chupi chirps each new line** (`ChupiChat.say`, TalkPhrases).
+- **Privacy:** `chupi_privacy` and `about_privacy` say the finder works on the headset and sends nothing.
+- **EVT:**
+  - `finder_guide_loaded places ms` and `finder_guide_failed reason errors`;
+  - `finder_state state=offer|ask|picks|detail|ready|hint step tour reason` and `finder_answer step value` (codes, never text);
+  - `finder_picks ids count limit_h relaxed` and `finder_more kind=others|closer ids`;
+  - `finder_tell id view=preview|panel options`, `finder_dates id option dep ret` and `finder_set_up id from to dep ret`;
+  - `picks_window state=open|closed reason`, `chupi_box source result`, and `airport_selected … source=chupi`;
+  - `finder_from_field state=open|closed reason=pick|close|step`, `finder_from_search chars count ms` (never the text) and `keyboard_closed reason=finder_field|finder_key`.
+- **DBG:**
+  - `finder start|next|back|others|closer|setup|see|edit|again|know|look|close|reset`;
+  - `finder_answers "<from> <who> <how far> <styles,…> <weather> <months,…|any> <length>"` (all four steps, then the picks; e.g. `"SAN couple anywhere cities,food,history mild mar,apr week"`), `finder_tell <n>` and `finder_date <n>` (1-based);
+  - `finder_ready search|not_now`, `finder_home <zone>` (`finder_home zone suggested`) and `picks_spot left|right|above|below|default`;
+  - Somewhere else's field: `finder somewhere|close_from`, `finder_from "<text>"` (as typed), `finder_from_pick <n>`, `finder_from_key` (the search key) and `finder_field_focus` (the field takes the keys, for `input text`);
+  - `dump_state` adds `finder finder_step finder_typing_from finder_picks finder_guide picks_window`.
+- **Captures:** DBG `volume 0.25` shrinks the globe's window but not its sphere, which it then clips, so the globe disappears; side windows come into view. With `perch_spot below` (before the perch window opens: it opens the first time Chupi rests, about a minute after launch) Chupi's box sits under the title, and with `picks_spot right` the picks window beside it. `volume 1.42` shows the globe again but covers a perch placed beside the small window, so Chupi leaves it. A person can turn the emulator's camera: if the box is then off-camera, DBG `chupi_perch close` and reopen it with `perch_spot` toward where the camera looks (`left` when it's turned left).
+
+**Offline mode and live mode (D57, 2026-11-29; boards 52–54; docs/PROGRESS.md D57).** The human: "I worry about Serp API requests and want to ensure I can still offer an offline experience", and "lets remember that it's part of the offline mode, there should be another mode where the live services can still work".
+- **The human's choices:** a Live services switch in Settings, off on a fresh install (offline by default); the walk-through keeps its three steps, with "an offline version of "Plan your Days" with some premade plans of any suggestions chupy can provide"; boards first.
+- **The switch:** Settings → Live services, the first group ("Live flight prices, travel guides, places and Plan my trip with AI. Uses the internet."), `AppSettings.liveServices` (prefs `live_services`, default false), `SettingsRepository.setLiveServices`. `AppContainer.live` (a StateFlow of the setting) drives the rest: `onLiveChanged` sets `NetworkGate.allowed`, closes the fares window going offline (`reason=offline`) and picks Plan my trip's source. Since D60 it turns on only with both API keys added (the D60 section).
+- **No request while it's off** (Rules, project-specific):
+  - `platform/NetworkGate` is checked right before every `openConnection`: SerpApiFareSource, LogoCache, DestinationHttp (Wikivoyage and SerpApi's places), PhotoCache, PlannerHttp (PromptLayer and Claude), ChupiGate and GateChatSource. Closed, the call fails as OFFLINE without connecting and logs `network_blocked kind host`.
+  - The quiet paths keep the UI from getting that far: FareRepository's search and lookup return at once (`fares_skipped reason=offline`), DestinationRepository loads nothing and `placesOff()` is true, and LogoCache and PhotoCache serve memory and disk only, so cached logos, photos and destinations still show.
+  - Book opens Google Flights in the browser, a link out.
+  - On the emulator (2026-11-29), five offline launches logged no fare, destination, prompt, logo or photo request and no `network_blocked`.
+- **Save plan** (boards 52 and 53):
+  - **The dock:** offline, Search reads Save plan (`ic_gh_bookmark`), with the hint "Ready. Save plan keeps this trip in Trips." (`hint kind=ready_offline`). The dates button is 168 dp and the search 140 dp in both modes, so switching doesn't move the dock.
+  - **Saving:** `SearchCoordinator.search` offline saves the trip as a plan (`savePlan`, source dock or chupi): a recent search, `SavedTripsRepository.savePlan(query)`, then as a saved fare. Trips opens on it (New) with "Plan saved to your trips" and Undo (it goes again); the same trip gets "Already in your trips"; past the maximum, the usual refusal.
+  - **Chupi's Ready card** offline: "Save {from} → {to}, {dates} to your trips? You can book it from there." / Not now · Save plan / "Saving works offline. Booking opens Google Flights."
+- **A plan** is a `SavedTrip` with no fare (`fare == null`, `isPlan`, `SavedTrip.plan`).
+  - Its duplicate is another plan of the same trip (`SavedTrips.findPlan`); a plan and a fare of one trip can both be saved.
+  - `SavedTripsCodec` writes it with `"plan": true` beside a placeholder fare (minutes 0, stops 0), so an older build shows it as a priceless fare instead of renaming the whole file as corrupt.
+  - `PriceLine` gives it "Saved just now" or its save date.
+- **In the Trips window:**
+  - **A plan:** its card shows the Plan chip (the bookmark) in place of the price; its header ends "· Saved as a plan" and has no Book. Its Flights card (`TripsOffline`'s PlanFlightsCard) says "Not picked yet", Going and Coming back with "any flight that day", and Book on Google Flights (`FlightLinkBuilder`'s `q=` link, `saved_trip_booked link=search`).
+  - **Offline, every trip** gets Overview | Plan my trip (no Things to do), and More has no Refresh price. The right column has Chupi's guide card when the destination is in the guide (the landmark picture, the pitch, Best time, the month bars with the trip's months lit, "From Chupi's built-in guide · works offline") in place of About. When you land has the guide's highs over the trip's months (°F with miles) and a peak inside the dates, the money and, for a fare saved earlier, the local time.
+  - **Live,** a plan keeps its Flights card and the rest is today's.
+- **Plan my trip offline** (board 54; the human's answer):
+  - **The source:** `data/itinerary/GuideItinerarySource` (`guide = true`, `usesPlaces = false`) makes the plan at once from Chupi's ideas for the guide place at the trip's airport (`Guide.placeAt`), through `:core`'s `GuidePlanner`, in the plan schema's JSON. So ItineraryParser pins the trip home and caps the stops as it does Claude's (`plan_ready … model=chupi-guide source=guide`, about 10 ms). Each plan for a trip takes the next seed, so Plan again rearranges.
+  - **A place without ideas:** "Chupi's guide doesn't cover {city} yet. Turn on Live services in Settings to plan it with AI." (`PlanFailure.NO_GUIDE`, `PlanStage.GUIDE`).
+  - **The days** (`GuidePlanner.days`; D58 rebuilt them with meals, see "A fuller offline day"): Day 1 wants an afternoon and an evening idea, the trip home's day a morning one, the others a morning, an afternoon and an evening. A week wants more ideas than a place has, so `layout` spreads them in rounds: no day gets a second idea while a day that wants one has none. The trip home's morning and Day 1 choose first, and a day takes the part with the most ideas left for the days still wanting it. Seasonal ideas come first in their part, on days in their months; a part's ideas go to its days in order; a day left with nothing gets "Free day to explore {city}". A week comes out at about two ideas a day (Lisbon: 2, 2, 2, 2, 2, 1, 1, and a morning before the flight home), two weeks at one a day.
+  - **The source follows the mode:** `ItineraryRepository.use(if (live) networkPlanner() ?: guidePlanner else guidePlanner)` on each change; `use` cancels a plan in progress, clears the plans in memory and bumps `revision`. Both sources save their plans, so stored plans show in either mode.
+  - **The wording:** `ItineraryRepository.guide` (a StateFlow) tells the Plan tab. The ask card says "Chupi lays out your days from its built-in guide." with "Planned on this headset from Chupi's guide. Works offline.", and the board's footnote "From Chupi's built-in guide · works offline". A plan without flights says its dates instead of flights ("Your dates: …", "· from your dates", and the AI's copy).
+  - **Add a stop** offline lists the guide's ideas, each marked with the day it's on, beside the field; a pick adds it as a text stop.
+- **The ideas** were `assets/finder/ideas.json` version 1: 799 for the guide's 60 places, 12–16 each (D58's version 2 adds areas, meals and day trips).
+  - **Each idea:** `title` (≤ 60 code points, one line, unique per place), `note` (≤ 40), `slot` (a time of day), `style` and, for a seasonal one, `months`.
+  - **The rules** are `:core`'s `IdeasCodec`, checked against the guide (path-prefixed errors; FinderConfig's MIN_IDEAS 10 and MAX_IDEAS 20). `AssetFinderGuide` loads them with the guide (`ideas_loaded places ideas ms`); `ideas_failed reason errors` turns off only guide plans.
+  - **The draft:** Claude wrote them for the human's review (`docs/evidence/d57-offline/01_ideas.md`, the unsure ones marked ⚑). BundledIdeasTest checks that a long weekend and a week to every place, in each season, get an idea every day.
+- **The walk-through offline** (`TourCopy.offline`):
+  - stage 2 is "Save your trip: Keep it in Trips, ready to book" and stage 3 "A day-by-day plan from Chupi's guide"; step 2's Ready says "Pinch Save plan to keep {city} in your trips.";
+  - Save plan goes straight to the last card (`TourAction.PlanSaved`, `tour_done mode=plan`, `tour_saved`): "Your trip to {city} is saved! Pinch Plan my trip and I'll lay out your days from my guide. Book your flights from Trips when you're ready.", and Trips opens on Plan my trip. A duplicate plan moves it on too (`search.saved` fires for both);
+  - the searching, fares and browser cards are live-only.
+- **Privacy:** `about_privacy` starts "World Hop works offline unless Live services is on.", then what live mode sends.
+- **`:core` additions.** `finder/`: Ideas (Idea, IdeasFile, IdeasCodec), GuidePlanner and GuideWeather; `Guide.ideas`, `placeAt`, `ideasFor` and `withIdeas`. `SavedTrip.plan` and `isPlan`, `SavedTrips.findPlan`; `PlanFailure.NO_GUIDE` and `PlanStage.GUIDE`; `TourMode.PLAN` and `TourAction.PlanSaved`; `AppSettings.liveServices`; FinderConfig's IDEAS_FILE, IDEAS_VERSION, MIN_IDEAS, MAX_IDEAS and GUIDE_MODEL.
+- **EVT:**
+  - `live_services on` (each change) and `settings_changed key=live_services`;
+  - `network_blocked kind host`, kind `fares`, `logo`, `destination`, `photo`, `planner` or `chupi`; `fares_skipped reason=offline`;
+  - `saved_plan_added id from to dep ret pax source=dock|chupi`, `saved_plan_duplicate id source` and `saved_plan_undone id`;
+  - `ideas_loaded places ideas ms` and `ideas_failed reason errors`;
+  - `plan_ready … source=guide`, `plan_failed … stage=guide reason=no_guide detail=loading|no_place|no_ideas`, and `plan_add_sheet … ideas`;
+  - `tour_done mode=plan`, `hint kind=ready_offline` and `fares_window state=closed reason=offline`.
+- **DBG:**
+  - `live on|off`; offline, `search` is the dock's Save plan; `plan_saved_undo` is the toast's Undo on the selected plan; `dump_state` adds `live`.
+  - **Before `live on`,** set `fares fake` and `destination fake` (it reloads the trip's destination at once); after it, `plan fake` (it picks the real planner when the keys are there). Then nothing reaches SerpApi, Wikivoyage or Claude.
+- **Captures:** the Add a stop sheet takes more than 8 s to show on the emulator; wait about 20 s.
+
+**A fuller offline day (D58, 2026-11-29; the human: "improve the offline planner, for example, breakfast, lunch, dinner entries").** D57's offline Plan my trip laid out only sights, about two a day.
+- **The human's choices:**
+  - meals are local picks per place, drafted by Claude for review, with plain lines when a long trip runs out;
+  - five stops a day, as before: breakfast, a morning sight, lunch, an afternoon sight, dinner; sunset and night ideas go on lighter days;
+  - check-in on Day 1 and check-out before the trip home; Day 1 starts after the landing for a trip saved with a flight;
+  - meals near the day's sights, so every idea and meal has an area;
+  - board 54 redrawn from a real plan.
+- **The days** (`:core`'s GuidePlanner). The planner holds each day to MAX_STOPS_PER_DAY counting the flights the parser pins, so the parser drops nothing (GuidePlannerTest's property test, over 1–14 days, every landing and three seeds):
+
+  | Day | Its stops |
+  | --- | --- |
+  | Full | breakfast, morning sight, lunch, afternoon sight, dinner; an evening sight only where those run out |
+  | Day trip | breakfast, the trip, lunch in its town, dinner |
+  | Day 1, from L (the landing's time of day, or DAY_ONE_FROM afternoon) | check-in, then by priority dinner, afternoon sight, lunch, evening sight, breakfast, morning sight: those that fit after L, at most DAY_ONE_STOPS. A night landing: check-in only |
+  | Trip home | breakfast, morning sight, check-out (CHECK_OUT_AT) before the pinned flight |
+  | Day 1 as the trip home | lunch and an afternoon sight that fit |
+
+  - **Order:** each meal has one time (breakfast morning, lunch midday, dinner evening). Items are written check-in, breakfast, morning sight, lunch, afternoon sight, evening sight, dinner, check-out, then sorted by slot, stably: a sunrise before breakfast, a sunset before dinner, a night sight after it.
+  - **Day trips:** from DAY_TRIP_FROM_FULL_DAYS full days, one per FULL_DAYS_PER_DAY_TRIP (rounded up), spread, rotated by seed and in season; never Day 1 or the trip home.
+- **Choosing:**
+  - **Sights:** D57's fair `layout`; a day's second sight prefers the first one's area (a seasonal idea still wins); Day 1's sights are at or after L; a full day with none gets "Free day to explore {city}".
+  - **Meals:** breakfast follows the morning sight's area; lunch the morning's, else the afternoon's (a day trip's town on its day); dinner the evening's, else the afternoon's, else the morning's (not a day trip's). Each is a pick in that area, else a pick that works anywhere (not for a day trip's lunch), else a plain line: "A café near where you stay", "A bite in {area}" or "A bite nearby", "A table in {area}" or "A table in {city}". A meal's title never names the meal; the card does.
+  - **Seeds** rotate every pool, so Plan again rearranges; one seed gives one plan.
+- **A meal on a stop:**
+  - `ItineraryStop.meal` (`Meal`: BREAKFAST, LUNCH, DINNER). The planner's JSON adds `meal` (`ItinerarySchema.MEAL`, outside Claude's schema); the parser reads it and ItineraryCodec stores it, an unknown code reading as none. Older builds ignore it.
+  - Cards say "Breakfast", "Lunch" or "Dinner" in place of the time of day while the stop is in its meal's part of the day (`shownMeal`): a lunch dragged to the evening reads "Evening", and Undo brings the label back.
+- **Add a stop, offline:** Chupi's ideas read "Lunch · Alfama · {note} · In your plan · Day 2". A pick lands at its own time of day (`NewStop.FromGuide`, `PlanEditor.onAddIdea`), and the column scrolls to the new card. Typed text and places keep D39's end of day.
+- **The ideas, version 2** (`assets/finder/ideas.json`): `areas` per place, and ideas with `area`, `meal` and `dayTrip`: 869 sights (13–16 a place; 66 day trips in 48 places) and 1,007 meal picks (15–18 a place; 558 work anywhere) in 454 areas (5–10 a place). Three agents drafted them from v1 for the human's review (`docs/evidence/d57-offline/01_ideas.md`, 50 lines flagged ⚑); every v1 idea came back, reworded or turned into a meal.
+  - **IdeasCodec's rules** (FinderConfig): MIN_AREAS–MAX_AREAS areas of at most MAX_AREA, each with a sight; MIN_SIGHTS–MAX_SIGHTS sights, each with an area, at most MAX_DAY_TRIPS day trips (each starting in the morning); MIN_MEALS–MAX_MEALS picks of each meal at its slot, at least MIN_ANYWHERE_MEALS of them year-round with no area.
+  - **BundledIdeasTest** adds the part minimums (MIN_MORNING_SIGHTS, MIN_AFTERNOON_SIGHTS with MIN_AT_AFTERNOON, MIN_EVENING_SIGHTS), that no meal title names its meal, that a long weekend in any season has two sights (or a day trip) each full day and real picks for its meals, that a week has a sight every day, and that the parser keeps every stop at any landing.
+- **The tool:** `tools/finder_ideas/build_ideas.py` (standard library; Commands, Tools) exports v1, checks drafted place files, merges them into `ideas.json`, writes the review page `docs/evidence/d57-offline/01_ideas.md` (⚑ first) and self-tests the committed file. Three agents drafted the place files in the git-ignored `tools/input/finder_ideas/`.
+- **`:core` additions:** `Meal`, `ItineraryStop.meal` and `shownMeal`, `ItinerarySchema.MEAL`, `PlanFacts.landing`, `NewStop.FromGuide`; `Idea.area`, `meal` and `dayTrip`; GuidePlanner's `Kind`, `Item`, `Frame` and `frames`; FinderConfig's D58 numbers.
+- **EVT:** `ideas_loaded places sights meals ms`; `plan_stop_added … kind=idea meal`; `plan_edit_refused … reason=no_idea`.
+- **DBG:** `plan_add D idea:<n>` (the trip's nth idea in Chupi's guide, as Add a stop lists them).
+
+**World Hop in Simplified Chinese (D59, 2026-11-29; the human: "Help me translate the app to Chinese").**
+- **The human's choices:**
+  - Simplified Chinese only (zh-Hans), with 你;
+  - everything, airports too: every screen, Chupi's guide and its ideas, and Chinese airport and city names on the globe and in search;
+  - the headset's language, plus Settings → Language (System · English · 简体中文);
+  - World Hop and Chupi keep their names, and Taiwan, Hong Kong and Macau, named as places, are 中国台湾, 中国香港 and 中国澳门;
+  - Things to do (live mode) stays English: its categories read Google's English place types;
+  - a changed English text fails the tests until its Chinese is updated.
+- **Defaults in the approved plan:** Google 航班, Google 地图 and 维基导游; Chinese airport names are searchable in the English app too, but shown only in Chinese; a system language change restarts World Hop.
+- **What stays English or Traditional:**
+  - a Traditional-Chinese headset (zh-TW, zh-HK) gets English;
+  - the PICO keyboard, the window bars, system dialogs and SpatialUI's own few strings follow the headset;
+  - a plan, and what a saved fare got from Google (its city, its airlines), keep the language they were made in;
+  - text only sent to services (the Google Flights `q=` query, Claude's prompt) stays English.
+- **Language and region apart** (`platform/AppLocale`, `LocalAppLocale`, read once per process):
+  - **The UI's language** is the resources Android chose. `ui_language` reads `en`, or `zh-Hans` in `values-b+zh+Hans`, which matches zh-CN, zh-SG, a bare zh and a per-app zh-Hans (`res/xml/locales_config.xml` lists en and zh-Hans, through `android:localeConfig`).
+  - **The region** is the headset's first system locale's country (`LocaleManager.systemLocales`), else its time zone's (android.icu).
+  - **Formatting** uses `AppLocale.locale`, the UI's language in the headset's region ("zh-Hans-US"). Currencies, Google's `gl`, the km or mi default and the globe's first focus follow the region, so 简体中文 on a US headset keeps dollars and miles. UI code reads `LocalAppLocale.current.locale` (or `AppContainer.locale`), never `Locale.getDefault()`.
+  - **`:core`'s `l10n/`:**
+    - `UiLanguage` (EN, ZH_HANS): `resolve` walks a locale list as Android's resources do, so [ja, zh-Hans] is Chinese and zh-TW is English (L10nConfig.HANT_REGIONS);
+    - `LanguageChoice` (SYSTEM, EN, ZH_HANS): `tags(region)` is LocaleManager's list with the region kept ("zh-Hans-US"), so code that reads `Locale.getDefault().country` (SpatialUI's date picker, `Currency`) still gets it.
+  - **No prefs key:** LocaleManager's per-app locales hold the choice, so Settings and the system agree.
+- **Settings → Language** (`SettingsWindow`'s LanguageGroup, after Live services; shown while `L10nConfig.ZH_ENABLED`):
+  - a SegmentRow, System · English · 简体中文 (the two languages named in themselves);
+  - another choice asks first: `LanguageDialog`, PICO's AlertDialog on `OnSystemGlass`, "Restart in 简体中文?" with Cancel and Restart.
+- **The restart** (`platform/AppRestart`, `platform/RestartActivity`). PICO's shell, found on the emulator:
+  - a launch started from the dying process is attached to it and removed with it ("Already Exists in BG", then "app died, no saved state");
+  - an app's tasks go when its main process dies;
+  - a window opened from an Activity closes when that Activity's process dies.
+
+  So the restart runs in four steps:
+  1. **The globe closes** (`closeGlobe(restart)`, which closes the other windows).
+  2. **The stores flush,** RESTART_CLOSE_WAIT_MS later (`AppContainer.flushStores()`: trip.json's debounce, saved trips, recents and plans; each store has `flush()`), for at most RESTART_FLUSH_TIMEOUT_MS.
+  3. **The locales are set and the helper starts,** in one main-thread step. `RestartActivity` runs in its own `:restart` process (Theme.NoDisplay, not exported, no history, not in recents); GlobeHopApp skips its startup there.
+  4. **The helper relaunches.** It kills the old process and polls `runningAppProcesses` every RESTART_POLL_MS (at most RESTART_DEATH_WAIT_MS) until it's gone. Then it starts LaunchActivity from `applicationContext` (`Intent.makeRestartActivityTask`), finishes, and leaves its process for the system to reclaim. If the helper never runs, the old process kills itself RESTART_DEATH_WAIT_MS + RESTART_HELPER_WAIT_MS after starting it (`step=helper_missing`).
+
+  `GlobeHopApp.onConfigurationChanged` restarts the same way (`reason=system`) when the language or region World Hop would show changes: a per-app language set from outside (`cmd locale set-app-locales`, or a system App languages page) or a new headset language. On the emulator, the new process started within a second each time (the helper waited about 50 ms), and the globe was ready about 7 s later, as at any launch.
+- **English that was built into code is now parameters:**
+  - **The offline planner:** GuidePlanner takes `GuideLines`, its eight fixed lines, which the app builds from the `guide_*` strings (English by default). Ideas keep their English title as `Idea.key` and their English `area` as the match key, and show `areaLabel` (`shownArea`).
+  - **Months:** BestTime takes a `RangeStyle`: EN's " – " and ", ", ZH's "–" and "、" (3月–5月、10月–11月).
+  - **Separators and distances:** `list_separator` (", ", in Chinese "、") and `dot_separator` (" · ") are strings, read through TripsParts' `listSeparator()` and `dotSeparator()`; IATA and flight-number lists keep ", ". Distances go through `distanceText()`.
+  - **Dates:** the dock (PATTERN_SHORT_DAY), the date panel (PATTERN_DAY) and the recents (PATTERN_DATE) take the locale's own patterns from skeletons.
+  - **Chupi's chirps:** TalkPhrases counts ChupiChatConfig.CJK_CHARS_PER_WORD (2) Han characters a word, and Chinese closing marks.
+  - **Fares:** `FareQuery.of(draft, language, region)`; `L10nConfig.googleHl` turns zh into Google's zh-CN in SerpApiFlights and GoogleFlightsItinerary.
+  - **The places search:** DestinationConfig's PLACES_QUERY ("Things to do") and PLACES_LANGUAGE ("en"), no longer a string.
+- **Search keeps Chinese** (`:core`'s TextNorm and AirportSearch). PRD FR-02's normalization changed; the PRD itself stays unchanged, as with every decision since D1.
+  - **TextNorm** is NFKD with marks and modifier letters dropped, a fold map (ø ł ı æ œ đ ð þ ß ħ), and every letter and digit kept, so Han survives and ＳＥＡ reads "sea". TextNormGoldenTest holds the 85 reviewed Latin names whose form changed (`core/src/test/resources/textnorm_changes.tsv`).
+  - **A query with a Han character** (`TextColumns.hasHan`) searches the Chinese in either UI language, in this order:
+    1. the city exactly;
+    2. an alias exactly;
+    3. a city or alias prefix;
+    4. the name's prefix;
+    5. the country's prefix;
+    6. the query inside the name or city, from SearchConfig.MIN_HAN_SUBSTRING (2) characters.
+
+    Ties go by tier, the city's length, then IATA. LandmarkShelf matches a Han query against the shelf's Chinese.
+- **The airports' Chinese names** (`assets/data/airports.zh-Hans.tsv`):
+  - **The file:** `iata city name aliases`, aliases separated by `|`; `:core`'s `airports/LocalName` and `AirportNamesCodec`; `Airport.local` with `cityIn`, `nameIn` and `countryIn(language)`.
+  - **Built by** `tools/build_airports.py --zh-names` (`tools/airport_names_zh.py`), offline, from two committed sources:
+    - the snapshot `tools/l10n/data/wikidata_airports_zh.jsonl`: Wikidata (CC0) labels, the places each airport serves (P931), ICAO and IATA, coordinates and Chinese Wikipedia sitelinks; Chinese Wikipedia's mainland titles (`varianttitles`); and each Traditional label's mainland form from Chinese Wikipedia's converter (parse, `variant=zh-cn`; 3,089 labels in 39 requests);
+    - the reviewed overrides `tools/l10n/data/airport_names_overrides.zh-Hans.tsv` (NRT, TPE, SJD and IBR).
+  - **The join:** an airport is joined through OurAirports' Wikipedia link (4,083), then ICAO (19), then IATA (9); 22 have none.
+  - **The name** is the first that passes the script check (GB2312 plus `tools/l10n/data/rare_hans.txt`, and none of `mainland_names.tsv`'s Taiwan or Hong Kong forms), in this order: the zh-cn label, zh-hans, the mainland title, zh-sg or zh-my, a converted label, then the zh label (flagged). A bare place name gets 机场.
+  - **The city** is the served place whose English matches OurAirports' town, else the first (flagged), with CITY_FIXES (东京都 is 东京). The other served places become aliases (at most MAX_ALIASES, 3).
+  - **Counts:** 3,109 of 4,133 airports named, 1,128 of the 1,151 large ones.
+  - **The review page** is `docs/evidence/d59-zh/02_airports.md`: the flagged rows by kind, the large airports first in each, then every T1 airport with Chinese Wikipedia's title where it isn't the name chosen. The meta is `airports.zh-Hans_meta.json`. About credits it (`credit_airport_names`).
+  - **Countries:** ICU's zh-Hans names (`l10n/CountryNames`), with L10nConfig.COUNTRY_NAMES_ZH for TW, HK and MO.
+  - **Shown when drawn:** a name that comes from an IATA code (the Trips header, the pinned flights, rows) is looked up when shown, so a saved trip reads Chinese too.
+- **Chupi's content in Chinese** (`:core`'s `l10n/Overlays`, `Translation`, `OverlayReport`, `SourceHash`):
+  - **The files:** `finder/places.zh-Hans.json` (name, country, pitch, what peaks), `finder/ideas.zh-Hans.json` (each idea's title and note by place and English title, and the areas' labels) and `landmarks/shelf.zh-Hans.json` (cities' names, place lines and airport labels, landmarks' names, facts).
+  - **The format:** each is `{"version": 1, "language": "zh-Hans", …}` with every text as `{"zh", "src"}`, `src` being the first 8 hex digits of SHA-256 over the English.
+  - **Laid over the English only in Chinese,** by AssetFinderGuide and AssetLandmarkRepository. A text an overlay lacks stays English, and a broken overlay leaves its content English (`l10n_failed`).
+  - **The English stays the key** wherever code matches text: the planner's areas, HomeAirports, Wikivoyage titles, and Add a stop's "In your plan" (through `Idea.key`). The shelf's model carries `nameZh`, `placeZh` and `labelZh`, read through `shownName`, `shownPlace` and `shownLabel`.
+- **Live mode in Chinese:**
+  - **Fares** ask with `hl=zh-CN`; the currency and `gl` come from the region.
+  - **Wikivoyage** tries zh.wikivoyage.org with `Accept-Language: zh-cn` (WIKIVOYAGE_VARIANTS), under the airport's Chinese city, Google's city and the Chinese aliases, then English Wikivoyage under the English city.
+  - **Things to do** stays `hl=en`.
+  - **Plan my trip's** `language` is the tag (zh-Hans-US), so Claude writes the plan in Chinese.
+- **The looks** (`GlobeHopTheme`'s `Typography.forCjk()`, UiConfig.CJK_*):
+  - **The fonts:** Inter stays for Latin, and Han falls back to the system's PICO Sans SC. No PICO font is bundled.
+  - **In Chinese:**
+    - every role up to CJK_MEDIUM_MAX_SP (17 sp) is Medium, so Han draws in PICO Sans SC Medium, not a heavy or faked bold;
+    - larger SemiBold is Bold;
+    - no role is under CJK_MIN_SP (12 sp);
+    - bodyLarge and bodyMedium take their multiline line heights.
+  - **The globe's labels** (`ecs/LabelTypeface`) are Inter Medium in Chinese, Bold otherwise; LabelAtlas and MarkerAtlas measure and draw with it, so a planned label's width is its drawn one.
+- **The strings:**
+  - **The file:** `values-b+zh+Hans/strings.xml` is written by `tools/l10n/build_l10n.py`: 531 strings and 18 plurals, `other` only.
+  - **Not translated:** `app_name`, the languages' names and format-only strings are `translatable="false"`; the debug strings carry `tools:ignore="MissingTranslation"`.
+  - **Hashes:** each string's English hash is in `tools/l10n/data/strings.zh-Hans.src.tsv`.
+- **The translation tool** (`tools/l10n/build_l10n.py`, standard library; its README has the translator's rules; Commands, Tools):
+  - **What it does:** it exports drafts, checks them and merges them over the committed Chinese. Seven agents drafted 3,919 entries, and the review page is `docs/evidence/d59-zh/03_review.md`, ⚑ first.
+  - **Its rules:**
+    - one entry per key, with a fresh hash;
+    - the same placeholders and every digit run;
+    - plurals in `other` only;
+    - Simplified only: GB2312 or `rare_hans.txt`, no kana, no full-width Latin, none of `mainland_names.tsv`'s Taiwan or Hong Kong forms;
+    - protected tokens kept (World Hop, Chupi, IATA codes, credits);
+    - no leftover English in a string;
+    - the overlays' column limits (a Han character is two columns);
+    - unique idea titles per place, and no meal's name in a meal pick's title;
+    - the glossary's `must` terms (`tools/l10n/glossary.zh-Hans.tsv`).
+- **Tests:**
+  - **The app's:**
+    - BundledChineseTest checks, among other things:
+      - every string complete and fresh, with its placeholders, digits, GB2312 characters and one plural form;
+      - locales_config;
+      - the overlays complete, fresh and within their limits;
+      - the shelf agreeing with the guide;
+      - an offline Chinese plan with Han on every stop for all 60 places;
+      - T1 names at 90% or more, with HND 东京 and PEK 北京;
+    - GuideLinesStringsTest;
+    - `l10n/StringsXml` decodes strings.xml as the tool does.
+  - **`:core`'s:** OverlaysTest, AirportNamesCodecTest, AirportSearchHanTest and TextNormGoldenTest, and additions to GuidePlannerTest, BestTimeTest, TalkPhrasesTest, FareQueryTest, GoogleFlightsItineraryTest and LandmarkShelfTest.
+- **The landmark editor:** `add` takes `--name-zh` and `--fact-zh`, and for a new city `--city-zh`, `--place-zh` and `--label-zh`. It writes them to `shelf.zh-Hans.json` with their English's hashes and lists what's left untranslated. The `globehop-add-landmark` skill asks for the Chinese.
+- **`:core` additions:**
+  - `l10n/`: UiLanguage, LanguageChoice, TextColumns, SourceHash, CountryNames and Overlays;
+  - `airports/LocalName` (AirportNamesCodec) and `config/L10nConfig`;
+  - GuideLines, RangeStyle, `Idea.key` and `areaLabel`;
+  - SearchConfig.MIN_HAN_SUBSTRING, AirportConfig.ZH_NAMES_ASSET, FinderConfig's and ShelfConfig's ZH files, and DestinationConfig's PLACES_QUERY, PLACES_LANGUAGE and WIKIVOYAGE_VARIANTS.
+
+  This is an addition to §5.3's packages.
+- **EVT:**
+  - `app_locale ui region tag choice system` (each start) and `app_locale_changed ui region was_ui`;
+  - `language_set from to tags source=settings|debug` (`result=unchanged` when it changes nothing);
+  - `app_restart reason=language|system step=close|relaunch flushed`, `step=helper_missing`, and the helper's `app_restart step=launch waited_ms`;
+  - `l10n_loaded file entries missing stale ms` and `l10n_failed file reason errors`;
+  - `airports_loaded … zh` (the airports with a Chinese name), `airport_names_failed reason` and `airport_names_skipped count`.
+- **DBG:**
+  - `language system|en|zh` is Settings' choice without the dialog (`zh` is refused while ZH_ENABLED is false: `debug_cmd_refused reason=zh_off`);
+  - `dump_state` adds `lang region app_locales system_locales`;
+  - the system's `cmd locale set-app-locales com.uaybalam.globehop --locales <tags>` is a change from outside.
+- **Captures:** Chupi's box, the picks window and Trips open outside the emulator camera's view; D56's captures have the DBG spots that bring them in.
+
+**Your own API keys, and Plan my trip's prompt in the app (D60, 2026-11-30; the human: "start removing the .env api keys … having the user be the one to provide it in the settings menu … keep the current system prompts we added locally in the app instead of relying on prompt layer").**
+- **The human's choices:**
+  - the keys are encrypted on the headset with an Android Keystore key, kept out of backups and never logged, and Settings shows only their last 4 characters;
+  - each key gets a free check when it's saved;
+  - only Plan my trip's prompt moves into the app. Chupi stays offline: its chat (off since D56) and its gate, which still reads PromptLayer server-side, are untouched.
+- **No key in the APK.** `app/build.gradle.kts` reads only `CHUPI_GATE_URL` from `.env`, which isn't a key. ApiKeysOffTheApkTest fails if a `*_API_KEY` or `PROMPTLAYER*` BuildConfig field comes back. A developer's own `.env` keys are simply no longer read.
+- **Plan my trip's prompt** is `:core`'s `itinerary/BundledPlanPrompt`.
+  - **The text:** PromptLayer's live version 3 (fixture `promptlayer/template_live_v3.json`), with only "GlobeHop" made "World Hop".
+  - **The settings:** none, so `prepare` applies DEFAULT_MODEL, DEFAULT_EFFORT and DEFAULT_MAX_TOKENS, as the live template got. The version, `ItineraryConfig.PLAN_PROMPT_VERSION` (4), is saved with each plan and logged as `plan_requested prompt`.
+  - **The request:** `NetworkItinerarySource(template, claude)` prepares it and calls Claude. BundledPlanPromptTest checks that the request is the live one but for the name and the version.
+  - **Gone:** PromptLayerSource, `PromptLayerTemplates.url`, `headers` and `body`, `PlanFailures.promptLayer`, `PlanCapture.onTemplate`, and ItineraryConfig's PromptLayer URL, name, label and cache. `parse`, `render`, `prepare` and PROMPTLAYER_PROVIDER stay for Chupi's gate contract (ChatTemplates, GateAskTest).
+  - **The docs:** `docs/prompts/plan_my_trip_prompt.md` is the prompt's contract.
+- **The keys** (`:core`'s `keys/`, `config/ApiKeyConfig`):
+  - **`ApiKind`:** SERPAPI (fares and Things to do) and ANTHROPIC (Plan my trip).
+  - **`ApiKeyText.normalize`:**
+    - strips the whitespace around a key and one pair of quotes;
+    - refuses it when empty, when any character left is outside ASCII 0x21–0x7E, or outside 20–200 characters. A CR, LF or non-ASCII character in an HTTP header makes HttpURLConnection throw with the key in its message;
+    - an Anthropic key without `sk-ant-` gets a warning only.
+  - **`KeyBlob`:** the stored form, `v1:<iv>:<ciphertext>` in Base64.
+  - **`KeySlot`:** per service, what Settings shows (set, the last 4, the check, the searches left, unreadable), never the key. Its generation counts saves and removals, so a slow check of an old key can't overwrite a new one's state; its `toString` leaves out the last 4.
+- **Storage** (`data/store/`):
+  - **`KeystoreCipher`:**
+    - AndroidKeyStore alias `worldhop_api_keys_v1`, AES-256-GCM;
+    - no StrongBox and no user authentication;
+    - the Keystore picks the IV, and the AAD is the service's code, so a blob opens only in its own slot;
+    - the key is made on the first save, so an install with no keys never touches the Keystore.
+  - **`PrefsApiKeyStore`:** its own prefs file, `globehop_keys`, holding the blobs and each check's result, time and searches left.
+  - **Backups:** `res/xml/data_extraction_rules.xml` (cloud-backup and device-transfer) and `backup_rules.xml` exclude it.
+  - **An unreadable blob** (after a restore or Clear data, or an invalidated key) is deleted, logs `api_key_unreadable`, and Settings says "Enter it again". A Keystore key that stops working at a save is made again, and the other service's key, still in memory, is stored again with it.
+- **`domain/ApiKeysRepository`** (app-scoped):
+  - It reads and decrypts the keys once at startup on IO, and holds them only in a private map. `secret(kind)` serves the services that send them.
+  - Its `state` (KeysState) is what Settings shows. Keys never enter AppSettings or SettingsRepository, which log values.
+  - **`save`:** with NetworkGate open it checks first, and a wrong key (401) isn't saved. Offline it saves unchecked.
+  - **Rechecks:** a key saved offline, or whose check didn't answer, is checked once Live services turns on, once per process (`onLiveChanged`).
+  - **`remove` and `check`.**
+- **The free checks** (`data/fares/SerpApiAccountCheck`, `data/itinerary/ClaudeKeyCheck`, through `PlannerHttp.get` on `NetworkGate.KEY_CHECK`):
+  - **SerpApi's `account.json`:** free, and it gives `total_searches_left`. Its answer also holds the key and the account's email, so only the counts are read.
+  - **Anthropic's `GET /v1/models?limit=1`:** no tokens, with `anthropic-version` and no beta header.
+  - **`:core`'s `KeyCheckResult`:**
+    - VALID, or NO_SEARCHES_LEFT at 0;
+    - REJECTED for a 401 or `authentication_error`; it isn't saved;
+    - REFUSED_ACCESS for a 403;
+    - BUSY for a 429, a 5xx, a 529 or a timeout;
+    - OFFLINE when there's no connection or the gate is closed;
+    - UNREADABLE for an answer it can't read.
+
+    BUSY, OFFLINE and UNREADABLE are checked again later.
+- **Wiring** (`platform/AppContainer`):
+  - **Fares and places:** the fares start with no source. Each change of the SerpApi key's generation, once the keys are read, runs `fares.use(serpFareSource(), "key")` (`fares_cleared reason=key` closes the fares window) and `destinations.use(destinationSource())`. A first read without a key logs `fares_skipped reason=no_key`.
+  - **`placesOff()`:** `NetworkDestinationSource(wikivoyage, serpApi: SerpApiPlacesSource?)` has `placesOn = serpApi != null`, and `DestinationRepository.placesOff()` is `source?.placesOn != true || !live()`, no longer the fares' source. TripsViewModel's `placesOff` is a StateFlow of live, the keys and the destinations' revision.
+  - **The planner** follows `combine(live, the Anthropic key's generation)`: Claude with both, else Chupi's guide. A new key cancels a plan in progress.
+  - **`onLiveChanged`** opens NetworkGate first, then calls `apiKeys.onLiveChanged`.
+- **Settings → Your API keys** (KeysGroup, right under Live services):
+  - **The rows:** SerpApi ("Flight prices and Things to do") and Anthropic ("Plan my trip with AI (Claude)"). Each shows "•••• 1a2b" over its check ("Works · 212 searches left", "Not checked yet", "Not accepted", "Couldn't check"), or "Not added", or "Enter it again".
+  - **The footnote:** "Live services use your own keys. They stay on this headset, encrypted, and each goes only to its own service. Searches and plans count against your accounts."
+  - **KeySheet** is PICO's `Sheet` in `OnSystemGlass`, like Add a stop (no input in an AlertDialog):
+    - what the key is for;
+    - a masked TextField (`PasswordVisualTransformation`, `KeyboardType.Password`, Done saves), with Show and Paste;
+    - the line under it: a refusal, the `sk-ant-` warning, or "Live services is off, so World Hop checks the key when you turn it on";
+    - Get a key, which opens `ApiKeyConfig`'s key page in the browser through `SearchCoordinator.openKeyPage` (a link out, so it works offline);
+    - Remove, which arms on the first tap and removes on the second;
+    - Save, which reads Checking… while it runs.
+  - **The typed key** lives only in SettingsViewModel's `keyDraft`: not saveable, not in a data class, never prefilled, and wiped when the sheet or the window goes. Paste reads ClipboardManager and logs only whether there was text.
+- **Live services needs both keys** (the human's choice, 2026-11-30):
+  - **The rule:** `KeysState.liveReady` (`:core`'s `LiveGate`, `ApiKeyConfig.LIVE_NEEDS`) means both keys added, checked or not: a check can't run while Live services is off.
+  - **`AppContainer.live`** is the setting and `liveReady` together, so nothing goes out while a key is missing, even before the keys are read.
+  - **Switching off:** a collector in `start()` turns the setting off when it's on without both keys (an install from before D60, or a key removed; `live_services_off reason=no_keys`). The user turns it on again once both are added.
+  - **Settings:** the switch is grayed out (`LocalDisableAlpha`, not clickable, `Switch(enabled = false)`) with `live_switch_needs_keys`, "Add your SerpApi and Anthropic keys below to turn this on.", until both are added.
+  - **Refusals:** `onLiveServices(true)` refuses without both keys (`live_services_refused reason=no_keys`), and so does DBG `live on`.
+- **Missing and wrong keys:**
+  - **No SerpApi key:** Search opens the browser, as without fares; Things to do says "Add your SerpApi key in Settings to see places here." Since the gate above, this shows only when a debug build swaps sources.
+  - **No Anthropic key:** Chupi's guide plans, and the Plan tab says to add the key (`plan_guide_note_key`, `plan_ask_body_guide_key`, `plan_no_guide_key`; `live && planGuide`).
+  - **A wrong key:** "SerpApi didn't accept your key. Check it in Settings." and "Claude didn't accept your key. Check it in Settings."
+  - **Reworded:** `about_privacy`, `credit_plans` and `live_switch_detail`.
+  - **Chinese:** all of it through `build_l10n.py`; `sk-ant-` is a protected token.
+- **On the emulator,** with made-up keys only (`docs/evidence/d60-keys/`):
+  - the Keystore round trip across an app restart and an emulator restart;
+  - SerpApi and Anthropic rejecting made-up keys (614 and 243 ms);
+  - an OFFLINE check while the emulator's DNS was down;
+  - no key in any log buffer.
+- **Not yet seen:**
+  - real keys in the app;
+  - Paste and the password keyboard on the headset;
+  - the Keystore on the headset.
+- **EVT** (no key material, not even the last 4):
+  - `api_keys_loaded serpapi anthropic ms` (set, none or unreadable), `api_key_unreadable kind reason` and `api_key_store_failed kind reason`;
+  - `api_key_checked kind result ms searches_left`;
+  - `api_key_saved kind checked warnings`, `api_key_refused kind reason` and `api_key_removed kind`;
+  - `key_sheet state kind`, `key_paste result` and `key_page_opened kind ok handler reason`;
+  - `fares_cleared reason=key`, `fares_skipped reason=no_key` (after the keys are read), `plan_requested … prompt`, and `network_blocked kind=key_check`;
+  - `live_services_off reason=no_keys` and `live_services_refused reason=no_keys`.
+- **DBG:**
+  - **`api_key serpapi|anthropic <key>`:** only as a provider call from the shell or root (`adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg 'serpapi <key>'`). It goes straight to ApiKeysRepository, and is logged `arg=<redacted>`. The broadcast receiver and the command flow refuse it, since both entry points are exported.
+  - **`api_key_clear <kind>` and `api_key_check <kind>`.**
+  - **`live on`** needs both keys, as Settings' switch does (`debug_cmd_refused cmd=live reason=no_keys`). To test live mode with fakes, add made-up keys with `api_key` (and `key_check fake`) first.
+  - **`key_check fake|real`:** FakeKeyChecker answers without a request. A key containing "reject" is wrong, "busy" busy, and "none" a SerpApi account with no searches left; any other works, with 212 searches.
+  - **While Settings is open:** `key_sheet serpapi|anthropic|close`, `key_draft "<text>"` (made-up keys only: the argument is logged), `key_save`, `key_remove` and `key_reveal`.
+  - **`dump_state`** adds `key_serpapi`, `key_anthropic`, `key_check_serpapi`, `key_check_anthropic` and `key_check_source`.
+
 **Phase 3 memory.**
 - **Files.** `filesDir/trip.json` (DATA-03) and `filesDir/recents.json` (DATA-04) through `:core`'s TripCodec and RecentsCodec. Writes go to `*.tmp`, fsync, then an atomic move (`data/store/JsonFile`). A file that doesn't parse is renamed `*.corrupt-<epochMs>` and reads as empty.
-- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37) and the tour's `tour` (D44, its own PrefsTourStore). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
+- **Prefs.** `globehop_prefs` (DATA-05) holds `provider`, `auto_rotate`, `reduce_motion`, `label_scale` (float) and `units` (absent → D-22), plus `landmarks` (D37), the tour's `tour` (D44, its own PrefsTourStore) and `live_services` (D57, absent → off). Every store call runs on Dispatchers.IO, `getFilesDir` and `getSharedPreferences` included, so StrictMode stays quiet.
 - **Startup** (`AppContainer.start()`, after the debug hooks install, so a debug-fixed date applies):
   - the trip is restored as soon as trip.json is read, through TripRules.sanitize;
   - once the airports load, `dropUnknownAirports` clears a code the data lacks, and the globe faces From or the D-19 default.
@@ -1131,6 +1506,7 @@ Log tag: GlobeHop
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
+  - `platform/RestartActivity.kt` (D59) runs in its own `:restart` process, only to open World Hop again after a language change.
   - `platform/MainApp.kt` holds `mainApp`: `DefaultWindowContainer`, the globe since D41 (`ui/volumes/globe/GlobeRoot`: GlobeVolume plus its Augments, the search dock, the panels above it and the controls column), plus the `settings`, `fares` (D28), `trips` (D30) and, in debug builds, `webprobe` WindowContainers, and the `landmarks` Stage (D37). `AppRoot` provides `LocalAppContainer` and `GlobeHopTheme`.
   - The template's `content/HomePage.kt` and its `hello` string are gone.
 - **Launcher window meta-data** (the globe since D41):
@@ -1149,7 +1525,7 @@ Log tag: GlobeHop
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
 
-**Keys.** Copy `.env.example` to the git-ignored `.env` and fill in the keys you use (D27, D38); a rebuild picks them up.
+**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. Live services turns on only with both keys, so add made-up ones that way before DBG `live on`. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
 
 **Gradle.** Prefix each Gradle command with `JAVA_HOME="$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home"`.
 - Build: `./gradlew :app:assembleDebug`
@@ -1163,6 +1539,10 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 
 **Tools.** Python 3 is `python3`.
 - Airport data: `python3 -I tools/build_airports.py --commit b529623d2a0b09a9be78d37fc7a7a5e1e16e3451 --out app/src/main/assets/data --self-test`. It downloads OurAirports' airports.csv and countries.csv into the git-ignored `tools/input/ourairports/<commit>/` (reused on later runs) and self-tests the output; `--self-test` alone checks the committed files. `-I` keeps Python from importing anything from the working directory next to the downloaded data.
+  - **Their Chinese names (D59):** `python3 -I tools/build_airports.py --zh-names --out app/src/main/assets/data` rebuilds `airports.zh-Hans.tsv`, its meta and the review page `docs/evidence/d59-zh/02_airports.md` offline, from the snapshot and the overrides; `--self-test` checks them too.
+    - `--zh-refresh` queries Wikidata and Chinese Wikipedia again into `tools/l10n/data/wikidata_airports_zh.jsonl` (with a generic User-Agent; it reads the Wikipedia links from the pinned commit's OurAirports download, fetched when missing), then converts.
+    - `--zh-convert` only converts the snapshot's Traditional labels.
+    - A fix goes in `tools/l10n/data/airport_names_overrides.zh-Hans.tsv`, with its reason.
 - Basemap (Phase 5; the relief, D45): `tools/.venv/bin/python -I tools/build_basemap.py --src tools/input/basemap/world.200412.3x21600x10800.jpg --elevation tools/input/basemap/gebco_08_rev_elev_21600x10800.tif --depth tools/input/basemap/gebco_08_rev_bath_21600x10800.tif --ocean-from tools/input/basemap/world.topo.bathy.200412.3x21600x10800.jpg --out app/src/main/assets/basemap --self-test`.
   - It writes t0, `terrain/t0.png` and manifest.json (version 3, with the terrain and the ocean ramp, keeping the sharp section) in about 6 s; `--self-test` alone checks the committed files (the terrain's codes at Everest, Titicaca, Kansas, the mid-Pacific, the Challenger Deep and the Grand Banks, a water share of 69–73%, the sharp textures' headers, bytes and SHA-256, and the 130 MB total). D48 dropped t1, t2 and terrain/t1.
   - **The sharp globe (D48)**, three steps, about 30 s in all:
@@ -1193,6 +1573,12 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
   - `npx wrangler deploy`.
 
   Then `.env`'s `CHUPI_GATE_URL` and a rebuild.
+- Chupi's ideas (D57, D58): `python3 -I tools/finder_ideas/build_ideas.py --self-test` checks the committed `app/src/main/assets/finder/ideas.json` against every content rule and the tool's format.
+  - Drafting new ones: `--export-v1 <dir>` writes a v1 file's places as line files; `--check <files> [--v1 <v1.json>]` checks drafted place files one at a time; `--merge <dir> [--v1 <v1.json>]` checks all 60, then writes `ideas.json` and the review page `docs/evidence/d57-offline/01_ideas.md`.
+  - The line format and rules are in the tool's docstring; they mirror `:core`'s IdeasCodec and BundledIdeasTest, so change them together.
+- Translations (D59): `python3 -I tools/l10n/build_l10n.py --self-test` checks the committed Chinese (the strings, the guide's, the ideas' and the shelf's) against the English and every rule.
+  - Updating: `--export --stale` writes the missing and stale entries as drafts into the git-ignored `tools/input/l10n/zh-Hans/` (`--export` alone writes all of them, `--batches N` splits them). Fill each `zh:` line, run `--check <drafts>` until it's clean, then `--merge <drafts>`, which also writes the review page `docs/evidence/d59-zh/03_review.md`.
+  - The draft format is in the tool's docstring and the translator's rules in `tools/l10n/README.md`; they mirror BundledChineseTest and `:core`'s Overlays, so change them together.
 - UI boards 34–40 (D51, D53): `python -I tools/ui_boards/build_onboarding_boards.py --render [--only V2ChupiLimit]` (headless Edge on Windows).
 - Landmark editor (D37): `python3 -I tools/landmark_editor/landmark_editor.py` serves http://127.0.0.1:8770.
   - Options: `--port`, and `--assets <folder>` for a copy of the assets.
@@ -1268,19 +1654,24 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 - Every acceptance-relevant state change logs "GlobeHop EVT <event_name> key=value" through the Log wrapper: `log/GhLog.kt` over `:core`'s `EvtFormat`.
 - Never hand-edit PICO Spatial Editor scene files unless the PICO docs mark the format as text-editable.
 - Placeholder assets use the PH_ prefix.
-- Secrets go in local.properties or environment variables, never in source.
+- Secrets go in local.properties or environment variables, never in source. API keys are the user's (D60): entered in Settings, encrypted on the headset by ApiKeysRepository, and never in source, `.env`, BuildConfig, a log, an EVT or a logged URL.
 - **Project-specific:**
+  - **No request while Live services is off** (D57, the default on a fresh install): every connection the app opens goes through `platform/NetworkGate`, and a new one must too. Only the debug WebView probe (DBG `probe_webview`) is outside it.
+  - **Every text on screen comes from strings or an overlay** (D59): no English in code that reaches the screen.
+    - Separators (`list_separator`, `dot_separator`), units, distances, dates (skeletons) and the planner's lines (`GuideLines`) are strings.
+    - Formatting reads `LocalAppLocale.current.locale` or `AppContainer.locale`, never `Locale.getDefault()`.
+    - A new or changed English string, guide, idea or shelf text needs its Chinese (`build_l10n.py --export --stale`, then `--merge`), or the tests fail.
   - Network code lives only in `data/fares`, `data/destination` (D31), `data/itinerary` (D38) and `data/companion` (D50 C4), and the debug WebView probe. Hosts:
-    - `serpapi.com` (D27, D31);
+    - `serpapi.com` (D27, D31; D60's free key check, `account.json`);
     - `www.gstatic.com/flights/airline_logos/` (D28);
     - `<lang>.wikivoyage.org` (D31);
     - the photo hosts in `DestinationConfig.PHOTO_HOSTS` (D31);
-    - `api.promptlayer.com` and `api.anthropic.com` (D38, Plan my trip only; Chupi's chat used them from D50 C4 until D53);
-    - World Hop's gate for Chupi, the host of `.env`'s `CHUPI_GATE_URL` (D53, D54; `data/companion/ChupiGate` and `GateChatSource`): the count and Chupi's questions, with HeadsetId. Never a Claude or PromptLayer request for Chupi from the app: Chupi's AI keys live on the gate.
+    - `api.anthropic.com` (D38, Plan my trip; D60's free key check, `/v1/models`). The app asks `api.promptlayer.com` nothing since D60 (Chupi's chat used both from D50 C4 until D53);
+    - World Hop's gate for Chupi, the host of `.env`'s `CHUPI_GATE_URL` (D53, D54; `data/companion/ChupiGate` and `GateChatSource`): the count and Chupi's questions, with HeadsetId. Never a Claude or PromptLayer request for Chupi from the app: Chupi's AI keys live on the gate. Since D56 the chat is off, so the app asks the gate nothing; Chupi's trip finder sends nothing.
 
-    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic, PromptLayer) goes in source, a log, an EVT or a URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; D38's keys travel only in headers, and `PlannerHttp` logs no headers or bodies).
+    Settings → About's privacy text and credits say so. Flights, results and Things to do's places (D36) open in the browser through `LinkOpener`. No key (SerpApi, Anthropic) goes in source, a log, an EVT or a logged URL (`SerpApiFlights.redacted`, `SerpApiPlaces.redacted`; the Anthropic key travels only in headers, and `PlannerHttp` logs no URLs, headers or bodies). The user's keys live only in ApiKeysRepository (D60).
   - Never use Google Maps Platform, Google Earth or any other map-tile service (D-03). SerpApi's Google Maps engine (D31) is a search API, approved by the human on 2026-10-28. A place card's link to google.com/maps in the browser (D36, the human's request 2026-11-04) is a link out, like the Google Flights links: the app requests and draws nothing from Google Maps, and uses no key.
-  - Airport data comes only from `tools/build_airports.py` at the pinned commit, and imagery only from `tools/build_basemap.py`.
+  - Airport data comes only from `tools/build_airports.py` at the pinned commit (their Chinese names only from its `--zh-names`, the committed snapshot and the reviewed overrides, D59), and imagery only from `tools/build_basemap.py`.
   - Globe meshes are generated in `:core` and stay inside the volume (`BoundsTest`).
   - Picking is lat/lon math in `:core`, never per-airport entities.
   - All globe meter values scale with `GlobeConfig.VOLUME_M`.

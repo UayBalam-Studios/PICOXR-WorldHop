@@ -44,7 +44,7 @@ data class DestinationState(
 /**
  * Destination details (D31, FR-44), app-scoped. Each destination's About and places are kept in
  * `filesDir/destinations/<IATA>_<lang>.json`, each fresh for DESTINATION_TTL_DAYS. [load] asks only for what isn't
- * fresh: About at once, the places only for the Things to do tab, and never the places without the fares' key. One
+ * fresh: About at once, the places only for the Things to do tab, and never the places without the user's SerpApi key (D60). One
  * load per destination runs at a time. A part that fails isn't stored, and isn't asked again until the Trips window
  * opens again ([onWindowOpened]). The fake source's answers aren't stored. Logs `destination_requested`,
  * `destination_failed`, and `destination_loaded` when a load reads the file or gets an answer. Main thread; reads,
@@ -54,9 +54,9 @@ class DestinationRepository(
     private val store: FileDestinationStore,
     private val scope: CoroutineScope,
     private val clock: Clock,
-    private val fares: FareRepository,
     source: DestinationSource?,
-    private val placesQuery: () -> String,
+    /** Live services (D57): off, nothing loads (About and the places are live services). */
+    private val live: () -> Boolean = { true },
 ) {
     /** Where About and the places come from; null turns them off (DBG `destination off`). */
     var source: DestinationSource? = source
@@ -81,8 +81,8 @@ class DestinationRepository(
     fun key(trip: SavedTrip): DestinationKey =
         DestinationKey(trip.query.link.to, WikivoyageSummary.language(trip.query.language))
 
-    /** Places need a source and the fares' key (UI-40). */
-    fun placesOff(): Boolean = source == null || fares.source == null
+    /** Places need a source that can find them (the user's SerpApi key, D60) and Live services (D57). */
+    fun placesOff(): Boolean = source?.placesOn != true || !live()
 
     /** The Trips window opened: parts that failed may be asked again. */
     fun onWindowOpened() = failed.clear()
@@ -93,6 +93,8 @@ class DestinationRepository(
      * has its answer, so Plan my trip can wait for the places (D38).
      */
     fun load(trip: SavedTrip, airport: Airport?, withPlaces: Boolean): Job {
+        // Offline (D57): a finished job, so Plan my trip doesn't wait for places that won't come.
+        if (!live()) return Job().apply { complete() }
         val key = key(trip)
         val previous = jobs[key]
         val job =
@@ -104,7 +106,7 @@ class DestinationRepository(
         return job
     }
 
-    /** Debug builds: [source] from now on (null turns the details off), with nothing kept in memory. */
+    /** A new SerpApi key (D60), or debug builds: [source] from now on (null turns the details off), with nothing kept in memory. */
     fun use(source: DestinationSource?) {
         this.source = source
         forget()
@@ -127,6 +129,17 @@ class DestinationRepository(
         _revision.value += 1
     }
 
+    /**
+     * About in the trip's language, else (D59) from English Wikivoyage under the airport's English city, so a Chinese
+     * trip to a place Chinese Wikivoyage lacks still has one. Blocking.
+     */
+    private fun about(source: DestinationSource, key: DestinationKey, titles: List<String>, airport: Airport?): DestinationResponse<About?> {
+        val first = source.about(key.iata, key.language, titles)
+        val english = listOfNotNull(airport?.displayCity)
+        if (key.language == DestinationConfig.WIKIVOYAGE_FALLBACK || first !is DestinationResponse.Ok || first.value != null || english.isEmpty()) return first
+        return source.about(key.iata, DestinationConfig.WIKIVOYAGE_FALLBACK, english)
+    }
+
     private suspend fun refresh(key: DestinationKey, trip: SavedTrip, airport: Airport?, withPlaces: Boolean) {
         val source = source ?: return
         val startMs = clock.uptimeMs()
@@ -134,7 +147,13 @@ class DestinationRepository(
         val fromDisk = source.cached && readKeys.add(key) && readFile(key)
         var record = records[key] ?: Destination(key.iata, key.language)
         val now = clock.nowEpochMs()
-        val titles = listOfNotNull(trip.destination?.city, airport?.displayCity)
+        // A Chinese trip (D59) tries the airport's Chinese city, Google's city (Chinese for it) and the Chinese aliases.
+        val titles =
+            if (key.language == ZH) {
+                listOfNotNull(airport?.local?.displayCity, trip.destination?.city) + airport?.local?.aliases.orEmpty()
+            } else {
+                listOfNotNull(trip.destination?.city, airport?.displayCity)
+            }
         val location = airport?.let { LatLon(it.lat, it.lon) }
         val wantAbout =
             titles.isNotEmpty() && !DestinationFreshness.isFresh(record.aboutFetchedAtEpochMs, now) &&
@@ -152,7 +171,7 @@ class DestinationRepository(
         GhLog.evt("destination_requested", "iata" to key.iata, "lang" to key.language, "parts" to parts.joinToString(",") { it.code })
         var fetched = false
         if (wantAbout) {
-            when (val response = withContext(Dispatchers.IO) { source.about(key.iata, key.language, titles) }) {
+            when (val response = withContext(Dispatchers.IO) { about(source, key, titles, airport) }) {
                 is DestinationResponse.Ok -> {
                     record = record.copy(about = response.value, aboutFetchedAtEpochMs = now)
                     fetched = true
@@ -161,8 +180,9 @@ class DestinationRepository(
             }
         }
         if (wantPlaces) {
-            val query = placesQuery()
-            when (val response = withContext(Dispatchers.IO) { source.places(key.iata, location, query, trip.query.language) }) {
+            // In English whatever the UI's language: the categories read Google's English place types (D59).
+            val query = DestinationConfig.PLACES_QUERY
+            when (val response = withContext(Dispatchers.IO) { source.places(key.iata, location, query, DestinationConfig.PLACES_LANGUAGE) }) {
                 is DestinationResponse.Ok -> {
                     record = record.copy(places = SerpApiPlaces.nearby(response.value, location), placesFetchedAtEpochMs = now)
                     fetched = true
@@ -237,6 +257,8 @@ class DestinationRepository(
     }
 
     private companion object {
+        /** The language code of a trip saved in Chinese (D59). */
+        const val ZH = "zh"
         const val SOURCE_DISK = "disk"
     }
 }
