@@ -1,0 +1,288 @@
+{
+  "activeScenePath": "Sources/Scenes/GlobeMaterials.usda",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/GlobeMaterials.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier",
+          "name": "MarkerFadeCarrier",
+          "parentPath": "Root",
+          "path": "Root/MarkerFadeCarrier",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/MarkerFadeCarrier",
+          "path": "Root/MarkerFadeCarrier/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier",
+          "name": "GlobeSurfaceCarrier",
+          "parentPath": "Root",
+          "path": "Root/GlobeSurfaceCarrier",
+          "resources": {},
+          "transform": {
+            "position": [
+              0.30000001192092896,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier/DefaultMaterial",
+          "name": "DefaultMaterial",
+          "parentPath": "Root/GlobeSurfaceCarrier",
+          "path": "Root/GlobeSurfaceCarrier/DefaultMaterial",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 4,
+      "guid": "3c1d946f-e7b2-4c74-9882-bdc02efbb2b3",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "entityId": "scene:globematerials:Root/MarkerFadeCarrier/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/MarkerFadeCarrier/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:globematerials:Root/MarkerFadeCarrier",
+          "name": "MarkerFadeCarrier",
+          "path": "Root/MarkerFadeCarrier",
+          "transform": {
+            "position": [
+              0,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier/DefaultMaterial",
+              "name": "DefaultMaterial",
+              "path": "Root/GlobeSurfaceCarrier/DefaultMaterial",
+              "transform": {
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "type": "Entity"
+            }
+          ],
+          "entityId": "scene:globematerials:Root/GlobeSurfaceCarrier",
+          "name": "GlobeSurfaceCarrier",
+          "path": "Root/GlobeSurfaceCarrier",
+          "transform": {
+            "position": [
+              0.30000001192092896,
+              0.10000000149011612,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              0.05000000074505806
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:globematerials",
+      "name": "GlobeMaterials",
+      "rootCount": 2,
+      "sourcePath": "Sources/Scenes/GlobeMaterials.usda",
+      "warnings": []
+    },
+    {
+      "bundlePath": "Sources/Scenes/Hi.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [],
+      "entityCount": 0,
+      "guid": "22851001-84d2-4daa-b2e3-245372ccc798",
+      "hierarchy": [],
+      "id": "scene:hi",
+      "name": "Hi",
+      "rootCount": 0,
+      "sourcePath": "Sources/Scenes/Hi.usda",
+      "warnings": []
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": []
+}
