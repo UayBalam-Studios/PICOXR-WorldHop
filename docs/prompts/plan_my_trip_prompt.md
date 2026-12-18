@@ -3,7 +3,7 @@
 World Hop's Plan my trip tab asks Claude for a day-by-day plan. Until D60 the prompt lived in PromptLayer's Prompt Registry (`globehop-itinerary` at `prod`). Since D60 (the human's choice, 2026-11-30) it's kept in the app, and World Hop asks PromptLayer for nothing. This page is the contract between that prompt and the app.
 
 ## Where the prompt lives
-- **The text:** `BundledPlanPrompt.SYSTEM` in `core/src/main/kotlin/com/uaybalam/globehop/core/itinerary/BundledPlanPrompt.kt`. It's PromptLayer's live version 3 (2026-11-06, fixture `core/src/test/resources/promptlayer/template_live_v3.json`), with only "GlobeHop" made "World Hop".
+- **The text:** `BundledPlanPrompt.SYSTEM` in `core/src/main/kotlin/com/uaybalam/worldhop/core/itinerary/BundledPlanPrompt.kt`. It's PromptLayer's live version 3 (2026-11-06, fixture `core/src/test/resources/promptlayer/template_live_v3.json`), with only "GlobeHop" made "World Hop".
 - **Its version:** `ItineraryConfig.PLAN_PROMPT_VERSION` (4), saved with each plan, and logged as `plan_requested … prompt=4`.
 - **Changing it:** edit the text, bump the version, rebuild. `BundledPlanPromptTest` checks that it still prepares, and that the request matches the live one but for the name and the version.
 - **The model settings:** the prompt names none, so the app's defaults apply: `claude-sonnet-5-5` at medium effort, with 32,000 max tokens.

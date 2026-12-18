@@ -1,0 +1,15 @@
+D61 checks, 2026-12-18, Windows PC, worktree of main at 22ea1ab plus the rename, no .env, no local.properties
+
+./gradlew.bat :core:test testDebugUnitTest :app:compileReleaseKotlin :app:compileDebugKotlin
+BUILD SUCCESSFUL in 3m 17s
+48 actionable tasks: 48 executed
+unit tests: app 71, core 863, 0 failures, 0 errors, 0 skipped
+
+release manifests:
+  merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml: package="com.uaybalam.worldhop"
+  merged_manifests/release/processReleaseManifest/AndroidManifest.xml: package="com.uaybalam.worldhop"
+  packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml: package="com.uaybalam.worldhop"
+release BuildConfig: APPLICATION_ID = "com.uaybalam.worldhop"
+debug manifest: com.uaybalam.worldhop com.uaybalam.worldhop.DEBUG com.uaybalam.worldhop.DYNAMIC com.uaybalam.worldhop.androidx com.uaybalam.worldhop.com.pico.spatial.ui.design.SpatialUIProvider com.uaybalam.worldhop.debug com.uaybalam.worldhop.debug.DebugCommandProvider com.uaybalam.worldhop.debug.DebugCommandReceiver com.uaybalam.worldhop.platform.GlobeHopApp com.uaybalam.worldhop.platform.LaunchActivity com.uaybalam.worldhop.platform.RestartActivity 
+
+old package left outside docs: 0 files

@@ -28,6 +28,7 @@ PRD: docs/PRD.md (v1.0, saved unchanged on 2026-10-25; same sha256 as the suppli
 | A fuller offline day (D58, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): offline Plan my trip lays out breakfast, a morning sight, lunch, an afternoon sight and dinner, with check-in and check-out, Day 1 after the landing, and meals near the day's sights. 869 sights and 1,007 meal picks in 454 areas, drafted for the human's review. Board 54 redrawn. The headset checks are open |
 | World Hop in Simplified Chinese (D59, branch `sergio/chupi-offline`) | Built and checked on the emulator (2026-11-29): every screen, Chupi's guide, its 1,876 ideas and meals, the shelf and 3,109 airports' names in Simplified Chinese, with Settings → Language (System · English · 简体中文) and a restart to switch. Chinese search finds airports (东京 lists Haneda and Narita). Drafted for the human's review; the headset checks are open |
 | Your own API keys, and Plan my trip's prompt in the app (D60, branch `sergio/chupi-offline`) | Built and checked on the emulator with made-up keys (2026-11-30): no key in the APK; Settings → Your API keys takes the user's SerpApi and Anthropic keys, encrypted on the headset and checked for free when saved; Plan my trip's prompt is in the app, and World Hop asks PromptLayer for nothing. Real keys and the headset are the human's checks |
+| A new package for VibeLab (D61, `main`) | Built (2026-12-18): VibeLab refused `com.uaybalam.globehop` as taken, so the applicationId, the namespace and every Kotlin package are `com.uaybalam.worldhop`. 934 unit tests pass and debug and release compile, keyless; not built as an APK or run yet |
 | 6 — Polish, performance & accessibility | Not started |
 | 7 — Store readiness | Not started |
 
@@ -5205,3 +5206,22 @@ The human, with a Settings screenshot: "Only allow the user to enable live servi
 - [ ] **One fare search and one plan with your keys,** when you're ready to spend them.
 - [ ] **Read the reworded texts:** the privacy text in Settings → About, the keys footnote, and the "Add your … key in Settings" lines (and their Chinese, now on `docs/evidence/d59-zh/03_review.md`).
 
+## D61. A new package for VibeLab: com.uaybalam.worldhop (2026-12-18)
+VibeLab rejected World Hop's first submission (commit `22ea1ab`) with "作品包名已被占用，请修改源码后重新提交": the package name is taken, change the source and resubmit. `com.uaybalam.globehop` is the package of World Hop's earlier PICO submission (`docs/SUBMISSION.md`), which isn't a VibeLab work, so there's no VibeLab work to update instead. The human: "Can you use this for everything, including the namespace and Kotlin packages? com.uaybalam.worldhop".
+
+#### What changed
+- **The package:** `applicationId` and `namespace` are `com.uaybalam.worldhop` (`app/build.gradle.kts`), and so is every Kotlin package: the 541 sources moved from `com/uaybalam/globehop/` to `com/uaybalam/worldhop/` in all seven source sets (`git mv`, so their history follows), with every `package`, `import` and full name changed (2,942 in 545 files). Every file's package matches its folder.
+- **Also changed:** `:core:sharpRelief`'s main class (`core/build.gradle.kts`), the debug manifest's DBG action and provider authority (`com.uaybalam.worldhop.DEBUG`, `content://com.uaybalam.worldhop.debug`), RestartActivity's extra, the instrumented test's package and `docs/prompts/plan_my_trip_prompt.md`'s path. CLAUDE.md's commands name the new package.
+- **Kept:** class names (GlobeHopApp, GlobeHopTheme…), the log tag `GlobeHop`, `globehop_prefs` and the other files' names, the Wikivoyage User-Agent, the PRD and this file's history.
+- **On a headset** it's a new app beside the old one: nothing stored carries over (saved trips, settings, the keys, the tour's record), and it opens with the walk-through. Its debug commands don't reach the old app, and its provider no longer clashes with the old one's. The PRD's D-01 makes an applicationId permanent after the first store upload, which is why the old one can't be reused here.
+- **No literal package elsewhere:** the code reads its own package at runtime (`packageName`); no asset, resource, test fixture or tool names it.
+
+#### Checks (2026-12-18, the Windows PC, keyless: no `.env` or `local.properties` in the worktree)
+- **934 unit tests pass** (71 app, 863 core) with `:app:compileDebugKotlin` and `:app:compileReleaseKotlin` (`docs/evidence/d61-package/01_checks.txt`).
+- **The release manifests and BuildConfig** read `com.uaybalam.worldhop`, and the debug manifest's receiver, provider and classes are under it.
+- **Not checked:** an APK (`assembleRelease`, VibeLab's build), lint, the emulator and the headset, and whether VibeLab takes the new package: only its own check can say.
+
+#### Your checklist
+- [ ] Resubmit the VibeLab work with the new commit (its draft gets the commit; the agreement and Submit for review are yours).
+- [ ] On the headset, the next debug build installs as a new app beside the old one; uninstall `com.uaybalam.globehop` when you're done with it, and add your API keys again in Settings.
+- [ ] Branches made before D61 (`sergio/chupi-offline` and others) still use `com.uaybalam.globehop`: merging them into `main` moves their new files to `com/uaybalam/worldhop/` by hand, and their `package` and `import` lines need the same change.

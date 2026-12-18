@@ -18,11 +18,11 @@ fun envValue(name: String): String =
 fun javaString(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
-    namespace = "com.uaybalam.globehop"
+    namespace = "com.uaybalam.worldhop"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.uaybalam.globehop"
+        applicationId = "com.uaybalam.worldhop"
         minSdk = 35
         targetSdk = 35
         versionCode = 1

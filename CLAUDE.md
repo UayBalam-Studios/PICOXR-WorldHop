@@ -8,7 +8,7 @@
 
 # GlobeHop
 
-GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. Since D59 it speaks English and Simplified Chinese. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop.
+GlobeHop, called World Hop on the device since D40, is a flight-search launcher for PICO OS 6. Since D59 it speaks English and Simplified Chinese. You spin a 3D globe showing every airport with scheduled service, pick From and To on the globe or by typing, and Search shows the fares. The code and these docs keep the name GlobeHop. Since D61 the package is `com.uaybalam.worldhop`: the applicationId, the namespace and every Kotlin package (it was `com.uaybalam.globehop`, which an earlier PICO submission holds).
 - Full spec: docs/PRD.md
 - Progress: docs/PROGRESS.md
 - Evidence: docs/evidence/
@@ -402,7 +402,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - DBG `plan fake|fake slow|real|off` (`debug_plan action source`) and `plan_fail <reason>`, which fails the fake's next plan (`parse` answers text that isn't a plan).
   - TripsViewModel's DBG `plan_run [days]`, `plan_cancel`, `plan_days <n>`, `plan_page next|prev`, `plan_open <day>:<n>` and `plan_clear`, and `trip_tab plan`.
   - `debug/FakeItinerarySource` answers board 4b's SJD plan in the schema's JSON after 600 ms (20 s when slow); it finds place ids by name.
-  - DBG `plan_capture on|off`: `debug/FilePlanCapture` copies PromptLayer's and Claude's answers to `cacheDir/plan_capture/` (`template_<code>.json`, `stream.txt`, `stream_ms.txt` with each line's ms since the request, `claude_error_<code>.json`), through `AppContainer.planCapture` (`data/itinerary/PlanCapture`). Bodies only, never headers or requests. Read them with `run-as com.uaybalam.globehop cat cache/plan_capture/<file>`.
+  - DBG `plan_capture on|off`: `debug/FilePlanCapture` copies PromptLayer's and Claude's answers to `cacheDir/plan_capture/` (`template_<code>.json`, `stream.txt`, `stream_ms.txt` with each line's ms since the request, `claude_error_<code>.json`), through `AppContainer.planCapture` (`data/itinerary/PlanCapture`). Bodies only, never headers or requests. Read them with `run-as com.uaybalam.worldhop cat cache/plan_capture/<file>`.
   - `state` adds `plan plan_state plan_days`.
 
 **Edit my plan (D39, 2026-11-06; board 4b's drag state; the human's request: "allow dragging the cards so we can make modifications to the itinerary").**
@@ -448,7 +448,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - foregrounds with sharp edges and no translucency, highlights or shadows, since the system adds them;
   - the SDFs drive the glow. PICO's Android Studio plugin generates them; ours are the template's form, a ramp 0 → 255 over 32 px inside the edge, RGB = alpha.
   - `tools/app_icon/` builds them (Commands).
-- **The name.** "World Hop" is in `app_name`, the visible strings and the clipboard label. Internal names (package, classes, the log tag, prefs, themes, the Wikivoyage User-Agent) stay GlobeHop.
+- **The name.** "World Hop" is in `app_name`, the visible strings and the clipboard label. Internal names (classes, the log tag, prefs, themes, the Wikivoyage User-Agent) stay GlobeHop; so did the package, until D61 made it `com.uaybalam.worldhop`.
 - **The launch window (D41).** `DefaultWindowContainer` is the globe (`GlobeRoot`), Volumetric, 1.42 m, fixed scale.
   - `launch_window_shown` comes from its first composition, and `globe_opened` and `globe_ready` count from the container's creation.
   - Closing it (`closeWindowContainer(GLOBE)`: a default container has no tag) closes the fares, Trips and Settings windows, and `AppContainer.onGlobeClosed` resets the Globe level and the volume.
@@ -1278,7 +1278,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
 - **DBG:**
   - `language system|en|zh` is Settings' choice without the dialog (`zh` is refused while ZH_ENABLED is false: `debug_cmd_refused reason=zh_off`);
   - `dump_state` adds `lang region app_locales system_locales`;
-  - the system's `cmd locale set-app-locales com.uaybalam.globehop --locales <tags>` is a change from outside.
+  - the system's `cmd locale set-app-locales com.uaybalam.worldhop --locales <tags>` is a change from outside.
 - **Captures:** Chupi's box, the picks window and Trips open outside the emulator camera's view; D56's captures have the DBG spots that bring them in.
 
 **Your own API keys, and Plan my trip's prompt in the app (D60, 2026-11-30; the human: "start removing the .env api keys … having the user be the one to provide it in the settings menu … keep the current system prompts we added locally in the app instead of relying on prompt layer").**
@@ -1373,7 +1373,7 @@ In Chinese (D59) the roles keep their sizes and change weight (`Typography.forCj
   - `fares_cleared reason=key`, `fares_skipped reason=no_key` (after the keys are read), `plan_requested … prompt`, and `network_blocked kind=key_check`;
   - `live_services_off reason=no_keys` and `live_services_refused reason=no_keys`.
 - **DBG:**
-  - **`api_key serpapi|anthropic <key>`:** only as a provider call from the shell or root (`adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg 'serpapi <key>'`). It goes straight to ApiKeysRepository, and is logged `arg=<redacted>`. The broadcast receiver and the command flow refuse it, since both entry points are exported.
+  - **`api_key serpapi|anthropic <key>`:** only as a provider call from the shell or root (`adb shell content call --uri content://com.uaybalam.worldhop.debug --method api_key --arg 'serpapi <key>'`). It goes straight to ApiKeysRepository, and is logged `arg=<redacted>`. The broadcast receiver and the command flow refuse it, since both entry points are exported.
   - **`api_key_clear <kind>` and `api_key_check <kind>`.**
   - **`live on`** needs both keys, as Settings' switch does (`debug_cmd_refused cmd=live reason=no_keys`). To test live mode with fakes, add made-up keys with `api_key` (and `key_check fake`) first.
   - **`key_check fake|real`:** FakeKeyChecker answers without a request. A key containing "reject" is wrong, "busy" busy, and "none" a SerpApi account with no searches left; any other works, with 212 searches.
@@ -1503,6 +1503,7 @@ Log tag: GlobeHop
     - `--sdk`: overrides the SDK version.
     - `--force`: overwrites an existing Gradle project.
 - **How this project was created.** `pico-cli project create --template planar --name GlobeHop --package com.uaybalam.globehop --sdk-type spatial --dir ../globehop-scaffold` (template 6.1, SDK 6.1.9). Its contents were moved into the repo root unchanged and the sibling folder removed.
+- **The package (D61, 2026-12-18).** VibeLab refused `com.uaybalam.globehop` as taken (World Hop's earlier PICO submission holds it), so the applicationId, the namespace and every Kotlin package are `com.uaybalam.worldhop`, the sources under `com/uaybalam/worldhop/`. On a headset it's a new app beside the old one: nothing stored carries over (trips, settings, the keys, the tour's record). Class names, the log tag, `globehop_prefs`, the files' names and the User-Agent keep GlobeHop.
 - **Entry chain** (since Phase 1):
   - `platform/GlobeHopApp.kt` is the Application. It emits `app_started`, builds `AppContainer`, installs `DebugHooks`, then calls `launch(::mainApp)`.
   - `platform/LaunchActivity.kt` (`SpatialLaunchActivity`) is the launcher.
@@ -1525,7 +1526,7 @@ Log tag: GlobeHop
 ## Commands
 Run every command from the repo root. pico-cli 0.6.1 takes the space form (`group cmd`); each command below was checked with `--help`.
 
-**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.globehop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. Live services turns on only with both keys, so add made-up ones that way before DBG `live on`. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
+**Keys (D60).** The app holds no API key. Enter your SerpApi and Anthropic keys in Settings → Your API keys, on the headset or the emulator (`input text` types into the focused field). On a debug build the shell can set one, never logged: `adb shell content call --uri content://com.uaybalam.worldhop.debug --method api_key --arg "serpapi $(cat <file holding the key>)"`; DBG `key_check fake` answers the checks without a request. Live services turns on only with both keys, so add made-up ones that way before DBG `live on`. `.env` (copied from `.env.example`) holds only `CHUPI_GATE_URL`.
 
 **Gradle.** Prefix each Gradle command with `JAVA_HOME="$HOME/.pico/primer-cli/jdk/jdk-21.0.12.1+1/Contents/Home"`.
 - Build: `./gradlew :app:assembleDebug`
@@ -1597,26 +1598,26 @@ Run every command from the repo root. pico-cli 0.6.1 takes the space form (`grou
 
 **App on the emulator or device.** Pass `-d <device>` to pick one; `pico-cli shell` takes `--device <id>`.
 - Install: `pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace`
-- Launch: `pico-cli app launch com.uaybalam.globehop --activity .platform.LaunchActivity`
-- Stop: `pico-cli app stop com.uaybalam.globehop`
+- Launch: `pico-cli app launch com.uaybalam.worldhop --activity .platform.LaunchActivity`
+- Stop: `pico-cli app stop com.uaybalam.worldhop`
 - **Logs.**
-  - App log: `pico-cli app logcat -p com.uaybalam.globehop -n 0`. Add `-l E` for errors and `-C` to clear the buffer first.
+  - App log: `pico-cli app logcat -p com.uaybalam.worldhop -n 0`. Add `-l E` for errors and `-C` to clear the buffer first.
   - Events only: `pico-cli log -t GlobeHop -n 0`.
   - `-p` filters by the running app's PID, so after a crash use `pico-cli log -b crash -n 0`.
-- Crash watch: `pico-cli app watch-crash com.uaybalam.globehop --start --activity .platform.LaunchActivity`
+- Crash watch: `pico-cli app watch-crash com.uaybalam.worldhop --start --activity .platform.LaunchActivity`
 - Screenshot: `pico-cli capture screenshot -o docs/evidence/phase-N/<name>.png`. `--spatial --size <WIDTHxHEIGHT>` (and `--layer-id`) capture the native spatial view on the headset only: the emulator's `screencap` rejects `--spatial`. The emulator has one display and a fixed camera, so a flat capture shows only what's in front of it.
 - Recording: `pico-cli capture record -o docs/evidence/phase-N/<name>.mp4 -t <seconds>`
 - Profiler: `pico-cli perf doctor` · `pico-cli perf session|trace|live|daemon` (options from `--help`). Its dependencies aren't installed yet; `pico-cli perf doctor install --all` installs them (ask the human first).
 - Shell: `pico-cli shell <command ...>`. Never use `input tap` for spatial containers.
-- Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.globehop.DEBUG -p com.uaybalam.globehop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
-  - **When the headset holds the broadcasts** ("DEFERRED URGENT for manifest" in `dumpsys activity broadcasts`, even with `--receiver-foreground`; 2026-11-27, D55), send the same command as a provider call: `adb shell content call --uri content://com.uaybalam.globehop.debug --method <cmd> [--arg '<value>']` (`debug/DebugCommandProvider`, `debug_cmd … via=provider`).
+- Debug input (debug builds, from Phase 1): `pico-cli shell "am broadcast -a com.uaybalam.worldhop.DEBUG -p com.uaybalam.worldhop --es cmd <cmd> --es arg '<value>'"`. docs/PRD.md writes this as "DBG <cmd> [arg]".
+  - **When the headset holds the broadcasts** ("DEFERRED URGENT for manifest" in `dumpsys activity broadcasts`, even with `--receiver-foreground`; 2026-11-27, D55), send the same command as a provider call: `adb shell content call --uri content://com.uaybalam.worldhop.debug --method <cmd> [--arg '<value>']` (`debug/DebugCommandProvider`, `debug_cmd … via=provider`).
 - **Real typing.** DBG `type` sets the query without the keyboard. To type with key events:
   - Since D41 the fields are in the globe's dock, so there's no need to close the globe: DBG `field_focus from|to` focuses a field, as a pinch would. `mCurrentFocus` names the launch Activity's window even then, and the system keyboard's container (`com.bytedance.pico.inputmethod`) opens in front of you.
   - `pico-cli shell "input text <letters>"` types into it; `input keyevent KEYCODE_ENTER` is the keyboard's search action.
   - Each key logs `suggestions … query=…` after the debounce.
-- Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.globehop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.globehop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
+- Stored data (debug builds, Phase 3): `pico-cli shell "run-as com.uaybalam.worldhop ls -la files shared_prefs" --device emulator-5554`, and `cat files/trip.json` the same way. `pico-cli shell "pm clear com.uaybalam.worldhop" --device emulator-5554` starts from no saved trip, recents or prefs. It also clears `globehop_debug`.
 - Logcat's ring buffer wraps during long runs, so a script that counts EVT lines should clear it first (`pico-cli shell "logcat -b all -c"`).
-- Memory (PERF-08): `pico-cli shell "dumpsys meminfo com.uaybalam.globehop" --device emulator-5554`. To see the SDK's image memory by name in debug builds, take the pid from `pico-cli shell "pidof com.uaybalam.globehop"` and run `pico-cli shell "run-as com.uaybalam.globehop cat /proc/<pid>/smaps" --device emulator-5554`, then sum `Rss` per `spatial_image_shm` / `single_image_shm` mapping.
+- Memory (PERF-08): `pico-cli shell "dumpsys meminfo com.uaybalam.worldhop" --device emulator-5554`. To see the SDK's image memory by name in debug builds, take the pid from `pico-cli shell "pidof com.uaybalam.worldhop"` and run `pico-cli shell "run-as com.uaybalam.worldhop cat /proc/<pid>/smaps" --device emulator-5554`, then sum `Rss` per `spatial_image_shm` / `single_image_shm` mapping.
 
 ## Rules
 - Work one phase at a time. Stop at the end of each phase and wait for the human.

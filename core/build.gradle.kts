@@ -28,7 +28,7 @@ tasks.register<JavaExec>("sharpRelief") {
     group = "globehop"
     description = "Writes the sharp globe's relief.png from codes.png (D48)."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("com.uaybalam.globehop.core.tools.SharpReliefKt")
+    mainClass.set("com.uaybalam.worldhop.core.tools.SharpReliefKt")
     maxHeapSize = "3g"
     val dir = rootProject.file("tools/input/sharp")
     args(File(dir, "codes.png").absolutePath, File(dir, "relief.png").absolutePath)
